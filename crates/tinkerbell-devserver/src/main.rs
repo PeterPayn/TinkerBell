@@ -171,7 +171,9 @@ fn shell_command(name: &str) -> Option<Value> {
             "hotkey": "Win+Y", "hotkey_ok": true,
             "hide_from_capture": false, "theme": "dark", "autostart": false, "note": null
         })),
-        "release_focus" | "open_main" | "minimize_spark" | "close_spark" => Some(Value::Null),
+        "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window" => {
+            Some(Value::Null)
+        }
         "set_autostart" => Some(json!(false)),
         _ => None,
     }
