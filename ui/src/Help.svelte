@@ -22,9 +22,10 @@
     {
       title: "Tag, Private and Inbox on Spark",
       steps: [
-        "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off.",
+        "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
         "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag.",
-        "Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
+        "Inbox, Private and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
+        "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox and #private work in the line too, for that one entry.",
         "An entry without any tag goes to the Inbox by itself.",
       ],
     },
@@ -84,6 +85,7 @@
     ["Enter", "Save the entry"],
     ["Up / Down", "Walk through recent entries"],
     ["#name", "Add a tag. Tab picks the top match"],
+    ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
     ["Esc", "Clear the line, then hand focus back"],
   ]);
   const main = [
