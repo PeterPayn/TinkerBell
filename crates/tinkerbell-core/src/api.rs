@@ -79,6 +79,14 @@ struct CreateEntry {
     private: bool,
     #[serde(default)]
     inbox: bool,
+    #[serde(default)]
+    follow_up_at: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct ParseDue {
+    spec: String,
+    today: String,
 }
 
 #[derive(Deserialize)]
@@ -210,11 +218,22 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
     let value = if value.is_null() { json!({}) } else { value };
     match name {
         "now" => out(db.now()),
+        "parse_due" => {
+            let a: ParseDue = args(name, value)?;
+            out(crate::smart::parse_due(&a.spec, &a.today))
+        }
         "schema_version" => out(db.schema_version()?),
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
-            let id = db.create_entry_tagged(&a.text, &a.source, &a.tag_ids, a.private, a.inbox)?;
+            let id = db.create_entry_tagged(
+                &a.text,
+                &a.source,
+                &a.tag_ids,
+                a.private,
+                a.inbox,
+                a.follow_up_at,
+            )?;
             out(db.get_entry(id)?)
         }
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
