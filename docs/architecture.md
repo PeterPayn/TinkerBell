@@ -8,7 +8,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
-- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`). Missing file means defaults; unknown keys are ignored.
+- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60). Zero or negative values fall back to the default. Missing file means defaults; unknown keys are ignored.
 - **Skins**: plain CSS theme files (dark Windows 11 look by default), easy to restyle with ChatGPT.
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
@@ -62,11 +62,14 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 
 ## 6. Key behaviours
 
-- **Review rules** live in `tinkerbell-core` as one query with settings as parameters. Same query feeds the counter, the due walk-through and the Review list.
+- **Review rules** live in `tinkerbell-core::review` as one function, `review_reason(entry)`, with the thresholds in `Rules` (filled from settings at start via `Db::set_rules`). The same rule feeds the counter (`review_count`), the walk-through (`review`, with a reason per row) and the Review list (`browse` with `List::Review`). Order: a follow-up date that has come (any open or waiting entry), a snooze that ran out, unchanged for too long, Inbox. A future snooze or "Don't remind me" hides an entry from all of it. A snooze that ended counts once: touching the entry afterwards settles it.
+- **Brief**: `brief(today_end, soon_end)` groups open and waiting entries by follow-up date (due today or overdue, next 7 days) plus open entries untouched for the open threshold. The UI owns the local day, so it passes the day boundaries. The once-a-day prompt keeps `brief_done_day` and `brief_snooze_until` in `meta` (`brief_due`, `brief_answer`); it is asked from `brief_hour` on.
+- **Window hand-over**: Spark says where the main window should go with `goto_set("entry:<id>" | "brief")`; the main window takes it once (`goto_take`) on start and on focus.
+- **Counter refresh**: no events. The bar re-reads `review_count` every minute and on focus; the main window refreshes on focus. Simpler than events and the same for both transports.
 - **Privacy blur**: CSS blur on private text plus a lock icon; reveal removes it and starts a 30-second timer; window focus loss blurs again. The real text is only sent to the UI on reveal.
 - **Hide from capture**: set on both windows at start, toggled by setting.
 - **Tag tree**: recursive CTE over `tag.parent_id`; folder view includes child tags.
-- **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal (C8). Done list shows closed entries of the last 30 days.
+- **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal (C8). Done list shows closed entries of the last `closed_hide_days`; All hides older closed entries too unless a search text is given.
 - **Detail panel**: `detail(id)` returns the entry with its tags (private text withheld like the list). `hand_off(id, to, follow_up)` sets handed-to and Waiting in one step; `take_back(id)` reopens. A Deleted list shows soft-deleted entries for restore. Fields autosave on blur; snooze times are computed in the UI (`ui/src/lib/snooze.ts`, local time).
 - **Tag tree (C6)**: `tag_tree` returns every live tag with its inherited color and entry count (tag plus everything below). `browse` takes `tag_ids`; an entry must match every one (AND), each including its child tags. `delete_tag` lifts children; Undo is `restore_tag` plus moving the children back.
 - **Chips**: pinned tags first, then by `use_count`, max 8.
@@ -98,7 +101,7 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 
 Goal: an agent can run the app, test it and screenshot it without Gunther. Steps: `docs/recipes/run-and-screenshot.md`.
 
-- **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events (added with the first event, in C7). The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
+- **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events (not needed: the UI polls, see Counter refresh). The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
 - **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `crates/tinkerbell-devserver/seed.json` (tags and entries with ages relative to the clock, so due states are repeatable), with a settable clock (`--now`). Same input, same screenshot.
 - **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
 - **Test mode**: `hide_from_capture = false` (a protected window captures black).

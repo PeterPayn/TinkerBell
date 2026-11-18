@@ -494,3 +494,33 @@ fn import_file_through_the_api() {
     let err = dispatch(&db, "import_file", json!({"name": "x.exe", "content": "a"}));
     assert!(err.is_err());
 }
+
+#[test]
+fn review_brief_and_goto_commands() {
+    let db = db();
+    call(&db, "create_entry", json!({"text": "Check wording"}));
+    // A new untagged entry is in the Inbox, so it needs review.
+    assert_eq!(call(&db, "review_count", json!({})), 1);
+    let rows = call(&db, "review", json!({}));
+    assert_eq!(rows[0]["reason"], "inbox");
+
+    let b = call(&db, "brief", json!({"today_end": 2_000, "soon_end": 9_000}));
+    assert_eq!(b["due"].as_array().unwrap().len(), 0);
+
+    let day = json!({"today": "2026-11-18", "hour": 9});
+    assert_eq!(call(&db, "brief_due", day.clone()), true);
+    call(
+        &db,
+        "brief_answer",
+        json!({"today": "2026-11-18", "answer": "not_today"}),
+    );
+    assert_eq!(call(&db, "brief_due", day), false);
+    assert!(matches!(
+        dispatch(&db, "brief_answer", json!({"today": "2026-11-18"})),
+        Err(ApiError::BadArgs { .. })
+    ));
+
+    call(&db, "goto_set", json!({"target": "brief"}));
+    assert_eq!(call(&db, "goto_take", json!({})), "brief");
+    assert_eq!(call(&db, "goto_take", json!({})), Value::Null);
+}

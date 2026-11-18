@@ -6,6 +6,8 @@
 use std::path::Path;
 
 use serde::Deserialize;
+
+use crate::review::Rules;
 use thiserror::Error;
 
 /// Name of the settings file inside the exe's folder.
@@ -18,6 +20,16 @@ pub struct Settings {
     pub hotkey: String,
     /// Hide the windows from screen capture and screen sharing.
     pub hide_from_capture: bool,
+    /// Open entries unchanged this many days need review.
+    pub review_open_days: i64,
+    /// Waiting entries unchanged this many days need review.
+    pub review_waiting_days: i64,
+    /// Done and dropped entries leave the default lists after this many days.
+    pub closed_hide_days: i64,
+    /// The morning brief is offered from this local hour on.
+    pub brief_hour: u32,
+    /// "Snooze" on the brief prompt asks again after this many minutes.
+    pub brief_snooze_minutes: i64,
 }
 
 impl Default for Settings {
@@ -25,6 +37,11 @@ impl Default for Settings {
         Self {
             hotkey: "Super+Y".to_string(),
             hide_from_capture: true,
+            review_open_days: 14,
+            review_waiting_days: 7,
+            closed_hide_days: 30,
+            brief_hour: 5,
+            brief_snooze_minutes: 60,
         }
     }
 }
@@ -38,6 +55,20 @@ pub enum SettingsError {
 }
 
 impl Settings {
+    /// The review thresholds as `Db` wants them. Nonsense values (zero or
+    /// negative) fall back to the defaults.
+    pub fn rules(&self) -> Rules {
+        let d = Rules::default();
+        let pos = |v: i64, d: i64| if v > 0 { v } else { d };
+        Rules {
+            open_days: pos(self.review_open_days, d.open_days),
+            waiting_days: pos(self.review_waiting_days, d.waiting_days),
+            closed_hide_days: pos(self.closed_hide_days, d.closed_hide_days),
+            brief_hour: self.brief_hour.min(23),
+            brief_snooze_minutes: pos(self.brief_snooze_minutes, d.brief_snooze_minutes),
+        }
+    }
+
     /// Parse settings from TOML text. Missing keys take their defaults.
     pub fn parse(text: &str) -> Result<Self, SettingsError> {
         Ok(toml::from_str(text)?)
@@ -74,6 +105,15 @@ mod tests {
         let s = Settings::parse("hide_from_capture = false").unwrap();
         assert!(!s.hide_from_capture);
         assert_eq!(s.hotkey, "Super+Y");
+    }
+
+    #[test]
+    fn review_thresholds_come_from_the_file_and_nonsense_falls_back() {
+        let s = Settings::parse("review_open_days = 30\nreview_waiting_days = 0").unwrap();
+        let r = s.rules();
+        assert_eq!(r.open_days, 30);
+        assert_eq!(r.waiting_days, 7);
+        assert_eq!(Settings::default().rules(), Rules::default());
     }
 
     #[test]

@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Detail from "./Detail.svelte";
+  import Brief from "./Brief.svelte";
   import Folders from "./Folders.svelte";
   import { api, onFolderImport, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
     { id: "inbox", label: "Inbox" },
+    { id: "review", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
@@ -27,6 +29,7 @@
   let counts = $state<Partial<Record<List, number>>>({});
   let error = $state("");
   let selected = $state<number | null>(null);
+  let showBrief = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   let filters = $state<number[]>([]);
@@ -77,7 +80,9 @@
     // Entries come in from Spark while this window is hidden: refresh on focus.
     window.addEventListener("focus", () => {
       refresh();
+      goto();
     });
+    goto();
   });
 
   onMount(() => {
@@ -111,6 +116,18 @@
       say(`Exported to ${await api.exportCsv()}`);
     } catch (e) {
       say(`Export failed: ${e}`);
+    }
+  }
+
+  // Spark can send this window to an entry ("Do now") or to the brief.
+  async function goto() {
+    const target = await api.gotoTake();
+    if (target === "brief") {
+      showBrief = true;
+      selected = null;
+    } else if (target?.startsWith("entry:")) {
+      showBrief = false;
+      selected = Number(target.slice(6));
     }
   }
 
@@ -176,14 +193,20 @@
 <div class="main-root">
   <nav class="lists" aria-label="Lists">
     <h1>TinkerBell</h1>
+    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (selected = null))}>
+      <span>Morning brief</span>
+    </button>
     {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={list === l.id} onclick={() => ((list = l.id), (selected = null))}>
+      <button type="button" class="list" class:on={!showBrief && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (selected = null))}>
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
 
+  {#if showBrief}
+    <Brief onopen={(id) => (selected = id)} />
+  {:else}
   <section class="content">
     <header class="tools">
       <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
@@ -236,6 +259,7 @@
       </ul>
     {/if}
   </section>
+  {/if}
 
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
