@@ -118,6 +118,10 @@ impl Db {
                 params![parent_id, id],
             )
             .map_err(dup)?;
+        if parent_id.is_none() {
+            // A tag lifted to the top level keeps its own color or gets a default now.
+            self.assign_color(id, &self.get_tag(id)?.name)?;
+        }
         Ok(())
     }
 

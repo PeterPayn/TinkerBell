@@ -394,3 +394,12 @@ fn backfill_colors_old_tags_and_keeps_user_colors() {
     assert!(db.get_tag(a).unwrap().color.is_some());
     assert_eq!(db.get_tag(b).unwrap().color.as_deref(), Some("#010203"));
 }
+
+#[test]
+fn child_lifted_to_top_level_gets_a_color_at_once() {
+    let db = db();
+    let a = db.create_tag("alpha", None).unwrap();
+    let c = db.create_tag("child", Some(a)).unwrap();
+    db.move_tag(c, None).unwrap();
+    assert!(db.get_tag(c).unwrap().color.is_some());
+}
