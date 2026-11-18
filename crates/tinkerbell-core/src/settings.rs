@@ -30,6 +30,8 @@ pub struct Settings {
     pub brief_hour: u32,
     /// "Snooze" on the brief prompt asks again after this many minutes.
     pub brief_snooze_minutes: i64,
+    /// Start TinkerBell at Windows login (HKCU Run entry, no admin).
+    pub autostart: bool,
 }
 
 impl Default for Settings {
@@ -42,6 +44,7 @@ impl Default for Settings {
             closed_hide_days: 30,
             brief_hour: 5,
             brief_snooze_minutes: 60,
+            autostart: false,
         }
     }
 }
@@ -81,6 +84,45 @@ impl Settings {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e.into()),
         }
+    }
+}
+
+impl Settings {
+    /// Like `load`, but a broken file is renamed to `tinkerbell.toml.broken`
+    /// (never lost) and the defaults are used. The second value is a message
+    /// for the user when that happened.
+    pub fn load_or_recover(dir: &Path) -> (Self, Option<String>) {
+        match Self::load(dir) {
+            Ok(s) => (s, None),
+            Err(e) => {
+                let from = dir.join(FILE_NAME);
+                let aside = dir.join(format!("{FILE_NAME}.broken"));
+                let _ = std::fs::remove_file(&aside);
+                let moved = std::fs::rename(&from, &aside).is_ok();
+                let msg = if moved {
+                    format!(
+                        "Settings file was broken ({e}). Kept as {FILE_NAME}.broken; defaults in use."
+                    )
+                } else {
+                    format!("Settings file ignored ({e}); defaults in use.")
+                };
+                (Self::default(), Some(msg))
+            }
+        }
+    }
+
+    /// Set one key in the file and keep every other key, known or not.
+    pub fn set_key(dir: &Path, key: &str, value: toml::Value) -> Result<(), SettingsError> {
+        let path = dir.join(FILE_NAME);
+        let mut table: toml::Table = match std::fs::read_to_string(&path) {
+            Ok(text) => toml::from_str(&text)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
+            Err(e) => return Err(e.into()),
+        };
+        table.insert(key.to_string(), value);
+        let text = toml::to_string_pretty(&table).expect("a toml table serializes");
+        std::fs::write(path, text)?;
+        Ok(())
     }
 }
 
@@ -131,5 +173,33 @@ mod tests {
     fn missing_file_gives_defaults() {
         let dir = Path::new("/definitely/not/a/real/folder");
         assert_eq!(Settings::load(dir).unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn broken_file_is_renamed_aside_and_defaults_used() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(FILE_NAME), "hotkey = [").unwrap();
+        let (s, msg) = Settings::load_or_recover(dir.path());
+        assert_eq!(s, Settings::default());
+        assert!(msg.unwrap().contains("broken"));
+        assert!(!dir.path().join(FILE_NAME).exists());
+        let kept = std::fs::read_to_string(dir.path().join("tinkerbell.toml.broken")).unwrap();
+        assert_eq!(kept, "hotkey = [");
+    }
+
+    #[test]
+    fn set_key_keeps_unknown_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(FILE_NAME),
+            "future_key = 3\nhotkey = \"Ctrl+Q\"",
+        )
+        .unwrap();
+        Settings::set_key(dir.path(), "autostart", toml::Value::Boolean(true)).unwrap();
+        let text = std::fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("future_key = 3"));
+        let s = Settings::load(dir.path()).unwrap();
+        assert!(s.autostart);
+        assert_eq!(s.hotkey, "Ctrl+Q");
     }
 }

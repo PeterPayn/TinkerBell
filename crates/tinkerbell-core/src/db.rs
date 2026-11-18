@@ -159,6 +159,20 @@ impl Db {
         self.read_only
     }
 
+    /// Consistent copy of the open database into `dest` (SQLite online backup,
+    /// safe while the app runs). Written to a temp name first, then renamed.
+    pub fn backup_to(&self, dest: &Path) -> Result<()> {
+        let tmp = dest.with_extension("db.part");
+        let _ = std::fs::remove_file(&tmp);
+        self.conn.backup(
+            rusqlite::MAIN_DB,
+            &tmp,
+            None::<fn(rusqlite::backup::Progress)>,
+        )?;
+        std::fs::rename(&tmp, dest)?;
+        Ok(())
+    }
+
     pub fn schema_version(&self) -> Result<i64> {
         read_version(&self.conn)
     }
