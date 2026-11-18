@@ -1,0 +1,14 @@
+# Docs index
+
+One line per file with its size in KB (rough read cost). A new doc gets its line here in the same change.
+**Cheap start (about 2 KB):** `tracker.md`, then the sections of `requirements.md` and `architecture.md` the chunk touches (`grep -n '^#'`, then a line range).
+Finished plans and records are deleted, not archived. Git keeps them.
+
+| File | KB | What it is |
+|---|---|---|
+| `tracker.md` | 1 | Chunks, status, owner. Only Gunther sets Reviewed. |
+| `requirements.md` | 6 | What and why: goal, constraints, behaviour, scope by version. |
+| `architecture.md` | 10 | How: stack, crates, data model, updates, testing (§7b), chunk plan (§8). |
+| `open-threads.md` | 1 | Open questions and known gaps. |
+| `rules-review.md` | 2 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
+| `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |

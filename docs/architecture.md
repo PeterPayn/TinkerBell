@@ -84,12 +84,25 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 - Global hotkey taken by another app: hotkey is a setting.
 - Memory use around 100 MB because of WebView2: accepted.
 
+## 7b. Testing and screenshots
+
+Goal: an agent can run the app, test it and screenshot it without Gunther. Steps: `docs/recipes/run-and-screenshot.md`.
+
+- **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events. The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
+- **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `tests/fixtures/seed.json`, with a settable clock (`--now`). Same input, same screenshot.
+- **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
+- **Test mode**: `hide_from_capture = false` (a protected window captures black).
+- **Optional real shell on Linux**: Tauri on WebKitGTK under Xvfb (apt: `libwebkit2gtk-4.1-dev`). Proves boot and bridge; the look differs from WebView2. Decided in S0.
+- **Windows-only** (tray, hotkey, hide-from-capture, WebView2 look): Gunther's laptop, or a `windows-latest` CI smoke test from S0.
+- Chrome shots are close to WebView2 but not identical: fonts (no Segoe UI on Linux) shift text by a few pixels. Final look is Gunther's call on Windows.
+
 ## 8. Implementation plan
 
-Each chunk is small enough for one session and ends with something you can run. Status lives in the tracker in `CLAUDE.md`.
+Each chunk is small enough for one session and ends with something you can run. Status lives in `docs/tracker.md`.
 
 - **S0 Spike**: workspace, CI build, empty always-on-top bar, hotkey focus, hide-from-capture, runs on the company laptop.
 - **C1 Core database**: schema, migrations, entry and tag CRUD, history, tests, upgrade test for release fixtures.
+- **H1 Test harness**: `api::dispatch`, `tinkerbell-devserver`, `ui/src/lib/api.ts` with both transports, seed fixture and fixed clock, `tools/shots/scenarios.json`, `tools/shots/run.sh`, `make shots`, recipe verified end to end. Ends with a screenshot of the placeholder bar page.
 - **C2 Capture bar**: text line, Enter saves, sticky tags, Esc behaviour, Up arrow edit, inbox auto-flag.
 - **C3 Tags on the bar**: 8 chips, `#` type-ahead, create tag inline, private toggle.
 - **C4 Main window shell**: open from bar or tray, list of entries, sorting, text search.
