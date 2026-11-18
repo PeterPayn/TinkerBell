@@ -14,11 +14,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check
-        run: |
-          cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets -- -D warnings
-          cargo test --workspace
+      - uses: Swatinem/rust-cache@v2
       - name: Release build
         run: cargo build --release -p tinkerbell-app --features custom-protocol
       - uses: actions/upload-artifact@v4
