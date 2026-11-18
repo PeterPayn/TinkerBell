@@ -2,10 +2,13 @@
 
 Companion to `docs/requirements.md`. Both docs are living documents; the working session updates them.
 
+Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window labels and pages stay `bar` and `main` (`ui/bar.html`).
+
 ## 1. Stack
 
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
+- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`). Missing file means defaults; unknown keys are ignored.
 - **Skins**: plain CSS theme files (dark Windows 11 look by default), easy to restyle with ChatGPT.
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
@@ -92,7 +95,7 @@ Goal: an agent can run the app, test it and screenshot it without the owner. Ste
 - **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `tests/fixtures/seed.json`, with a settable clock (`--now`). Same input, same screenshot.
 - **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
 - **Test mode**: `hide_from_capture = false` (a protected window captures black).
-- **Optional real shell on Linux**: Tauri on WebKitGTK under Xvfb (apt: `libwebkit2gtk-4.1-dev`). Proves boot and bridge; the look differs from WebView2. Decided in S0.
+- **Optional real shell on Linux**: Tauri on WebKitGTK under Xvfb (apt: `libwebkit2gtk-4.1-dev`). Proves boot and bridge; the look differs from WebView2. Decided in S0: no UI run on Linux. The libs are still needed to compile the app (`apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev`), so `make check` works here. A boot under Xvfb is possible (`WEBKIT_DISABLE_COMPOSITING_MODE=1`) but proves little beyond T2.
 - **Windows-only** (tray, hotkey, hide-from-capture, WebView2 look): The owner's laptop, or a `windows-latest` CI smoke test from S0.
 - Chrome shots are close to WebView2 but not identical: fonts (no Segoe UI on Linux) shift text by a few pixels. Final look is the owner's call on Windows.
 

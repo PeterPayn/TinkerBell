@@ -6,7 +6,7 @@ Chunk goals: `docs/architecture.md` §8.
 
 | Chunk | Title | Status | Owner | Note |
 | --- | --- | --- | --- | --- |
-| S0 | Spike: CI, bar, hotkey, hide from capture | Planned |  | Creates the Cargo workspace; `make check` only works from here. Also decides the optional Linux Tauri tier. |
+| S0 | Spike: CI, bar, hotkey, hide from capture | Implemented (awaiting review) | Claude | Branch `claude/s0-spike`. Needs the owner's test on Windows: hotkey Win+Y, focus, Esc hand-back, hide from capture, company policy. `windows-build` workflow not run yet. |
 | C1 | Core database | Planned |  |  |
 | H1 | Test harness: dev server, fixtures, screenshots | Planned |  |  |
 | C2 | Capture bar | Planned |  |  |
