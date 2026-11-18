@@ -139,6 +139,7 @@ export const api = {
   releaseFocus: () => call<null>("release_focus"),
   openMain: () => call<null>("open_main"),
   minimizeSpark: () => call<null>("minimize_spark"),
+  setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
   closeSpark: () => call<null>("close_spark"),
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
