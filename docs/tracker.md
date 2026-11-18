@@ -6,7 +6,7 @@ Chunk goals: `docs/architecture.md` §8.
 
 | Chunk | Title | Status | Owner | Note |
 | --- | --- | --- | --- | --- |
-| S0 | Spike: CI, bar, hotkey, hide from capture | Implemented (awaiting review) | Claude | Branch `claude/s0-spike`. Needs the owner's test on Windows: hotkey Win+Y, focus, Esc hand-back, hide from capture, company policy. `windows-build` workflow not run yet. |
+| S0 | Spike: CI, bar, hotkey, hide from capture | Implemented (awaiting review) | Claude | Branch `claude/s0-spike`, merged. Windows build runs in CI (exe artifact made). The owner tested Win+Y, typing, Enter, Esc: works. Still open: hide from capture, company policy, drag strip. |
 | C1 | Core database | Planned |  |  |
 | H1 | Test harness: dev server, fixtures, screenshots | Planned |  |  |
 | C2 | Capture bar | Planned |  |  |
