@@ -1,3 +1,8 @@
 //! TinkerBell core: domain logic with no UI. Fully unit-tested.
 
+pub mod db;
+pub mod entry;
 pub mod settings;
+pub mod tag;
+
+pub use db::{Db, DbError, SCHEMA_VERSION};
