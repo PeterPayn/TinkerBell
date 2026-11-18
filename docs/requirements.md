@@ -35,8 +35,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **Other tags**: type `#` for a type-ahead list (Tab or Enter picks the top match). A space after `#name`, or Enter, turns it into a tag: it leaves the text and stays chosen for the next lines. A new name creates a new tag. Names match without regard to case.
 - **Private toggle**: on the bar, sticky like tags.
-- **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; not sticky.
-- **Esc** on an empty line clears the chosen tags (Private stays).
+- **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
+- **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
 - **Up arrow** walks back through the newest entries (current text), **Down** forward. Enter saves the fix to that entry; Esc drops it unsaved. Empty Enter does nothing.
 - **Save feedback**: small visual only (the saved text flashes in another font and fades). Never a sound or a pop-up.
 - Shows a quiet counter of due items ("3 due"). Click walks through them (see section 7).
