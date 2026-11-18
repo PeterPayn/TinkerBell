@@ -1,5 +1,6 @@
 //! TinkerBell core: domain logic with no UI. Fully unit-tested.
 
+pub mod api;
 pub mod db;
 pub mod entry;
 pub mod settings;

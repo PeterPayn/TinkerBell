@@ -15,6 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the UI (the exe embeds ui/dist)
+        run: |
+          npm ci --prefix ui
+          npm run build --prefix ui
       - name: Release build
         run: cargo build --release -p tinkerbell-app --features custom-protocol
       - uses: actions/upload-artifact@v4

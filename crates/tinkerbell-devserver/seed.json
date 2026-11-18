@@ -1,0 +1,24 @@
+{
+  "tags": [
+    { "name": "work" },
+    { "name": "spec", "parent": "work", "pinned": true },
+    { "name": "customer-meeting-with-a-very-long-name", "parent": "work" },
+    { "name": "home", "pinned": true },
+    { "name": "ideas" }
+  ],
+  "entries": [
+    { "text": "Call Christian about the spec", "tags": ["spec"], "status": "waiting", "handed_to": "Christian",
+      "description": "Asked him to confirm the scope.", "follow_up_days": -14, "age_days": 15, "inbox": false },
+    { "text": "Send Eva the updated validation plan", "tags": ["work"], "status": "waiting", "handed_to": "Eva",
+      "follow_up_days": 0, "age_days": 6, "inbox": false },
+    { "text": "Review the IQ/OQ protocol before the customer meeting", "tags": ["customer-meeting-with-a-very-long-name", "spec"],
+      "follow_up_days": 2, "age_days": 4, "inbox": false },
+    { "text": "Buy coffee", "tags": ["home"], "age_days": 1, "inbox": false },
+    { "text": "Salary talk notes", "tags": ["work"], "private": true, "age_days": 8, "inbox": false },
+    { "text": "Idea: weekly review reminder on Friday afternoon, but only when something is overdue and the list is longer than ten items",
+      "tags": ["ideas"], "age_days": 20, "inbox": false },
+    { "text": "Check the Annex 11 wording", "tags": [], "age_days": 0, "inbox": true },
+    { "text": "Book train tickets", "tags": ["home"], "status": "done", "age_days": 9, "inbox": false },
+    { "text": "Old plan that got dropped", "tags": ["ideas"], "status": "dropped", "age_days": 40, "inbox": false }
+  ]
+}

@@ -1,0 +1,78 @@
+// One way for the UI to call the core, over two transports (ports and adapters):
+//  - inside the Tauri exe: the generic `api` command, plus the shell commands
+//  - in a browser (tests, screenshots): POST /api/<name> to tinkerbell-devserver
+// No logic lives here. Command names and shapes are defined in
+// crates/tinkerbell-core/src/api.rs.
+
+export type Status = "open" | "waiting" | "done" | "dropped";
+
+export interface Entry {
+  id: number;
+  text: string;
+  description: string;
+  status: Status;
+  handed_to: string | null;
+  follow_up_at: number | null;
+  private: boolean;
+  inbox: boolean;
+  snooze_until: number | null;
+  snooze_never: boolean;
+  source: string;
+  created_at: number;
+  modified_at: number;
+  closed_at: number | null;
+  deleted_at: number | null;
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+  parent_id: number | null;
+  color: string | null;
+  pinned: boolean;
+  use_count: number;
+}
+
+export interface ShellStatus {
+  hotkey: string;
+  hotkey_ok: boolean;
+  hide_from_capture: boolean;
+  note: string | null;
+}
+
+// Commands that only the real shell knows (window and hotkey state).
+const SHELL_COMMANDS = new Set(["status", "release_focus"]);
+
+type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
+
+function tauri(): TauriCore | null {
+  const t = (window as unknown as { __TAURI__?: { core?: TauriCore } }).__TAURI__;
+  return t?.core ?? null;
+}
+
+export async function call<T = unknown>(name: string, args: object = {}): Promise<T> {
+  const core = tauri();
+  if (core) {
+    const result = SHELL_COMMANDS.has(name)
+      ? await core.invoke(name)
+      : await core.invoke("api", { name, args });
+    return result as T;
+  }
+  const response = await fetch(`/api/${name}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error ?? response.statusText);
+  return body as T;
+}
+
+export const api = {
+  status: () => call<ShellStatus>("status"),
+  releaseFocus: () => call<null>("release_focus"),
+  now: () => call<number>("now"),
+  listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
+  createEntry: (text: string, source = "spark") => call<Entry>("create_entry", { text, source }),
+  listTags: () => call<Tag[]>("list_tags"),
+};
