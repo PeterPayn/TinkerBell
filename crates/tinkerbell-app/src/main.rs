@@ -187,25 +187,47 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// Open the main window (the Main chip on Spark).
+/// Open the main window (due card and brief prompt on Spark).
 #[tauri::command]
 fn open_main(app: AppHandle) {
     show_main(&app);
 }
 
-/// Minimize Spark (the minimize button). Spark has no taskbar button; the hotkey
-/// or the tray menu brings it back.
+/// Hand-over button. From Spark: Spark hides into the tray, TinkerBell opens
+/// maximized. From TinkerBell: it is minimized (its taskbar button stays) and
+/// Spark comes to the front.
 #[tauri::command]
-fn minimize_spark(app: AppHandle) {
-    if let Some(window) = app.get_webview_window(SPARK) {
-        let _ = window.minimize();
+fn hand_over(app: AppHandle, from: String) {
+    if from == "spark" {
+        hide_spark(&app);
+        if let Some(window) = app.get_webview_window(MAIN) {
+            let _ = window.show();
+            let _ = window.maximize();
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    } else {
+        if let Some(window) = app.get_webview_window(MAIN) {
+            let _ = window.minimize();
+        }
+        summon(&app);
     }
-    focus::restore();
 }
 
-/// Close Spark (the close button): quits the whole app, TinkerBell included.
+/// Minimize button. Spark has no taskbar button, so it hides into the tray;
+/// TinkerBell minimizes to the taskbar.
 #[tauri::command]
-fn close_spark(app: AppHandle) {
+fn minimize_window(app: AppHandle, which: String) {
+    if which == "spark" {
+        hide_spark(&app);
+    } else if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.minimize();
+    }
+}
+
+/// Close button in either window: quits the whole app (N1 rule).
+#[tauri::command]
+fn close_app(app: AppHandle) {
     focus::restore();
     app.exit(0);
 }
@@ -476,6 +498,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .title(concat!("TinkerBell ", env!("CARGO_PKG_VERSION")))
         .inner_size(960.0, 640.0)
         .min_inner_size(640.0, 420.0)
+        .decorations(false)
         .visible(false)
         .content_protected(settings.hide_from_capture)
         .data_directory(dir.join("data").join("webview"))
@@ -539,8 +562,9 @@ fn main() {
             export_csv,
             set_autostart,
             open_main,
-            minimize_spark,
-            close_spark
+            hand_over,
+            minimize_window,
+            close_app
         ])
         .setup(setup)
         .run(tauri::generate_context!())
