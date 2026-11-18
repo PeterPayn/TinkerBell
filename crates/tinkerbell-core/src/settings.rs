@@ -34,6 +34,10 @@ pub struct Settings {
     pub brief_snooze_minutes: i64,
     /// Start TinkerBell at Windows login (HKCU Run entry, no admin).
     pub autostart: bool,
+    /// Database file chosen in the Database dialog. Empty: `data/tinkerbell.db`.
+    /// A relative path is relative to the exe's folder, so the portable copy
+    /// keeps working when the folder moves.
+    pub database: String,
 }
 
 impl Default for Settings {
@@ -48,6 +52,7 @@ impl Default for Settings {
             brief_hour: 5,
             brief_snooze_minutes: 60,
             autostart: false,
+            database: String::new(),
         }
     }
 }

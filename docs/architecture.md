@@ -8,7 +8,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
-- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`), `theme` (`dark` default, `light`, `system`; unknown falls back to dark), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60). Zero or negative values fall back to the default. Missing file means defaults; unknown keys are ignored.
+- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`), `theme` (`dark` default, `light`, `system`; unknown falls back to dark), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `database` (empty: `data/tinkerbell.db`; a path relative to the exe's folder or an absolute one, written by the Database dialog). Zero or negative values fall back to the default. Missing file means defaults; unknown keys are ignored.
 - **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
@@ -32,7 +32,9 @@ TinkerBell\
   skins\ (optional overrides)
 ```
 
-The exe finds its own folder at start and creates missing folders. Nothing is written to the registry except the optional autostart entry (HKCU, no admin).
+The exe finds its own folder at start and creates missing folders.
+
+**Database file (N6).** The `database` setting can point somewhere else, for example a synced folder or a USB stick. Core `dbfile` does the work: `inspect` (missing, empty, TinkerBell, foreign), `open_existing` (refuses foreign files), `create_new` (never overwrites), `move_to` (SQLite online backup, then integrity check, schema version and row counts compared, then switch; the old file stays). A path inside the exe's folder is stored relative, so a copied portable folder keeps working. Switching swaps the `Db` inside the shared lock, writes the setting, and emits `tinkerbell-database-changed`; both windows reload. If the configured file is missing or unusable at start, a message box asks: choose a file, create a new one, or quit. The default file failing is a startup error as before. Daily backups stay in `data\backups\`; a pre-upgrade backup goes next to the opened file. Nothing is written to the registry except the optional autostart entry (HKCU, no admin).
 
 ## 3. Crate layout (one Cargo workspace)
 
