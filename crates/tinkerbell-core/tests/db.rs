@@ -347,3 +347,50 @@ fn every_release_fixture_upgrades() {
     }
     assert!(seen > 0, "no fixtures found");
 }
+
+#[test]
+fn top_level_tags_get_distinct_stored_colors() {
+    let db = db();
+    let a = db.create_tag("alpha", None).unwrap();
+    let b = db.create_tag("beta", None).unwrap();
+    let (ca, cb) = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
+    assert!(ca.is_some() && cb.is_some());
+    assert_ne!(ca, cb);
+    // A child stays uncolored and inherits.
+    let c = db.create_tag("child", Some(a)).unwrap();
+    assert_eq!(db.get_tag(c).unwrap().color, None);
+}
+
+#[test]
+fn spec_names_take_their_own_color() {
+    let db = db();
+    let w = db.create_tag("Work", None).unwrap();
+    assert_eq!(db.get_tag(w).unwrap().color.as_deref(), Some("#62B8E8"));
+}
+
+#[test]
+fn colors_do_not_move_on_rename_move_or_backfill() {
+    let db = db();
+    let a = db.create_tag("alpha", None).unwrap();
+    let b = db.create_tag("beta", None).unwrap();
+    db.set_tag_color(b, Some("#010203")).unwrap();
+    let before = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
+    db.rename_tag(a, "zeta").unwrap();
+    db.assign_missing_colors().unwrap();
+    db.tag_tree().unwrap();
+    let after = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
+    assert_eq!(before, after);
+    assert_eq!(after.1.as_deref(), Some("#010203"));
+}
+
+#[test]
+fn backfill_colors_old_tags_and_keeps_user_colors() {
+    let db = db();
+    let a = db.create_tag("alpha", None).unwrap();
+    let b = db.create_tag("beta", None).unwrap();
+    db.set_tag_color(a, None).unwrap();
+    db.set_tag_color(b, Some("#010203")).unwrap();
+    db.assign_missing_colors().unwrap();
+    assert!(db.get_tag(a).unwrap().color.is_some());
+    assert_eq!(db.get_tag(b).unwrap().color.as_deref(), Some("#010203"));
+}

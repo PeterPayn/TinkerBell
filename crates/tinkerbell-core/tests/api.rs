@@ -415,7 +415,7 @@ fn tag_tree_counts_colors_and_folder_filter() {
     assert_eq!(node("Work")["count"], 2);
     assert_eq!(node("Proj")["count"], 1);
     assert_eq!(node("Proj")["color_effective"], "#aa0000");
-    assert_eq!(node("Home")["color_effective"], Value::Null);
+    assert_eq!(node("Home")["color_effective"], "#80C896"); // N7: stored default
 
     let n = |v: Value| v.as_array().unwrap().len();
     assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&work)]}))), 2);
