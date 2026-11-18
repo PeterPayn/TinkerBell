@@ -22,7 +22,7 @@ Chunk goals: `docs/architecture.md` §8.
 | C11 | Polish, v1.0 release | Implemented (awaiting review) | Claude | Branch `claude/c11-polish`. Help view in the main window (workflows, shortcuts; `?`). Dark/light/system skins (`theme` setting, default dark), window position memory, main-window shortcuts (`/`, Ctrl+F, arrows, Delete, `?`), About with licences, version 1.0.0. Core, UI and devserver checked here; Tauri crate only built in CI. Windows-only: position memory across restarts and monitors, `system` theme following Windows. No tag or release made. |
 | C12 | One-shot tags and Spark buttons | Implemented (awaiting review) | Claude | Branch `claude/spark-tags-buttons`. `#name` stays in the line, applies on Enter to that entry only, sticky chips untouched. Spark: open, minimize, close buttons; tray item Show Spark. UI and devserver shots checked here; Tauri crate (minimize, hide) only built in CI. |
 | N1 | Taskbar and tray presence | Planned | | Plan: `docs/next-iteration.md`. TinkerBell pinnable, Spark tray only. |
-| N2 | Mirrored window buttons | Planned | | Hand-over, minimize, close in both windows. |
+| N2 | Mirrored window buttons | Planned | | Hand-over, minimize, close in both windows. Spark: minimize to tray, close quits. TinkerBell stays in the taskbar. |
 | N3 | Spark two-row layout | Planned | | Row 1 tags and controls, row 2 entry. |
 | N4 | Tag row: 8 chips, smart tags, all-tags dropdown | Planned | | `#abc` previews on space, saved on Enter. |
 | N5 | Eye button (hide from capture) | Planned | | Per window, remembered. Windows-only check. |

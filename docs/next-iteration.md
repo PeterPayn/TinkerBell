@@ -23,6 +23,7 @@ Status of every chunk: see `tracker.md`. Builds on I1 (Spark off the taskbar, tr
 - Spark has **no** taskbar button. It lives in the notification area only (tray icon).
 - Starting TinkerBell from the pin also starts Spark if it is not running (one process, two windows).
 - Tray icon left-click: show/focus Spark. Right-click menu: Open TinkerBell, Hide Spark, Quit.
+- TinkerBell's taskbar button never disappears while the app runs, even after a hand-over (see N2).
 
 Notes for Claude: Tauri `skipTaskbar` on the Spark window; tray via Tauri tray plugin; app-user-model ID set once so the pin survives updates of the portable exe (pin needs a stable exe path — document "keep the exe in one folder").
 
@@ -33,11 +34,12 @@ Both windows get the same three-button group, top right, same order and size:
 | Button | Spark | TinkerBell |
 |---|---|---|
 | Hand-over | "Call TinkerBell" (TinkerBell icon) | "Hand over to Spark" (Spark icon) |
-| Minimize | Hide to tray | Minimize to taskbar |
-| Close | Hide to tray (app keeps running) | Close window (Spark keeps running) |
+| Minimize | Hide into the tray | Minimize to the taskbar |
+| Close | Really close: Spark exits and its tray icon goes away | Close window (Spark keeps running) |
 
-- Hand-over hides the current window and opens the other one. TinkerBell opens maximized ("full view"); Spark opens at its saved position.
-- Quit the whole app only via tray menu → Quit.
+- Hand-over from Spark to TinkerBell: Spark hides into the tray, TinkerBell opens maximized ("full view").
+- Hand-over from TinkerBell to Spark: TinkerBell is **minimized, not hidden**. Its taskbar button stays, and a click on it brings TinkerBell back with focus. Spark opens at its saved position (and is started again if it was closed).
+- Quit everything via tray menu → Quit.
 - Plus the eye button from N5, left of this group, in both windows.
 
 ### N3 — Spark layout: two rows only
@@ -93,9 +95,4 @@ Menu entry **File → Database…** with:
 
 N1 → N2 → N3 → N4 → N5 → N6. (N5 is small and independent; N6 touches migrations, so last.)
 
-## Open questions
-
-1. Typed `#abc`: should the chip really go back to its earlier state after Enter (current rule), or stay on? Default: go back.
-2. Spark close button: hide to tray (default) or quit Spark completely?
-3. TinkerBell hand-over to Spark: hide TinkerBell (default) or minimize it?
-4. Dropdown: also allow creating a new tag from the filter box? Default: yes.
+No open questions. Decided 2026-11-18: Spark minimize goes to the tray, Spark close really closes, TinkerBell is minimized (not hidden) on hand-over, `#abc` returns to the earlier chip state after Enter, the dropdown can create tags.
