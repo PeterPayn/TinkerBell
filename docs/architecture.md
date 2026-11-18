@@ -67,6 +67,7 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 - **Hide from capture**: set on both windows at start, toggled by setting.
 - **Tag tree**: recursive CTE over `tag.parent_id`; folder view includes child tags.
 - **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal (C8). Done list shows closed entries of the last 30 days.
+- **Detail panel**: `detail(id)` returns the entry with its tags (private text withheld like the list). `hand_off(id, to, follow_up)` sets handed-to and Waiting in one step; `take_back(id)` reopens. A Deleted list shows soft-deleted entries for restore. Fields autosave on blur; snooze times are computed in the UI (`ui/src/lib/snooze.ts`, local time).
 - **Chips**: pinned tags first, then by `use_count`, max 8.
 - **Drop import**: file dragged onto a window or found in `inbox-drop`. Parsed by the format adapter, written to `import_item` with a content hash as key, then moved to `inbox-drop\done`.
 - **Backups**: SQLite online backup API at first start each day; keep 14.

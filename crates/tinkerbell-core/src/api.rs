@@ -81,6 +81,14 @@ struct UpdateEntry {
 }
 
 #[derive(Deserialize)]
+struct HandOff {
+    id: i64,
+    to: String,
+    #[serde(default)]
+    follow_up_at: Option<i64>,
+}
+
+#[derive(Deserialize)]
 struct SetStatus {
     id: i64,
     status: Status,
@@ -182,6 +190,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: SetStatus = args(name, value)?;
             out(db.set_status(a.id, a.status)?)
         }
+        "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
+        "hand_off" => {
+            let a: HandOff = args(name, value)?;
+            out(db.hand_off(a.id, &a.to, a.follow_up_at)?)
+        }
+        "take_back" => out(db.take_back(args::<Id>(name, value)?.id)?),
         "delete_entry" => {
             db.delete_entry(args::<Id>(name, value)?.id)?;
             Ok(Value::Null)

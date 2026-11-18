@@ -23,6 +23,8 @@ pub enum List {
     /// Everything that is not deleted.
     #[default]
     All,
+    /// Soft-deleted entries, kept for restore.
+    Deleted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
@@ -50,7 +52,9 @@ pub struct Row {
 impl Db {
     /// Entries for the main window. A blank `query` means no search.
     pub fn browse(&self, list: List, query: &str, sort: Sort) -> Result<Vec<Row>> {
-        let found = if query.trim().is_empty() {
+        let found = if list == List::Deleted {
+            self.deleted_entries()?
+        } else if query.trim().is_empty() {
             self.list_entries(None)?
         } else {
             self.search(query)?
@@ -63,7 +67,7 @@ impl Db {
                 List::Open => entry.status == Status::Open,
                 List::Waiting => entry.status == Status::Waiting,
                 List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-                List::All => true,
+                List::All | List::Deleted => true,
             };
             if !keep {
                 continue;
