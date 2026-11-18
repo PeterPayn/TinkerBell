@@ -50,6 +50,7 @@ pub struct Db {
     pub(crate) conn: Connection,
     read_only: bool,
     clock: Box<dyn Fn() -> i64 + Send>,
+    pub(crate) rules: crate::review::Rules,
 }
 
 fn system_now() -> i64 {
@@ -115,6 +116,7 @@ impl Db {
                     conn,
                     read_only: true,
                     clock: Box::new(system_now),
+                    rules: Default::default(),
                 });
             }
             if version > 0 && version < SCHEMA_VERSION {
@@ -130,6 +132,7 @@ impl Db {
             conn,
             read_only: false,
             clock: Box::new(system_now),
+            rules: Default::default(),
         })
     }
 
@@ -141,6 +144,7 @@ impl Db {
             conn,
             read_only: false,
             clock: Box::new(system_now),
+            rules: Default::default(),
         })
     }
 

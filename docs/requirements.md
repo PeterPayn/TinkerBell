@@ -72,14 +72,16 @@ Capture a thought in seconds without leaving the current task, then sort, follow
   - Waiting entries unchanged for 7 days, or past their follow-up date
   - snoozed entries whose date has passed
   - Inbox entries
-- Done and Dropped entries hide from default lists after 30 days, never deleted.
+  - Any open or waiting entry whose follow-up date has come
+  - A snooze that ended counts once; touching the entry afterwards settles it
+- Done and Dropped entries hide from the Done and All lists after 30 days, never deleted. Search still finds them.
 - Due items show as a counter on the bar. Clicking it walks through them one by one with three actions: Done, Push back (snooze choices), Do now (opens the entry). No Windows pop-ups.
 - Thresholds are settings.
 
 **Morning brief** (idea, details later):
 
-- On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting).
-- Yes opens the main window on a brief: what is due today, what is due in the next days, and what has been sitting untouched for a while.
+- The prompt shows on the bar. On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting).
+- Yes opens the main window on a brief: what is due today (overdue first), what is due in the next 7 days, and what has been sitting untouched for a while.
 
 ## 8. Privacy
 

@@ -7,9 +7,6 @@ use serde::{Deserialize, Serialize};
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
 
-/// Done and dropped entries drop out of the Done list after this long.
-pub const CLOSED_VISIBLE_SECS: i64 = 30 * 24 * 3600;
-
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
 
@@ -25,6 +22,8 @@ pub enum List {
     /// Everything that is not deleted.
     #[default]
     All,
+    /// Everything that needs attention (see `review`).
+    Review,
     /// Soft-deleted entries, kept for restore.
     Deleted,
 }
@@ -41,6 +40,14 @@ pub enum Sort {
     Status,
     /// First tag name, A to Z; untagged entries last.
     Tag,
+}
+
+/// Hide the text of a private entry until it is revealed (C8).
+pub(crate) fn mask_private(entry: &mut Entry) {
+    if entry.private {
+        entry.text = PRIVATE_PLACEHOLDER.to_string();
+        entry.description = String::new();
+    }
 }
 
 /// One list row: the entry plus its tag names. Private text is withheld.
@@ -66,7 +73,8 @@ impl Db {
         } else {
             self.search(query)?
         };
-        let cutoff = self.now() - CLOSED_VISIBLE_SECS;
+        let cutoff = self.now() - self.rules.closed_hide_days * 24 * 3600;
+        let searching = !query.trim().is_empty();
         let mut rows = Vec::new();
         for entry in found {
             let keep = match list {
@@ -74,7 +82,12 @@ impl Db {
                 List::Open => entry.status == Status::Open,
                 List::Waiting => entry.status == Status::Waiting,
                 List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-                List::All | List::Deleted => true,
+                // Old closed entries leave the default list but stay searchable.
+                List::All => {
+                    searching || !entry.status.is_closed() || entry.closed_at.unwrap_or(0) >= cutoff
+                }
+                List::Review => self.review_reason(&entry).is_some(),
+                List::Deleted => true,
             };
             if !keep {
                 continue;
@@ -88,13 +101,10 @@ impl Db {
             }
             let tags = of_entry.into_iter().map(|t| t.name).collect();
             let mut entry = entry;
-            if entry.private {
-                entry.text = PRIVATE_PLACEHOLDER.to_string();
-                entry.description = String::new();
-            }
+            mask_private(&mut entry);
             rows.push(Row { entry, tags });
         }
-        sort_rows(&mut rows, sort, !query.trim().is_empty());
+        sort_rows(&mut rows, sort, searching);
         Ok(rows)
     }
 }

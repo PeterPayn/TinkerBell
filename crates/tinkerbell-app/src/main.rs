@@ -173,7 +173,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let db = Db::open(&data_dir.join("tinkerbell.db"))?;
+    let mut db = Db::open(&data_dir.join("tinkerbell.db"))?;
+    db.set_rules(settings.rules());
 
     let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
         Ok(()) => true,
