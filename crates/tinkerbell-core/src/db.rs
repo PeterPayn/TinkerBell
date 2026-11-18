@@ -1,0 +1,209 @@
+//! Database file, migrations and the shared `Db` handle.
+//!
+//! Upgrade rules (architecture §6b): every migration is forward-only and
+//! numbered. All pending migrations run in one transaction, so a skipped
+//! release changes nothing. Before the first one runs, the file is copied to
+//! `backups/pre-upgrade-vX.db` next to the database. A database newer than
+//! this exe opens read-only and is never touched.
+
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use thiserror::Error;
+
+/// Every migration, in order. The version is the position, starting at 1.
+const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_init.sql")];
+
+/// Schema version this exe writes.
+pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
+
+#[derive(Debug, Error)]
+pub enum DbError {
+    #[error("database error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("file error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("migration to version {version} failed, database left unchanged: {source}")]
+    Migration {
+        version: i64,
+        source: rusqlite::Error,
+    },
+    #[error("the database is read-only: update TinkerBell")]
+    ReadOnly,
+    #[error("the text is empty")]
+    EmptyText,
+    #[error("not found")]
+    NotFound,
+    #[error("a tag with this name already exists here")]
+    DuplicateTag,
+    #[error("a tag cannot move into itself or its own children")]
+    TagCycle,
+}
+
+pub type Result<T> = std::result::Result<T, DbError>;
+
+/// Open database. All entry and tag functions hang off this type.
+pub struct Db {
+    pub(crate) conn: Connection,
+    read_only: bool,
+    clock: fn() -> i64,
+}
+
+fn system_now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Schema version of an open connection; 0 for an empty file.
+fn read_version(conn: &Connection) -> Result<i64> {
+    let has_meta: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_meta {
+        return Ok(0);
+    }
+    let v: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'schema_version'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(v.and_then(|s| s.parse().ok()).unwrap_or(0))
+}
+
+fn run_migrations(conn: &mut Connection, from: i64) -> Result<()> {
+    let tx = conn.transaction()?;
+    for (i, sql) in MIGRATIONS.iter().enumerate().skip(from as usize) {
+        let version = i as i64 + 1;
+        let step = || -> rusqlite::Result<()> {
+            tx.execute_batch(sql)?;
+            tx.execute(
+                "INSERT INTO meta (key, value) VALUES ('schema_version', ?1)
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                [version.to_string()],
+            )?;
+            Ok(())
+        };
+        // Dropping `tx` on error rolls everything back.
+        step().map_err(|source| DbError::Migration { version, source })?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+impl Db {
+    /// Open or create the database at `path`, upgrading it when needed.
+    ///
+    /// Older file: backup, then migrate. Newer file: read-only.
+    pub fn open(path: &Path) -> Result<Db> {
+        let existing = path.exists();
+        if existing {
+            let probe = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            let version = read_version(&probe)?;
+            drop(probe);
+            if version > SCHEMA_VERSION {
+                let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                return Ok(Db {
+                    conn,
+                    read_only: true,
+                    clock: system_now,
+                });
+            }
+            if version > 0 && version < SCHEMA_VERSION {
+                backup_before_upgrade(path, version)?;
+            }
+        }
+        let mut conn = Connection::open(path)?;
+        let version = read_version(&conn)?;
+        if version < SCHEMA_VERSION {
+            run_migrations(&mut conn, version)?;
+        }
+        Ok(Db {
+            conn,
+            read_only: false,
+            clock: system_now,
+        })
+    }
+
+    /// Fresh in-memory database at the current version (tests).
+    pub fn open_in_memory() -> Result<Db> {
+        let mut conn = Connection::open_in_memory()?;
+        run_migrations(&mut conn, 0)?;
+        Ok(Db {
+            conn,
+            read_only: false,
+            clock: system_now,
+        })
+    }
+
+    /// Replace the clock (tests).
+    pub fn set_clock(&mut self, clock: fn() -> i64) {
+        self.clock = clock;
+    }
+
+    pub fn is_read_only(&self) -> bool {
+        self.read_only
+    }
+
+    pub fn schema_version(&self) -> Result<i64> {
+        read_version(&self.conn)
+    }
+
+    pub fn meta_get(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
+            .optional()?)
+    }
+
+    pub fn meta_set(&self, key: &str, value: &str) -> Result<()> {
+        self.writable()?;
+        self.conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            [key, value],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn now(&self) -> i64 {
+        (self.clock)()
+    }
+
+    /// Every write goes through this check.
+    pub(crate) fn writable(&self) -> Result<()> {
+        if self.read_only {
+            Err(DbError::ReadOnly)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+fn backup_before_upgrade(path: &Path, from: i64) -> Result<()> {
+    let dir: PathBuf = path.parent().unwrap_or(Path::new(".")).join("backups");
+    std::fs::create_dir_all(&dir)?;
+    std::fs::copy(path, dir.join(format!("pre-upgrade-v{from}.db")))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_copies_the_file_into_backups_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tinkerbell.db");
+        std::fs::write(&path, b"old data").unwrap();
+        backup_before_upgrade(&path, 3).unwrap();
+        let copy = dir.path().join("backups").join("pre-upgrade-v3.db");
+        assert_eq!(std::fs::read(copy).unwrap(), b"old data");
+    }
+}

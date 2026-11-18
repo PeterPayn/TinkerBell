@@ -1,0 +1,349 @@
+use std::path::Path;
+
+use rusqlite::Connection;
+use tinkerbell_core::entry::{EntryPatch, Status};
+use tinkerbell_core::{Db, DbError, SCHEMA_VERSION};
+
+fn db() -> Db {
+    let mut db = Db::open_in_memory().unwrap();
+    db.set_clock(|| 1_000);
+    db
+}
+
+#[test]
+fn new_database_has_current_version() {
+    assert_eq!(db().schema_version().unwrap(), SCHEMA_VERSION);
+}
+
+#[test]
+fn entry_create_and_read() {
+    let db = db();
+    let id = db.create_entry("  Call Christian ", "spark").unwrap();
+    let e = db.get_entry(id).unwrap();
+    assert_eq!(e.text, "Call Christian");
+    assert_eq!(e.status, Status::Open);
+    assert!(e.inbox);
+    assert_eq!(e.created_at, 1_000);
+    assert!(matches!(
+        db.create_entry("   ", "spark"),
+        Err(DbError::EmptyText)
+    ));
+}
+
+#[test]
+fn update_writes_history_only_for_real_changes() {
+    let mut db = db();
+    let id = db.create_entry("a", "spark").unwrap();
+    db.set_clock(|| 2_000);
+    let patch = EntryPatch {
+        text: Some("a".into()), // same value
+        description: Some("more".into()),
+        handed_to: Some(Some("Eva".into())),
+        ..Default::default()
+    };
+    let e = db.update_entry(id, &patch).unwrap();
+    assert_eq!(e.description, "more");
+    assert_eq!(e.handed_to.as_deref(), Some("Eva"));
+    assert_eq!(e.modified_at, 2_000);
+    let fields: Vec<_> = db
+        .history(id)
+        .unwrap()
+        .into_iter()
+        .map(|h| h.field)
+        .collect();
+    assert_eq!(fields, ["created", "description", "handed_to"]);
+
+    // Same patch again: nothing changes, nothing is logged.
+    db.set_clock(|| 3_000);
+    let e = db.update_entry(id, &patch).unwrap();
+    assert_eq!(e.modified_at, 2_000);
+    assert_eq!(db.history(id).unwrap().len(), 3);
+
+    // Clearing an optional field.
+    let e = db
+        .update_entry(
+            id,
+            &EntryPatch {
+                handed_to: Some(None),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(e.handed_to, None);
+}
+
+#[test]
+fn status_stamps_closed_at_and_reopen_clears_it() {
+    let mut db = db();
+    let id = db.create_entry("a", "spark").unwrap();
+    db.set_clock(|| 5_000);
+    let e = db.set_status(id, Status::Done).unwrap();
+    assert_eq!(e.closed_at, Some(5_000));
+    let e = db.set_status(id, Status::Open).unwrap();
+    assert_eq!(e.closed_at, None);
+    let h = db.history(id).unwrap();
+    let last = h.last().unwrap();
+    assert_eq!(
+        (
+            last.field.as_str(),
+            last.old.as_deref(),
+            last.new.as_deref()
+        ),
+        ("status", Some("done"), Some("open"))
+    );
+}
+
+#[test]
+fn soft_delete_hides_and_restore_brings_back() {
+    let db = db();
+    let id = db.create_entry("a", "spark").unwrap();
+    db.delete_entry(id).unwrap();
+    assert!(db.list_entries(None).unwrap().is_empty());
+    assert!(db.search("a").unwrap().is_empty());
+    assert!(db.get_entry(id).unwrap().deleted_at.is_some());
+    db.restore_entry(id).unwrap();
+    assert_eq!(db.list_entries(None).unwrap().len(), 1);
+}
+
+#[test]
+fn list_filters_by_status_newest_first() {
+    let mut db = db();
+    let a = db.create_entry("a", "spark").unwrap();
+    db.set_clock(|| 2_000);
+    let b = db.create_entry("b", "spark").unwrap();
+    db.set_status(a, Status::Done).unwrap();
+    let ids: Vec<_> = db
+        .list_entries(None)
+        .unwrap()
+        .iter()
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(ids, [b, a]);
+    let open = db.list_entries(Some(Status::Open)).unwrap();
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].id, b);
+}
+
+#[test]
+fn search_matches_prefix_description_and_survives_edits() {
+    let db = db();
+    let id = db.create_entry("Call Christian", "spark").unwrap();
+    db.create_entry("Buy coffee", "spark").unwrap();
+    assert_eq!(db.search("chri").unwrap().len(), 1);
+    assert_eq!(db.search("call chr").unwrap().len(), 1);
+    assert!(db.search("zebra").unwrap().is_empty());
+    db.update_entry(
+        id,
+        &EntryPatch {
+            description: Some("about the zebra".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(db.search("zebra").unwrap().len(), 1);
+    db.update_entry(
+        id,
+        &EntryPatch {
+            text: Some("Ring Eva".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(db.search("christian").unwrap().is_empty());
+    assert_eq!(db.search("eva").unwrap().len(), 1);
+    // Quotes and operators in user input never break the query.
+    assert!(db.search("\"").unwrap().is_empty());
+    assert!(db.search("AND OR (").unwrap().is_empty());
+}
+
+#[test]
+fn tag_names_are_unique_per_parent_ignoring_case() {
+    let db = db();
+    let work = db.create_tag("work", None).unwrap();
+    assert!(matches!(
+        db.create_tag("WORK", None),
+        Err(DbError::DuplicateTag)
+    ));
+    let home = db.create_tag("home", None).unwrap();
+    db.create_tag("misc", Some(work)).unwrap(); // same name under another parent is fine
+    db.create_tag("misc", Some(home)).unwrap();
+    assert!(matches!(
+        db.create_tag("misc", Some(work)),
+        Err(DbError::DuplicateTag)
+    ));
+    assert!(matches!(
+        db.rename_tag(home, "Work"),
+        Err(DbError::DuplicateTag)
+    ));
+    db.rename_tag(home, "private").unwrap();
+    assert_eq!(db.get_tag(home).unwrap().name, "private");
+}
+
+#[test]
+fn move_tag_refuses_cycles() {
+    let db = db();
+    let a = db.create_tag("a", None).unwrap();
+    let b = db.create_tag("b", Some(a)).unwrap();
+    let c = db.create_tag("c", Some(b)).unwrap();
+    assert!(matches!(db.move_tag(a, Some(c)), Err(DbError::TagCycle)));
+    assert!(matches!(db.move_tag(a, Some(a)), Err(DbError::TagCycle)));
+    db.move_tag(c, None).unwrap();
+    assert_eq!(db.get_tag(c).unwrap().parent_id, None);
+}
+
+#[test]
+fn attach_detach_counts_logs_and_ignores_repeats() {
+    let db = db();
+    let e = db.create_entry("a", "spark").unwrap();
+    let t = db.create_tag("work", None).unwrap();
+    db.attach_tag(e, t).unwrap();
+    db.attach_tag(e, t).unwrap();
+    assert_eq!(db.get_tag(t).unwrap().use_count, 1);
+    assert_eq!(db.tags_of_entry(e).unwrap().len(), 1);
+    db.detach_tag(e, t).unwrap();
+    db.detach_tag(e, t).unwrap();
+    assert_eq!(db.get_tag(t).unwrap().use_count, 0);
+    let tag_rows = db
+        .history(e)
+        .unwrap()
+        .into_iter()
+        .filter(|h| h.field == "tag")
+        .count();
+    assert_eq!(tag_rows, 2);
+}
+
+#[test]
+fn folder_view_includes_child_tags() {
+    let db = db();
+    let work = db.create_tag("work", None).unwrap();
+    let spec = db.create_tag("spec", Some(work)).unwrap();
+    let e1 = db.create_entry("one", "spark").unwrap();
+    let e2 = db.create_entry("two", "spark").unwrap();
+    db.attach_tag(e1, work).unwrap();
+    db.attach_tag(e2, spec).unwrap();
+    assert_eq!(db.entries_with_tag(work, false).unwrap().len(), 1);
+    assert_eq!(db.entries_with_tag(work, true).unwrap().len(), 2);
+    assert_eq!(db.entries_with_tag(spec, true).unwrap().len(), 1);
+}
+
+#[test]
+fn delete_tag_lifts_children_and_frees_the_name() {
+    let db = db();
+    let work = db.create_tag("work", None).unwrap();
+    let spec = db.create_tag("spec", Some(work)).unwrap();
+    let e = db.create_entry("one", "spark").unwrap();
+    db.attach_tag(e, work).unwrap();
+    db.delete_tag(work).unwrap();
+    assert_eq!(db.get_tag(spec).unwrap().parent_id, None);
+    assert!(matches!(db.get_tag(work), Err(DbError::NotFound)));
+    assert!(db.tags_of_entry(e).unwrap().is_empty());
+    db.create_tag("work", None).unwrap();
+}
+
+#[test]
+fn meta_roundtrip() {
+    let db = db();
+    assert_eq!(db.meta_get("k").unwrap(), None);
+    db.meta_set("k", "1").unwrap();
+    db.meta_set("k", "2").unwrap();
+    assert_eq!(db.meta_get("k").unwrap().as_deref(), Some("2"));
+}
+
+#[test]
+fn file_database_reopens_without_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tinkerbell.db");
+    let id = Db::open(&path)
+        .unwrap()
+        .create_entry("kept", "spark")
+        .unwrap();
+    let db = Db::open(&path).unwrap();
+    assert_eq!(db.get_entry(id).unwrap().text, "kept");
+    assert!(!dir.path().join("backups").exists());
+}
+
+#[test]
+fn newer_database_opens_read_only_and_is_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tinkerbell.db");
+    let id = Db::open(&path)
+        .unwrap()
+        .create_entry("kept", "spark")
+        .unwrap();
+    let future = (SCHEMA_VERSION + 5).to_string();
+    Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE meta SET value = ?1 WHERE key = 'schema_version'",
+            [&future],
+        )
+        .unwrap();
+    let before = std::fs::read(&path).unwrap();
+
+    let db = Db::open(&path).unwrap();
+    assert!(db.is_read_only());
+    assert_eq!(db.get_entry(id).unwrap().text, "kept");
+    assert!(matches!(
+        db.create_entry("x", "spark"),
+        Err(DbError::ReadOnly)
+    ));
+    assert!(matches!(
+        db.set_status(id, Status::Done),
+        Err(DbError::ReadOnly)
+    ));
+    drop(db);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn failed_migration_leaves_the_file_unchanged() {
+    // A foreign file whose `meta` table blocks migration 1 (name clash).
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tinkerbell.db");
+    {
+        let c = Connection::open(&path).unwrap();
+        c.execute_batch("CREATE TABLE entry (x); CREATE TABLE junk (y);")
+            .unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let err = Db::open(&path).err().expect("migration must fail");
+    assert!(matches!(err, DbError::Migration { version: 1, .. }));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+/// Every released version leaves a sample file in `tests/fixtures/`. All of
+/// them must upgrade to the current schema with their data intact.
+#[test]
+fn every_release_fixture_upgrades() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let mut seen = 0;
+    for file in std::fs::read_dir(dir).unwrap() {
+        let file = file.unwrap().path();
+        if file.extension().is_none_or(|e| e != "db") {
+            continue;
+        }
+        seen += 1;
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("tinkerbell.db");
+        std::fs::copy(&file, &path).unwrap();
+
+        let db = Db::open(&path).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        assert!(!db.is_read_only(), "{}", file.display());
+        assert_eq!(
+            db.schema_version().unwrap(),
+            SCHEMA_VERSION,
+            "{}",
+            file.display()
+        );
+
+        let call = &db.search("christian").unwrap()[0];
+        assert_eq!(call.text, "Call Christian about the spec");
+        assert_eq!(call.status, Status::Waiting);
+        assert_eq!(call.handed_to.as_deref(), Some("Christian"));
+        let tags = db.tags_of_entry(call.id).unwrap();
+        assert_eq!(tags[0].name, "spec");
+        assert_eq!(db.list_entries(None).unwrap().len(), 2);
+        assert!(db.history(call.id).unwrap().len() >= 3);
+    }
+    assert!(seen > 0, "no fixtures found");
+}
