@@ -1,0 +1,21 @@
+# Chunk tracker
+
+Statuses: Planned · In progress · Implemented (awaiting review) · Reviewed · Rejected (note).
+Owner: the agent working the chunk (Claude, Codex), empty otherwise. Only the owner sets Reviewed or Rejected.
+Chunk goals: `docs/architecture.md` §8.
+
+| Chunk | Title | Status | Owner | Note |
+| --- | --- | --- | --- | --- |
+| S0 | Spike: CI, bar, hotkey, hide from capture | Planned |  | Creates the Cargo workspace; `make check` only works from here. Also decides the optional Linux Tauri tier. |
+| C1 | Core database | Planned |  |  |
+| H1 | Test harness: dev server, fixtures, screenshots | Planned |  |  |
+| C2 | Capture bar | Planned |  |  |
+| C3 | Tags on the bar | Planned |  |  |
+| C4 | Main window shell | Planned |  |  |
+| C5 | Detail panel | Planned |  |  |
+| C6 | Tag management and tree | Planned |  |  |
+| C7 | Reminders, review and morning brief | Planned |  |  |
+| C8 | Privacy | Planned |  |  |
+| C9 | Import and export | Planned |  |  |
+| C10 | Robustness | Planned |  |  |
+| C11 | Polish, v1.0 release | Planned |  |  |

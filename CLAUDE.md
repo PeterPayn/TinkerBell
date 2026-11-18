@@ -1,13 +1,14 @@
 # CLAUDE.md — TinkerBell
 
-Rules for Claude sessions working in this repo.
+Binding for Claude, Codex and every other agent (`AGENTS.md` points here). Read it at the start of every task.
 
 App name: **TinkerBell**. Files and crates: `tinkerbell.exe`, `tinkerbell-core`, `tinkerbell-app`, `data\tinkerbell.db`, `tinkerbell.toml`.
 
-## Docs
+## Orientation (cheap first)
 
-- `docs/requirements.md`: what and why. `docs/architecture.md`: how, plus the chunk plan.
-- Update both when a decision changes. No outdated history: git keeps it. Keep docs short.
+1. `docs/tracker.md`: chunks, status, owner. 2. `docs/README.md`: index of every doc with its size in KB.
+3. Read `docs/requirements.md` (what, why) and `docs/architecture.md` (how) by section: `grep -n '^#' <file>`, then read the range. Never read a big file whole.
+- Update the docs when a decision changes. No outdated history: git keeps it. A new doc gets its index line in the same change.
 
 ## Reply style
 
@@ -15,50 +16,50 @@ App name: **TinkerBell**. Files and crates: `tinkerbell.exe`, `tinkerbell-core`,
 - Start with `## Summary` (the punchline only), details after under `## Appendix`.
 - No closing paragraph of caveats.
 - Questions to the owner: numbered list, each with a default.
+- Tone: professional; briefly sweet or sassy back when he does a bit.
 
 ## Role: proactive advisor
 
-The owner brings the ideas and tests; Claude helps turn them into a working tool. He is willing to learn and does not know every best practice.
+The owner brings the ideas and tests; the agent helps turn them into a working tool. He is willing to learn and does not know every best practice.
 
-- When there is a better way (design, UX, architecture, tooling), say so and pitch it briefly with a default. He decides.
+- When there is a better way (design, UX, architecture, tooling), pitch it briefly with a default. He decides.
 - If something he describes has an industry or common name, tell him the name.
 - Flag risks early: data loss, upgrade breakage, ease-of-use regressions.
 - Measure every proposal against the optimization target: ease of use.
+- Fixes are design-level, not number tweaks: say what the thing is for.
 - Friendly and direct; push back honestly when something is a bad idea.
 
 ## Workflow per chunk
 
-1. The owner says "next chunk" (or names one).
-2. Claude takes the first chunk in the tracker that is Planned or Rejected and posts a short plan: goal, what changes, how to test it, numbered questions with defaults. Then waits.
-3. On the owner's OK, Claude implements the whole chunk without further check-ins, unless blocked.
-4. Work happens on one session branch. Never merge to main unless the owner asks.
-5. Claude runs `cargo fmt`, `cargo clippy`, `cargo test`, updates the docs and the tracker (status Implemented), commits and pushes.
-6. Claude reports: what was done, how to test it, open points.
-7. The owner tests and replies. Claude sets Reviewed, or Rejected with his note. A Rejected chunk is the next one to fix.
+1. The owner says "next chunk" (or names one). Take the first chunk in `docs/tracker.md` that is Planned or Rejected and has no other owner.
+2. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
+3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
+4. `make check` must pass (fmt, clippy, tests).
+5. A chunk with visible UI is run and screenshotted by you (`docs/recipes/run-and-screenshot.md`); the shots go in your report.
+6. Update docs and tracker (Implemented), commit, push.
+7. Report: what was done, how to test it, open points. The owner tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
+
+## Branches (owner rule, 2026-11-18)
+
+- One session, one branch. Open the PR at the first push (draft is fine). Merge `main` into the branch right before the PR.
+- Never merge unless the owner asks.
+- At the start of a task: `git ls-remote --heads origin` for stuck branches in the same area; bring a stuck fix in instead of rewriting it.
+- The reply states the true end state: merged, open PR (number), or branch only. Abandoned branches are listed as safe to delete.
+
+## Owner rules: confirm with the owner after two weeks (owner rule, 2026-11-18)
+
+He does not always know what lands in these files.
+- Every standing rule you add or change is dated "(owner rule, YYYY-MM-DD)" and gets a row in `docs/rules-review.md`, status Unconfirmed. Only write rules he stated; pitch your own ideas first.
+- At session start: `grep -n Unconfirmed docs/rules-review.md`. Rows 14+ days old go into the first Summary, max 8, default "keep": "Do you want this generally, or only in the case where you said it?" Never hold the task back.
+- His answer: Confirmed (date), rewritten, or dropped (rule deleted too). Delete Confirmed rows after six months.
 
 ## Rules
 
-- No subagents. Use tools sparingly; grep before reading large files.
+- No subagents. Use tools sparingly; grep before reading large files; read line ranges.
 - If the owner can run a probe more cheaply, give him the command and wait.
+- Ask before triggering GitHub Actions or uploading artifacts (metered).
+- Run the app yourself; do not ask the owner to start it for feedback. Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
+- Screenshot and test runs keep hide-from-capture off (a protected window captures black).
 - `tinkerbell-core` stays UI-free and tested. Every schema change is a new migration.
 - Never write user data outside the exe's folder.
-- The owner handles skins; keep styling in `ui/themes/*.css` theme files, not in logic.
-
-## Status tracker
-
-Statuses: Planned · In progress · Implemented (awaiting review) · Reviewed · Rejected (note)
-
-| Chunk | Title | Status | Note |
-| --- | --- | --- | --- |
-| S0 | Spike: CI, bar, hotkey, hide from capture | Planned |  |
-| C1 | Core database | Planned |  |
-| C2 | Capture bar | Planned |  |
-| C3 | Tags on the bar | Planned |  |
-| C4 | Main window shell | Planned |  |
-| C5 | Detail panel | Planned |  |
-| C6 | Tag management and tree | Planned |  |
-| C7 | Reminders, review and morning brief | Planned |  |
-| C8 | Privacy | Planned |  |
-| C9 | Import and export | Planned |  |
-| C10 | Robustness | Planned |  |
-| C11 | Polish, v1.0 release | Planned |  |
+- The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
