@@ -1,10 +1,10 @@
-//! Where the windows were last. Stored in `data/window-state.json`.
+//! Where the windows were last. Stored in the database (settings row
+//! `window_state`); the old `data/window-state.json` is read once to seed it.
 //!
 //! Positions are in physical pixels. A saved frame is only used if enough of
 //! it is still on a connected monitor, so unplugging a screen never leaves a
 //! window out of reach.
 
-use std::io;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -63,12 +63,14 @@ impl WindowState {
             .unwrap_or_default()
     }
 
-    /// Write through a temp file so a crash never leaves half a file.
-    pub fn save(&self, dir: &Path) -> io::Result<()> {
-        let text = serde_json::to_string_pretty(self).map_err(io::Error::other)?;
-        let tmp = dir.join(format!("{FILE_NAME}.tmp"));
-        std::fs::write(&tmp, text)?;
-        std::fs::rename(&tmp, dir.join(FILE_NAME))
+    /// As stored in the database (one settings row).
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).expect("window state serializes")
+    }
+
+    /// Read the stored text. Anything unreadable gives the empty state.
+    pub fn from_json(text: &str) -> Self {
+        serde_json::from_str(text).unwrap_or_default()
     }
 }
 
@@ -112,8 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn save_then_load_round_trips() {
-        let dir = tempfile::tempdir().unwrap();
+    fn json_round_trips() {
         let state = WindowState {
             spark: Some(Pos { x: 40, y: 900 }),
             spark_size: Some(Size {
@@ -128,8 +129,7 @@ mod tests {
                 maximized: true,
             }),
         };
-        state.save(dir.path()).unwrap();
-        assert_eq!(WindowState::load(dir.path()), state);
+        assert_eq!(WindowState::from_json(&state.to_json()), state);
     }
 
     #[test]

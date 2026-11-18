@@ -4,7 +4,7 @@
 
 mod focus;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -19,7 +19,7 @@ use tauri::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
 use tinkerbell_core::settings::Settings;
-use tinkerbell_core::window_state::{Area, Frame, Pos, Size, WindowState, reachable};
+use tinkerbell_core::window_state::{self, Area, Frame, Pos, Size, WindowState, reachable};
 
 /// Window label of Spark, the capture bar.
 const SPARK: &str = "bar";
@@ -142,7 +142,7 @@ fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> 
         .db
         .lock()
         .map_err(|_| "db lock")?
-        .set_pref("autostart", enabled)
+        .set_flag("autostart", enabled)
         .map_err(|e| e.to_string())?;
     state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
     Ok(enabled)
@@ -190,7 +190,7 @@ fn set_hide_from_capture(
         .db
         .lock()
         .map_err(|_| "db lock")?
-        .set_pref(key, hidden)
+        .set_flag(key, hidden)
         .map_err(|e| e.to_string())?;
     let mut status = state.status.lock().map_err(|_| "status lock")?;
     if key == "hide_spark" {
@@ -455,7 +455,7 @@ fn monitor_areas(window: &WebviewWindow) -> Vec<Area> {
 type SharedState = Arc<Mutex<WindowState>>;
 
 /// Change the remembered state and write it only if it differs.
-fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowState)) {
+fn remember(shared: &SharedState, app: &AppHandle, change: impl FnOnce(&mut WindowState)) {
     let Ok(mut state) = shared.lock() else {
         return;
     };
@@ -463,7 +463,12 @@ fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowSta
     change(&mut next);
     if next != *state {
         *state = next;
-        let _ = next.save(dir);
+        // Before startup has finished there is no database handle yet: skip.
+        if let Some(state) = app.try_state::<AppState>()
+            && let Ok(db) = state.db.lock()
+        {
+            let _ = db.save_window_state(&next);
+        }
     }
 }
 
@@ -511,7 +516,7 @@ fn restore_main(window: &WebviewWindow, saved: &WindowState) {
 
 /// Remember where the main window is. A minimized window reports a parked
 /// position far off screen, so those events are ignored.
-fn track_main(window: &WebviewWindow, shared: &SharedState, dir: &Path) {
+fn track_main(window: &WebviewWindow, shared: &SharedState) {
     if window.is_minimized().unwrap_or(false) {
         return;
     }
@@ -520,7 +525,8 @@ fn track_main(window: &WebviewWindow, shared: &SharedState, dir: &Path) {
         return;
     };
     let areas = monitor_areas(window);
-    remember(shared, dir, |state| {
+    let app = window.app_handle().clone();
+    remember(shared, &app, |state| {
         if maximized {
             if let Some(frame) = state.main.as_mut() {
                 frame.maximized = true;
@@ -542,7 +548,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = exe_dir()?;
     let mut notes = Vec::new();
 
-    let (settings, settings_note) = Settings::load_or_recover(&dir);
+    // The old toml file is only read once, to seed the database.
+    let (old_settings, settings_note) = Settings::load_or_recover(&dir);
     if let Some(n) = settings_note {
         log(&dir, &n);
         notes.push(n);
@@ -569,17 +576,25 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         log(&dir, n);
         notes.push(n.to_string());
     }
+    // First start after the upgrade: take the old toml and window-state values once.
+    let _ = db.seed_settings(&old_settings);
+    let old_state = dir.join("data").join(window_state::FILE_NAME);
+    if matches!(
+        db.seed_window_state(&WindowState::load(&data_dir)),
+        Ok(true)
+    ) {
+        let _ = std::fs::remove_file(old_state);
+    }
+    let settings = db.settings().unwrap_or(old_settings);
+    let db_window_state = db.window_state().unwrap_or_default();
     db.set_rules(settings.rules());
-    // First start after the upgrade: take the old toml values once.
-    let _ = db.seed_prefs(settings.legacy_prefs());
-    let prefs = db.prefs().unwrap_or_default();
     let can_hide = capture_supported();
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
     // Keeps the Run entry pointing at the current exe, also after a move.
     // A locked-down laptop may refuse the registry: only complain when the user asked for autostart.
-    if let Err(e) = apply_autostart(prefs.autostart) {
+    if let Err(e) = apply_autostart(settings.autostart) {
         log(&dir, &format!("autostart: {e}"));
-        if prefs.autostart {
+        if settings.autostart {
             notes.push(format!("Autostart could not be set: {e}"));
         }
     }
@@ -601,18 +616,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
-        .content_protected(prefs.hide_spark && can_hide)
+        .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir)
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
         .build()?;
-    let data_dir_state = dir.join("data");
-    let shared: SharedState = Arc::new(Mutex::new(WindowState::load(&data_dir_state)));
+    let shared: SharedState = Arc::new(Mutex::new(db_window_state));
     let saved = *shared.lock().expect("window state lock");
     restore_spark(&window, &saved);
     {
         let shared = shared.clone();
-        let data_dir = data_dir_state.clone();
+        let app_handle = app.handle().clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
             if let WindowEvent::Resized(size) = event
@@ -624,7 +638,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                     width: size.width,
                     height: size.height,
                 };
-                remember(&shared, &data_dir, |state| state.spark_size = Some(size));
+                remember(&shared, &app_handle, |state| state.spark_size = Some(size));
             }
             if let WindowEvent::Moved(pos) = event
                 && reachable(
@@ -635,7 +649,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 )
             {
                 let pos = Pos { x: pos.x, y: pos.y };
-                remember(&shared, &data_dir, |state| state.spark = Some(pos));
+                remember(&shared, &app_handle, |state| state.spark = Some(pos));
             }
         });
     }
@@ -648,21 +662,20 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .min_inner_size(640.0, 420.0)
         .decorations(false)
         .visible(false)
-        .content_protected(prefs.hide_main && can_hide)
+        .content_protected(settings.hide_main && can_hide)
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
     restore_main(&main_window, &saved);
     let hide_target = main_window.clone();
     let main_shared = shared.clone();
-    let main_data_dir = data_dir_state.clone();
     main_window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             close_one(hide_target.app_handle(), "main");
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
-            track_main(&hide_target, &main_shared, &main_data_dir);
+            track_main(&hide_target, &main_shared);
         }
         _ => {}
     });
@@ -672,11 +685,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         status: Mutex::new(Status {
             hotkey: settings.hotkey.replace("Super", "Win"),
             hotkey_ok,
-            hide_spark: prefs.hide_spark && can_hide,
-            hide_main: prefs.hide_main && can_hide,
+            hide_spark: settings.hide_spark && can_hide,
+            hide_main: settings.hide_main && can_hide,
             capture_supported: can_hide,
             theme: settings.theme_name().to_string(),
-            autostart: prefs.autostart,
+            autostart: settings.autostart,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),
