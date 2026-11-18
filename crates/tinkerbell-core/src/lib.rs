@@ -10,6 +10,7 @@ pub mod palette;
 pub mod review;
 pub mod safety;
 pub mod settings;
+pub mod smart;
 pub mod tag;
 pub mod window_state;
 

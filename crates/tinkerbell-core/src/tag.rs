@@ -246,12 +246,17 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The chips for the capture bar: pinned tags first, then the most used,
-    /// then by name. At most `limit`.
+    /// The chips for the capture bar: pinned tags first, then the most recently
+    /// used (newest entry carrying the tag), then the most used, then by name.
+    /// At most `limit`.
     pub fn chip_tags(&self, limit: u32) -> Result<Vec<Tag>> {
         let mut stmt = self.conn.prepare(&format!(
             "SELECT {COLS} FROM tag WHERE deleted_at IS NULL \
-             ORDER BY pinned DESC, use_count DESC, name COLLATE NOCASE LIMIT ?1"
+             ORDER BY pinned DESC, \
+             ifnull((SELECT max(e.created_at) FROM entry_tag et \
+                     JOIN entry e ON e.id = et.entry_id \
+                     WHERE et.tag_id = tag.id AND e.deleted_at IS NULL), 0) DESC, \
+             use_count DESC, name COLLATE NOCASE LIMIT ?1"
         ))?;
         let rows = stmt.query_map([limit], map_tag)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

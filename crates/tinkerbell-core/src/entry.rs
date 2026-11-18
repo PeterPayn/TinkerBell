@@ -187,6 +187,7 @@ impl Db {
         tag_ids: &[i64],
         private: bool,
         inbox: bool,
+        follow_up_at: Option<i64>,
     ) -> Result<i64> {
         // Fail on a bad tag before anything is written.
         for tag_id in tag_ids {
@@ -196,7 +197,7 @@ impl Db {
         for tag_id in tag_ids {
             self.attach_tag(id, *tag_id)?;
         }
-        if !tag_ids.is_empty() || private {
+        if !tag_ids.is_empty() || private || follow_up_at.is_some() {
             self.update_entry(
                 id,
                 &EntryPatch {
@@ -206,6 +207,7 @@ impl Db {
                         Some(false)
                     },
                     private: if private { Some(true) } else { None },
+                    follow_up_at: follow_up_at.map(Some),
                     ..EntryPatch::default()
                 },
             )?;

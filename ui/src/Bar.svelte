@@ -4,8 +4,9 @@
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import DueCard from "./DueCard.svelte";
+  import TagPicker from "./TagPicker.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-  import { dayKey, hourOf } from "./lib/snooze";
+  import { dayKey, fromInputDate, hourOf } from "./lib/snooze";
 
   let line = $state("");
   let info = $state("");
@@ -13,18 +14,31 @@
 
   // Sticky state for the next entry: chosen tags and the private toggle stay on
   // after Enter, and so does the inbox toggle. Only a click clears them.
+  // `chips` is every live tag, ranked (pinned, latest use, most used). `row` is
+  // what the row shows: active tags first, then the ranking, up to ROW_MAX.
+  const ROW_MAX = 8;
   let chips = $state<Tag[]>([]);
+  let row = $state<Tag[]>([]);
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
   let inbox = $state(false);
+  // Due date for the next entry only ("YYYY-MM-DD"). Unlike Inbox and Private it
+  // does not stay on: a date that sticks to every later thought would be a trap.
+  let due = $state<string | null>(null);
+  let picking = $state(false); // the all-tags list replaces the line
 
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
-  let pending = $state<{ name: string; tag: Tag | null }[]>([]);
+  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due"; date?: string };
+  let pending = $state<Pending[]>([]);
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
   let pendingIds = $derived(new Set(pending.flatMap((p) => (p.tag ? [p.tag.id] : []))));
-  let loose = $derived(pending.filter((p) => !p.tag || !chips.some((c) => c.id === p.tag!.id)));
+  let loose = $derived(pending.filter((p) => !p.smart && (!p.tag || !row.some((c) => c.id === p.tag!.id))));
+  let typedInbox = $derived(pending.some((p) => p.smart === "inbox"));
+  let typedPrivate = $derived(pending.some((p) => p.smart === "private"));
+  let typedDue = $derived(pending.find((p) => p.smart === "due")?.date ?? null);
+  let effDue = $derived(typedDue ?? due);
 
   // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
   let hint = $state<string | null>(null);
@@ -60,12 +74,55 @@
     input?.focus();
   }
 
+  // Rebuild the row. Tags that stay keep their place, so chips never jump
+  // under the mouse; new ones go on the end.
+  function layout() {
+    const ids = new Set(picked.map((p) => p.id));
+    const active = [...chips.filter((c) => ids.has(c.id)), ...picked.filter((p) => !chips.some((c) => c.id === p.id))];
+    const target = [...active, ...chips.filter((c) => !ids.has(c.id))].slice(0, Math.max(ROW_MAX, active.length));
+    const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
+    row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
+  }
   function refreshChips() {
-    api.chipTags().then((c) => (chips = c)).catch(() => {});
+    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(() => {});
   }
   refreshChips();
 
   const isPicked = (t: Tag) => picked.some((p) => p.id === t.id);
+  // From the all-tags list: switch it on and make sure its chip is in the row.
+  function activate(t: Tag) {
+    if (!isPicked(t)) picked = [...picked, t];
+    layout();
+    closePicker();
+  }
+  function closePicker() {
+    picking = false;
+    input?.focus();
+  }
+
+  // The local date, then the due choices the Due chip walks through.
+  const DUE_STEPS = ["today", "tomorrow", "mon"];
+  async function cycleDue() {
+    input?.focus();
+    const today = dayKey(await api.now());
+    const steps = await Promise.all(DUE_STEPS.map((w) => api.parseDue(w, today)));
+    const at = due === null ? -1 : steps.indexOf(due);
+    due = due === null ? steps[0] : at >= 0 && at < steps.length - 1 ? steps[at + 1] : null;
+  }
+  function dueText(date: string): string {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  }
+  // A `#word` that is a smart tag (`#inbox`, `#private`, `#due:fri`), or null.
+  async function smartOf(name: string): Promise<Pending | null> {
+    const low = name.toLowerCase();
+    if (low === "inbox" || low === "private") return { name, tag: null, smart: low };
+    if (low.startsWith("due:")) {
+      const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
+      if (date) return { name, tag: null, smart: "due", date };
+    }
+    return null;
+  }
   function toggle(t: Tag) {
     picked = isPicked(t) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
@@ -91,6 +148,11 @@
     const mine = ++resolveRun;
     const out: { name: string; tag: Tag | null }[] = [];
     for (const name of editing ? [] : tokenNames(line, false)) {
+      const smart = await smartOf(name);
+      if (smart) {
+        out.push(smart);
+        continue;
+      }
       const found = await api.findTags(name, 50);
       out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
@@ -201,11 +263,22 @@
         await api.updateEntryText(id, text);
       } else {
         const ids = picked.map((t) => t.id);
+        let asPrivate = priv;
+        let asInbox = inbox;
+        let dueDate = due;
         for (const name of names) {
-          const tag = await api.findOrCreateTag(name);
-          if (!ids.includes(tag.id)) ids.push(tag.id);
+          const smart = await smartOf(name);
+          if (smart?.smart === "inbox") asInbox = true;
+          else if (smart?.smart === "private") asPrivate = true;
+          else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
+          else {
+            const tag = await api.findOrCreateTag(name);
+            if (!ids.includes(tag.id)) ids.push(tag.id);
+          }
         }
-        await api.createEntry(text, ids, priv, inbox);
+        await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null);
+        due = null;
+        refreshChips();
       }
       show(text);
     } catch (e) {
@@ -287,7 +360,7 @@
   const MAX_H = 220;
   let width = $state(window.innerWidth);
   let rows = $derived(width >= 1400 ? 1 : width >= 760 ? 2 : 3);
-  let card = $derived(asking || walking);
+  let card = $derived(asking || walking || picking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
   let hintOn = $state(true);
@@ -316,7 +389,7 @@
       hintOn = false;
       await tick();
     }
-    let n = chips.length;
+    let n = row.length;
     while (chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && n > 0) {
       n--;
       shown = n;
@@ -324,7 +397,7 @@
     }
   }
   $effect(() => {
-    void [width, rows, chips.length, loose.length, expanded];
+    void [width, rows, row.length, loose.length, expanded, effDue];
     fold().then(() => tick()).then(() => fit(false));
   });
   $effect(() => {
@@ -335,6 +408,19 @@
     });
   });
 </script>
+
+<!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
+{#snippet smartChips()}
+  <button type="button" class="chip smart" class:on={inbox} class:once={typedInbox && !inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
+  </button>
+  <button type="button" class="chip smart" class:on={priv} class:once={typedPrivate && !priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
+  </button>
+  <button type="button" class="chip smart" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{effDue ? dueText(effDue) : "Due"}
+  </button>
+{/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
 <svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} />
@@ -348,6 +434,10 @@
   <div class="card-area">
     {#if asking}
       <BriefPrompt onclose={closeCard} />
+    {:else if picking}
+      <TagPicker activeIds={picked.map((p) => p.id)} onpick={activate} onclose={closePicker}>
+        {@render smartChips()}
+      </TagPicker>
     {:else}
       <DueCard onclose={closeCard} onchange={refreshDue} />
     {/if}
@@ -385,15 +475,18 @@
     {:else}
       <!-- Mouse down on a chip must not take focus from the line. -->
       <div class="chips" class:wrap={expanded} role="group" aria-label="Tags" bind:this={chipsEl}>
-        {#each chips.slice(0, shown) as t (t.id)}
+        {@render smartChips()}
+        <span class="sep" aria-hidden="true"></span>
+        {#each row.slice(0, shown) as t (t.id)}
           <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
         {/each}
-        {#if shown < chips.length}
-          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{chips.length - shown}</button>
+        {#if shown < row.length}
+          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
+        <button type="button" class="chip more" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
         {#if expanded}
           <button type="button" class="chip more" title="Fold the tags again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
         {/if}
@@ -403,8 +496,6 @@
       {#if dueCount > 0}
         <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
       {/if}
-      <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
-      <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
     </div>
   </div>
   <p id="info" class="hint">{info || (hintOn && rows === 2 ? "Enter save · ↑↓ recent" : "")}</p>

@@ -557,3 +557,56 @@ fn review_brief_and_goto_commands() {
     assert_eq!(call(&db, "goto_take", json!({})), "brief");
     assert_eq!(call(&db, "goto_take", json!({})), Value::Null);
 }
+
+#[test]
+fn chips_after_pinned_go_by_latest_use_then_by_count() {
+    use std::sync::atomic::{AtomicI64, Ordering};
+    static NOW: AtomicI64 = AtomicI64::new(1_000);
+    let mut db = Db::open_in_memory().unwrap();
+    db.set_clock(|| NOW.load(Ordering::SeqCst));
+    let mut ids = vec![];
+    for n in ["old-busy", "new-once", "mid", "unused"] {
+        let t = call(&db, "create_tag", json!({"name": n}));
+        ids.push(t["id"].as_i64().unwrap());
+    }
+    // old-busy: three entries early. mid: one entry. new-once: one entry, last.
+    for (at, tag) in [(1_000, 0), (1_001, 0), (1_002, 0), (2_000, 2), (3_000, 1)] {
+        NOW.store(at, Ordering::SeqCst);
+        call(
+            &db,
+            "create_entry",
+            json!({"text": "x", "tag_ids": [ids[tag]]}),
+        );
+    }
+    let chips = call(&db, "chip_tags", Value::Null);
+    let names: Vec<&str> = chips
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["new-once", "mid", "old-busy", "unused"]);
+}
+
+#[test]
+fn due_and_follow_up_come_in_with_the_entry() {
+    let db = db();
+    let e = call(
+        &db,
+        "create_entry",
+        json!({"text": "ring back", "follow_up_at": 5_000}),
+    );
+    assert_eq!(e["follow_up_at"], 5_000);
+    let d = call(
+        &db,
+        "parse_due",
+        json!({"spec": "fri", "today": "2026-11-18"}),
+    );
+    assert_eq!(d, "2026-11-20");
+    let d = call(
+        &db,
+        "parse_due",
+        json!({"spec": "soon", "today": "2026-11-18"}),
+    );
+    assert_eq!(d, Value::Null);
+}
