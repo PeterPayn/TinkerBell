@@ -197,7 +197,8 @@ impl Db {
                 tag_ids.push(id);
             }
         }
-        let id = self.create_entry_tagged(&item.text, SOURCE, &tag_ids, item.private, false)?;
+        let id =
+            self.create_entry_tagged(&item.text, SOURCE, &tag_ids, item.private, false, None)?;
         if !item.description.is_empty() {
             self.update_entry(
                 id,
@@ -573,8 +574,15 @@ mod tests {
         let a = db();
         let work = a.find_or_create_tag("work").unwrap().id;
         let home = a.find_or_create_tag("home").unwrap().id;
-        a.create_entry_tagged("plan; the \"week\"", "spark", &[work, home], false, false)
-            .unwrap();
+        a.create_entry_tagged(
+            "plan; the \"week\"",
+            "spark",
+            &[work, home],
+            false,
+            false,
+            None,
+        )
+        .unwrap();
         let secret = a.create_entry("secret idea", "spark").unwrap();
         a.update_entry(
             secret,

@@ -46,6 +46,7 @@
   --side: var(--bg-sidebar);
   --on-accent: var(--on-gold);
   --due: var(--status-overdue);
+  --smart: #5fd0c8;
   --danger: var(--error);
   --waiting: var(--status-waiting);
   --done: var(--status-done);
@@ -250,3 +251,17 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.once.fresh { border-style: dashed; color: var(--gold); border-color: var(--gold); }
 .chip.due { color: var(--on-gold); background: var(--status-due); border-color: var(--status-due); font-weight: 600; }
 #line:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+/* Tag row (N4): smart tags (Inbox, Private, Due) have an icon and their own color, and sit left of the topic tags behind a thin separator. */
+.chip.smart { display: inline-flex; align-items: center; gap: 4px; color: var(--smart); border-color: color-mix(in srgb, var(--smart) 45%, var(--line)); }
+.chip.smart:hover { color: var(--fg); }
+.chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
+.chip.smart.once:not(.on) { color: var(--smart); border-color: var(--smart); border-style: dashed; }
+.chips .sep { flex: none; width: 1px; height: 16px; background: var(--line); }
+/* All-tags list: replaces the line, like the due card. */
+.picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.picker-head { display: flex; gap: 6px; align-items: center; }
+.picker-head input { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 10px; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
+.picker-head input:focus { border-color: var(--accent); }
+.picker-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.picker-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; max-height: 84px; overflow-y: auto; }
+.picker-list .chip.fresh { border-style: dashed; color: var(--accent); border-color: var(--accent); }
