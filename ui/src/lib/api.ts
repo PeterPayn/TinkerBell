@@ -108,8 +108,21 @@ export interface ShellStatus {
   note: string | null;
 }
 
+export interface DbInfo {
+  path: string;
+  /** The standard file next to the exe. */
+  default: boolean;
+  read_only: boolean;
+}
+
+/** Answer of open, create and move. `changed` is false when the user cancelled. */
+export interface DbChange {
+  changed: boolean;
+  info: DbInfo;
+}
+
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_hide_from_capture"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -153,6 +166,11 @@ export const api = {
   setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
   setAutostart: (enabled: boolean) => call<boolean>("set_autostart", { enabled }),
   exportCsv: () => call<string>("export_csv"),
+  databaseInfo: () => call<DbInfo>("database_info"),
+  databaseShowFolder: () => call<null>("database_show_folder"),
+  databaseOpen: () => call<DbChange>("database_open"),
+  databaseCreate: () => call<DbChange>("database_create"),
+  databaseMove: () => call<DbChange>("database_move"),
   review: () => call<ReviewRow[]>("review"),
   reviewCount: () => call<number>("review_count"),
   brief: (todayEnd: number, soonEnd: number) =>
@@ -206,5 +224,14 @@ export function onFolderImport(cb: (r: ImportReport & { files: number }) => void
     __TAURI__?: { event?: { listen: (n: string, f: (e: { payload: never }) => void) => Promise<() => void> } };
   }).__TAURI__;
   const off = t?.event?.listen("tinkerbell-imported", (e) => cb(e.payload));
+  return () => void off?.then((f) => f());
+}
+
+/** Calls back after the app switched to another database file (real shell only). */
+export function onDatabaseChanged(cb: () => void): () => void {
+  const t = (window as unknown as {
+    __TAURI__?: { event?: { listen: (n: string, f: () => void) => Promise<() => void> } };
+  }).__TAURI__;
+  const off = t?.event?.listen("tinkerbell-database-changed", cb);
   return () => void off?.then((f) => f());
 }

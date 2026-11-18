@@ -46,6 +46,9 @@ pub enum DbError {
     BadColor,
     #[error("import: {0}")]
     BadImport(String),
+    /// A database file that cannot be used for what the user asked (N6).
+    #[error("{0}")]
+    File(String),
 }
 
 pub type Result<T> = std::result::Result<T, DbError>;
@@ -66,7 +69,7 @@ fn system_now() -> i64 {
 }
 
 /// Schema version of an open connection; 0 for an empty file.
-fn read_version(conn: &Connection) -> Result<i64> {
+pub(crate) fn read_version(conn: &Connection) -> Result<i64> {
     let has_meta: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta')",
         [],
