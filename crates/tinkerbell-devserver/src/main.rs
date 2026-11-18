@@ -176,7 +176,19 @@ fn shell_command(name: &str) -> Option<Value> {
     }
 }
 
-fn handle_api(db: &Db, name: &str, request: &mut Request) -> Response<std::io::Cursor<Vec<u8>>> {
+fn handle_api(
+    db: &Db,
+    data: &Path,
+    name: &str,
+    request: &mut Request,
+) -> Response<std::io::Cursor<Vec<u8>>> {
+    // The real shell writes next to the exe; here it is the data folder.
+    if name == "export_csv" {
+        return match db.export_csv_file(&data.join("export")) {
+            Ok(path) => json_response(200, &json!(path.display().to_string())),
+            Err(e) => json_response(400, &json!({ "error": e.to_string() })),
+        };
+    }
     if let Some(v) = shell_command(name) {
         return json_response(200, &v);
     }
@@ -230,7 +242,7 @@ fn main() -> Result<()> {
     for mut request in server.incoming_requests() {
         let url = request.url().split('?').next().unwrap_or("/").to_string();
         let response = match (request.method(), url.strip_prefix("/api/")) {
-            (Method::Post, Some(name)) => handle_api(&db, name, &mut request),
+            (Method::Post, Some(name)) => handle_api(&db, &o.data, name, &mut request),
             (Method::Get, _) => serve_file(&o.dist, &url),
             _ => Response::from_string("method not allowed").with_status_code(405),
         };

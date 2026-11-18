@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
   import Detail from "./Detail.svelte";
   import Folders from "./Folders.svelte";
-  import { api, type List, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type List, type Row, type Sort, type TagNode } from "./lib/api";
+  import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
     { id: "inbox", label: "Inbox" },
@@ -31,6 +32,9 @@
   let filters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
+  let picker: HTMLInputElement;
+  let notice = $state("");
+  let noticeTimer: ReturnType<typeof setTimeout>;
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
@@ -75,6 +79,40 @@
       refresh();
     });
   });
+
+  onMount(() => {
+    const stopDrops = listenForDrops(imported);
+    const stopFolder = onFolderImport((r) => imported(describe(r)));
+    return () => {
+      stopDrops();
+      stopFolder();
+    };
+  });
+
+  function say(message: string) {
+    notice = message;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = ""), 7000);
+  }
+
+  function imported(message: string) {
+    say(message);
+    refresh();
+  }
+
+  async function pickFiles() {
+    const files = [...(picker.files ?? [])];
+    picker.value = "";
+    if (files.length) imported(await importFiles(files));
+  }
+
+  async function exportAll() {
+    try {
+      say(`Exported to ${await api.exportCsv()}`);
+    } catch (e) {
+      say(`Export failed: ${e}`);
+    }
+  }
 
   async function loadTags() {
     tags = await api.tagTree();
@@ -154,6 +192,11 @@
           <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
         {/each}
       </span>
+      <span class="sorts" role="group" aria-label="Import and export">
+        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
+        <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
+      </span>
+      <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
     {#if filters.length}
@@ -204,4 +247,8 @@
     <span>{undo.label}</span>
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>
+{/if}
+
+{#if notice !== ""}
+  <div class="toast notice" role="status" style:bottom={undo !== null ? "62px" : undefined}>{notice}</div>
 {/if}

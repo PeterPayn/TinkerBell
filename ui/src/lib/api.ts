@@ -69,6 +69,13 @@ export interface EntryPatch {
   snooze_never?: boolean;
 }
 
+/** What an import did: new entries, ones seen before, rows that could not be read. */
+export interface ImportReport {
+  added: number;
+  skipped: number;
+  failed: number;
+}
+
 export interface ShellStatus {
   hotkey: string;
   hotkey_ok: boolean;
@@ -77,7 +84,7 @@ export interface ShellStatus {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "export_csv"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -111,6 +118,10 @@ export const api = {
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
   now: () => call<number>("now"),
+  importFile: (name: string, content: string) =>
+    call<ImportReport>("import_file", { name, content }),
+  /** Writes the CSV export next to the exe. Returns the file path. */
+  exportCsv: () => call<string>("export_csv"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false) =>
     call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox }),
@@ -145,3 +156,12 @@ export const api = {
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
 };
+
+/** Calls back when the drop folder imported something (real shell only). */
+export function onFolderImport(cb: (r: ImportReport & { files: number }) => void): () => void {
+  const t = (window as unknown as {
+    __TAURI__?: { event?: { listen: (n: string, f: (e: { payload: never }) => void) => Promise<() => void> } };
+  }).__TAURI__;
+  const off = t?.event?.listen("tinkerbell-imported", (e) => cb(e.payload));
+  return () => void off?.then((f) => f());
+}

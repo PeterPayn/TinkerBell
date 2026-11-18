@@ -17,6 +17,6 @@ Chunk goals: `docs/architecture.md` §8.
 | C6 | Tag management and tree | Implemented (awaiting review) | Claude | Branch `claude/c6-tag-tree`. Core: `tag_tree` (counts, inherited color), `set_tag_color`, `restore_tag`, `browse` tag filter (AND, folder includes children). Main window: folder tree, tag editor (name, parent, color, pin, add child, delete with Undo), filter chips. Core, UI and devserver checked here; Tauri crate only built in CI. |
 | C7 | Reminders, review and morning brief | Planned |  |  |
 | C8 | Privacy | Planned |  |  |
-| C9 | Import and export | Planned |  |  |
+| C9 | Import and export | Implemented (awaiting review) | Claude | Branch `claude/c9-import-export`. Core `import.rs` (text, CSV, de-dup, drop folder, CSV export), `import_file` API, Main window Import/Export buttons, drag and drop on both windows, minute timer on `inbox-drop`. Core, UI build and type check done here; Tauri crate (timer, drop, export path) only built in CI. |
 | C10 | Robustness | Planned |  |  |
 | C11 | Polish, v1.0 release | Planned |  |  |
