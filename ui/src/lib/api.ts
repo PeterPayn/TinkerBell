@@ -100,14 +100,16 @@ export interface ImportReport {
 export interface ShellStatus {
   hotkey: string;
   hotkey_ok: boolean;
-  hide_from_capture: boolean;
+  hide_spark: boolean;
+  hide_main: boolean;
+  capture_supported: boolean;
   theme: "dark" | "light" | "system";
   autostart: boolean;
   note: string | null;
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_hide_from_capture"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -148,6 +150,7 @@ export const api = {
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),
   /** Writes the CSV export next to the exe. Returns the file path. */
+  setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
   setAutostart: (enabled: boolean) => call<boolean>("set_autostart", { enabled }),
   exportCsv: () => call<string>("export_csv"),
   review: () => call<ReviewRow[]>("review"),

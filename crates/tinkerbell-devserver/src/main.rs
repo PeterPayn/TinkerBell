@@ -165,15 +165,16 @@ fn json_response(status: u16, body: &Value) -> Response<std::io::Cursor<Vec<u8>>
 
 /// Commands that only exist in the real shell. The dev server answers them
 /// with fixed values so the UI runs unchanged.
-fn shell_command(name: &str) -> Option<Value> {
+fn shell_command(name: &str, args: &Value) -> Option<Value> {
     match name {
         "status" => Some(json!({
             "hotkey": "Win+Y", "hotkey_ok": true,
-            "hide_from_capture": false, "theme": "dark", "autostart": false, "note": null
+            "hide_spark": false, "hide_main": false, "capture_supported": true, "theme": "dark", "autostart": false, "note": null
         })),
         "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window"
         | "set_spark_height" => Some(Value::Null),
         "set_autostart" => Some(json!(false)),
+        "set_hide_from_capture" => Some(args.get("hidden").cloned().unwrap_or(json!(false))),
         _ => None,
     }
 }
@@ -191,9 +192,6 @@ fn handle_api(
             Err(e) => json_response(400, &json!({ "error": e.to_string() })),
         };
     }
-    if let Some(v) = shell_command(name) {
-        return json_response(200, &v);
-    }
     let mut body = String::new();
     let _ = request.as_reader().read_to_string(&mut body);
     let args = if body.trim().is_empty() {
@@ -204,6 +202,9 @@ fn handle_api(
             Err(e) => return json_response(400, &json!({ "error": e.to_string() })),
         }
     };
+    if let Some(v) = shell_command(name, &args) {
+        return json_response(200, &v);
+    }
     match dispatch(db, name, args) {
         Ok(v) => json_response(200, &v),
         Err(e) => json_response(400, &json!({ "error": e.to_string() })),
