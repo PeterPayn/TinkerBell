@@ -29,15 +29,15 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - Slim, always-on-top bar, bottom of the screen by default. Draggable; remembers its position.
 - Global hotkey **Win+Y** focuses it from any app (setting `hotkey`; Ctrl+Alt+letter clashes with AltGr on a German keyboard).
-- It stays on top and keeps showing after you click away. **Esc** hands focus back to the previous window (the Esc order with clearing text and tags is decided in C2).
+- It stays on top and keeps showing after you click away. **Esc** clears the line; Esc on an empty line hands focus back to the previous window.
 - One text line. **Enter** saves the entry, clears the text and stays focused for the next thought.
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **Other tags**: type `#` for a type-ahead list. A new name creates a new tag.
 - **Private toggle**: on the bar, sticky like tags.
 - **Inbox**: set automatically when an entry has no tags; can be toggled by hand; not sticky.
-- **Esc** clears the text; a second Esc clears the sticky tags.
-- **Up arrow** reopens the last entry for a quick fix.
+- **Up arrow** walks back through the newest entries (current text), **Down** forward. Enter saves the fix to that entry; Esc drops it unsaved. Empty Enter does nothing.
+- **Save feedback**: small visual only (the saved text flashes in another font and fades). Never a sound or a pop-up.
 - Shows a quiet counter of due items ("3 due"). Click walks through them (see section 7).
 
 ## 5. Main window
