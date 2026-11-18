@@ -1,0 +1,24 @@
+name: windows-build
+
+# Manual only: Actions minutes and artifact storage are metered.
+on:
+  workflow_dispatch:
+  # Until this file is on main, GitHub cannot dispatch it by hand. This runs it
+  # only when the file itself is pushed on this branch. Remove once on main.
+  push:
+    branches: [claude/s0-spike]
+    paths: [".github/workflows/windows-build.yml"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Release build
+        run: cargo build --release -p tinkerbell-app --features custom-protocol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinkerbell-exe
+          path: target/release/tinkerbell.exe
+          retention-days: 7

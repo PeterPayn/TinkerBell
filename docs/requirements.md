@@ -25,11 +25,12 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Status**: Open, Waiting (handed off), Done, Dropped.
 - **Snooze**: hide an entry from reminders until a date.
 
-## 4. Quick capture bar
+## 4. Quick capture bar (named **Spark**; the big window is **TinkerBell**)
 
 - Slim, always-on-top bar, bottom of the screen by default. Draggable; remembers its position.
-- Global hotkey **Ctrl+Alt+Space** focuses it from any app.
-- One text line. **Enter** saves the entry and clears the text.
+- Global hotkey **Win+Y** focuses it from any app (setting `hotkey`; Ctrl+Alt+letter clashes with AltGr on a German keyboard).
+- It stays on top and keeps showing after you click away. **Esc** hands focus back to the previous window (the Esc order with clearing text and tags is decided in C2).
+- One text line. **Enter** saves the entry, clears the text and stays focused for the next thought.
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **Other tags**: type `#` for a type-ahead list. A new name creates a new tag.
