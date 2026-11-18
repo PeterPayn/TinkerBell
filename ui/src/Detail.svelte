@@ -141,13 +141,13 @@
   {#if error}<p class="info">{error}</p>{/if}
 
   {#if d}
+    {#if deleted}
+      <div class="d-banner">
+        <span>Deleted {dateTime(d.deleted_at)}</span>
+        <button type="button" class="chip on" onclick={() => run(() => api.restoreEntry(id))}>Restore</button>
+      </div>
+    {/if}
     <fieldset class="d-body" disabled={deleted}>
-      {#if deleted}
-        <div class="d-banner">
-          <span>Deleted {dateTime(d.deleted_at)}</span>
-          <button type="button" class="chip on" onclick={() => run(() => api.restoreEntry(id))}>Restore</button>
-        </div>
-      {/if}
 
       <label class="d-label" for="d-text">Text</label>
       <textarea id="d-text" class="d-input" rows="2" bind:value={text} onblur={saveText} readonly={locked}></textarea>
