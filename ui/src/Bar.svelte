@@ -6,7 +6,7 @@
   let input: HTMLInputElement;
 
   // Sticky state for the next entry: chosen tags and the private toggle stay on
-  // after Enter. The inbox toggle is for one entry only.
+  // after Enter, and so does the inbox toggle. Only a click clears them.
   let chips = $state<Tag[]>([]);
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
@@ -122,7 +122,6 @@
     try {
       if (id !== null) await api.updateEntryText(id, text);
       else await api.createEntry(text, picked.map((t) => t.id), priv, inbox);
-      inbox = false;
       show(text);
     } catch (e) {
       if (line === "") {
@@ -185,9 +184,6 @@
       if (line !== "" || editing) {
         line = ""; // an edit that was not saved is dropped
         stopWalking();
-      } else if (picked.length > 0 || inbox) {
-        picked = []; // Esc on an empty line clears the chosen tags; private stays
-        inbox = false;
       } else {
         api.releaseFocus();
       }
