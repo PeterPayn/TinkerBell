@@ -133,12 +133,15 @@ impl Db {
         if version < SCHEMA_VERSION {
             run_migrations(&mut conn, version)?;
         }
-        Ok(Db {
+        let db = Db {
             conn,
             read_only: false,
             clock: Box::new(system_now),
             rules: Default::default(),
-        })
+        };
+        // N7: default colors for top-level tags that have none (own colors stay).
+        db.assign_missing_colors()?;
+        Ok(db)
     }
 
     /// Fresh in-memory database at the current version (tests).

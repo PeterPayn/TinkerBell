@@ -1,22 +1,56 @@
 :root {
-  --bg: #1e2026;
-  --fg: #e8e8ea;
-  --muted: #8b8f98;
-  --accent: #ffc43c;
+  /* Obsidian, Vermilion & Gold (styling-spec §3). Components use these names only. */
+  --bg-app: #17181a;
+  --bg-sidebar: #1c1d20;
+  --bg-panel: #1c1d20;
+  --bg-card: #282a2e;
+  --bg-card-hover: #303338;
+  --bg-card-selected: #2d2f33;
+  --bg-field: #222428;
+  --bg-control-hover: #303338;
+  --bg-control-pressed: #383b41;
+  --border-subtle: #393c42;
+  --border-default: #45484f;
+  --border-control: #777d89;
+  --text-primary: #f2eee7;
+  --text-secondary: #acadb3;
+  --text-disabled: #858991;
+  --gold: #ffc94d;
+  --gold-hover: #ffd56f;
+  --gold-pressed: #e5b139;
+  --on-gold: #191b20;
+  --vermilion: #de6855;
+  --vermilion-hover: #eb7d6a;
+  --vermilion-soft: #45302d;
+  --focus-ring: #ffc94d;
+  --status-open: #de6855;
+  --status-waiting: #6aa9ff;
+  --status-done: #80c896;
+  --status-dropped: #999da6;
+  --status-due: #ffc94d;
+  --status-overdue: #ff9b3c;
+  --error: #f18b8b;
+  --error-soft: #3d272b;
+  --tag-ink: #17181a;
+  /* Older names, mapped onto the tokens above so every screen follows the skin. */
+  --bg: var(--bg-app);
+  --fg: var(--text-primary);
+  --muted: var(--text-secondary);
+  --accent: var(--gold);
   --radius: 10px;
-  --line: #3a3e48;
-  --line-soft: #272a31;
-  --panel: #2a2d35;
-  --hover: #23262d;
-  --sunken: #1d1f25;
-  --side: #191b20;
-  --on-accent: #1e2026;
-  --due: #ff9b3c;
+  --line: var(--border-control);
+  --line-soft: var(--border-subtle);
+  --panel: var(--bg-field);
+  --hover: var(--bg-control-hover);
+  --sunken: var(--bg-panel);
+  --side: var(--bg-sidebar);
+  --on-accent: var(--on-gold);
+  --due: var(--status-overdue);
   --smart: #5fd0c8;
-  --danger: #e07070;
-  --waiting: #6aa9ff;
-  --done: #5cb85c;
-  --dropped: #555a66;
+  --danger: var(--error);
+  --waiting: var(--status-waiting);
+  --done: var(--status-done);
+  --dropped: var(--status-dropped);
   --warn-bg: #3a2f1f;
   --warn-line: #6b5326;
   color-scheme: dark;
@@ -176,6 +210,50 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .help { overflow-y: auto; }
 .help-steps { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
 
+/* N7: three-pane main window, cards, selection, focus (styling-spec §6, §7, §9) */
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chip:hover:not(.on), .list:hover { background: var(--bg-control-hover); }
+.chip:active:not(.on) { background: var(--bg-control-pressed); }
+.chip.on:hover { background: var(--gold-hover); border-color: var(--gold-hover); }
+.chip.on:active { background: var(--gold-pressed); border-color: var(--gold-pressed); }
+.chip.danger { background: var(--error-soft); border-color: var(--error); }
+.lists { width: 240px; background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle); }
+.list.on { color: var(--text-primary); background: var(--vermilion-soft); }
+.f-row.on { background: var(--vermilion-soft); }
+.content { background: var(--bg-app); }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); }
+.row:hover { background: var(--bg-card-hover); }
+.row.sel, .row.sel:hover { background: var(--bg-card-selected); border-color: var(--vermilion); box-shadow: 0 0 0 1px var(--vermilion); }
+.row-hit { border-radius: var(--radius); padding: 10px 12px; }
+.row-hit:focus-visible { outline-offset: -2px; }
+.dot { background: var(--status-open); }
+.row .tag { color: var(--tag-ink); border-color: transparent; background: var(--tag-color, var(--text-secondary)); font-weight: 600; }
+.row .tag.plain { color: var(--text-secondary); background: none; border: 1px solid var(--border-default); font-weight: 400; }
+.detail { width: 380px; background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
+.d-title { color: var(--text-primary); }
+.d-done { color: var(--on-gold); background: var(--gold); border-color: var(--gold); font-weight: 600; }
+.d-done:hover { background: var(--gold-hover); }
+.menu-btn { display: none; }
+.brand { color: var(--gold); }
+/* Below ~1042 px the detail replaces the list; below 760 px the sidebar is a drawer. */
+@media (max-width: 1042px) {
+  .main-body.has-detail .content { display: none; }
+  .main-body.has-detail .detail { flex: 1; width: auto; border-left: 0; }
+}
+@media (max-width: 760px) {
+  .lists { position: fixed; z-index: 5; top: 32px; bottom: 0; left: 0; transform: translateX(-100%); transition: transform 120ms; }
+  .lists.open { transform: none; box-shadow: 4px 0 16px #00000060; }
+  .menu-btn { display: inline-flex; }
+}
+@media (prefers-reduced-motion: reduce) { .lists { transition: none; } }
+/* Spark chips (styling-spec §4): off = outline in the tag color, on = filled plus a checkmark, one-shot = 1× marker, new = dashed gold. */
+.chip.tagchip { color: var(--text-primary); border-color: var(--tag-color, var(--border-control)); }
+.chip.tagchip.on { color: var(--tag-ink); background: var(--tag-color, var(--gold)); border-color: var(--tag-color, var(--gold)); font-weight: 600; }
+.chip.once::after { content: " 1×"; font-size: 10px; opacity: 0.8; }
+.chip.once.fresh { border-style: dashed; color: var(--gold); border-color: var(--gold); }
+.chip.due { color: var(--on-gold); background: var(--status-due); border-color: var(--status-due); font-weight: 600; }
+#line:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 /* Tag row (N4): smart tags (Inbox, Private, Due) have an icon and their own color, and sit left of the topic tags behind a thin separator. */
 .chip.smart { display: inline-flex; align-items: center; gap: 4px; color: var(--smart); border-color: color-mix(in srgb, var(--smart) 45%, var(--line)); }
 .chip.smart:hover { color: var(--fg); }

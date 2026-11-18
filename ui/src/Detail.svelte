@@ -194,7 +194,7 @@
         {#if d.status === "done" || d.status === "dropped"}
           <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
         {:else}
-          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
+          <button type="button" class="chip d-done" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
           <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "dropped"))}>Dropped</button>
         {/if}
       </div>
