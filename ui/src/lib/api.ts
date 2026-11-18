@@ -24,13 +24,27 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
+export type List = "inbox" | "review" | "open" | "waiting" | "done" | "all" | "deleted";
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
 export interface Row extends Entry {
   tags: string[];
 }
+
+export type Reason = "follow_up" | "snooze_ended" | "stale" | "inbox";
+
+export interface ReviewRow extends Row {
+  reason: Reason;
+}
+
+export interface Brief {
+  due: Row[];
+  soon: Row[];
+  untouched: Row[];
+}
+
+export type BriefAnswer = "yes" | "not_today" | "snooze";
 
 export interface Tag {
   id: number;
@@ -122,6 +136,15 @@ export const api = {
     call<ImportReport>("import_file", { name, content }),
   /** Writes the CSV export next to the exe. Returns the file path. */
   exportCsv: () => call<string>("export_csv"),
+  review: () => call<ReviewRow[]>("review"),
+  reviewCount: () => call<number>("review_count"),
+  brief: (todayEnd: number, soonEnd: number) =>
+    call<Brief>("brief", { today_end: todayEnd, soon_end: soonEnd }),
+  briefDue: (today: string, hour: number) => call<boolean>("brief_due", { today, hour }),
+  briefAnswer: (today: string, answer: BriefAnswer) =>
+    call<null>("brief_answer", { today, answer }),
+  gotoSet: (target: string) => call<null>("goto_set", { target }),
+  gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false) =>
     call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox }),
