@@ -12,6 +12,7 @@ Chunk goals: `docs/architecture.md` §8.
 | C2 | Capture bar | Implemented (awaiting review) | Claude | Branch `claude/c2-capture-bar`. Enter saves, Up/Down walk recent entries, Esc order, inbox auto-flag, save ghost. Chips and `#` come in C3. `make check` green. |
 | C3 | Tags on the bar | Implemented (awaiting review) | Claude | Branch `claude/c3-tags-on-bar`. Chips, `#` type-ahead, inline tag create, private and inbox toggles. Core, UI and devserver checked; the Tauri crate (Spark height 196) is only built in CI. |
 | C4 | Main window shell | Planned |  |  |
+| I1 | Icons wired in | Planned |  | Art is in `crates/tinkerbell-app/icons/` (`icon.*` TinkerBell, `spark.*` Spark). Goal in architecture §8. Windows-only: The owner checks the taskbar. |
 | C5 | Detail panel | Planned |  |  |
 | C6 | Tag management and tree | Planned |  |  |
 | C7 | Reminders, review and morning brief | Planned |  |  |
