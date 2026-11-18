@@ -1,0 +1,154 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+//! TinkerBell app shell. Spike S0: Spark (the capture bar) only.
+
+mod focus;
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tinkerbell_core::settings::Settings;
+
+/// Window label of Spark, the capture bar.
+const SPARK: &str = "bar";
+/// Spark's size in logical pixels.
+const SPARK_WIDTH: f64 = 640.0;
+const SPARK_HEIGHT: f64 = 144.0;
+
+#[derive(Serialize, Clone)]
+struct Status {
+    hotkey: String,
+    hotkey_ok: bool,
+    hide_from_capture: bool,
+    note: Option<String>,
+}
+
+struct AppState {
+    status: Mutex<Status>,
+}
+
+#[tauri::command]
+fn status(state: State<AppState>) -> Status {
+    state.status.lock().expect("status lock").clone()
+}
+
+/// Give focus back to the window that was in front before Spark.
+#[tauri::command]
+fn release_focus() {
+    focus::restore();
+}
+
+/// Bring Spark to the front with keyboard focus.
+fn summon(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(SPARK) {
+        focus::remember();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Remove the download mark ("Mark of the Web") from our own exe, so a copy of
+/// it never triggers the SmartScreen warning again. The first start of a fresh
+/// download is checked by Windows before we run, so this cannot prevent that one.
+#[cfg(windows)]
+fn unblock_self() {
+    if let Ok(exe) = std::env::current_exe() {
+        let mut stream = exe.into_os_string();
+        stream.push(":Zone.Identifier");
+        let _ = std::fs::remove_file(stream);
+    }
+}
+
+#[cfg(not(windows))]
+fn unblock_self() {}
+
+/// The folder of the exe. All user data lives below it.
+fn exe_dir() -> anyhow::Result<PathBuf> {
+    let exe = std::env::current_exe()?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("the exe has no folder"))?;
+    Ok(dir.to_path_buf())
+}
+
+/// Bottom centre of the primary monitor, above the taskbar. Uses the known
+/// size, because a window that is not shown yet can report a size of 0.
+fn place_at_bottom(window: &WebviewWindow) {
+    if let Ok(Some(monitor)) = window.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let width = (SPARK_WIDTH * scale) as i32;
+        let height = (SPARK_HEIGHT * scale) as i32;
+        let margin = (96.0 * scale) as i32;
+        let monitor_width = i32::try_from(monitor.size().width).unwrap_or(0);
+        let monitor_height = i32::try_from(monitor.size().height).unwrap_or(0);
+        let x = monitor.position().x + (monitor_width - width) / 2;
+        let y = monitor.position().y + monitor_height - height - margin;
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+    }
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    unblock_self();
+    let dir = exe_dir()?;
+    let mut notes = Vec::new();
+
+    let settings = Settings::load(&dir).unwrap_or_else(|e| {
+        notes.push(format!("Settings file ignored: {e}"));
+        Settings::default()
+    });
+
+    // WebView2 keeps its profile inside the exe's folder, never in AppData.
+    let webview_dir = dir.join("data").join("webview");
+    std::fs::create_dir_all(&webview_dir)?;
+
+    let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
+        Ok(()) => true,
+        Err(e) => {
+            notes.push(format!("Hotkey not accepted: {e}"));
+            false
+        }
+    };
+
+    let window = WebviewWindowBuilder::new(app, SPARK, WebviewUrl::App("bar.html".into()))
+        .title("TinkerBell Spark")
+        .inner_size(SPARK_WIDTH, SPARK_HEIGHT)
+        .resizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .content_protected(settings.hide_from_capture)
+        .data_directory(webview_dir)
+        .build()?;
+    place_at_bottom(&window);
+
+    app.manage(AppState {
+        status: Mutex::new(Status {
+            hotkey: settings.hotkey.replace("Super", "Win"),
+            hotkey_ok,
+            hide_from_capture: settings.hide_from_capture,
+            note: (!notes.is_empty()).then(|| notes.join(" ")),
+        }),
+    });
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        summon(app);
+                    }
+                })
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![status, release_focus])
+        .setup(setup)
+        .run(tauri::generate_context!())
+        .expect("error while running TinkerBell");
+}
