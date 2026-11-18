@@ -178,13 +178,15 @@ impl Db {
     }
 
     /// Adds an entry the way the capture bar does. With tags it is not an inbox
-    /// entry (the inbox is for thoughts that are not sorted yet). Returns its id.
+    /// entry (the inbox is for thoughts that are not sorted yet), unless the
+    /// inbox toggle is on: then it stays in the inbox. Returns its id.
     pub fn create_entry_tagged(
         &self,
         text: &str,
         source: &str,
         tag_ids: &[i64],
         private: bool,
+        inbox: bool,
     ) -> Result<i64> {
         // Fail on a bad tag before anything is written.
         for tag_id in tag_ids {
@@ -198,7 +200,7 @@ impl Db {
             self.update_entry(
                 id,
                 &EntryPatch {
-                    inbox: if tag_ids.is_empty() {
+                    inbox: if tag_ids.is_empty() || inbox {
                         None
                     } else {
                         Some(false)

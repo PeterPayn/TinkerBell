@@ -20,7 +20,7 @@ use tinkerbell_core::settings::Settings;
 const SPARK: &str = "bar";
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 640.0;
-const SPARK_HEIGHT: f64 = 144.0;
+const SPARK_HEIGHT: f64 = 196.0;
 
 #[derive(Serialize, Clone)]
 struct Status {

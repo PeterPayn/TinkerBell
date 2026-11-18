@@ -144,6 +144,60 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The chips for the capture bar: pinned tags first, then the most used,
+    /// then by name. At most `limit`.
+    pub fn chip_tags(&self, limit: u32) -> Result<Vec<Tag>> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL \
+             ORDER BY pinned DESC, use_count DESC, name COLLATE NOCASE LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map([limit], map_tag)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Type-ahead for `#`: names that start with the text come first, then names
+    /// that contain it; each group by use. Case-insensitive. An empty text lists
+    /// the most used tags. At most `limit`.
+    pub fn find_tags(&self, text: &str, limit: u32) -> Result<Vec<Tag>> {
+        let needle = text
+            .trim()
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL \
+             AND name LIKE '%' || ?1 || '%' ESCAPE '\\' \
+             ORDER BY (name LIKE ?1 || '%' ESCAPE '\\') DESC, use_count DESC, \
+             name COLLATE NOCASE LIMIT ?2"
+        ))?;
+        let rows = stmt.query_map(params![needle, limit], map_tag)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The top-level tag with this name (any case), or a new one. Typing `#work`
+    /// twice gives the same tag, whatever the case.
+    pub fn find_or_create_tag(&self, name: &str) -> Result<Tag> {
+        self.writable()?;
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(DbError::EmptyText);
+        }
+        let found: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT id FROM tag WHERE deleted_at IS NULL AND parent_id IS NULL \
+                 AND name = ?1 COLLATE NOCASE",
+                [name],
+                |r| r.get(0),
+            )
+            .ok();
+        let id = match found {
+            Some(id) => id,
+            None => self.create_tag(name, None)?,
+        };
+        self.get_tag(id)
+    }
+
     /// The tag and all tags below it (recursive over `parent_id`).
     pub fn tag_subtree(&self, id: i64) -> Result<Vec<i64>> {
         let mut stmt = self.conn.prepare(

@@ -10,7 +10,7 @@ Chunk goals: `docs/architecture.md` §8.
 | C1 | Core database | Implemented (awaiting review) | Claude | Branch `claude/c1-core-database`. Schema, migrations, entries, tags, history, search, v1 fixture. `make check` green. |
 | H1 | Test harness: dev server, fixtures, screenshots | Implemented (awaiting review) | Claude | Branch `claude/h1-test-harness`. `api::dispatch`, devserver, seed, `ui/src/lib/api.ts`, Svelte bar page, `make shots`. `make check` green. |
 | C2 | Capture bar | Implemented (awaiting review) | Claude | Branch `claude/c2-capture-bar`. Enter saves, Up/Down walk recent entries, Esc order, inbox auto-flag, save ghost. Chips and `#` come in C3. `make check` green. |
-| C3 | Tags on the bar | Planned |  |  |
+| C3 | Tags on the bar | Implemented (awaiting review) | Claude | Branch `claude/c3-tags-on-bar`. Chips, `#` type-ahead, inline tag create, private and inbox toggles. Core, UI and devserver checked; the Tauri crate (Spark height 196) is only built in CI. |
 | C4 | Main window shell | Planned |  |  |
 | C5 | Detail panel | Planned |  |  |
 | C6 | Tag management and tree | Planned |  |  |
