@@ -43,6 +43,7 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 ## 4. Process model
 
 - Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Closing a window hides it. Two windows: **CaptureBar** and **MainWindow**.
+- Tray icon: click opens the main window; menu has Open and Quit. The Main chip on Spark opens it too.
 - Single instance: a second start brings the running app to front.
 - One database connection behind a mutex; the UI calls the generic `api` Tauri command, which runs `tinkerbell-core::api::dispatch`; results come back as the command reply or as Tauri events. A worker thread with a channel comes when a command gets slow (import, backup).
 - A timer every minute recomputes the due counter and checks the drop folder.
@@ -65,6 +66,7 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 - **Privacy blur**: CSS blur on private text plus a lock icon; reveal removes it and starts a 30-second timer; window focus loss blurs again. The real text is only sent to the UI on reveal.
 - **Hide from capture**: set on both windows at start, toggled by setting.
 - **Tag tree**: recursive CTE over `tag.parent_id`; folder view includes child tags.
+- **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal (C8). Done list shows closed entries of the last 30 days.
 - **Chips**: pinned tags first, then by `use_count`, max 8.
 - **Drop import**: file dragged onto a window or found in `inbox-drop`. Parsed by the format adapter, written to `import_item` with a content hash as key, then moved to `inbox-drop\done`.
 - **Backups**: SQLite online backup API at first start each day; keep 14.
