@@ -39,6 +39,8 @@ pub enum DbError {
     DuplicateTag,
     #[error("a tag cannot move into itself or its own children")]
     TagCycle,
+    #[error("a color looks like #1a2b3c")]
+    BadColor,
 }
 
 pub type Result<T> = std::result::Result<T, DbError>;
