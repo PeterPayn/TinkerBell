@@ -477,7 +477,7 @@
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
         {#each row.slice(0, shown) as t (t.id)}
-          <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
         {/each}
         {#if shown < row.length}
           <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>
