@@ -10,7 +10,7 @@
 
   let line = $state("");
   let info = $state("");
-  let input: HTMLInputElement;
+  let input = $state<HTMLInputElement>();
 
   // Sticky state for the next entry: chosen tags and the private toggle stay on
   // after Enter, and so does the inbox toggle. Only a click clears them.
