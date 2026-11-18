@@ -105,3 +105,56 @@ fn errors_are_typed() {
         Err(ApiError::Db(_))
     ));
 }
+
+#[test]
+fn bar_entry_inbox_flag_follows_tags() {
+    let db = db();
+    let plain = call(&db, "create_entry", json!({"text": "loose thought"}));
+    assert_eq!(plain["inbox"], true);
+
+    let tag = call(&db, "create_tag", json!({"name": "work"}));
+    let tagged = call(
+        &db,
+        "create_entry",
+        json!({"text": "sorted thought", "tag_ids": [tag["id"]], "private": true}),
+    );
+    assert_eq!(tagged["inbox"], false);
+    assert_eq!(tagged["private"], true);
+    let id = tagged["id"].as_i64().unwrap();
+    let tags = call(&db, "tags_of_entry", json!({"entry_id": id}));
+    assert_eq!(tags.as_array().unwrap().len(), 1);
+
+    // A bad tag writes nothing.
+    assert!(dispatch(&db, "create_entry", json!({"text": "x", "tag_ids": [999]})).is_err());
+    assert_eq!(
+        call(&db, "list_entries", Value::Null)
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn recent_entries_are_newest_first_with_current_text() {
+    let db = db();
+    let a = call(&db, "create_entry", json!({"text": "first"}));
+    call(&db, "create_entry", json!({"text": "second"}));
+    call(&db, "create_entry", json!({"text": "third"}));
+    call(
+        &db,
+        "update_entry",
+        json!({"id": a["id"], "patch": {"text": "first fixed"}}),
+    );
+    let gone = call(&db, "create_entry", json!({"text": "gone"}));
+    call(&db, "delete_entry", json!({"id": gone["id"]}));
+
+    let recent = call(&db, "recent_entries", json!({"limit": 3}));
+    let texts: Vec<&str> = recent
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts, ["third", "second", "first fixed"]);
+}

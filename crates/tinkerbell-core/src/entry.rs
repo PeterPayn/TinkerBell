@@ -177,6 +177,50 @@ impl Db {
         Ok(id)
     }
 
+    /// Adds an entry the way the capture bar does. With tags it is not an inbox
+    /// entry (the inbox is for thoughts that are not sorted yet). Returns its id.
+    pub fn create_entry_tagged(
+        &self,
+        text: &str,
+        source: &str,
+        tag_ids: &[i64],
+        private: bool,
+    ) -> Result<i64> {
+        // Fail on a bad tag before anything is written.
+        for tag_id in tag_ids {
+            self.get_tag(*tag_id)?;
+        }
+        let id = self.create_entry(text, source)?;
+        for tag_id in tag_ids {
+            self.attach_tag(id, *tag_id)?;
+        }
+        if !tag_ids.is_empty() || private {
+            self.update_entry(
+                id,
+                &EntryPatch {
+                    inbox: if tag_ids.is_empty() {
+                        None
+                    } else {
+                        Some(false)
+                    },
+                    private: if private { Some(true) } else { None },
+                    ..EntryPatch::default()
+                },
+            )?;
+        }
+        Ok(id)
+    }
+
+    /// The newest entries that are not deleted, newest first, with their current text.
+    pub fn recent_entries(&self, limit: u32) -> Result<Vec<Entry>> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLS} FROM entry WHERE deleted_at IS NULL
+             ORDER BY created_at DESC, id DESC LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map([limit], map_entry)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn get_entry(&self, id: i64) -> Result<Entry> {
         self.conn
             .query_row(
