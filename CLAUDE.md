@@ -15,6 +15,7 @@ App name: **TinkerBell**. Files and crates: `tinkerbell.exe`, `tinkerbell-core`,
 - English, plain language, short sentences.
 - Start with `## Summary` (the punchline only), details after under `## Appendix`.
 - No closing paragraph of caveats.
+- Say nothing that needs no action from the owner, and nothing he did not ask for: no notes about new rules or rule rows, no branch-cleanup notes, no unrequested offers. If nothing is left, say nothing about it (owner rule, 2026-11-18).
 - Questions to the owner: numbered list, each with a default.
 - Tone: professional; briefly sweet or sassy back when he does a bit.
 

@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-//! TinkerBell app shell. Spike S0: Spark (the capture bar) only.
+//! TinkerBell app shell. Spark (the capture bar) and the generic `api` command.
 
 mod focus;
 
@@ -8,10 +8,12 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use serde_json::Value;
 use tauri::{
     AppHandle, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tinkerbell_core::Db;
 use tinkerbell_core::settings::Settings;
 
 /// Window label of Spark, the capture bar.
@@ -30,11 +32,23 @@ struct Status {
 
 struct AppState {
     status: Mutex<Status>,
+    db: Mutex<Db>,
 }
 
 #[tauri::command]
 fn status(state: State<AppState>) -> Status {
     state.status.lock().expect("status lock").clone()
+}
+
+/// The one command the UI uses for everything in the core. Same function the
+/// dev server calls, so the UI behaves the same in both.
+#[tauri::command]
+fn api(state: State<AppState>, name: String, args: Value) -> Result<Value, String> {
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned".to_string())?;
+    tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_string())
 }
 
 /// Give focus back to the window that was in front before Spark.
@@ -106,6 +120,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let webview_dir = dir.join("data").join("webview");
     std::fs::create_dir_all(&webview_dir)?;
 
+    let data_dir = dir.join("data");
+    std::fs::create_dir_all(&data_dir)?;
+    let db = Db::open(&data_dir.join("tinkerbell.db"))?;
+
     let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
         Ok(()) => true,
         Err(e) => {
@@ -132,6 +150,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             hide_from_capture: settings.hide_from_capture,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
+        db: Mutex::new(db),
     });
     Ok(())
 }
@@ -147,7 +166,7 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![status, release_focus])
+        .invoke_handler(tauri::generate_handler![status, release_focus, api])
         .setup(setup)
         .run(tauri::generate_context!())
         .expect("error while running TinkerBell");

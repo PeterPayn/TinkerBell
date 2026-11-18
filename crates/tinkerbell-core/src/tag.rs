@@ -1,11 +1,12 @@
 //! Tags: a tree (`parent_id`), attached to entries many-to-many.
 
 use rusqlite::{ErrorCode, Row, params};
+use serde::Serialize;
 
 use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, entry_cols, map_entry};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Tag {
     pub id: i64,
     pub name: String,

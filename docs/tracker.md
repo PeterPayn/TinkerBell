@@ -8,7 +8,7 @@ Chunk goals: `docs/architecture.md` §8.
 | --- | --- | --- | --- | --- |
 | S0 | Spike: CI, bar, hotkey, hide from capture | Implemented (awaiting review) | Claude | Branch `claude/s0-spike`, merged. Windows build runs in CI (exe artifact made). The owner tested Win+Y, typing, Enter, Esc: works. Still open: hide from capture, company policy, drag strip. |
 | C1 | Core database | Implemented (awaiting review) | Claude | Branch `claude/c1-core-database`. Schema, migrations, entries, tags, history, search, v1 fixture. `make check` green. |
-| H1 | Test harness: dev server, fixtures, screenshots | Planned |  |  |
+| H1 | Test harness: dev server, fixtures, screenshots | Implemented (awaiting review) | Claude | Branch `claude/h1-test-harness`. `api::dispatch`, devserver, seed, `ui/src/lib/api.ts`, Svelte bar page, `make shots`. `make check` green. |
 | C2 | Capture bar | Planned |  |  |
 | C3 | Tags on the bar | Planned |  |  |
 | C4 | Main window shell | Planned |  |  |
