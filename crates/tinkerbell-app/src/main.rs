@@ -18,7 +18,7 @@ use tinkerbell_core::settings::Settings;
 const SPARK: &str = "bar";
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 640.0;
-const SPARK_HEIGHT: f64 = 120.0;
+const SPARK_HEIGHT: f64 = 144.0;
 
 #[derive(Serialize, Clone)]
 struct Status {
@@ -52,6 +52,21 @@ fn summon(app: &AppHandle) {
     }
 }
 
+/// Remove the download mark ("Mark of the Web") from our own exe, so a copy of
+/// it never triggers the SmartScreen warning again. The first start of a fresh
+/// download is checked by Windows before we run, so this cannot prevent that one.
+#[cfg(windows)]
+fn unblock_self() {
+    if let Ok(exe) = std::env::current_exe() {
+        let mut stream = exe.into_os_string();
+        stream.push(":Zone.Identifier");
+        let _ = std::fs::remove_file(stream);
+    }
+}
+
+#[cfg(not(windows))]
+fn unblock_self() {}
+
 /// The folder of the exe. All user data lives below it.
 fn exe_dir() -> anyhow::Result<PathBuf> {
     let exe = std::env::current_exe()?;
@@ -78,6 +93,7 @@ fn place_at_bottom(window: &WebviewWindow) {
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    unblock_self();
     let dir = exe_dir()?;
     let mut notes = Vec::new();
 
