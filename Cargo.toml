@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/tinkerbell-core", "crates/tinkerbell-app"]
+members = ["crates/tinkerbell-core", "crates/tinkerbell-app", "crates/tinkerbell-devserver"]
 
 [workspace.package]
 version = "0.0.1"

@@ -36,14 +36,15 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 ## 3. Crate layout (one Cargo workspace)
 
 - `tinkerbell-core`: domain types, database, migrations, queries, review rules, import/export. No UI. Fully unit-tested.
+- `tinkerbell-devserver`: dev and test only (never shipped). Serves `ui/dist` and the same commands over HTTP, seeded and with a fixed clock.
 - `tinkerbell-app`: the Tauri exe. Windows, hotkey, tray, timers, commands the UI calls. Calls `tinkerbell-core`.
-- `ui/`: Svelte front end, two entry pages (bar, main). Theme in `ui/themes/*.css`.
+- `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window (`bar.html` now, `main.html` in C4). Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
 
 ## 4. Process model
 
 - Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Closing a window hides it. Two windows: **CaptureBar** and **MainWindow**.
 - Single instance: a second start brings the running app to front.
-- One database connection on a worker thread; the UI calls Tauri commands, which go over a channel to that thread; results come back as the command reply or as Tauri events.
+- One database connection behind a mutex; the UI calls the generic `api` Tauri command, which runs `tinkerbell-core::api::dispatch`; results come back as the command reply or as Tauri events. A worker thread with a channel comes when a command gets slow (import, backup).
 - A timer every minute recomputes the due counter and checks the drop folder.
 
 ## 5. Data model
@@ -92,8 +93,8 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 
 Goal: an agent can run the app, test it and screenshot it without Gunther. Steps: `docs/recipes/run-and-screenshot.md`.
 
-- **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events. The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
-- **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `tests/fixtures/seed.json`, with a settable clock (`--now`). Same input, same screenshot.
+- **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events (added with the first event, in C7). The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
+- **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `crates/tinkerbell-devserver/seed.json` (tags and entries with ages relative to the clock, so due states are repeatable), with a settable clock (`--now`). Same input, same screenshot.
 - **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
 - **Test mode**: `hide_from_capture = false` (a protected window captures black).
 - **Optional real shell on Linux**: Tauri on WebKitGTK under Xvfb (apt: `libwebkit2gtk-4.1-dev`). Proves boot and bridge; the look differs from WebView2. Decided in S0: no UI run on Linux. The libs are still needed to compile the app (`apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev`), so `make check` works here. A boot under Xvfb is possible (`WEBKIT_DISABLE_COMPOSITING_MODE=1`) but proves little beyond T2.

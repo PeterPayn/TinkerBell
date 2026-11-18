@@ -5,3 +5,4 @@ ui/dist/
 *.db
 crates/tinkerbell-app/gen/
 !crates/tinkerbell-core/tests/fixtures/*.db
+__pycache__/

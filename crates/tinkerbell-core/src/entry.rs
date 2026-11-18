@@ -4,10 +4,12 @@
 
 use rusqlite::types::ToSql;
 use rusqlite::{Row, params};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::db::{Db, DbError, Result};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Status {
     Open,
     Waiting,
@@ -40,7 +42,7 @@ impl Status {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Entry {
     pub id: i64,
     pub text: String,
@@ -59,21 +61,35 @@ pub struct Entry {
     pub deleted_at: Option<i64>,
 }
 
+/// Reads "field present" as `Some(..)`, so `null` means clear (`Some(None)`)
+/// and a missing field means leave alone (`None`).
+fn present<'de, T, D>(d: D) -> std::result::Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: Deserializer<'de>,
+{
+    Option::<T>::deserialize(d).map(Some)
+}
+
 /// Fields to change. `None` leaves a field alone; `Some(None)` clears an
-/// optional field.
-#[derive(Debug, Default, Clone)]
+/// optional field. From JSON: a missing key leaves it, `null` clears it.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(default)]
 pub struct EntryPatch {
     pub text: Option<String>,
     pub description: Option<String>,
+    #[serde(deserialize_with = "present")]
     pub handed_to: Option<Option<String>>,
+    #[serde(deserialize_with = "present")]
     pub follow_up_at: Option<Option<i64>>,
     pub private: Option<bool>,
     pub inbox: Option<bool>,
+    #[serde(deserialize_with = "present")]
     pub snooze_until: Option<Option<i64>>,
     pub snooze_never: Option<bool>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HistoryRow {
     pub at: i64,
     pub field: String,
