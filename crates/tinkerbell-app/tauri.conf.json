@@ -3,7 +3,7 @@
   "productName": "TinkerBell",
   "version": "0.0.1",
   "identifier": "app.tinkerbell",
-  "build": { "frontendDist": "../../ui" },
+  "build": { "frontendDist": "../../ui/dist" },
   "app": {
     "withGlobalTauri": true,
     "windows": [],

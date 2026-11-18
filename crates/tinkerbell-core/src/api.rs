@@ -1,0 +1,196 @@
+//! The one command layer between the UI and the core.
+//!
+//! Every UI call is `dispatch(db, name, args) -> JSON`. The Tauri exe and the
+//! dev server both call this one function, so no logic lives in a transport
+//! and tests can call it directly.
+
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use thiserror::Error;
+
+use crate::db::{Db, DbError};
+use crate::entry::{EntryPatch, Status};
+
+#[derive(Debug, Error)]
+pub enum ApiError {
+    #[error("unknown command: {0}")]
+    UnknownCommand(String),
+    #[error("bad arguments for {name}: {reason}")]
+    BadArgs { name: String, reason: String },
+    #[error(transparent)]
+    Db(#[from] DbError),
+}
+
+pub type Result<T> = std::result::Result<T, ApiError>;
+
+fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T> {
+    serde_json::from_value(value).map_err(|e| ApiError::BadArgs {
+        name: name.to_string(),
+        reason: e.to_string(),
+    })
+}
+
+fn out<T: serde::Serialize>(value: T) -> Result<Value> {
+    // Plain data types always serialize; the fallback only keeps this total.
+    Ok(serde_json::to_value(value).unwrap_or(Value::Null))
+}
+
+#[derive(Deserialize)]
+struct Id {
+    id: i64,
+}
+
+#[derive(Deserialize)]
+struct EntryId {
+    entry_id: i64,
+}
+
+#[derive(Deserialize)]
+struct CreateEntry {
+    text: String,
+    #[serde(default = "spark")]
+    source: String,
+}
+
+fn spark() -> String {
+    "spark".to_string()
+}
+
+#[derive(Deserialize)]
+struct UpdateEntry {
+    id: i64,
+    patch: EntryPatch,
+}
+
+#[derive(Deserialize)]
+struct SetStatus {
+    id: i64,
+    status: Status,
+}
+
+#[derive(Deserialize, Default)]
+struct ListEntries {
+    status: Option<Status>,
+}
+
+#[derive(Deserialize)]
+struct Query {
+    query: String,
+}
+
+#[derive(Deserialize)]
+struct CreateTag {
+    name: String,
+    parent_id: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct RenameTag {
+    id: i64,
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct MoveTag {
+    id: i64,
+    parent_id: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct PinTag {
+    id: i64,
+    pinned: bool,
+}
+
+#[derive(Deserialize)]
+struct Attach {
+    entry_id: i64,
+    tag_id: i64,
+}
+
+#[derive(Deserialize)]
+struct WithTag {
+    tag_id: i64,
+    #[serde(default)]
+    with_children: bool,
+}
+
+/// Run one command. `args` is a JSON object (or `null` when a command takes none).
+pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
+    // A missing body means "no arguments".
+    let value = if value.is_null() { json!({}) } else { value };
+    match name {
+        "now" => out(db.now()),
+        "schema_version" => out(db.schema_version()?),
+
+        "create_entry" => {
+            let a: CreateEntry = args(name, value)?;
+            let id = db.create_entry(&a.text, &a.source)?;
+            out(db.get_entry(id)?)
+        }
+        "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
+        "update_entry" => {
+            let a: UpdateEntry = args(name, value)?;
+            out(db.update_entry(a.id, &a.patch)?)
+        }
+        "set_status" => {
+            let a: SetStatus = args(name, value)?;
+            out(db.set_status(a.id, a.status)?)
+        }
+        "delete_entry" => {
+            db.delete_entry(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "restore_entry" => {
+            db.restore_entry(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
+        "search" => out(db.search(&args::<Query>(name, value)?.query)?),
+        "history" => out(db.history(args::<Id>(name, value)?.id)?),
+
+        "list_tags" => out(db.list_tags()?),
+        "create_tag" => {
+            let a: CreateTag = args(name, value)?;
+            let id = db.create_tag(&a.name, a.parent_id)?;
+            out(db.get_tag(id)?)
+        }
+        "rename_tag" => {
+            let a: RenameTag = args(name, value)?;
+            db.rename_tag(a.id, &a.name)?;
+            out(db.get_tag(a.id)?)
+        }
+        "move_tag" => {
+            let a: MoveTag = args(name, value)?;
+            db.move_tag(a.id, a.parent_id)?;
+            out(db.get_tag(a.id)?)
+        }
+        "delete_tag" => {
+            db.delete_tag(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "set_tag_pinned" => {
+            let a: PinTag = args(name, value)?;
+            db.set_tag_pinned(a.id, a.pinned)?;
+            out(db.get_tag(a.id)?)
+        }
+        "attach_tag" => {
+            let a: Attach = args(name, value)?;
+            db.attach_tag(a.entry_id, a.tag_id)?;
+            Ok(Value::Null)
+        }
+        "detach_tag" => {
+            let a: Attach = args(name, value)?;
+            db.detach_tag(a.entry_id, a.tag_id)?;
+            Ok(Value::Null)
+        }
+        "tags_of_entry" => out(db.tags_of_entry(args::<EntryId>(name, value)?.entry_id)?),
+        "entries_with_tag" => {
+            let a: WithTag = args(name, value)?;
+            out(db.entries_with_tag(a.tag_id, a.with_children)?)
+        }
+
+        other => Err(ApiError::UnknownCommand(other.to_string())),
+    }
+}

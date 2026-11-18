@@ -6,7 +6,7 @@
   --radius: 10px;
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
-body.spark { display: flex; flex-direction: column; padding: 0 16px; box-sizing: border-box; }
+.spark-root { display: flex; flex-direction: column; height: 100%; padding: 0 16px; box-sizing: border-box; }
 .grip { flex: none; height: 28px; margin: 0 -16px; cursor: grab; display: flex; align-items: center; justify-content: center; }
 .grip::after { content: ""; width: 36px; height: 4px; border-radius: 2px; background: #3a3e48; pointer-events: none; }
 .grip:hover::after { background: var(--muted); }

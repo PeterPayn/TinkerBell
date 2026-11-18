@@ -47,7 +47,7 @@ pub type Result<T> = std::result::Result<T, DbError>;
 pub struct Db {
     pub(crate) conn: Connection,
     read_only: bool,
-    clock: fn() -> i64,
+    clock: Box<dyn Fn() -> i64 + Send>,
 }
 
 fn system_now() -> i64 {
@@ -112,7 +112,7 @@ impl Db {
                 return Ok(Db {
                     conn,
                     read_only: true,
-                    clock: system_now,
+                    clock: Box::new(system_now),
                 });
             }
             if version > 0 && version < SCHEMA_VERSION {
@@ -127,7 +127,7 @@ impl Db {
         Ok(Db {
             conn,
             read_only: false,
-            clock: system_now,
+            clock: Box::new(system_now),
         })
     }
 
@@ -138,13 +138,13 @@ impl Db {
         Ok(Db {
             conn,
             read_only: false,
-            clock: system_now,
+            clock: Box::new(system_now),
         })
     }
 
-    /// Replace the clock (tests).
-    pub fn set_clock(&mut self, clock: fn() -> i64) {
-        self.clock = clock;
+    /// Replace the clock (tests, and the dev server's fixed time).
+    pub fn set_clock(&mut self, clock: impl Fn() -> i64 + Send + 'static) {
+        self.clock = Box::new(clock);
     }
 
     pub fn is_read_only(&self) -> bool {
@@ -172,7 +172,8 @@ impl Db {
         Ok(())
     }
 
-    pub(crate) fn now(&self) -> i64 {
+    /// Current time in Unix seconds, from the (possibly replaced) clock.
+    pub fn now(&self) -> i64 {
         (self.clock)()
     }
 
