@@ -67,6 +67,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.once.fresh { border-style: dashed; cursor: default; }
 .wbtn { display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .wbtn:hover { color: var(--fg); background: var(--panel); }
+.wbtn.on { color: var(--accent, var(--fg)); }
+.wbtn.disabled { opacity: .4; }
+.winnote { position: fixed; top: 30px; right: 8px; z-index: 50; max-width: 260px; padding: 6px 8px; font-size: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border, var(--muted)); border-radius: 6px; }
 .wbtn.close:hover { color: #fff; background: var(--danger); }
 
 /* Main window */
