@@ -306,9 +306,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     db.set_rules(settings.rules());
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
     // Keeps the Run entry pointing at the current exe, also after a move.
+    // A locked-down laptop may refuse the registry: only complain when the user asked for autostart.
     if let Err(e) = apply_autostart(settings.autostart) {
         log(&dir, &format!("autostart: {e}"));
-        notes.push(format!("Autostart could not be set: {e}"));
+        if settings.autostart {
+            notes.push(format!("Autostart could not be set: {e}"));
+        }
     }
 
     let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
