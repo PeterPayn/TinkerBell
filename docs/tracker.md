@@ -23,7 +23,8 @@ Chunk goals: `docs/architecture.md` §8.
 | C12 | One-shot tags and Spark buttons | Implemented (awaiting review) | Claude | Branch `claude/spark-tags-buttons`. `#name` stays in the line, applies on Enter to that entry only, sticky chips untouched. Spark: open, minimize, close buttons; tray item Show Spark. UI and devserver shots checked here; Tauri crate (minimize, hide) only built in CI. |
 | N1 | Taskbar and tray presence | Planned | | Plan: `docs/next-iteration.md`. TinkerBell pinnable, Spark tray only. |
 | N2 | Mirrored window buttons | Planned | | Hand-over, minimize, close in both windows. Spark: minimize to tray, close quits. TinkerBell stays in the taskbar. |
-| N3 | Spark two-row layout | Planned | | Row 1 tags and controls, row 2 entry. |
+| N3 | Spark layout | Planned | | Wide and flat, resizable; 1, 2 or 3 rows by space. Default 960 × 96. |
 | N4 | Tag row: 8 chips, smart tags, all-tags dropdown | Planned | | `#abc` previews on space, saved on Enter. |
 | N5 | Eye button (hide from capture) | Planned | | Per window, remembered. Windows-only check. |
-| N6 | Database file menu | Planned | | File → Database: show, open, create, move. |
+| N6 | Database file menu | Planned | | File → Database: show, open, create, move. Runs after N7. |
+| N7 | Obsidian styling | Planned | | Spec `styling-spec.md`, picture `img/styling-concept.png`. Theme tokens, three-pane main window, Spark look, palette default per top-level tag (children inherit). Open questions in `next-iteration.md`. |
