@@ -374,3 +374,110 @@ fn detail_hand_off_delete_and_restore() {
         "Private entry"
     );
 }
+
+#[test]
+fn tag_tree_counts_colors_and_folder_filter() {
+    let db = db();
+    let id = |v: &Value| v["id"].clone();
+    let work = call(&db, "create_tag", json!({"name": "Work"}));
+    let proj = call(
+        &db,
+        "create_tag",
+        json!({"name": "Proj", "parent_id": id(&work)}),
+    );
+    let other = call(&db, "create_tag", json!({"name": "Home"}));
+    call(
+        &db,
+        "set_tag_color",
+        json!({"id": id(&work), "color": "#aa0000"}),
+    );
+    let e1 = call(
+        &db,
+        "create_entry",
+        json!({"text": "one", "tag_ids": [id(&proj)]}),
+    );
+    let e2 = call(
+        &db,
+        "create_entry",
+        json!({"text": "two", "tag_ids": [id(&work), id(&other)]}),
+    );
+    let _ = (e1, e2);
+
+    let tree = call(&db, "tag_tree", Value::Null);
+    let node = |name: &str| {
+        tree.as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(node("Work")["count"], 2);
+    assert_eq!(node("Proj")["count"], 1);
+    assert_eq!(node("Proj")["color_effective"], "#aa0000");
+    assert_eq!(node("Home")["color_effective"], Value::Null);
+
+    let n = |v: Value| v.as_array().unwrap().len();
+    assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&work)]}))), 2);
+    assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&proj)]}))), 1);
+    assert_eq!(
+        n(call(
+            &db,
+            "browse",
+            json!({"tag_ids": [id(&work), id(&other)]})
+        )),
+        1
+    );
+}
+
+#[test]
+fn tag_move_loop_delete_restore_and_bad_color() {
+    let db = db();
+    let a = call(&db, "create_tag", json!({"name": "A"}));
+    let b = call(
+        &db,
+        "create_tag",
+        json!({"name": "B", "parent_id": a["id"]}),
+    );
+    let c = call(
+        &db,
+        "create_tag",
+        json!({"name": "C", "parent_id": b["id"]}),
+    );
+    assert!(
+        dispatch(
+            &db,
+            "move_tag",
+            json!({"id": a["id"], "parent_id": c["id"]})
+        )
+        .is_err()
+    );
+    assert!(dispatch(&db, "set_tag_color", json!({"id": a["id"], "color": "red"})).is_err());
+
+    call(&db, "delete_tag", json!({"id": b["id"]}));
+    let moved = call(&db, "tag_tree", Value::Null);
+    let c_now = moved
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "C")
+        .unwrap()
+        .clone();
+    assert_eq!(c_now["parent_id"], a["id"]);
+
+    let back = call(&db, "restore_tag", json!({"id": b["id"]}));
+    assert_eq!(back["parent_id"], a["id"]);
+    call(
+        &db,
+        "move_tag",
+        json!({"id": c["id"], "parent_id": b["id"]}),
+    );
+    assert!(
+        dispatch(
+            &db,
+            "create_tag",
+            json!({"name": "b", "parent_id": a["id"]})
+        )
+        .is_err()
+    );
+}
