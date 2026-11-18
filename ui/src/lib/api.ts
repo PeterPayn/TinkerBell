@@ -141,6 +141,7 @@ export const api = {
   handOver: (from: "spark" | "main") => call<null>("hand_over", { from }),
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
+  setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
   now: () => call<number>("now"),

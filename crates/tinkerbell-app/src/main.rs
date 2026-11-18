@@ -19,15 +19,18 @@ use tauri::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
 use tinkerbell_core::settings::Settings;
-use tinkerbell_core::window_state::{Area, Frame, Pos, WindowState, reachable};
+use tinkerbell_core::window_state::{Area, Frame, Pos, Size, WindowState, reachable};
 
 /// Window label of Spark, the capture bar.
 const SPARK: &str = "bar";
 /// Window label of the main window.
 const MAIN: &str = "main";
 /// Spark's size in logical pixels.
-const SPARK_WIDTH: f64 = 640.0;
-const SPARK_HEIGHT: f64 = 196.0;
+const SPARK_WIDTH: f64 = 960.0;
+const SPARK_HEIGHT: f64 = 96.0;
+const SPARK_MIN_WIDTH: f64 = 480.0;
+const SPARK_MIN_HEIGHT: f64 = 56.0;
+const SPARK_MAX_HEIGHT: f64 = 220.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
@@ -219,6 +222,26 @@ fn hand_over(app: AppHandle, from: String) {
     }
 }
 
+/// Set Spark's height (logical pixels) for the layout it shows. The bottom edge
+/// stays where it is, so a taller Spark grows upward.
+#[tauri::command]
+fn set_spark_height(app: AppHandle, height: f64) {
+    let Some(window) = app.get_webview_window(SPARK) else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let (Ok(size), Ok(pos)) = (window.inner_size(), window.outer_position()) else {
+        return;
+    };
+    let new_h = (height.clamp(SPARK_MIN_HEIGHT, SPARK_MAX_HEIGHT) * scale).round() as u32;
+    if new_h == size.height {
+        return;
+    }
+    let dy = i32::try_from(size.height).unwrap_or(0) - i32::try_from(new_h).unwrap_or(0);
+    let _ = window.set_size(PhysicalSize::new(size.width, new_h));
+    let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
+}
+
 /// Minimize button. Spark has no taskbar button, so it hides into the tray;
 /// TinkerBell minimizes to the taskbar.
 #[tauri::command]
@@ -384,8 +407,26 @@ fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowSta
     }
 }
 
-/// Put Spark where it was, if that place is still on a screen.
+/// Put Spark where it was, if that place is still on a screen. The saved size
+/// is kept within the allowed limits.
 fn restore_spark(window: &WebviewWindow, saved: &WindowState) {
+    if let Some(size) = saved.spark_size {
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let screen = window
+            .primary_monitor()
+            .ok()
+            .flatten()
+            .map_or(u32::MAX, |m| m.size().width);
+        let width = size.width.clamp(
+            (SPARK_MIN_WIDTH * scale) as u32,
+            screen.max((SPARK_MIN_WIDTH * scale) as u32),
+        );
+        let height = size.height.clamp(
+            (SPARK_MIN_HEIGHT * scale) as u32,
+            (SPARK_MAX_HEIGHT * scale) as u32,
+        );
+        let _ = window.set_size(PhysicalSize::new(width, height));
+    }
     if let Some(pos) = saved.spark
         && reachable(pos.x, pos.y, SPARK_WIDTH as u32, &monitor_areas(window))
     {
@@ -490,7 +531,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let window = WebviewWindowBuilder::new(app, SPARK, WebviewUrl::App("bar.html".into()))
         .title("TinkerBell Spark")
         .inner_size(SPARK_WIDTH, SPARK_HEIGHT)
-        .resizable(false)
+        .min_inner_size(SPARK_MIN_WIDTH, SPARK_MIN_HEIGHT)
+        .max_inner_size(16000.0, SPARK_MAX_HEIGHT)
+        .resizable(true)
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
@@ -508,6 +551,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let data_dir = data_dir_state.clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
+            if let WindowEvent::Resized(size) = event
+                && size.width > 0
+                && size.height > 0
+                && !areas_window.is_minimized().unwrap_or(false)
+            {
+                let size = Size {
+                    width: size.width,
+                    height: size.height,
+                };
+                remember(&shared, &data_dir, |state| state.spark_size = Some(size));
+            }
             if let WindowEvent::Moved(pos) = event
                 && reachable(
                     pos.x,
@@ -594,7 +648,8 @@ fn main() {
             open_main,
             hand_over,
             minimize_window,
-            close_window
+            close_window,
+            set_spark_height
         ])
         .setup(setup)
         .run(tauri::generate_context!())

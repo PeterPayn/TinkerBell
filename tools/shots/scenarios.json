@@ -96,8 +96,8 @@
       "name": "bar-once-tags",
       "path": "/bar.html",
       "viewport": [
-        640,
-        196
+        960,
+        96
       ],
       "steps": [
         [
@@ -123,8 +123,8 @@
       "name": "bar-once-saved",
       "path": "/bar.html",
       "viewport": [
-        640,
-        196
+        960,
+        96
       ],
       "steps": [
         [
@@ -150,8 +150,8 @@
       "name": "bar-full",
       "path": "/bar.html",
       "viewport": [
-        640,
-        196
+        960,
+        96
       ],
       "steps": [
         [
