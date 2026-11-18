@@ -45,6 +45,7 @@
     const text = line.trim();
     if (!text) return; // empty Enter does nothing
     const id = editing ? recent[at].id : null;
+    const walkState = { recent, at, draft };
     // The line clears at once, so the next thought can be typed right away.
     line = "";
     if (id !== null) stopWalking();
@@ -53,7 +54,11 @@
       else await api.createEntry(text, tagIds, priv);
       show(text);
     } catch (e) {
-      if (line === "") line = text; // nothing is lost when a save fails
+      if (line === "") {
+        // Nothing is lost when a save fails: the text and the edit link come back.
+        line = text;
+        ({ recent, at, draft } = walkState);
+      }
       info = e instanceof Error ? e.message : String(e);
     }
   }
