@@ -481,3 +481,36 @@ fn tag_move_loop_delete_restore_and_bad_color() {
         .is_err()
     );
 }
+
+#[test]
+fn reveal_returns_text_only_for_private_entries() {
+    let db = db();
+    let p = call(
+        &db,
+        "create_entry",
+        json!({"text": "Secret plan", "private": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    let open = call(&db, "create_entry", json!({"text": "Plain"}))["id"]
+        .as_i64()
+        .unwrap();
+
+    let r = call(&db, "reveal", json!({"id": p}));
+    assert_eq!(r["text"], "Secret plan");
+
+    assert!(dispatch(&db, "reveal", json!({"id": open})).is_err());
+
+    // Lists and detail still withhold it; search finds it by its real text.
+    let rows = call(
+        &db,
+        "browse",
+        json!({"list": "all", "query": "Secret", "sort": "created", "tag_ids": []}),
+    );
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["text"], "Private entry");
+    assert_eq!(
+        call(&db, "detail", json!({"id": p}))["text"],
+        "Private entry"
+    );
+}
