@@ -4,6 +4,7 @@
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
+  import About from "./About.svelte";
   import { api, onFolderImport, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
@@ -31,6 +32,7 @@
   let error = $state("");
   let selected = $state<number | null>(null);
   let showBrief = $state(false);
+  let showAbout = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   let filters = $state<number[]>([]);
@@ -183,13 +185,29 @@
     refresh();
   }
 
+  const typing = (target: EventTarget | null) =>
+    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+
   function onKey(e: KeyboardEvent) {
-    if (e.key === "/" && document.activeElement !== search) {
+    if (showAbout) return;
+    if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       search?.focus();
+    } else if (e.key === "?" && !typing(e.target)) {
+      e.preventDefault();
+      showAbout = true;
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && rows.length > 0) {
+      e.preventDefault();
+      const at = rows.findIndex((r) => r.id === selected);
+      const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
+      open(rows[at === -1 ? 0 : next]);
+    } else if (e.key === "Delete" && !typing(e.target) && selected !== null && list !== "deleted") {
+      e.preventDefault();
+      const id = selected;
+      api.deleteEntry(id).then(() => deleted(id));
     } else if (e.key === "Escape" && query !== "") {
       query = "";
-    } else if (e.key === "Escape" && selected !== null && !(e.target instanceof HTMLTextAreaElement)) {
+    } else if (e.key === "Escape" && selected !== null && !typing(e.target)) {
       selected = null;
     }
   }
@@ -212,6 +230,7 @@
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
+    <button type="button" class="list about-link" onclick={() => (showAbout = true)}><span>About and shortcuts ( ? )</span></button>
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
 
@@ -276,6 +295,10 @@
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
   {/if}
 </div>
+
+{#if showAbout}
+  <About onclose={() => (showAbout = false)} />
+{/if}
 
 {#if undo !== null}
   <div class="toast" role="status">

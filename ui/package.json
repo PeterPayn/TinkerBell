@@ -1,9 +1,12 @@
 {
   "name": "tinkerbell-ui",
   "private": true,
-  "version": "0.0.1",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "about": "node scripts/gen-about.mjs",
+    "prebuild": "npm run about",
+    "precheck": "npm run about",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },

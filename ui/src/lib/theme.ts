@@ -1,0 +1,39 @@
+import { api } from "./api";
+
+type Choice = "dark" | "light" | "system";
+
+const KEY = "tinkerbell-theme";
+const media = window.matchMedia("(prefers-color-scheme: light)");
+let choice: Choice = "dark";
+
+function apply() {
+  const light = choice === "light" || (choice === "system" && media.matches);
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+}
+
+function remember(value: Choice) {
+  try {
+    localStorage.setItem(KEY, value);
+  } catch {
+    // Storage can be unavailable; the next start just asks the shell again.
+  }
+}
+
+/** Apply the saved skin at once (no flash), then confirm it with the shell. */
+export async function initTheme() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === "light" || saved === "system" || saved === "dark") choice = saved;
+  } catch {
+    // Use the default.
+  }
+  apply();
+  media.addEventListener("change", apply);
+  try {
+    choice = (await api.status()).theme ?? "dark";
+    remember(choice);
+    apply();
+  } catch {
+    // Keep what we have.
+  }
+}

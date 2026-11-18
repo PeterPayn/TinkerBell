@@ -9,5 +9,6 @@ pub mod import;
 pub mod review;
 pub mod settings;
 pub mod tag;
+pub mod window_state;
 
 pub use db::{Db, DbError, SCHEMA_VERSION};
