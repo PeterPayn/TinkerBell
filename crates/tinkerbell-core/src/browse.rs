@@ -1,0 +1,121 @@
+//! The main window's list: one query for list choice, text search and sort.
+
+use serde::{Deserialize, Serialize};
+
+use crate::db::{Db, Result};
+use crate::entry::{Entry, Status};
+
+/// Done and dropped entries drop out of the Done list after this long.
+pub const CLOSED_VISIBLE_SECS: i64 = 30 * 24 * 3600;
+
+/// Shown in place of the text of a private entry until it is revealed (C8).
+pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum List {
+    /// Entries flagged inbox that are still open or waiting.
+    Inbox,
+    Open,
+    Waiting,
+    /// Done and dropped, closed within the last 30 days.
+    Done,
+    /// Everything that is not deleted.
+    #[default]
+    All,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Sort {
+    /// Newest first.
+    #[default]
+    Created,
+    /// Last changed first.
+    Modified,
+    /// Open, waiting, done, dropped.
+    Status,
+    /// First tag name, A to Z; untagged entries last.
+    Tag,
+}
+
+/// One list row: the entry plus its tag names. Private text is withheld.
+#[derive(Debug, Clone, Serialize)]
+pub struct Row {
+    #[serde(flatten)]
+    pub entry: Entry,
+    pub tags: Vec<String>,
+}
+
+impl Db {
+    /// Entries for the main window. A blank `query` means no search.
+    pub fn browse(&self, list: List, query: &str, sort: Sort) -> Result<Vec<Row>> {
+        let found = if query.trim().is_empty() {
+            self.list_entries(None)?
+        } else {
+            self.search(query)?
+        };
+        let cutoff = self.now() - CLOSED_VISIBLE_SECS;
+        let mut rows = Vec::new();
+        for entry in found {
+            let keep = match list {
+                List::Inbox => entry.inbox && !entry.status.is_closed(),
+                List::Open => entry.status == Status::Open,
+                List::Waiting => entry.status == Status::Waiting,
+                List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
+                List::All => true,
+            };
+            if !keep {
+                continue;
+            }
+            let tags = self
+                .tags_of_entry(entry.id)?
+                .into_iter()
+                .map(|t| t.name)
+                .collect();
+            let mut entry = entry;
+            if entry.private {
+                entry.text = PRIVATE_PLACEHOLDER.to_string();
+                entry.description = String::new();
+            }
+            rows.push(Row { entry, tags });
+        }
+        sort_rows(&mut rows, sort, !query.trim().is_empty());
+        Ok(rows)
+    }
+}
+
+fn status_rank(s: Status) -> u8 {
+    match s {
+        Status::Open => 0,
+        Status::Waiting => 1,
+        Status::Done => 2,
+        Status::Dropped => 3,
+    }
+}
+
+fn sort_rows(rows: &mut [Row], sort: Sort, searching: bool) {
+    // Search results arrive best match first; "created" keeps that order.
+    if searching && sort == Sort::Created {
+        return;
+    }
+    match sort {
+        Sort::Created => rows.sort_by_key(|r| (-r.entry.created_at, -r.entry.id)),
+        Sort::Modified => rows.sort_by_key(|r| (-r.entry.modified_at, -r.entry.id)),
+        Sort::Status => rows.sort_by_key(|r| {
+            (
+                status_rank(r.entry.status),
+                -r.entry.created_at,
+                -r.entry.id,
+            )
+        }),
+        Sort::Tag => rows.sort_by_key(|r| {
+            (
+                r.tags.is_empty(),
+                r.tags.first().map(|t| t.to_lowercase()),
+                -r.entry.created_at,
+                -r.entry.id,
+            )
+        }),
+    }
+}

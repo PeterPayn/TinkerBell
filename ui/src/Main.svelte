@@ -1,0 +1,123 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { api, type List, type Row, type Sort } from "./lib/api";
+
+  const lists: { id: List; label: string }[] = [
+    { id: "inbox", label: "Inbox" },
+    { id: "open", label: "Open" },
+    { id: "waiting", label: "Waiting" },
+    { id: "done", label: "Done" },
+    { id: "all", label: "All" },
+  ];
+  const sorts: { id: Sort; label: string }[] = [
+    { id: "created", label: "Created" },
+    { id: "modified", label: "Modified" },
+    { id: "status", label: "Status" },
+    { id: "tag", label: "Tag" },
+  ];
+
+  let list = $state<List>("open");
+  let sort = $state<Sort>("created");
+  let query = $state("");
+  let rows = $state<Row[]>([]);
+  let counts = $state<Partial<Record<List, number>>>({});
+  let error = $state("");
+  let search: HTMLInputElement;
+
+  // Newest request wins, so a slow answer never overwrites a newer one.
+  let seq = 0;
+  async function load() {
+    const mine = ++seq;
+    try {
+      const found = await api.browse(list, query, sort);
+      if (mine === seq) {
+        rows = found;
+        error = "";
+      }
+    } catch (e) {
+      if (mine === seq) error = String(e);
+    }
+  }
+
+  async function loadCounts() {
+    for (const l of lists) {
+      counts[l.id] = (await api.browse(l.id, "", "created")).length;
+    }
+  }
+
+  $effect(() => {
+    // Re-run when any of the three choices change.
+    void [list, sort, query];
+    load();
+  });
+
+  onMount(async () => {
+    await loadCounts();
+    // Open on the Inbox when it has something, else on Open.
+    if ((counts.inbox ?? 0) > 0) list = "inbox";
+    search?.focus();
+    // Entries come in from Spark while this window is hidden: refresh on focus.
+    window.addEventListener("focus", () => {
+      load();
+      loadCounts();
+    });
+  });
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "/" && document.activeElement !== search) {
+      e.preventDefault();
+      search?.focus();
+    } else if (e.key === "Escape" && query !== "") {
+      query = "";
+    }
+  }
+
+  function day(secs: number): string {
+    return new Date(secs * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="main-root">
+  <nav class="lists" aria-label="Lists">
+    <h1>TinkerBell</h1>
+    {#each lists as l (l.id)}
+      <button type="button" class="list" class:on={list === l.id} onclick={() => (list = l.id)}>
+        <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
+      </button>
+    {/each}
+  </nav>
+
+  <section class="content">
+    <header class="tools">
+      <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <span class="sorts" role="group" aria-label="Sort by">
+        {#each sorts as s (s.id)}
+          <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
+        {/each}
+      </span>
+    </header>
+
+    {#if error}
+      <p class="info">{error}</p>
+    {:else if rows.length === 0}
+      <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
+    {:else}
+      <ul class="rows">
+        {#each rows as r (r.id)}
+          <li class="row">
+            <span class="dot {r.status}" title={r.status}></span>
+            <span class="text" class:blur={r.private}>{r.text}</span>
+            <span class="meta">
+              {#if r.private}<span class="lock" title="Private">🔒</span>{/if}
+              {#each r.tags as t (t)}<span class="tag">{t}</span>{/each}
+              {#if r.handed_to}<span class="tag">→ {r.handed_to}</span>{/if}
+              <span class="date">{day(r.created_at)}</span>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+</div>
