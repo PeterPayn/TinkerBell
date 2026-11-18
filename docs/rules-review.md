@@ -18,6 +18,6 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-18 | Test runs keep hide-from-capture off | CLAUDE.md, recipes/run-and-screenshot.md | Unconfirmed |
 | 2026-11-18 | Ask before triggering GitHub Actions or uploading artifacts | CLAUDE.md | Unconfirmed |
 | 2026-11-18 | Fixes are design-level, not number tweaks | CLAUDE.md (Role) | Unconfirmed |
-| undated | Reply format: Summary, then Appendix; no closing caveats; numbered questions with defaults | CLAUDE.md | Unconfirmed |
-| undated | No subagents; grep before reading; give him cheap probe commands | CLAUDE.md | Unconfirmed |
-| undated | Proactive advisor role | CLAUDE.md | Unconfirmed |
+| undated | Reply format: Summary, then Appendix; no closing caveats; numbered questions with defaults | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
+| undated | No subagents; grep before reading; give him cheap probe commands | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
+| undated | Proactive advisor role | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |

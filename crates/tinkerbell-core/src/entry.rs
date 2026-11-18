@@ -1,0 +1,353 @@
+//! Entries: the throwaway lines, to-dos and handed-off items.
+//!
+//! Every change to an entry writes a `history` row. Deleting is soft.
+
+use rusqlite::types::ToSql;
+use rusqlite::{Row, params};
+
+use crate::db::{Db, DbError, Result};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    Open,
+    Waiting,
+    Done,
+    Dropped,
+}
+
+impl Status {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Open => "open",
+            Status::Waiting => "waiting",
+            Status::Done => "done",
+            Status::Dropped => "dropped",
+        }
+    }
+
+    fn parse(s: &str) -> Status {
+        match s {
+            "waiting" => Status::Waiting,
+            "done" => Status::Done,
+            "dropped" => Status::Dropped,
+            _ => Status::Open,
+        }
+    }
+
+    /// Done and dropped entries are closed.
+    pub fn is_closed(self) -> bool {
+        matches!(self, Status::Done | Status::Dropped)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub id: i64,
+    pub text: String,
+    pub description: String,
+    pub status: Status,
+    pub handed_to: Option<String>,
+    pub follow_up_at: Option<i64>,
+    pub private: bool,
+    pub inbox: bool,
+    pub snooze_until: Option<i64>,
+    pub snooze_never: bool,
+    pub source: String,
+    pub created_at: i64,
+    pub modified_at: i64,
+    pub closed_at: Option<i64>,
+    pub deleted_at: Option<i64>,
+}
+
+/// Fields to change. `None` leaves a field alone; `Some(None)` clears an
+/// optional field.
+#[derive(Debug, Default, Clone)]
+pub struct EntryPatch {
+    pub text: Option<String>,
+    pub description: Option<String>,
+    pub handed_to: Option<Option<String>>,
+    pub follow_up_at: Option<Option<i64>>,
+    pub private: Option<bool>,
+    pub inbox: Option<bool>,
+    pub snooze_until: Option<Option<i64>>,
+    pub snooze_never: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryRow {
+    pub at: i64,
+    pub field: String,
+    pub old: Option<String>,
+    pub new: Option<String>,
+}
+
+const COLS: &str = "id, text, description, status, handed_to, follow_up_at, private, inbox, \
+    snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at";
+
+pub(crate) fn map_entry(r: &Row) -> rusqlite::Result<Entry> {
+    Ok(Entry {
+        id: r.get(0)?,
+        text: r.get(1)?,
+        description: r.get(2)?,
+        status: Status::parse(&r.get::<_, String>(3)?),
+        handed_to: r.get(4)?,
+        follow_up_at: r.get(5)?,
+        private: r.get(6)?,
+        inbox: r.get(7)?,
+        snooze_until: r.get(8)?,
+        snooze_never: r.get(9)?,
+        source: r.get(10)?,
+        created_at: r.get(11)?,
+        modified_at: r.get(12)?,
+        closed_at: r.get(13)?,
+        deleted_at: r.get(14)?,
+    })
+}
+
+pub(crate) fn entry_cols() -> &'static str {
+    COLS
+}
+
+fn opt<T: ToString>(v: &Option<T>) -> Option<String> {
+    v.as_ref().map(|x| x.to_string())
+}
+
+/// Turns user input into a safe prefix query: every word becomes `"word"*`.
+fn fts_query(input: &str) -> Option<String> {
+    let terms: Vec<String> = input
+        .split_whitespace()
+        .map(|w| w.replace('"', ""))
+        .filter(|w| !w.is_empty())
+        .map(|w| format!("\"{w}\"*"))
+        .collect();
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(" "))
+    }
+}
+
+impl Db {
+    pub(crate) fn log(
+        &self,
+        entry_id: i64,
+        field: &str,
+        old: Option<&str>,
+        new: Option<&str>,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO history (entry_id, at, field, old, new) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![entry_id, self.now(), field, old, new],
+        )?;
+        Ok(())
+    }
+
+    /// Adds an entry to the inbox. Returns its id.
+    pub fn create_entry(&self, text: &str, source: &str) -> Result<i64> {
+        self.writable()?;
+        let text = text.trim();
+        if text.is_empty() {
+            return Err(DbError::EmptyText);
+        }
+        let now = self.now();
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO entry (text, source, created_at, modified_at) VALUES (?1, ?2, ?3, ?3)",
+            params![text, source, now],
+        )?;
+        let id = tx.last_insert_rowid();
+        self.log(id, "created", None, Some(text))?;
+        tx.commit()?;
+        Ok(id)
+    }
+
+    pub fn get_entry(&self, id: i64) -> Result<Entry> {
+        self.conn
+            .query_row(
+                &format!("SELECT {COLS} FROM entry WHERE id = ?1"),
+                [id],
+                map_entry,
+            )
+            .map_err(|e| match e {
+                rusqlite::Error::QueryReturnedNoRows => DbError::NotFound,
+                other => other.into(),
+            })
+    }
+
+    /// Changes the given fields. Only real changes touch `modified_at` and history.
+    pub fn update_entry(&self, id: i64, patch: &EntryPatch) -> Result<Entry> {
+        self.writable()?;
+        let cur = self.get_entry(id)?;
+        let tx = self.conn.unchecked_transaction()?;
+        let mut changed = false;
+        // Field names are literals below, never user input.
+        let mut set = |field: &str,
+                       old: Option<String>,
+                       new: Option<String>,
+                       value: &dyn ToSql|
+         -> Result<()> {
+            if old == new {
+                return Ok(());
+            }
+            self.conn.execute(
+                &format!("UPDATE entry SET {field} = ?1 WHERE id = ?2"),
+                params![value, id],
+            )?;
+            self.log(id, field, old.as_deref(), new.as_deref())?;
+            changed = true;
+            Ok(())
+        };
+        if let Some(t) = &patch.text {
+            let t = t.trim();
+            if t.is_empty() {
+                return Err(DbError::EmptyText);
+            }
+            set("text", Some(cur.text.clone()), Some(t.into()), &t)?;
+        }
+        if let Some(d) = &patch.description {
+            set(
+                "description",
+                Some(cur.description.clone()),
+                Some(d.clone()),
+                d,
+            )?;
+        }
+        if let Some(v) = &patch.handed_to {
+            set("handed_to", opt(&cur.handed_to), opt(v), v)?;
+        }
+        if let Some(v) = &patch.follow_up_at {
+            set("follow_up_at", opt(&cur.follow_up_at), opt(v), v)?;
+        }
+        if let Some(v) = patch.private {
+            set("private", opt(&Some(cur.private)), opt(&Some(v)), &v)?;
+        }
+        if let Some(v) = patch.inbox {
+            set("inbox", opt(&Some(cur.inbox)), opt(&Some(v)), &v)?;
+        }
+        if let Some(v) = &patch.snooze_until {
+            set("snooze_until", opt(&cur.snooze_until), opt(v), v)?;
+        }
+        if let Some(v) = patch.snooze_never {
+            set(
+                "snooze_never",
+                opt(&Some(cur.snooze_never)),
+                opt(&Some(v)),
+                &v,
+            )?;
+        }
+        if changed {
+            self.touch(id)?;
+        }
+        tx.commit()?;
+        self.get_entry(id)
+    }
+
+    pub(crate) fn touch(&self, id: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE entry SET modified_at = ?1 WHERE id = ?2",
+            params![self.now(), id],
+        )?;
+        Ok(())
+    }
+
+    /// Sets the status. Done and dropped stamp `closed_at`; reopening clears it.
+    pub fn set_status(&self, id: i64, status: Status) -> Result<Entry> {
+        self.writable()?;
+        let cur = self.get_entry(id)?;
+        if cur.status == status {
+            return Ok(cur);
+        }
+        let closed = status.is_closed().then(|| self.now());
+        let tx = self.conn.unchecked_transaction()?;
+        self.conn.execute(
+            "UPDATE entry SET status = ?1, closed_at = ?2 WHERE id = ?3",
+            params![status.as_str(), closed, id],
+        )?;
+        self.log(
+            id,
+            "status",
+            Some(cur.status.as_str()),
+            Some(status.as_str()),
+        )?;
+        self.touch(id)?;
+        tx.commit()?;
+        self.get_entry(id)
+    }
+
+    /// Soft delete: the row stays, with `deleted_at` set.
+    pub fn delete_entry(&self, id: i64) -> Result<()> {
+        self.set_deleted(id, Some(self.now()))
+    }
+
+    pub fn restore_entry(&self, id: i64) -> Result<()> {
+        self.set_deleted(id, None)
+    }
+
+    fn set_deleted(&self, id: i64, at: Option<i64>) -> Result<()> {
+        self.writable()?;
+        let cur = self.get_entry(id)?;
+        if cur.deleted_at.is_some() == at.is_some() {
+            return Ok(());
+        }
+        let tx = self.conn.unchecked_transaction()?;
+        self.conn.execute(
+            "UPDATE entry SET deleted_at = ?1 WHERE id = ?2",
+            params![at, id],
+        )?;
+        self.log(
+            id,
+            "deleted_at",
+            opt(&cur.deleted_at).as_deref(),
+            opt(&at).as_deref(),
+        )?;
+        self.touch(id)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Entries that are not deleted, newest first. `None` means any status.
+    pub fn list_entries(&self, status: Option<Status>) -> Result<Vec<Entry>> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLS} FROM entry
+             WHERE deleted_at IS NULL AND (?1 IS NULL OR status = ?1)
+             ORDER BY created_at DESC, id DESC"
+        ))?;
+        let rows = stmt.query_map([status.map(Status::as_str)], map_entry)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Full-text search on text and description. Each word matches as a prefix.
+    pub fn search(&self, query: &str) -> Result<Vec<Entry>> {
+        let Some(q) = fts_query(query) else {
+            return Ok(Vec::new());
+        };
+        let cols = COLS
+            .split(", ")
+            .map(|c| format!("e.{c}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {cols} FROM entry_fts f JOIN entry e ON e.id = f.rowid
+             WHERE entry_fts MATCH ?1 AND e.deleted_at IS NULL
+             ORDER BY f.rank"
+        ))?;
+        let rows = stmt.query_map([q], map_entry)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Change log of one entry, oldest first.
+    pub fn history(&self, entry_id: i64) -> Result<Vec<HistoryRow>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT at, field, old, new FROM history WHERE entry_id = ?1 ORDER BY id")?;
+        let rows = stmt.query_map([entry_id], |r| {
+            Ok(HistoryRow {
+                at: r.get(0)?,
+                field: r.get(1)?,
+                old: r.get(2)?,
+                new: r.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
