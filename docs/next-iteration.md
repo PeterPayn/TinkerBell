@@ -123,5 +123,6 @@ N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 r
 2. Smart tags (Due, Inbox, Private): N4 puts them left with an accent color; the concept puts them right of the topic tags as utilities. [Follow the concept: topic tags left, smart tags right in fixed positions.]
 3. Light theme: keep it as it is, untouched by N7? [Yes, as the spec says.]
 4. Screenshots: the spec asks for review shots; the repo rule says only on your request. [N7 asks you at the end of the chunk.]
+5. The concept shows spec and team-meeting in their own colors; under the inherit rule they show work's cyan. Seed those two with the concept colors in the migration? [No, they inherit like any child.]
 
 Decided 2026-11-18: Spark minimize goes to the tray, Spark close really closes, TinkerBell is minimized (not hidden) on hand-over, `#abc` returns to the earlier chip state after Enter, the dropdown can create tags.
