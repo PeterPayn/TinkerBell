@@ -66,11 +66,11 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 - **Brief**: `brief(today_end, soon_end)` groups open and waiting entries by follow-up date (due today or overdue, next 7 days) plus open entries untouched for the open threshold. The UI owns the local day, so it passes the day boundaries. The once-a-day prompt keeps `brief_done_day` and `brief_snooze_until` in `meta` (`brief_due`, `brief_answer`); it is asked from `brief_hour` on.
 - **Window hand-over**: Spark says where the main window should go with `goto_set("entry:<id>" | "brief")`; the main window takes it once (`goto_take`) on start and on focus.
 - **Counter refresh**: no events. The bar re-reads `review_count` every minute and on focus; the main window refreshes on focus. Simpler than events and the same for both transports.
-- **Privacy blur**: CSS blur on private text plus a lock icon; reveal removes it and starts a 30-second timer; window focus loss blurs again. The real text is only sent to the UI on reveal.
+- **Privacy blur**: CSS blur on private text plus a lock icon; reveal removes it and starts a 30-second timer (hard, no restart); window focus loss blurs again. The real text is only sent to the UI on reveal: core `reveal(id)` (private entries only), held in memory in `ui/src/lib/reveal.svelte.ts` and dropped on re-blur.
 - **Hide from capture**: set on both windows at start, toggled by setting.
 - **Tag tree**: recursive CTE over `tag.parent_id`; folder view includes child tags.
-- **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal (C8). Done list shows closed entries of the last `closed_hide_days`; All hides older closed entries too unless a search text is given.
-- **Detail panel**: `detail(id)` returns the entry with its tags (private text withheld like the list). `hand_off(id, to, follow_up)` sets handed-to and Waiting in one step; `take_back(id)` reopens. A Deleted list shows soft-deleted entries for restore. Fields autosave on blur; snooze times are computed in the UI (`ui/src/lib/snooze.ts`, local time).
+- **Main list**: `browse(list, query, sort)` in the core. Private entries come back with placeholder text; the real text only on reveal. Search matches the real text but rows stay blurred. Done list shows closed entries of the last `closed_hide_days`; All hides older closed entries too unless a search text is given.
+- **Detail panel**: `detail(id)` returns the entry with its tags (private text withheld like the list until revealed). `hand_off(id, to, follow_up)` sets handed-to and Waiting in one step; `take_back(id)` reopens. A Deleted list shows soft-deleted entries for restore. Fields autosave on blur; snooze times are computed in the UI (`ui/src/lib/snooze.ts`, local time).
 - **Tag tree (C6)**: `tag_tree` returns every live tag with its inherited color and entry count (tag plus everything below). `browse` takes `tag_ids`; an entry must match every one (AND), each including its child tags. `delete_tag` lifts children; Undo is `restore_tag` plus moving the children back.
 - **Chips**: pinned tags first, then by `use_count`, max 8.
 - **Drop import**: file dragged onto a window or found in `inbox-drop`. Parsed by the format adapter, written to `import_item` with a content hash as key, then moved to `inbox-drop\done`.
@@ -122,7 +122,7 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.
 - **C6 Tag management and tree**: parents, colors and inheritance, pinning, folder tree navigation, filter chips.
 - **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, due walk-through (Done / Push back / Do now), Review list, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
-- **C8 Privacy**: blur and reveal, auto re-blur, private in search.
+- **C8 Privacy**: blur and reveal, auto re-blur, private in search. The hide-from-capture setting itself was built in S0.
 - **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
 - **C10 Robustness**: single instance, backups, tray icon (TinkerBell icon), autostart setting, settings file, error logging to `data\tinkerbell.log`.
 - **C11 Polish for v1**: default dark skin, window position memory, keyboard shortcuts pass, About with licences. Release v1.0.

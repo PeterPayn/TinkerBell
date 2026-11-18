@@ -4,11 +4,11 @@ use rusqlite::params;
 use serde::Serialize;
 
 use crate::browse::PRIVATE_PLACEHOLDER;
-use crate::db::{Db, Result};
+use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, Status, entry_cols, map_entry};
 use crate::tag::Tag;
 
-/// An entry as the detail panel shows it. Private text is withheld until C8.
+/// An entry as the detail panel shows it. Private text is withheld until reveal.
 #[derive(Debug, Clone, Serialize)]
 pub struct Detail {
     #[serde(flatten)]
@@ -16,7 +16,29 @@ pub struct Detail {
     pub tags: Vec<Tag>,
 }
 
+/// The real text of a private entry, sent only on reveal.
+#[derive(Debug, Clone, Serialize)]
+pub struct Revealed {
+    pub id: i64,
+    pub text: String,
+    pub description: String,
+}
+
 impl Db {
+    /// Real text and description of one private entry. Lists and the detail
+    /// panel never carry them; this is the only way they leave the core.
+    pub fn reveal(&self, id: i64) -> Result<Revealed> {
+        let e = self.get_entry(id)?;
+        if !e.private {
+            return Err(DbError::NotFound);
+        }
+        Ok(Revealed {
+            id,
+            text: e.text,
+            description: e.description,
+        })
+    }
+
     pub fn detail(&self, id: i64) -> Result<Detail> {
         let mut entry = self.get_entry(id)?;
         if entry.private {

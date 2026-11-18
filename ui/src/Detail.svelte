@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Tag } from "./lib/api";
   import { SNOOZE_CHOICES, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
 
@@ -24,13 +25,18 @@
   let tagText = $state("");
   let suggest = $state<Tag[]>([]);
 
-  const locked = $derived(d?.private ?? false);
+  const locked = $derived((d?.private ?? false) && !reveals.get(id));
   const deleted = $derived(d?.deleted_at != null);
   const links = $derived(d ? (d.text + "\n" + d.description).match(/https?:\/\/[^\s<>"')]+/g) ?? [] : []);
 
   async function load() {
     try {
       d = await api.detail(id);
+      if (d.private) {
+        await reveals.refresh(id);
+        const r = reveals.get(id);
+        if (r) d = { ...d, text: r.text, description: r.description };
+      }
       hist = await api.history(id);
       text = d.text;
       description = d.description;
@@ -45,6 +51,14 @@
   $effect(() => {
     void id;
     load();
+  });
+
+  // When the reveal times out or the window loses focus, drop the real text.
+  let wasShown = false;
+  $effect(() => {
+    const now = !!reveals.get(id);
+    if (wasShown && !now) load();
+    wasShown = now;
   });
 
   /** Run a change, then refresh the panel and tell the list. */
@@ -154,7 +168,7 @@
 
       <label class="d-label" for="d-desc">Description</label>
       <textarea id="d-desc" class="d-input" rows="4" bind:value={description} onblur={saveDescription} readonly={locked}></textarea>
-      {#if locked}<p class="d-note">Private: text stays hidden until you unlock it.</p>{/if}
+      {#if locked}<p class="d-note">Private: click the entry in the list to reveal it.</p>{/if}
 
       {#if links.length}
         <div class="d-links">
