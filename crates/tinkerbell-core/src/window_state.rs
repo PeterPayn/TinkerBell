@@ -21,6 +21,13 @@ pub struct Pos {
     pub y: i32,
 }
 
+/// Spark's remembered size in physical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Size {
+    pub width: u32,
+    pub height: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Frame {
     pub x: i32,
@@ -43,6 +50,7 @@ pub struct Area {
 #[serde(default)]
 pub struct WindowState {
     pub spark: Option<Pos>,
+    pub spark_size: Option<Size>,
     pub main: Option<Frame>,
 }
 
@@ -108,6 +116,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let state = WindowState {
             spark: Some(Pos { x: 40, y: 900 }),
+            spark_size: Some(Size {
+                width: 960,
+                height: 96,
+            }),
             main: Some(Frame {
                 x: 100,
                 y: 80,
@@ -118,6 +130,19 @@ mod tests {
         };
         state.save(dir.path()).unwrap();
         assert_eq!(WindowState::load(dir.path()), state);
+    }
+
+    #[test]
+    fn old_file_without_spark_size_still_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{"spark":{"x":40,"y":900},"main":null}"#,
+        )
+        .unwrap();
+        let state = WindowState::load(dir.path());
+        assert_eq!(state.spark, Some(Pos { x: 40, y: 900 }));
+        assert_eq!(state.spark_size, None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { api, type Entry, type Tag } from "./lib/api";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
@@ -278,14 +278,70 @@
       }
     }
   }
+
+  // Responsive layout (N3): the fewest rows that fit, decided by width.
+  // 1 row from 1400 px, 2 rows from 760 px, else 3. Give-way order when tight:
+  // the hint hides, then tag chips fold into "+N", then the next layout.
+  const ROW_FLOOR: Record<number, number> = { 1: 56, 2: 96, 3: 140 };
+  const MAX_H = 220;
+  let width = $state(window.innerWidth);
+  let rows = $derived(width >= 1400 ? 1 : width >= 760 ? 2 : 3);
+  let card = $derived(asking || walking);
+  let grid: HTMLDivElement;
+  let chipsEl: HTMLDivElement | undefined = $state();
+  let hintOn = $state(true);
+  let shown = $state(Infinity); // sticky chips shown before "+N"
+  let expanded = $state(false); // "+N" pressed: chips wrap and the window grows
+  let ready = false;
+
+  function needed(): number {
+    if (card) return MAX_H;
+    return Math.min(MAX_H, Math.max(ROW_FLOOR[rows], grid ? grid.offsetHeight : 0));
+  }
+  // `snap`: set the height to what the layout needs. Otherwise only grow when
+  // the window is too short, so a taller window the user dragged stays as it is.
+  function fit(snap: boolean) {
+    const need = needed();
+    if (snap ? Math.abs(window.innerHeight - need) > 1 : window.innerHeight < need) {
+      api.setSparkHeight(need).catch(() => {});
+    }
+  }
+  async function fold() {
+    hintOn = rows === 2;
+    shown = Infinity;
+    if (rows === 3 || expanded) return;
+    await tick();
+    if (hintOn && chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth) {
+      hintOn = false;
+      await tick();
+    }
+    let n = chips.length;
+    while (chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && n > 0) {
+      n--;
+      shown = n;
+      await tick();
+    }
+  }
+  $effect(() => {
+    void [width, rows, chips.length, loose.length, expanded];
+    fold().then(() => tick()).then(() => fit(false));
+  });
+  $effect(() => {
+    void [rows, card, expanded];
+    tick().then(() => {
+      fit(ready);
+      ready = true;
+    });
+  });
 </script>
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} />
 
-<div class="spark-root">
+<div class="spark-root r{rows}" class:card>
+<div class="grid" bind:this={grid}>
 <div class="grip" data-tauri-drag-region></div>
-<!-- Mouse down on a window button must not take focus from the line. -->
+<!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
 <div class="winbtns" role="group" aria-label="Window">
   <button type="button" class="wbtn" title="Open TinkerBell" aria-label="Open TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2H2.5A.5.5 0 0 0 2 2.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V7"/><path d="M7 2h3v3M10 2 5.5 6.5"/></svg>
@@ -297,27 +353,15 @@
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
   </button>
 </div>
-<div class="fields">
-  <!-- Mouse down on a chip must not take focus from the line. -->
-  <div class="chips" role="group" aria-label="Tags">
-    {#each chips as t (t.id)}
-      <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
-    {/each}
-    {#each loose as p (p.name.toLowerCase())}
-      <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
-    {/each}
-    <span class="spacer"></span>
-    {#if dueCount > 0}
-      <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
+{#if card}
+  <div class="card-area">
+    {#if asking}
+      <BriefPrompt onclose={closeCard} />
+    {:else}
+      <DueCard onclose={closeCard} onchange={refreshDue} />
     {/if}
-    <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
-    <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
   </div>
-  {#if asking}
-    <BriefPrompt onclose={closeCard} />
-  {:else if walking}
-    <DueCard onclose={closeCard} onchange={refreshDue} />
-  {:else}
+{:else}
   <div class="line-wrap">
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -338,17 +382,41 @@
       {#if ghost}<span class="ghost">{ghost}</span>{/if}
     {/key}
   </div>
-  {#if hint !== null}
-    <div class="suggest" role="listbox">
-      {#each suggestions as t, i (t.id)}
-        <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
-      {:else}
-        <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}</span>
-      {/each}
+  <div class="tags">
+    {#if hint !== null}
+      <div class="chips suggest" role="listbox">
+        {#each suggestions as t, i (t.id)}
+          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
+        {:else}
+          <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}</span>
+        {/each}
+      </div>
+    {:else}
+      <!-- Mouse down on a chip must not take focus from the line. -->
+      <div class="chips" class:wrap={expanded} role="group" aria-label="Tags" bind:this={chipsEl}>
+        {#each chips.slice(0, shown) as t (t.id)}
+          <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+        {/each}
+        {#if shown < chips.length}
+          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{chips.length - shown}</button>
+        {/if}
+        {#each loose as p (p.name.toLowerCase())}
+          <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
+        {/each}
+        {#if expanded}
+          <button type="button" class="chip more" title="Fold the tags again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
+        {/if}
+      </div>
+    {/if}
+    <div class="flags">
+      {#if dueCount > 0}
+        <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
+      {/if}
+      <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
+      <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
     </div>
-  {:else}
-    <p id="info" class="info">{info}</p>
-  {/if}
-  {/if}
+  </div>
+  <p id="info" class="hint">{info || (hintOn && rows === 2 ? "Enter save · ↑↓ recent" : "")}</p>
+{/if}
 </div>
 </div>

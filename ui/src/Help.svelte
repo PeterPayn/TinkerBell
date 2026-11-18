@@ -14,7 +14,7 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "The three buttons top right: open TinkerBell, minimize Spark, close. Close quits the whole app, TinkerBell too. The hotkey or a click on the tray icon brings a minimized or hidden Spark back.",
+        "Spark is wide and flat. Drag its edges to resize it: it uses one, two or three rows depending on the width. Tags that do not fit fold into +N; click it to see them all. The three buttons top right: open TinkerBell, minimize Spark, close. Close quits the whole app, TinkerBell too. The hotkey or a click on the tray icon brings a minimized or hidden Spark back.",
         "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
         "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
       ],
