@@ -386,7 +386,7 @@
       <!-- Mouse down on a chip must not take focus from the line. -->
       <div class="chips" class:wrap={expanded} role="group" aria-label="Tags" bind:this={chipsEl}>
         {#each chips.slice(0, shown) as t (t.id)}
-          <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
         {/each}
         {#if shown < chips.length}
           <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{chips.length - shown}</button>
