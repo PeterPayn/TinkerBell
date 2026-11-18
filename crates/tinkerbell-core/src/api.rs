@@ -51,6 +51,20 @@ struct CreateEntry {
     text: String,
     #[serde(default = "spark")]
     source: String,
+    #[serde(default)]
+    tag_ids: Vec<i64>,
+    #[serde(default)]
+    private: bool,
+}
+
+#[derive(Deserialize)]
+struct Recent {
+    #[serde(default = "recent_default")]
+    limit: u32,
+}
+
+fn recent_default() -> u32 {
+    20
 }
 
 fn spark() -> String {
@@ -126,7 +140,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
-            let id = db.create_entry(&a.text, &a.source)?;
+            let id = db.create_entry_tagged(&a.text, &a.source, &a.tag_ids, a.private)?;
             out(db.get_entry(id)?)
         }
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
@@ -146,6 +160,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.restore_entry(args::<Id>(name, value)?.id)?;
             Ok(Value::Null)
         }
+        "recent_entries" => out(db.recent_entries(args::<Recent>(name, value)?.limit)?),
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "search" => out(db.search(&args::<Query>(name, value)?.query)?),
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
