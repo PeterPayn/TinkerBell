@@ -137,7 +137,9 @@
             onchange={(e) => run(() => api.setTagPinned(editing.id, e.currentTarget.checked))} /> Pinned</label>
           <input type="color" aria-label="Color" value={editing.color_effective ?? "#888888"}
             onchange={(e) => run(() => api.setTagColor(editing.id, e.currentTarget.value))} />
-          <button type="button" class="chip" disabled={editing.color === null} onclick={() => run(() => api.setTagColor(editing.id, null))}>Inherit</button>
+          {#if editing.parent_id !== null}
+            <button type="button" class="chip" disabled={editing.color === null} onclick={() => run(() => api.setTagColor(editing.id, null))}>Inherit</button>
+          {/if}
         </div>
 
         <input class="d-input" bind:value={newChild} placeholder="New child tag  (Enter)" aria-label="New child tag"

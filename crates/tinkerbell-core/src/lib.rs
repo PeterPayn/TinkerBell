@@ -7,6 +7,8 @@ pub mod dbfile;
 pub mod detail;
 pub mod entry;
 pub mod import;
+pub mod palette;
+pub mod prefs;
 pub mod review;
 pub mod safety;
 pub mod settings;

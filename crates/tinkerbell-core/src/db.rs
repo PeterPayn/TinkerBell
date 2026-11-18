@@ -13,7 +13,10 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use thiserror::Error;
 
 /// Every migration, in order. The version is the position, starting at 1.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_init.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_init.sql"),
+    include_str!("../migrations/002_settings.sql"),
+];
 
 /// Schema version this exe writes.
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
@@ -133,12 +136,15 @@ impl Db {
         if version < SCHEMA_VERSION {
             run_migrations(&mut conn, version)?;
         }
-        Ok(Db {
+        let db = Db {
             conn,
             read_only: false,
             clock: Box::new(system_now),
             rules: Default::default(),
-        })
+        };
+        // N7: default colors for top-level tags that have none (own colors stay).
+        db.assign_missing_colors()?;
+        Ok(db)
     }
 
     /// Fresh in-memory database at the current version (tests).

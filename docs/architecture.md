@@ -8,7 +8,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
-- **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`), `theme` (`dark` default, `light`, `system`; unknown falls back to dark), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `database` (empty: `data/tinkerbell.db`; a path relative to the exe's folder or an absolute one, written by the Database dialog). Zero or negative values fall back to the default. Missing file means defaults; unknown keys are ignored.
+- **Settings**: all in the database, table `settings` (migration 002), one text row per key, loaded at startup (`Db::settings`, `set_setting`, `tinkerbell-core::prefs`). Keys: `hotkey` (default `Super+Y`), `theme` (`dark` default, `light`, `system`), `hide_spark` and `hide_main` (eye buttons, default off), `autostart` (off), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `window_state` (JSON). Bad or missing values fall back to the default. The old `tinkerbell.toml` and `data/window-state.json` are read once on the first start after the upgrade to seed an empty table (`hide_from_capture` there sets both eyes); the toml is then unused and a broken one is kept as `.broken`. The one exception is the database path: it cannot live in the database it names, so it stays in `tinkerbell.toml` next to the exe as `database` (empty: `data/tinkerbell.db`; relative to the exe's folder or absolute; written by the Database dialog). There is no settings screen yet, so hotkey, theme and thresholds cannot be changed in the UI.
 - **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
@@ -23,7 +23,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 ```
 TinkerBell\
   tinkerbell.exe
-  tinkerbell.toml (settings)
+  tinkerbell.toml (old settings, read once; unused after)
   data\tinkerbell.db
   data\tinkerbell.log (1 MB, then tinkerbell.log.old)
   data\backups\tinkerbell-YYYY-MM-DD.db
@@ -84,7 +84,7 @@ The exe finds its own folder at start and creates missing folders.
 
 Any old version must upgrade to any newer one in one step (v8 straight to v12), keeping all data and settings.
 
-- **Update = replace the exe.** Data, settings and backups live in `data\` and `tinkerbell.toml`, never inside the exe. No installer, no update step.
+- **Update = replace the exe.** Data, settings and backups live in `data\`, never inside the exe. No installer, no update step.
 - **Chained migrations**: every schema change is a numbered, forward-only migration embedded in the exe. At start the app runs every migration between the file's version and its own, in order, in one transaction. A skipped release changes nothing.
 - **Backup first**: before any migration the app copies the database to `data\backups\pre-upgrade-vX.db`. On failure it rolls back, keeps the old file untouched and shows a clear message.
 - **Newer data, older app**: if the database is newer than the exe (someone runs an old copy), the app opens read-only and says "update TinkerBell". It never downgrades or damages data.
@@ -107,11 +107,13 @@ Goal: an agent can run the app, test it and screenshot it without the owner. Ste
 - **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events (not needed: the UI polls, see Counter refresh). The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
 - **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `crates/tinkerbell-devserver/seed.json` (tags and entries with ages relative to the clock, so due states are repeatable), with a settable clock (`--now`). Same input, same screenshot.
 - **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
+- **Tag colors (N7)**: a top-level tag gets a stored color when it is created, and existing uncolored top-level tags get one on open (`palette.rs`, `assign_missing_colors`, idempotent, own colors never touched; no schema change, so no migration). Pick = palette color with the largest distance to its nearest color in use among live top-level tags (max-min); ties go to palette order; `work`, `spec`, `home`, `ideas`, `team-meeting` take their spec color first. Children show the parent's color unless they have their own. Sort, rename, filter and restart never recolor.
+- **Narrow main window (N7)**: below 1042 px an open detail replaces the list (Close returns; list, search, filters and scroll stay because the list is only hidden); below 760 px the sidebar is a drawer behind the ☰ button. `node tools/contrast.mjs` (part of `make check`) checks the token pairs.
 - **Skins**: all colors are CSS variables. `ui/themes/dark.css` holds the layout and the dark palette; `light.css` overrides the palette under `:root[data-theme="light"]`. `ui/src/lib/theme.ts` sets the attribute from the `theme` setting (cached in localStorage to avoid a flash; `system` follows Windows live).
-- **Window memory**: `data/window-state.json` (core `window_state`). Spark position, main window position, size, maximized. A saved frame is used only if its top-left strip is on a connected monitor; minimized parking positions are never saved.
+- **Window memory**: settings row `window_state` (core `window_state`). Spark position, main window position, size, maximized. A saved frame is used only if its top-left strip is on a connected monitor; minimized parking positions are never saved.
 - **About**: `ui/scripts/gen-about.mjs` writes `ui/src/lib/about.generated.json` (version, licences of shipped Rust and JS packages) before every UI build and check. Opened from the sidebar in the main window.
 - **Help**: `ui/src/Help.svelte`, a sidebar view in the main window (`?` opens it). It explains the shortcuts of Spark and the main window and the main workflows. **It must be kept up to date**: every change to a workflow or a shortcut updates Help in the same change.
-- **Test mode**: `hide_from_capture = false` (a protected window captures black).
+- **Test mode**: eye buttons off, which is the default (a protected window captures black).
 - **Optional real shell on Linux**: Tauri on WebKitGTK under Xvfb (apt: `libwebkit2gtk-4.1-dev`). Proves boot and bridge; the look differs from WebView2. Decided in S0: no UI run on Linux. The libs are still needed to compile the app (`apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev`), so `make check` works here. A boot under Xvfb is possible (`WEBKIT_DISABLE_COMPOSITING_MODE=1`) but proves little beyond T2.
 - **Windows-only** (tray, hotkey, hide-from-capture, WebView2 look): The owner's laptop, or a `windows-latest` CI smoke test from S0.
 - Chrome shots are close to WebView2 but not identical: fonts (no Segoe UI on Linux) shift text by a few pixels. Final look is the owner's call on Windows.

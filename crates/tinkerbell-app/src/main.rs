@@ -20,7 +20,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
 use tinkerbell_core::dbfile::{self, FileKind};
 use tinkerbell_core::settings::Settings;
-use tinkerbell_core::window_state::{Area, Frame, Pos, Size, WindowState, reachable};
+use tinkerbell_core::window_state::{self, Area, Frame, Pos, Size, WindowState, reachable};
 
 /// Window label of Spark, the capture bar.
 const SPARK: &str = "bar";
@@ -42,7 +42,10 @@ static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 struct Status {
     hotkey: String,
     hotkey_ok: bool,
-    hide_from_capture: bool,
+    hide_spark: bool,
+    hide_main: bool,
+    /// False on Windows older than 10 2004: the eye buttons are greyed out.
+    capture_supported: bool,
     theme: String,
     autostart: bool,
     note: Option<String>,
@@ -176,7 +179,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 
 /// Switch the app to `dest`. `make` builds the new `Db` (open, create or move)
 /// while the old one is still in place; on any error nothing changes. The
-/// choice is written to the settings file, both windows are told to reload.
+/// choice is written to `tinkerbell.toml`, both windows are told to reload.
 fn switch_database(
     app: &AppHandle,
     dest: PathBuf,
@@ -190,13 +193,22 @@ fn switch_database(
             return Err("That is the database already in use.".into());
         }
         let mut new = make(&current).map_err(|e| e.to_string())?;
-        new.set_rules(Settings::load_or_recover(&state.dir).0.rules());
-        Settings::set_key(
-            &state.dir,
-            "database",
-            toml::Value::String(dbfile::to_setting(&state.dir, &dest)),
-        )
-        .map_err(|e| e.to_string())?;
+        // The new file brings its own settings.
+        let settings = new.settings().unwrap_or_default();
+        new.set_rules(settings.rules());
+        dbfile::save_choice(&state.dir, &dest).map_err(|e| e.to_string())?;
+        if let Ok(mut status) = state.status.lock() {
+            let can_hide = capture_supported();
+            status.hide_spark = settings.hide_spark && can_hide;
+            status.hide_main = settings.hide_main && can_hide;
+            status.theme = settings.theme_name().to_string();
+            status.autostart = settings.autostart;
+        }
+        for (label, hidden) in [(SPARK, settings.hide_spark), (MAIN, settings.hide_main)] {
+            if let Some(window) = app.get_webview_window(label) {
+                let _ = window.set_content_protected(hidden && capture_supported());
+            }
+        }
         // The old connection closes here, so the old file is free again.
         *current = new;
         *path = dest.clone();
@@ -405,10 +417,67 @@ fn apply_autostart(_enabled: bool) -> Result<(), String> {
 #[tauri::command]
 fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> {
     apply_autostart(enabled)?;
-    Settings::set_key(&state.dir, "autostart", toml::Value::Boolean(enabled))
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_flag("autostart", enabled)
         .map_err(|e| e.to_string())?;
     state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
     Ok(enabled)
+}
+
+/// Windows 10 2004 (build 19041) is the first with "exclude from capture".
+#[cfg(windows)]
+fn capture_supported() -> bool {
+    use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
+    RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+        .and_then(|k| k.get_value::<String, _>("CurrentBuildNumber"))
+        .ok()
+        .and_then(|b| b.trim().parse::<u32>().ok())
+        .is_none_or(|b| b >= 19041)
+}
+
+#[cfg(not(windows))]
+fn capture_supported() -> bool {
+    true
+}
+
+/// Eye button: hide one window from screenshots, recordings and screen
+/// sharing, and remember it per window in the database.
+#[tauri::command]
+fn set_hide_from_capture(
+    app: AppHandle,
+    state: State<AppState>,
+    which: String,
+    hidden: bool,
+) -> Result<bool, String> {
+    let (label, key) = match which.as_str() {
+        "spark" => (SPARK, "hide_spark"),
+        "main" => (MAIN, "hide_main"),
+        _ => return Err("unknown window".into()),
+    };
+    if hidden && !capture_supported() {
+        return Err("This Windows version cannot hide windows from capture (needs Windows 10 2004 or newer).".into());
+    }
+    let window = app.get_webview_window(label).ok_or("window not found")?;
+    window
+        .set_content_protected(hidden)
+        .map_err(|e| e.to_string())?;
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_flag(key, hidden)
+        .map_err(|e| e.to_string())?;
+    let mut status = state.status.lock().map_err(|_| "status lock")?;
+    if key == "hide_spark" {
+        status.hide_spark = hidden;
+    } else {
+        status.hide_main = hidden;
+    }
+    Ok(hidden)
 }
 
 /// Startup failed before any window exists: log it and tell the user.
@@ -665,7 +734,7 @@ fn monitor_areas(window: &WebviewWindow) -> Vec<Area> {
 type SharedState = Arc<Mutex<WindowState>>;
 
 /// Change the remembered state and write it only if it differs.
-fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowState)) {
+fn remember(shared: &SharedState, app: &AppHandle, change: impl FnOnce(&mut WindowState)) {
     let Ok(mut state) = shared.lock() else {
         return;
     };
@@ -673,7 +742,12 @@ fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowSta
     change(&mut next);
     if next != *state {
         *state = next;
-        let _ = next.save(dir);
+        // Before startup has finished there is no database handle yet: skip.
+        if let Some(state) = app.try_state::<AppState>()
+            && let Ok(db) = state.db.lock()
+        {
+            let _ = db.save_window_state(&next);
+        }
     }
 }
 
@@ -721,7 +795,7 @@ fn restore_main(window: &WebviewWindow, saved: &WindowState) {
 
 /// Remember where the main window is. A minimized window reports a parked
 /// position far off screen, so those events are ignored.
-fn track_main(window: &WebviewWindow, shared: &SharedState, dir: &Path) {
+fn track_main(window: &WebviewWindow, shared: &SharedState) {
     if window.is_minimized().unwrap_or(false) {
         return;
     }
@@ -730,7 +804,8 @@ fn track_main(window: &WebviewWindow, shared: &SharedState, dir: &Path) {
         return;
     };
     let areas = monitor_areas(window);
-    remember(shared, dir, |state| {
+    let app = window.app_handle().clone();
+    remember(shared, &app, |state| {
         if maximized {
             if let Some(frame) = state.main.as_mut() {
                 frame.maximized = true;
@@ -752,7 +827,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = exe_dir()?;
     let mut notes = Vec::new();
 
-    let (settings, settings_note) = Settings::load_or_recover(&dir);
+    // The old toml file is only read once, to seed the database.
+    let (old_settings, settings_note) = Settings::load_or_recover(&dir);
     if let Some(n) = settings_note {
         log(&dir, &n);
         notes.push(n);
@@ -764,7 +840,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let (mut db, db_path) = match open_at_start(&dir, &settings) {
+    let (mut db, db_path) = match open_at_start(&dir, &old_settings) {
         Ok(opened) => opened,
         Err(e) => {
             fatal(
@@ -774,17 +850,28 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             return Err(e.into());
         }
     };
-    // A file picked at start replaces the one in the settings.
-    let stored = dbfile::to_setting(&dir, &db_path);
-    if stored != settings.database.trim() {
-        let _ = Settings::set_key(&dir, "database", toml::Value::String(stored));
+    // A file picked at start replaces the one in tinkerbell.toml.
+    if dbfile::to_setting(&dir, &db_path) != old_settings.database.trim() {
+        let _ = dbfile::save_choice(&dir, &db_path);
     }
     if db.is_read_only() {
         let n = "This database is newer than this TinkerBell. Read-only: please update TinkerBell.";
         log(&dir, n);
         notes.push(n.to_string());
     }
+    // First start after the upgrade: take the old toml and window-state values once.
+    let _ = db.seed_settings(&old_settings);
+    let old_state = dir.join("data").join(window_state::FILE_NAME);
+    if matches!(
+        db.seed_window_state(&WindowState::load(&data_dir)),
+        Ok(true)
+    ) {
+        let _ = std::fs::remove_file(old_state);
+    }
+    let settings = db.settings().unwrap_or(old_settings);
+    let db_window_state = db.window_state().unwrap_or_default();
     db.set_rules(settings.rules());
+    let can_hide = capture_supported();
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
     // Keeps the Run entry pointing at the current exe, also after a move.
     // A locked-down laptop may refuse the registry: only complain when the user asked for autostart.
@@ -812,18 +899,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
-        .content_protected(settings.hide_from_capture)
+        .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir)
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
         .build()?;
-    let data_dir_state = dir.join("data");
-    let shared: SharedState = Arc::new(Mutex::new(WindowState::load(&data_dir_state)));
+    let shared: SharedState = Arc::new(Mutex::new(db_window_state));
     let saved = *shared.lock().expect("window state lock");
     restore_spark(&window, &saved);
     {
         let shared = shared.clone();
-        let data_dir = data_dir_state.clone();
+        let app_handle = app.handle().clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
             if let WindowEvent::Resized(size) = event
@@ -835,7 +921,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                     width: size.width,
                     height: size.height,
                 };
-                remember(&shared, &data_dir, |state| state.spark_size = Some(size));
+                remember(&shared, &app_handle, |state| state.spark_size = Some(size));
             }
             if let WindowEvent::Moved(pos) = event
                 && reachable(
@@ -846,7 +932,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 )
             {
                 let pos = Pos { x: pos.x, y: pos.y };
-                remember(&shared, &data_dir, |state| state.spark = Some(pos));
+                remember(&shared, &app_handle, |state| state.spark = Some(pos));
             }
         });
     }
@@ -859,21 +945,20 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .min_inner_size(640.0, 420.0)
         .decorations(false)
         .visible(false)
-        .content_protected(settings.hide_from_capture)
+        .content_protected(settings.hide_main && can_hide)
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
     restore_main(&main_window, &saved);
     let hide_target = main_window.clone();
     let main_shared = shared.clone();
-    let main_data_dir = data_dir_state.clone();
     main_window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             close_one(hide_target.app_handle(), "main");
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
-            track_main(&hide_target, &main_shared, &main_data_dir);
+            track_main(&hide_target, &main_shared);
         }
         _ => {}
     });
@@ -883,7 +968,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         status: Mutex::new(Status {
             hotkey: settings.hotkey.replace("Super", "Win"),
             hotkey_ok,
-            hide_from_capture: settings.hide_from_capture,
+            hide_spark: settings.hide_spark && can_hide,
+            hide_main: settings.hide_main && can_hide,
+            capture_supported: can_hide,
             theme: settings.theme_name().to_string(),
             autostart: settings.autostart,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
@@ -926,6 +1013,7 @@ fn main() {
             database_open,
             database_create,
             database_move,
+            set_hide_from_capture,
             open_main,
             hand_over,
             minimize_window,

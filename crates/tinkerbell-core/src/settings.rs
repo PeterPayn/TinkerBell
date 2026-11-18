@@ -1,4 +1,6 @@
-//! Settings file `tinkerbell.toml`, next to the exe.
+//! App settings. They live in the database (table `settings`, see
+//! `Db::settings`). `tinkerbell.toml` next to the exe is only read once, on
+//! the first start after the upgrade, to import the old values.
 //!
 //! A missing file means defaults. Unknown keys are ignored, so an older exe
 //! can read a file written by a newer one.
@@ -18,8 +20,12 @@ pub const FILE_NAME: &str = "tinkerbell.toml";
 pub struct Settings {
     /// Global hotkey that focuses Spark. "Super" is the Windows key.
     pub hotkey: String,
-    /// Hide the windows from screen capture and screen sharing.
-    pub hide_from_capture: bool,
+    /// Spark is hidden from screenshots, recordings and screen sharing.
+    pub hide_spark: bool,
+    /// The same for the TinkerBell window.
+    pub hide_main: bool,
+    /// Old toml key for both eyes; only read on the one-time import.
+    pub hide_from_capture: Option<bool>,
     /// Skin: "dark" (default), "light" or "system" (follows Windows).
     pub theme: String,
     /// Open entries unchanged this many days need review.
@@ -44,7 +50,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: "Super+Y".to_string(),
-            hide_from_capture: true,
+            hide_spark: false,
+            hide_main: false,
+            hide_from_capture: None,
             theme: "dark".to_string(),
             review_open_days: 14,
             review_waiting_days: 7,
@@ -127,20 +135,6 @@ impl Settings {
             }
         }
     }
-
-    /// Set one key in the file and keep every other key, known or not.
-    pub fn set_key(dir: &Path, key: &str, value: toml::Value) -> Result<(), SettingsError> {
-        let path = dir.join(FILE_NAME);
-        let mut table: toml::Table = match std::fs::read_to_string(&path) {
-            Ok(text) => toml::from_str(&text)?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
-            Err(e) => return Err(e.into()),
-        };
-        table.insert(key.to_string(), value);
-        let text = toml::to_string_pretty(&table).expect("a toml table serializes");
-        std::fs::write(path, text)?;
-        Ok(())
-    }
 }
 
 #[cfg(test)]
@@ -151,7 +145,7 @@ mod tests {
     fn defaults() {
         let s = Settings::default();
         assert_eq!(s.hotkey, "Super+Y");
-        assert!(s.hide_from_capture);
+        assert!(!s.hide_spark && !s.hide_main);
     }
 
     #[test]
@@ -174,7 +168,7 @@ mod tests {
     #[test]
     fn partial_file_overrides_only_what_it_names() {
         let s = Settings::parse("hide_from_capture = false").unwrap();
-        assert!(!s.hide_from_capture);
+        assert_eq!(s.hide_from_capture, Some(false));
         assert_eq!(s.hotkey, "Super+Y");
     }
 
@@ -214,21 +208,5 @@ mod tests {
         assert!(!dir.path().join(FILE_NAME).exists());
         let kept = std::fs::read_to_string(dir.path().join("tinkerbell.toml.broken")).unwrap();
         assert_eq!(kept, "hotkey = [");
-    }
-
-    #[test]
-    fn set_key_keeps_unknown_keys() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(
-            dir.path().join(FILE_NAME),
-            "future_key = 3\nhotkey = \"Ctrl+Q\"",
-        )
-        .unwrap();
-        Settings::set_key(dir.path(), "autostart", toml::Value::Boolean(true)).unwrap();
-        let text = std::fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
-        assert!(text.contains("future_key = 3"));
-        let s = Settings::load(dir.path()).unwrap();
-        assert!(s.autostart);
-        assert_eq!(s.hotkey, "Ctrl+Q");
     }
 }
