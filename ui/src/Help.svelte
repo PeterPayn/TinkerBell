@@ -71,6 +71,15 @@
       ],
     },
     {
+      title: "Database file",
+      steps: [
+        "Database… in the list on the left shows where your data lives, and lets you pick another file.",
+        "Open another uses an existing TinkerBell database. Create new starts an empty one.",
+        "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
+        "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
+      ],
+    },
+    {
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",

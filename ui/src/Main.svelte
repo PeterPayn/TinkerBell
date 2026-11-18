@@ -5,6 +5,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import About from "./About.svelte";
+  import DatabaseDialog from "./DatabaseDialog.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
@@ -35,6 +36,7 @@
   let selected = $state<number | null>(null);
   let showBrief = $state(false);
   let showAbout = $state(false);
+  let showDatabase = $state(false);
   let showHelp = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
@@ -257,6 +259,7 @@
       </button>
     {/each}
     <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (selected = null))}><span>Help ( ? )</span></button>
+    <button type="button" class="list" onclick={() => (showDatabase = true)}><span>Database…</span></button>
     <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
@@ -328,6 +331,9 @@
 </div>
 </div>
 
+{#if showDatabase}
+  <DatabaseDialog onclose={() => (showDatabase = false)} />
+{/if}
 {#if showAbout}
   <About onclose={() => (showAbout = false)} />
 {/if}
