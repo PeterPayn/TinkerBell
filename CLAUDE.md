@@ -35,6 +35,7 @@ The owner brings the ideas and tests; the agent helps turn them into a working t
 1. The owner says "next chunk" (or names one). Take the first chunk in `docs/tracker.md` that is Planned or Rejected and has no other owner.
 2. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
 3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
+   Right after his OK, push the one-line tracker change (In progress plus Owner) to `main` as its own commit, so parallel sessions see the claim (owner rule, 2026-11-18). This is the only direct push to `main`.
 4. `make check` must pass (fmt, clippy, tests).
 5. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md`.
 6. Update docs and tracker (Implemented), commit, push.
@@ -45,6 +46,7 @@ The owner brings the ideas and tests; the agent helps turn them into a working t
 - One session, one branch. Open the PR at the first push (draft is fine). Merge `main` into the branch right before the PR.
 - Never merge unless the owner asks.
 - At the start of a task: `git ls-remote --heads origin` for stuck branches in the same area; bring a stuck fix in instead of rewriting it.
+- Before adding a migration, check open branches for migration numbers already taken and use the next free one (owner rule, 2026-11-18).
 - The reply states the true end state: merged, open PR (number), or branch only. Abandoned branches are listed as safe to delete.
 
 ## Owner rules: confirm with the owner after two weeks (owner rule, 2026-11-18)

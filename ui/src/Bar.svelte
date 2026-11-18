@@ -1,5 +1,8 @@
 <script lang="ts">
   import { api, type Entry, type Tag } from "./lib/api";
+  import BriefPrompt from "./BriefPrompt.svelte";
+  import DueCard from "./DueCard.svelte";
+  import { dayKey, hourOf } from "./lib/snooze";
 
   let line = $state("");
   let info = $state("");
@@ -18,6 +21,34 @@
   let suggestions = $state<Tag[]>([]);
   let sel = $state(0);
   let lookup = 0;
+
+  // Due counter and the cards that replace the line: the due walk-through and
+  // the morning brief prompt. Rechecked every minute and whenever Spark gets focus.
+  let dueCount = $state(0);
+  let walking = $state(false);
+  let asking = $state(false);
+
+  async function refreshDue() {
+    try {
+      dueCount = await api.reviewCount();
+      const now = await api.now();
+      if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
+        asking = true;
+        walking = false;
+      }
+    } catch {
+      // The counter is a convenience: a failed refresh shows the old number.
+    }
+  }
+  refreshDue();
+  setInterval(refreshDue, 60_000);
+
+  function closeCard() {
+    walking = false;
+    asking = false;
+    refreshDue();
+    input?.focus();
+  }
 
   function refreshChips() {
     api.chipTags().then((c) => (chips = c)).catch(() => {});
@@ -196,7 +227,7 @@
 </script>
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); input?.focus(); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} />
 
 <div class="spark-root">
 <div class="grip" data-tauri-drag-region></div>
@@ -207,10 +238,18 @@
       <button type="button" class="chip" class:on={isPicked(t)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
     {/each}
     <span class="spacer"></span>
+    {#if dueCount > 0}
+      <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
+    {/if}
     <button type="button" class="chip flag" title="Open the main window" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>Main</button>
     <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
     <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
   </div>
+  {#if asking}
+    <BriefPrompt onclose={closeCard} />
+  {:else if walking}
+    <DueCard onclose={closeCard} onchange={refreshDue} />
+  {:else}
   <div class="line-wrap">
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -241,6 +280,7 @@
     </div>
   {:else}
     <p id="info" class="info">{info}</p>
+  {/if}
   {/if}
 </div>
 </div>

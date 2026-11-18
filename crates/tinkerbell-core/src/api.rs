@@ -12,6 +12,7 @@ use thiserror::Error;
 use crate::browse::{List, Sort};
 use crate::db::{Db, DbError};
 use crate::entry::{EntryPatch, Status};
+use crate::review::BriefAnswer;
 
 #[derive(Debug, Error)]
 pub enum ApiError {
@@ -40,6 +41,26 @@ fn out<T: serde::Serialize>(value: T) -> Result<Value> {
 #[derive(Deserialize)]
 struct Id {
     id: i64,
+}
+
+#[derive(Deserialize)]
+struct BriefRange {
+    today_end: i64,
+    soon_end: i64,
+}
+
+#[derive(Deserialize)]
+struct BriefDay {
+    today: String,
+    #[serde(default)]
+    hour: u32,
+    #[serde(default)]
+    answer: Option<BriefAnswer>,
+}
+
+#[derive(Deserialize)]
+struct Target {
+    target: String,
 }
 
 #[derive(Deserialize)]
@@ -275,6 +296,26 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.detach_tag(a.entry_id, a.tag_id)?;
             Ok(Value::Null)
         }
+        "review" => out(db.review()?),
+        "review_count" => out(db.review_count()?),
+        "brief" => {
+            let a: BriefRange = args(name, value)?;
+            out(db.brief(a.today_end, a.soon_end)?)
+        }
+        "brief_due" => {
+            let a: BriefDay = args(name, value)?;
+            out(db.brief_due(&a.today, a.hour)?)
+        }
+        "brief_answer" => {
+            let a: BriefDay = args(name, value)?;
+            let answer = a.answer.ok_or_else(|| ApiError::BadArgs {
+                name: name.to_string(),
+                reason: "missing answer".to_string(),
+            })?;
+            out(db.brief_answer(&a.today, answer)?)
+        }
+        "goto_set" => out(db.goto_set(&args::<Target>(name, value)?.target)?),
+        "goto_take" => out(db.goto_take()?),
         "tags_of_entry" => out(db.tags_of_entry(args::<EntryId>(name, value)?.entry_id)?),
         "entries_with_tag" => {
             let a: WithTag = args(name, value)?;
