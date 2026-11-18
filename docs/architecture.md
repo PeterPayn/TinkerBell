@@ -9,7 +9,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
 - **Settings**: `tinkerbell.toml` next to the exe, parsed in `tinkerbell-core::settings`. Keys so far: `hotkey` (default `Super+Y`), `hide_from_capture` (default `true`), `theme` (`dark` default, `light`, `system`; unknown falls back to dark), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60). Zero or negative values fall back to the default. Missing file means defaults; unknown keys are ignored.
-- **Skins**: plain CSS theme files (dark Windows 11 look by default), easy to restyle with ChatGPT.
+- **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
 - **Global hotkey and tray**: Tauri plugin `global-shortcut` and the Tauri tray icon.
