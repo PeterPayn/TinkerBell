@@ -24,7 +24,7 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "open" | "waiting" | "done" | "all";
+export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
@@ -39,6 +39,28 @@ export interface Tag {
   color: string | null;
   pinned: boolean;
   use_count: number;
+}
+
+/** An entry for the detail panel: private text is withheld by the core. */
+export interface Detail extends Entry {
+  tags: Tag[];
+}
+
+export interface HistoryRow {
+  at: number;
+  field: string;
+  old: string | null;
+  new: string | null;
+}
+
+/** Fields to change. A missing key leaves a field alone; null clears an optional one. */
+export interface EntryPatch {
+  text?: string;
+  description?: string;
+  private?: boolean;
+  inbox?: boolean;
+  snooze_until?: number | null;
+  snooze_never?: boolean;
 }
 
 export interface ShellStatus {
@@ -88,6 +110,19 @@ export const api = {
     call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox }),
   updateEntryText: (id: number, text: string) =>
     call<Entry>("update_entry", { id, patch: { text } }),
+  detail: (id: number) => call<Detail>("detail", { id }),
+  history: (id: number) => call<HistoryRow[]>("history", { id }),
+  updateEntry: (id: number, patch: EntryPatch) => call<Entry>("update_entry", { id, patch }),
+  setStatus: (id: number, status: Status) => call<Entry>("set_status", { id, status }),
+  handOff: (id: number, to: string, followUpAt: number | null) =>
+    call<Entry>("hand_off", { id, to, follow_up_at: followUpAt }),
+  takeBack: (id: number) => call<Entry>("take_back", { id }),
+  deleteEntry: (id: number) => call<null>("delete_entry", { id }),
+  restoreEntry: (id: number) => call<null>("restore_entry", { id }),
+  attachTag: (entryId: number, tagId: number) =>
+    call<null>("attach_tag", { entry_id: entryId, tag_id: tagId }),
+  detachTag: (entryId: number, tagId: number) =>
+    call<null>("detach_tag", { entry_id: entryId, tag_id: tagId }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
   listTags: () => call<Tag[]>("list_tags"),
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
