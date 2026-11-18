@@ -221,6 +221,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.set_status(a.id, a.status)?)
         }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
+        "reveal" => out(db.reveal(args::<Id>(name, value)?.id)?),
         "hand_off" => {
             let a: HandOff = args(name, value)?;
             out(db.hand_off(a.id, &a.to, a.follow_up_at)?)
