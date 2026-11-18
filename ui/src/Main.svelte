@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Detail from "./Detail.svelte";
+  import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import { api, type List, type Row, type Sort, type TagNode } from "./lib/api";
 
@@ -100,6 +101,16 @@
     undoTimer = setTimeout(() => (undo = null), 8000);
   }
 
+  /** A private row reveals on click; the panel then shows the real text. */
+  async function open(r: Row) {
+    try {
+      if (r.private && !reveals.get(r.id)) await reveals.show(r.id);
+    } catch (e) {
+      error = String(e);
+    }
+    selected = r.id;
+  }
+
   function deleted(id: number) {
     selected = null;
     offerUndo("Entry deleted.", async () => {
@@ -133,7 +144,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
   <nav class="lists" aria-label="Lists">
@@ -178,11 +189,11 @@
       <ul class="rows">
         {#each rows as r (r.id)}
           <li class="row" class:sel={selected === r.id}>
-            <button type="button" class="row-hit" onclick={() => (selected = r.id)}>
+            <button type="button" class="row-hit" onclick={() => open(r)}>
             <span class="dot {r.status}" title={r.status}></span>
-            <span class="text" class:blur={r.private}>{r.text}</span>
+            <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
-              {#if r.private}<span class="lock" title="Private">🔒</span>{/if}
+              {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
               {#each r.tags as t (t)}<span class="tag">{t}</span>{/each}
               {#if r.handed_to}<span class="tag">→ {r.handed_to}</span>{/if}
               <span class="date">{day(r.created_at)}</span>
