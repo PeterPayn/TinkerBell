@@ -12,7 +12,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **Portable**: one exe, no installer, no admin rights. Runs from a user folder.
 - **Local-first**: all data in one database file next to the exe. No cloud database.
-- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Closing either window quits both; a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark, sleek, Windows 11 style; the look is set in `docs/styling-spec.md`. Skins can be swapped later.
+- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Each window closes only itself, and the app ends when both are closed; a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark, sleek, Windows 11 style; the look is set in `docs/styling-spec.md`. Skins can be swapped later.
 - **Windows 11, 64-bit.** Unsigned exe is fine (one SmartScreen click).
 - **English UI.**
 
