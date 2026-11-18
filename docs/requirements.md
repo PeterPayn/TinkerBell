@@ -1,0 +1,118 @@
+# TinkerBell — Requirements and Targets
+
+Working name: **TinkerBell**. A little fairy companion: it takes your throwaway lines, sorts them, and rings the bell when something is due. A personal, portable work tracker for to-dos, notes and handed-off items on a Windows company laptop.
+
+## 1. Goal
+
+Capture a thought in seconds without leaving the current task, then sort, follow up and close it later. Everything stays on the laptop.
+
+**Optimization target: ease of use.** TinkerBell is a companion to normal work, not a replacement for meeting minutes, email or OneNote. Throwing in one line, or four in a row, must take almost no thought. Later, TinkerBell brings items back at the right time ("two weeks ago you wanted to talk to Christian — done, push back, or now?").
+
+## 2. Hard constraints
+
+- **Portable**: one exe, no installer, no admin rights. Runs from a user folder.
+- **Local-first**: all data in one database file next to the exe. No cloud database.
+- **Native look**: a standalone app with two separate windows, each with its own taskbar entry. Never a browser tab, never mixed with browser sessions. Dark, sleek, Windows 11 style. Skins can be swapped later.
+- **Windows 11, 64-bit.** Unsigned exe is fine (one SmartScreen click).
+- **English UI.**
+
+## 3. Concepts
+
+- **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
+- **Tag**: color-coded label. Tags can have one parent, which builds the folder tree.
+- **Inbox**: entries not yet sorted properly.
+- **Private**: entry is blurred until revealed.
+- **Status**: Open, Waiting (handed off), Done, Dropped.
+- **Snooze**: hide an entry from reminders until a date.
+
+## 4. Quick capture bar
+
+- Slim, always-on-top bar, bottom of the screen by default. Draggable; remembers its position.
+- Global hotkey **Ctrl+Alt+Space** focuses it from any app.
+- One text line. **Enter** saves the entry and clears the text.
+- **Sticky tags**: selected tags stay for the next entry.
+- **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
+- **Other tags**: type `#` for a type-ahead list. A new name creates a new tag.
+- **Private toggle**: on the bar, sticky like tags.
+- **Inbox**: set automatically when an entry has no tags; can be toggled by hand; not sticky.
+- **Esc** clears the text; a second Esc clears the sticky tags.
+- **Up arrow** reopens the last entry for a quick fix.
+- Shows a quiet counter of due items ("3 due"). Click walks through them (see section 7).
+
+## 5. Main window
+
+- Full management view: list, filters, tree, detail editing, tag management, settings.
+- **Folder tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A folder shows entries of its tag and its child tags. No real folders exist.
+- **Filter chips** and text search.
+- **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
+- **Sorting** by created, modified, status, tag.
+- **Detail panel** per entry:
+  - text and description (plain text, clickable links)
+  - tags
+  - status, owner (me / handed off)
+  - "handed to" free-text field and optional follow-up date
+  - private flag, inbox flag
+  - created, modified, closed dates (read-only)
+  - snooze
+  - change history
+
+## 6. Life cycle
+
+- Created → Open. Handing off sets Waiting. Closing sets Done or Dropped and fills the closed date.
+- Every change updates modified and writes a history row.
+- Nothing is erased: delete is a soft delete, recoverable.
+
+## 7. Reminders and cleanup
+
+- Snooze choices: Later today, Tomorrow morning, Next Monday, Pick a date, Don't remind me.
+- Review list collects:
+  - Open entries unchanged for 14 days
+  - Waiting entries unchanged for 7 days, or past their follow-up date
+  - snoozed entries whose date has passed
+  - Inbox entries
+- Done and Dropped entries hide from default lists after 30 days, never deleted.
+- Due items show as a counter on the bar. Clicking it walks through them one by one with three actions: Done, Push back (snooze choices), Do now (opens the entry). No Windows pop-ups.
+- Thresholds are settings.
+
+**Morning brief** (idea, details later):
+
+- On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting).
+- Yes opens the main window on a brief: what is due today, what is due in the next days, and what has been sitting untouched for a while.
+
+## 8. Privacy
+
+- Private entries show blurred in every list and in search.
+- Click reveals. Blurs again after 30 seconds or when the window loses focus.
+- **Hide from capture** (setting, on by default): the app's windows are invisible to screenshots and screen sharing. While on, the app cannot be shown in a Teams share.
+
+## 9. Import and phone capture
+
+- Import plain text (one line = one entry) and CSV.
+- **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into the Inbox.
+- Imports never create duplicates when run twice.
+- Phone side (later): a Telegram bot or a small app that produces such a drop file. You move the file manually.
+- Export to CSV.
+
+## 10. Data safety
+
+- Rotating automatic backups of the database (daily, keep last 14).
+- Database stays on local disk, never in a synced folder.
+
+## 11. Scope by version
+
+- **v1**: capture bar, main window, tags and tree, statuses and handing off, snooze and review list, morning brief, privacy blur and hide from capture, backups, text/CSV import and export, drop file import.
+- **v1.1**: phone producer (Telegram bot or app) for drop files. Skins.
+- **v2**: password at start with an encrypted database. Smart folders (saved filters). More import sources.
+
+## 12. Non-goals
+
+- No multi-user, no shared data, no server, no live sync. Coworkers may run their own copy; each copy is private with its own local database.
+- No Outlook or Teams integration in v1.
+- No due dates or priority fields in v1 (use tags).
+
+## 13. Success criteria
+
+- From hotkey to saved entry in under 3 seconds.
+- App starts in under 1 second; idle memory under 150 MB.
+- Runs from a fresh folder on the company laptop without admin rights.
+- A colleague looking at the screen or a screen share cannot read private entries.
