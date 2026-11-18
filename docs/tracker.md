@@ -23,7 +23,7 @@ Chunk goals: `docs/architecture.md` §8.
 | C12 | One-shot tags and Spark buttons | Implemented (awaiting review) | Claude | Branch `claude/spark-tags-buttons`. `#name` stays in the line, applies on Enter to that entry only, sticky chips untouched. Spark: open, minimize, close buttons; tray item Show Spark. UI and devserver shots checked here; Tauri crate (minimize, hide) only built in CI. |
 | N1 | Taskbar and tray presence | Implemented (awaiting review) | Claude | Branch `claude/n1-taskbar-tray`. Tray left-click shows Spark; menu Open TinkerBell, Hide Spark, Quit. Closing either window quits both. Plain start opens only Spark. Windows-only: tray, taskbar button, pin. |
 | N2 | Mirrored window buttons | Implemented (awaiting review) | Claude | Branch `claude/n2-window-buttons`. One `WindowButtons` component in both windows; commands `hand_over`, `minimize_window`, `close_app`. TinkerBell lost its native frame and has a 32 px title strip. Close in either window quits both (N1 rule). UI build, devserver and Tauri crate (Linux clippy) checked here. Windows-only: hand-over, minimize, taskbar button, drag and snap on the frameless window. |
-| N3 | Spark layout | Planned | | Wide and flat, resizable; 1, 2 or 3 rows by space. Default 960 × 96. |
+| N3 | Spark layout | In progress | Claude | Wide and flat, resizable; 1, 2 or 3 rows by space. Default 960 × 96. |
 | N4 | Tag row: 8 chips, smart tags, all-tags dropdown | Planned | | `#abc` previews on space, saved on Enter. |
 | N5 | Eye button (hide from capture) | Planned | | Per window, remembered. Windows-only check. |
 | N6 | Database file menu | Planned | | File → Database: show, open, create, move. Runs after N7. |
