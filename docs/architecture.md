@@ -55,7 +55,8 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 - `import_item`: source, source_key (unique pair), raw, imported_at, entry_id.
 - `meta`: schema_version and app keys.
 - Full-text search via SQLite FTS5 on text and description.
-- Migrations: numbered SQL files embedded in the exe, run at start, backup taken before each migration.
+- Migrations: numbered SQL files in `crates/tinkerbell-core/migrations/`, embedded in the exe, run at start, backup taken before each migration. Version lives in `meta.schema_version`.
+- Dates are Unix seconds (UTC). Deleting entries and tags is soft (`deleted_at`). Deleting a tag lifts its children to its parent. History rows are written by the Rust functions, not by triggers.
 
 ## 6. Key behaviours
 
@@ -76,7 +77,7 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 - **Backup first**: before any migration the app copies the database to `data\backups\pre-upgrade-vX.db`. On failure it rolls back, keeps the old file untouched and shows a clear message.
 - **Newer data, older app**: if the database is newer than the exe (someone runs an old copy), the app opens read-only and says "update TinkerBell". It never downgrades or damages data.
 - **Settings**: missing keys get defaults, unknown keys are kept untouched, renamed keys have a small mapping. A broken settings file is renamed aside, not lost.
-- **Release fixtures**: each release adds a sample database of its version to `tests/fixtures/`. CI upgrades every past fixture to the current version and checks the data. A release cannot ship if any old version fails.
+- **Release fixtures**: each release adds a sample database of its version to `crates/tinkerbell-core/tests/fixtures/` (`cargo run -p tinkerbell-core --example make_fixture -- <file>`; keep its sample rows stable). CI upgrades every past fixture to the current version and checks the data. A release cannot ship if any old version fails.
 - **Version shown** in About and in the window title of the main window. Versions follow semantic versioning; the schema version is separate from the app version.
 - **Release notes** per version in `CHANGELOG.md`, so a friend jumping v8 to v12 sees everything in between.
 
