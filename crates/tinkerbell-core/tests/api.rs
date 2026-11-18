@@ -313,3 +313,64 @@ fn browse_lists_search_sort_and_private() {
     call(&db, "set_status", json!({"id": a, "status": "done"}));
     assert_eq!(n(call(&db, "browse", json!({"list": "done"}))), 1);
 }
+
+#[test]
+fn detail_hand_off_delete_and_restore() {
+    let db = db();
+    let id = call(&db, "create_entry", json!({"text": "Ask Sam"}))["id"]
+        .as_i64()
+        .unwrap();
+    let t = call(&db, "find_or_create_tag", json!({"name": "Work"}))["id"]
+        .as_i64()
+        .unwrap();
+    call(&db, "attach_tag", json!({"entry_id": id, "tag_id": t}));
+
+    let d = call(&db, "detail", json!({"id": id}));
+    assert_eq!(d["text"], "Ask Sam");
+    assert_eq!(d["tags"][0]["name"], "Work");
+
+    // Handing off sets Waiting; taking back reopens and clears the fields.
+    let e = call(
+        &db,
+        "hand_off",
+        json!({"id": id, "to": " Sam ", "follow_up_at": 5000}),
+    );
+    assert_eq!(e["status"], "waiting");
+    assert_eq!(e["handed_to"], "Sam");
+    assert_eq!(e["follow_up_at"], 5000);
+    let e = call(&db, "take_back", json!({"id": id}));
+    assert_eq!(e["status"], "open");
+    assert!(e["handed_to"].is_null() && e["follow_up_at"].is_null());
+
+    // Delete hides it from every list and parks it in Deleted; restore brings it back.
+    call(&db, "delete_entry", json!({"id": id}));
+    let n = |v: Value| v.as_array().unwrap().len();
+    assert_eq!(n(call(&db, "browse", json!({"list": "all"}))), 0);
+    assert_eq!(n(call(&db, "browse", json!({"list": "deleted"}))), 1);
+    call(&db, "restore_entry", json!({"id": id}));
+    assert_eq!(n(call(&db, "browse", json!({"list": "deleted"}))), 0);
+    assert_eq!(n(call(&db, "browse", json!({"list": "all"}))), 1);
+
+    // History saw the hand-off, status changes and delete.
+    let h = call(&db, "history", json!({"id": id}));
+    let fields: Vec<&str> = h
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["field"].as_str().unwrap())
+        .collect();
+    assert!(fields.contains(&"handed_to") && fields.contains(&"deleted_at"));
+
+    // A private entry's text is withheld in the detail too.
+    let p = call(
+        &db,
+        "create_entry",
+        json!({"text": "Hidden", "private": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(
+        call(&db, "detail", json!({"id": p}))["text"],
+        "Private entry"
+    );
+}

@@ -3,6 +3,7 @@
 pub mod api;
 pub mod browse;
 pub mod db;
+pub mod detail;
 pub mod entry;
 pub mod settings;
 pub mod tag;

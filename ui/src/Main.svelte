@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Detail from "./Detail.svelte";
   import { api, type List, type Row, type Sort } from "./lib/api";
 
   const lists: { id: List; label: string }[] = [
@@ -8,6 +9,7 @@
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
     { id: "all", label: "All" },
+    { id: "deleted", label: "Deleted" },
   ];
   const sorts: { id: Sort; label: string }[] = [
     { id: "created", label: "Created" },
@@ -22,6 +24,9 @@
   let rows = $state<Row[]>([]);
   let counts = $state<Partial<Record<List, number>>>({});
   let error = $state("");
+  let selected = $state<number | null>(null);
+  let undo = $state<number | null>(null);
+  let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
 
   // Newest request wins, so a slow answer never overwrites a newer one.
@@ -63,12 +68,36 @@
     });
   });
 
+  function refresh() {
+    load();
+    loadCounts();
+  }
+
+  function deleted(id: number) {
+    selected = null;
+    undo = id;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => (undo = null), 8000);
+    refresh();
+  }
+
+  async function undoDelete() {
+    if (undo === null) return;
+    const id = undo;
+    undo = null;
+    await api.restoreEntry(id);
+    selected = id;
+    refresh();
+  }
+
   function onKey(e: KeyboardEvent) {
     if (e.key === "/" && document.activeElement !== search) {
       e.preventDefault();
       search?.focus();
     } else if (e.key === "Escape" && query !== "") {
       query = "";
+    } else if (e.key === "Escape" && selected !== null && !(e.target instanceof HTMLTextAreaElement)) {
+      selected = null;
     }
   }
 
@@ -83,7 +112,7 @@
   <nav class="lists" aria-label="Lists">
     <h1>TinkerBell</h1>
     {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={list === l.id} onclick={() => (list = l.id)}>
+      <button type="button" class="list" class:on={list === l.id} onclick={() => ((list = l.id), (selected = null))}>
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
@@ -106,7 +135,8 @@
     {:else}
       <ul class="rows">
         {#each rows as r (r.id)}
-          <li class="row">
+          <li class="row" class:sel={selected === r.id}>
+            <button type="button" class="row-hit" onclick={() => (selected = r.id)}>
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private}>{r.text}</span>
             <span class="meta">
@@ -115,9 +145,21 @@
               {#if r.handed_to}<span class="tag">→ {r.handed_to}</span>{/if}
               <span class="date">{day(r.created_at)}</span>
             </span>
+            </button>
           </li>
         {/each}
       </ul>
     {/if}
   </section>
+
+  {#if selected !== null}
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
+  {/if}
 </div>
+
+{#if undo !== null}
+  <div class="toast" role="status">
+    <span>Entry deleted.</span>
+    <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
+  </div>
+{/if}
