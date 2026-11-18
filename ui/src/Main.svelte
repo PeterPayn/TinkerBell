@@ -47,8 +47,8 @@
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
-  let search: HTMLInputElement;
-  let picker: HTMLInputElement;
+  let search = $state<HTMLInputElement>();
+  let picker = $state<HTMLInputElement>();
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
@@ -135,8 +135,8 @@
   }
 
   async function pickFiles() {
-    const files = [...(picker.files ?? [])];
-    picker.value = "";
+    const files = [...(picker?.files ?? [])];
+    if (picker) picker.value = "";
     if (files.length) imported(await importFiles(files));
   }
 
@@ -284,7 +284,7 @@
         {/each}
       </span>
       <span class="sorts" role="group" aria-label="Import and export">
-        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
+        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker?.click()}>Import</button>
         <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
       </span>
       <button type="button" class="chip" class:on={autostart} title="Start TinkerBell when Windows starts" onclick={toggleAutostart}>Autostart</button>
