@@ -4,20 +4,21 @@
 
 mod focus;
 
-use std::path::PathBuf;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use serde_json::Value;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
 use tinkerbell_core::settings::Settings;
+use tinkerbell_core::window_state::{Area, Frame, Pos, WindowState, reachable};
 
 /// Window label of Spark, the capture bar.
 const SPARK: &str = "bar";
@@ -32,6 +33,7 @@ struct Status {
     hotkey: String,
     hotkey_ok: bool,
     hide_from_capture: bool,
+    theme: String,
     autostart: bool,
     note: Option<String>,
 }
@@ -271,6 +273,89 @@ fn place_at_bottom(window: &WebviewWindow) {
     }
 }
 
+/// Monitor areas of this window's screens, in physical pixels.
+fn monitor_areas(window: &WebviewWindow) -> Vec<Area> {
+    window
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| Area {
+            x: m.position().x,
+            y: m.position().y,
+            width: m.size().width,
+            height: m.size().height,
+        })
+        .collect()
+}
+
+/// Remembered window positions, shared by the window event handlers.
+type SharedState = Arc<Mutex<WindowState>>;
+
+/// Change the remembered state and write it only if it differs.
+fn remember(shared: &SharedState, dir: &Path, change: impl FnOnce(&mut WindowState)) {
+    let Ok(mut state) = shared.lock() else {
+        return;
+    };
+    let mut next = *state;
+    change(&mut next);
+    if next != *state {
+        *state = next;
+        let _ = next.save(dir);
+    }
+}
+
+/// Put Spark where it was, if that place is still on a screen.
+fn restore_spark(window: &WebviewWindow, saved: &WindowState) {
+    if let Some(pos) = saved.spark
+        && reachable(pos.x, pos.y, SPARK_WIDTH as u32, &monitor_areas(window))
+    {
+        let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y));
+    } else {
+        place_at_bottom(window);
+    }
+}
+
+/// Put the main window back (position, size, maximized) if it is still reachable.
+fn restore_main(window: &WebviewWindow, saved: &WindowState) {
+    if let Some(f) = saved.main
+        && reachable(f.x, f.y, f.width, &monitor_areas(window))
+    {
+        let _ = window.set_size(PhysicalSize::new(f.width, f.height));
+        let _ = window.set_position(PhysicalPosition::new(f.x, f.y));
+        if f.maximized {
+            let _ = window.maximize();
+        }
+    }
+}
+
+/// Remember where the main window is. A minimized window reports a parked
+/// position far off screen, so those events are ignored.
+fn track_main(window: &WebviewWindow, shared: &SharedState, dir: &Path) {
+    if window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let maximized = window.is_maximized().unwrap_or(false);
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) else {
+        return;
+    };
+    let areas = monitor_areas(window);
+    remember(shared, dir, |state| {
+        if maximized {
+            if let Some(frame) = state.main.as_mut() {
+                frame.maximized = true;
+            }
+        } else if reachable(pos.x, pos.y, size.width, &areas) {
+            state.main = Some(Frame {
+                x: pos.x,
+                y: pos.y,
+                width: size.width,
+                height: size.height,
+                maximized: false,
+            });
+        }
+    });
+}
+
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     unblock_self();
     let dir = exe_dir()?;
@@ -334,12 +419,33 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
         .build()?;
-    place_at_bottom(&window);
+    let data_dir_state = dir.join("data");
+    let shared: SharedState = Arc::new(Mutex::new(WindowState::load(&data_dir_state)));
+    let saved = *shared.lock().expect("window state lock");
+    restore_spark(&window, &saved);
+    {
+        let shared = shared.clone();
+        let data_dir = data_dir_state.clone();
+        let areas_window = window.clone();
+        window.on_window_event(move |event| {
+            if let WindowEvent::Moved(pos) = event
+                && reachable(
+                    pos.x,
+                    pos.y,
+                    SPARK_WIDTH as u32,
+                    &monitor_areas(&areas_window),
+                )
+            {
+                let pos = Pos { x: pos.x, y: pos.y };
+                remember(&shared, &data_dir, |state| state.spark = Some(pos));
+            }
+        });
+    }
 
     // The main window is built once, hidden. Closing it only hides it, so it
     // reopens instantly and keeps its state.
     let main_window = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("main.html".into()))
-        .title("TinkerBell")
+        .title(concat!("TinkerBell ", env!("CARGO_PKG_VERSION")))
         .inner_size(960.0, 640.0)
         .min_inner_size(640.0, 420.0)
         .visible(false)
@@ -347,12 +453,19 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
+    restore_main(&main_window, &saved);
     let hide_target = main_window.clone();
-    main_window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    let main_shared = shared.clone();
+    let main_data_dir = data_dir_state.clone();
+    main_window.on_window_event(move |event| match event {
+        WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = hide_target.hide();
         }
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+            track_main(&hide_target, &main_shared, &main_data_dir);
+        }
+        _ => {}
     });
     build_tray(app)?;
 
@@ -361,6 +474,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             hotkey: settings.hotkey.replace("Super", "Win"),
             hotkey_ok,
             hide_from_capture: settings.hide_from_capture,
+            theme: settings.theme_name().to_string(),
             autostart: settings.autostart,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),

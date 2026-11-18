@@ -1,0 +1,21 @@
+:root[data-theme="light"] {
+  --bg: #f6f6f4;
+  --fg: #23252b;
+  --muted: #6b6f78;
+  --accent: #b87800;
+  --line: #d3d5da;
+  --line-soft: #e4e5e8;
+  --panel: #ffffff;
+  --hover: #ebebe8;
+  --sunken: #efefec;
+  --side: #ecece9;
+  --on-accent: #ffffff;
+  --due: #c9620f;
+  --danger: #c0392b;
+  --waiting: #2b6fd6;
+  --done: #2f8f3f;
+  --dropped: #9a9ea8;
+  --warn-bg: #fff3d6;
+  --warn-line: #e0c27a;
+  color-scheme: light;
+}
