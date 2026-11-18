@@ -216,7 +216,7 @@ If action rows overflow, wrap with an 8px gap. Do not shrink labels or clip fiel
 
 A separate compact, horizontal native window using the same neutral surfaces and branding. The approved concept places the **input above the suggestions/utilities**. Spark is independently positioned by the user; it is not permanently attached to TinkerBell.
 
-Default size: 960 × 176px. Minimum width: 640px. At narrow widths, grow to approximately 208px high to place tag suggestions and utilities on separate rows. These are new layout targets replacing the earlier fixed 640 × 196px arrangement.
+Sizes and rows: see `next-iteration.md` N3 (default 960 × 96, 1/2/3 rows by width, resizable).
 
 Structure:
 - Header/grip region, approximately 36px: gold Spark mark and name at left, drag grip, Open TinkerBell / Minimize / Close at right.
