@@ -4,6 +4,7 @@
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import DueCard from "./DueCard.svelte";
+  import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, hourOf } from "./lib/snooze";
 
   let line = $state("");
@@ -342,17 +343,7 @@
 <div class="grid" bind:this={grid}>
 <div class="grip" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
-<div class="winbtns" role="group" aria-label="Window">
-  <button type="button" class="wbtn" title="Open TinkerBell" aria-label="Open TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>
-    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2H2.5A.5.5 0 0 0 2 2.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V7"/><path d="M7 2h3v3M10 2 5.5 6.5"/></svg>
-  </button>
-  <button type="button" class="wbtn" title="Minimize" aria-label="Minimize Spark" onmousedown={(e) => e.preventDefault()} onclick={() => api.minimizeSpark()}>
-    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
-  </button>
-  <button type="button" class="wbtn close" title={`Close Spark (${hotkey} brings it back)`} aria-label="Close Spark" onmousedown={(e) => e.preventDefault()} onclick={() => api.closeSpark()}>
-    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
-  </button>
-</div>
+<WindowButtons kind="spark" {hotkey} />
 {#if card}
   <div class="card-area">
     {#if asking}
