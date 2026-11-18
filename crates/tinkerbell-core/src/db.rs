@@ -15,7 +15,7 @@ use thiserror::Error;
 /// Every migration, in order. The version is the position, starting at 1.
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
-    include_str!("../migrations/002_prefs.sql"),
+    include_str!("../migrations/002_settings.sql"),
 ];
 
 /// Schema version this exe writes.
