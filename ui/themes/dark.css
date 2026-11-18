@@ -21,3 +21,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 @keyframes ghost-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .ghost { animation-duration: 1ms; } }
 .info { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+
+.chips, .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+.suggest { margin: 8px 0 0; min-height: 22px; }
+.spacer { flex: 1; }
+.chip { font: inherit; font-size: 12px; padding: 3px 10px; color: var(--muted); background: #2a2d35; border: 1px solid #3a3e48; border-radius: 999px; cursor: pointer; }
+.chip:hover { color: var(--fg); }
+.chip.on { color: #1e2026; background: var(--accent); border-color: var(--accent); }
+.chip.flag { border-style: dashed; }

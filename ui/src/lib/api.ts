@@ -73,10 +73,13 @@ export const api = {
   releaseFocus: () => call<null>("release_focus"),
   now: () => call<number>("now"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
-  createEntry: (text: string, tagIds: number[] = [], priv = false) =>
-    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv }),
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false) =>
+    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox }),
   updateEntryText: (id: number, text: string) =>
     call<Entry>("update_entry", { id, patch: { text } }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
   listTags: () => call<Tag[]>("list_tags"),
+  chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
+  findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
+  findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
 };
