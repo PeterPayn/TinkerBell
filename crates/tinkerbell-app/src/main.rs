@@ -12,8 +12,8 @@ use serde_json::Value;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
@@ -38,7 +38,14 @@ struct Status {
 struct AppState {
     status: Mutex<Status>,
     db: Mutex<Db>,
+    /// The exe's folder: exports and the drop folder live next to it.
+    dir: PathBuf,
 }
+
+/// Folder the user drops `.txt` and `.csv` files into.
+const DROP_FOLDER: &str = "inbox-drop";
+/// How often the drop folder is checked.
+const DROP_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[tauri::command]
 fn status(state: State<AppState>) -> Status {
@@ -54,6 +61,38 @@ fn api(state: State<AppState>, name: String, args: Value) -> Result<Value, Strin
         .lock()
         .map_err(|_| "database lock poisoned".to_string())?;
     tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_string())
+}
+
+/// Write all entries as CSV into the `export` folder next to the exe.
+/// Returns the file path, for the UI to show.
+#[tauri::command]
+fn export_csv(state: State<AppState>) -> Result<String, String> {
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned".to_string())?;
+    db.export_csv_file(&state.dir.join("export"))
+        .map(|p| p.display().to_string())
+        .map_err(|e| e.to_string())
+}
+
+/// Checks the drop folder every minute and tells the windows what came in.
+fn watch_drop_folder(app: AppHandle) {
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(DROP_EVERY);
+            let state = app.state::<AppState>();
+            let report = match state.db.lock() {
+                Ok(db) => db.import_drop_folder(&state.dir.join(DROP_FOLDER)),
+                Err(_) => return,
+            };
+            if let Ok(r) = report
+                && r.files > 0
+            {
+                let _ = app.emit("tinkerbell-imported", r);
+            }
+        }
+    });
 }
 
 /// Give focus back to the window that was in front before Spark.
@@ -175,6 +214,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(&data_dir)?;
     let mut db = Db::open(&data_dir.join("tinkerbell.db"))?;
     db.set_rules(settings.rules());
+    std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
 
     let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
         Ok(()) => true,
@@ -193,6 +233,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .skip_taskbar(true)
         .content_protected(settings.hide_from_capture)
         .data_directory(webview_dir)
+        // Files dropped on the window reach the page, not the shell.
+        .disable_drag_drop_handler()
         .build()?;
     place_at_bottom(&window);
 
@@ -205,6 +247,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .visible(false)
         .content_protected(settings.hide_from_capture)
         .data_directory(dir.join("data").join("webview"))
+        .disable_drag_drop_handler()
         .build()?;
     let hide_target = main_window.clone();
     main_window.on_window_event(move |event| {
@@ -223,7 +266,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),
+        dir,
     });
+    watch_drop_folder(app.handle().clone());
     Ok(())
 }
 
@@ -242,6 +287,7 @@ fn main() {
             status,
             release_focus,
             api,
+            export_csv,
             open_main
         ])
         .setup(setup)

@@ -95,7 +95,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into the Inbox.
 - Imports never create duplicates when run twice.
 - Phone side (later): a Telegram bot or a small app that produces such a drop file. You move the file manually.
-- Export to CSV.
+- Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.
 
 ## 10. Data safety
 
