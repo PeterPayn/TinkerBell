@@ -4,3 +4,4 @@ ui/dist/
 /data/
 *.db
 crates/tinkerbell-app/gen/
+!crates/tinkerbell-core/tests/fixtures/*.db
