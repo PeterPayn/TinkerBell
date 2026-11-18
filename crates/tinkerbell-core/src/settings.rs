@@ -108,6 +108,15 @@ mod tests {
     }
 
     #[test]
+    fn review_thresholds_come_from_the_file_and_nonsense_falls_back() {
+        let s = Settings::parse("review_open_days = 30\nreview_waiting_days = 0").unwrap();
+        let r = s.rules();
+        assert_eq!(r.open_days, 30);
+        assert_eq!(r.waiting_days, 7);
+        assert_eq!(Settings::default().rules(), Rules::default());
+    }
+
+    #[test]
     fn unknown_keys_are_ignored() {
         let s = Settings::parse("hotkey = \"Ctrl+Shift+Q\"\nfuture_key = 3").unwrap();
         assert_eq!(s.hotkey, "Ctrl+Shift+Q");
