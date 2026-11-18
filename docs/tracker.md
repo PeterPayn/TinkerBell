@@ -27,4 +27,4 @@ Chunk goals: `docs/architecture.md` §8.
 | N4 | Tag row: 8 chips, smart tags, all-tags dropdown | In progress | Claude | `#abc` previews on space, saved on Enter. |
 | N5 | Eye button (hide from capture) | In progress | Claude | Per window, remembered. Windows-only check. |
 | N6 | Database file menu | Planned | | File → Database: show, open, create, move. Runs after N7. |
-| N7 | Obsidian styling | Planned | | Spec `styling-spec.md`, picture `img/styling-concept.png`. Theme tokens, three-pane main window, Spark look, palette default per top-level tag (children inherit). Open questions in `next-iteration.md`. |
+| N7 | Obsidian styling | In progress | Claude | Spec `styling-spec.md`, picture `img/styling-concept.png`. Theme tokens, three-pane main window, Spark look, palette default per top-level tag (children inherit). Open questions in `next-iteration.md`. |
