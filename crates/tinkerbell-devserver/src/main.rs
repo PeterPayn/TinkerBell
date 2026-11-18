@@ -174,6 +174,15 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
         "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window"
         | "set_spark_height" => Some(Value::Null),
         "set_autostart" => Some(json!(false)),
+        "database_info" | "database_open" | "database_create" | "database_move" => {
+            let info = json!({"path": "data/tinkerbell.db (dev server)", "default": true, "read_only": false});
+            Some(if name == "database_info" {
+                info
+            } else {
+                json!({"changed": false, "info": info})
+            })
+        }
+        "database_show_folder" => Some(Value::Null),
         "set_hide_from_capture" => Some(args.get("hidden").cloned().unwrap_or(json!(false))),
         _ => None,
     }
