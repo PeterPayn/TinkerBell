@@ -91,6 +91,109 @@
           600
         ]
       ]
+    },
+    {
+      "name": "bar-once-tags",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        196
+      ],
+      "steps": [
+        [
+          "click",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "type",
+          "#line",
+          "Call Christian about the plan #work #newidea "
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
+    },
+    {
+      "name": "bar-once-saved",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        196
+      ],
+      "steps": [
+        [
+          "type",
+          "#line",
+          "Call Christian about the plan #work #newidea "
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "wait",
+          900
+        ]
+      ]
+    },
+    {
+      "name": "bar-full",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        196
+      ],
+      "steps": [
+        [
+          "type",
+          "#line",
+          "Review the reactor plan draft #wo"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
+    },
+    {
+      "name": "main-list",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
     }
   ]
 }

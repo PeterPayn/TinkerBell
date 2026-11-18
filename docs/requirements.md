@@ -33,7 +33,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - One text line. **Enter** saves the entry, clears the text and stays focused for the next thought.
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
-- **Other tags**: type `#` for a type-ahead list (Tab or Enter picks the top match). A space after `#name`, or Enter, turns it into a tag: it leaves the text and stays chosen for the next lines. A new name creates a new tag. Names match without regard to case.
+- **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
 - **Private toggle**: on the bar, sticky like tags.
 - **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.

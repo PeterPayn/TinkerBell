@@ -107,7 +107,7 @@ export interface ShellStatus {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "export_csv", "set_autostart"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "minimize_spark", "close_spark", "export_csv", "set_autostart"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -138,6 +138,8 @@ export const api = {
   status: () => call<ShellStatus>("status"),
   releaseFocus: () => call<null>("release_focus"),
   openMain: () => call<null>("open_main"),
+  minimizeSpark: () => call<null>("minimize_spark"),
+  closeSpark: () => call<null>("close_spark"),
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
   now: () => call<number>("now"),
