@@ -6,7 +6,7 @@ Chunk goals: `docs/architecture.md` §8.
 
 | Chunk | Title | Status | Owner | Note |
 | --- | --- | --- | --- | --- |
-| S0 | Spike: CI, bar, hotkey, hide from capture | Planned |  |  |
+| S0 | Spike: CI, bar, hotkey, hide from capture | Planned |  | Creates the Cargo workspace; `make check` only works from here. Also decides the optional Linux Tauri tier. |
 | C1 | Core database | Planned |  |  |
 | H1 | Test harness: dev server, fixtures, screenshots | Planned |  |  |
 | C2 | Capture bar | Planned |  |  |
