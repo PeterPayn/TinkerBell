@@ -189,6 +189,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .resizable(false)
         .decorations(false)
         .always_on_top(true)
+        .skip_taskbar(true)
         .content_protected(settings.hide_from_capture)
         .data_directory(webview_dir)
         .build()?;
