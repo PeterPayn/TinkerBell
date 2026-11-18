@@ -207,6 +207,7 @@
       <button type="button" class="chip" class:on={isPicked(t)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
     {/each}
     <span class="spacer"></span>
+    <button type="button" class="chip flag" title="Open the main window" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>Main</button>
     <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
     <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
   </div>

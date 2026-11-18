@@ -171,7 +171,7 @@ fn shell_command(name: &str) -> Option<Value> {
             "hotkey": "Win+Y", "hotkey_ok": true,
             "hide_from_capture": false, "note": "dev server"
         })),
-        "release_focus" => Some(Value::Null),
+        "release_focus" | "open_main" => Some(Value::Null),
         _ => None,
     }
 }

@@ -9,6 +9,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use crate::browse::{List, Sort};
 use crate::db::{Db, DbError};
 use crate::entry::{EntryPatch, Status};
 
@@ -88,6 +89,16 @@ struct SetStatus {
 #[derive(Deserialize, Default)]
 struct ListEntries {
     status: Option<Status>,
+}
+
+#[derive(Deserialize, Default)]
+struct Browse {
+    #[serde(default)]
+    list: List,
+    #[serde(default)]
+    query: String,
+    #[serde(default)]
+    sort: Sort,
 }
 
 #[derive(Deserialize)]
@@ -181,6 +192,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "recent_entries" => out(db.recent_entries(args::<Recent>(name, value)?.limit)?),
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
+        "browse" => {
+            let a: Browse = args(name, value)?;
+            out(db.browse(a.list, &a.query, a.sort)?)
+        }
         "search" => out(db.search(&args::<Query>(name, value)?.query)?),
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
 

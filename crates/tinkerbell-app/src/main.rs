@@ -9,8 +9,11 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
     AppHandle, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
@@ -18,6 +21,8 @@ use tinkerbell_core::settings::Settings;
 
 /// Window label of Spark, the capture bar.
 const SPARK: &str = "bar";
+/// Window label of the main window.
+const MAIN: &str = "main";
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 640.0;
 const SPARK_HEIGHT: f64 = 196.0;
@@ -55,6 +60,52 @@ fn api(state: State<AppState>, name: String, args: Value) -> Result<Value, Strin
 #[tauri::command]
 fn release_focus() {
     focus::restore();
+}
+
+/// Show the main window and give it keyboard focus.
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Open the main window (the Main chip on Spark).
+#[tauri::command]
+fn open_main(app: AppHandle) {
+    show_main(&app);
+}
+
+/// Tray icon: click opens the main window; the menu has Open and Quit.
+fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let open = MenuItem::with_id(app, "open", "Open TinkerBell", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let mut tray = TrayIconBuilder::new()
+        .tooltip("TinkerBell")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "open" => show_main(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
 }
 
 /// Bring Spark to the front with keyboard focus.
@@ -143,6 +194,25 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
     place_at_bottom(&window);
 
+    // The main window is built once, hidden. Closing it only hides it, so it
+    // reopens instantly and keeps its state.
+    let main_window = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("main.html".into()))
+        .title("TinkerBell")
+        .inner_size(960.0, 640.0)
+        .min_inner_size(640.0, 420.0)
+        .visible(false)
+        .content_protected(settings.hide_from_capture)
+        .data_directory(dir.join("data").join("webview"))
+        .build()?;
+    let hide_target = main_window.clone();
+    main_window.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            let _ = hide_target.hide();
+        }
+    });
+    build_tray(app)?;
+
     app.manage(AppState {
         status: Mutex::new(Status {
             hotkey: settings.hotkey.replace("Super", "Win"),
@@ -166,7 +236,12 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![status, release_focus, api])
+        .invoke_handler(tauri::generate_handler![
+            status,
+            release_focus,
+            api,
+            open_main
+        ])
         .setup(setup)
         .run(tauri::generate_context!())
         .expect("error while running TinkerBell");

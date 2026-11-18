@@ -1,13 +1,13 @@
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 
-// One HTML page per window. Add main.html here in the main window chunk.
+// One HTML page per window.
 export default defineConfig({
   plugins: [svelte()],
   base: "./",
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { bar: "bar.html" } },
+    rollupOptions: { input: { bar: "bar.html", main: "main.html" } },
   },
 });

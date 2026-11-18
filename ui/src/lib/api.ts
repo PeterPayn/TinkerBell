@@ -24,6 +24,14 @@ export interface Entry {
   deleted_at: number | null;
 }
 
+export type List = "inbox" | "open" | "waiting" | "done" | "all";
+export type Sort = "created" | "modified" | "status" | "tag";
+
+/** A list row: the entry plus its tag names. Private text is withheld by the core. */
+export interface Row extends Entry {
+  tags: string[];
+}
+
 export interface Tag {
   id: number;
   name: string;
@@ -41,7 +49,7 @@ export interface ShellStatus {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -71,6 +79,9 @@ export async function call<T = unknown>(name: string, args: object = {}): Promis
 export const api = {
   status: () => call<ShellStatus>("status"),
   releaseFocus: () => call<null>("release_focus"),
+  openMain: () => call<null>("open_main"),
+  browse: (list: List, query = "", sort: Sort = "created") =>
+    call<Row[]>("browse", { list, query, sort }),
   now: () => call<number>("now"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false) =>
