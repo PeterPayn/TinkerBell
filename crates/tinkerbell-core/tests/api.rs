@@ -257,3 +257,59 @@ fn inbox_toggle_keeps_a_tagged_entry_in_the_inbox() {
         1
     );
 }
+
+#[test]
+fn browse_lists_search_sort_and_private() {
+    let db = db();
+    let a = call(&db, "create_entry", json!({"text": "Alpha report"}))["id"]
+        .as_i64()
+        .unwrap();
+    let b = call(
+        &db,
+        "create_entry",
+        json!({"text": "Beta call", "inbox": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    let c = call(
+        &db,
+        "create_entry",
+        json!({"text": "Secret plan", "private": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    let t = call(&db, "find_or_create_tag", json!({"name": "Zeta"}))["id"]
+        .as_i64()
+        .unwrap();
+    call(&db, "attach_tag", json!({"entry_id": a, "tag_id": t}));
+    call(&db, "set_status", json!({"id": b, "status": "waiting"}));
+
+    let n = |v: Value| v.as_array().unwrap().len();
+    assert_eq!(n(call(&db, "browse", json!({"list": "open"}))), 2);
+    assert_eq!(n(call(&db, "browse", json!({"list": "waiting"}))), 1);
+    assert_eq!(n(call(&db, "browse", json!({"list": "inbox"}))), 3);
+    assert_eq!(n(call(&db, "browse", Value::Null)), 3);
+
+    let found = call(&db, "browse", json!({"query": "alph"}));
+    assert_eq!(found[0]["text"], "Alpha report");
+    assert_eq!(found[0]["tags"], json!(["Zeta"]));
+
+    // Tagged entry sorts first by tag; untagged ones last.
+    let by_tag = call(&db, "browse", json!({"sort": "tag"}));
+    assert_eq!(by_tag[0]["id"], a);
+
+    // Private text never leaves the core.
+    let all = call(&db, "browse", Value::Null);
+    let secret = all
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == c)
+        .unwrap();
+    assert_eq!(secret["text"], "Private entry");
+    assert_eq!(secret["private"], true);
+
+    // Done list: closed within 30 days only.
+    call(&db, "set_status", json!({"id": a, "status": "done"}));
+    assert_eq!(n(call(&db, "browse", json!({"list": "done"}))), 1);
+}
