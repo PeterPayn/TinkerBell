@@ -43,8 +43,8 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 
 ## 4. Process model
 
-- Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Closing a window hides it. Two windows: **CaptureBar** and **MainWindow**.
-- Tray icon: click opens the main window; menu has Open and Quit. Spark has three buttons: open TinkerBell, minimize, close (hide; Win+Y or the tray item Show Spark brings it back).
+- Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Closing either window quits the whole app. A plain start opens only Spark; TinkerBell (built hidden) opens on request. Two windows: **CaptureBar** and **MainWindow**.
+- Tray icon: left-click shows Spark; menu has Open TinkerBell, Hide Spark, Quit. Spark has three buttons: open TinkerBell, minimize, close (quits the app). Keep the exe in one folder so a taskbar pin keeps working.
 - Single instance: a second start brings the running app to front.
 - One database connection behind a mutex; the UI calls the generic `api` Tauri command, which runs `tinkerbell-core::api::dispatch`; results come back as the command reply or as Tauri events. A worker thread with a channel comes when a command gets slow (import, backup).
 - A timer every minute recomputes the due counter and checks the drop folder.
