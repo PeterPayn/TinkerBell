@@ -5,6 +5,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import About from "./About.svelte";
+  import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
@@ -240,6 +241,11 @@
 <svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
+<header class="titlebar" data-tauri-drag-region>
+  <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
+  <WindowButtons kind="main" />
+</header>
+<div class="main-body">
   <nav class="lists" aria-label="Lists">
     <h1>TinkerBell</h1>
     <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
@@ -319,6 +325,7 @@
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
   {/if}
+</div>
 </div>
 
 {#if showAbout}

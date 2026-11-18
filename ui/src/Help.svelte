@@ -14,7 +14,7 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "The three buttons top right: open TinkerBell, minimize Spark, close. Close quits the whole app, TinkerBell too. The hotkey or a click on the tray icon brings a minimized or hidden Spark back.",
+        "The same three buttons sit top right in Spark and TinkerBell. Hand-over: Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. The app ends when both are closed; tray menu Quit ends it at once.",
         "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
         "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
       ],

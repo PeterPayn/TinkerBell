@@ -5,6 +5,7 @@
 mod focus;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -27,6 +28,11 @@ const MAIN: &str = "main";
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 640.0;
 const SPARK_HEIGHT: f64 = 196.0;
+
+/// A window the user closed is "closed" until it is called back. The app exits
+/// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
+static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
+static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 
 #[derive(Serialize, Clone)]
 struct Status {
@@ -180,6 +186,7 @@ fn release_focus() {
 
 /// Show the main window and give it keyboard focus.
 fn show_main(app: &AppHandle) {
+    MAIN_CLOSED.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -187,27 +194,68 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// Open the main window (the Main chip on Spark).
+/// Open the main window (due card and brief prompt on Spark).
 #[tauri::command]
 fn open_main(app: AppHandle) {
     show_main(&app);
 }
 
-/// Minimize Spark (the minimize button). Spark has no taskbar button; the hotkey
-/// or the tray menu brings it back.
+/// Hand-over button. From Spark: Spark hides into the tray, TinkerBell opens
+/// maximized. From TinkerBell: it is minimized (its taskbar button stays) and
+/// Spark comes to the front.
 #[tauri::command]
-fn minimize_spark(app: AppHandle) {
-    if let Some(window) = app.get_webview_window(SPARK) {
-        let _ = window.minimize();
+fn hand_over(app: AppHandle, from: String) {
+    if from == "spark" {
+        hide_spark(&app);
+        show_main(&app);
+        if let Some(window) = app.get_webview_window(MAIN) {
+            let _ = window.maximize();
+        }
+    } else {
+        if let Some(window) = app.get_webview_window(MAIN) {
+            let _ = window.minimize();
+        }
+        summon(&app);
     }
-    focus::restore();
 }
 
-/// Close Spark (the close button): quits the whole app, TinkerBell included.
+/// Minimize button. Spark has no taskbar button, so it hides into the tray;
+/// TinkerBell minimizes to the taskbar.
 #[tauri::command]
-fn close_spark(app: AppHandle) {
-    focus::restore();
-    app.exit(0);
+fn minimize_window(app: AppHandle, which: String) {
+    if which == "spark" {
+        hide_spark(&app);
+    } else if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.minimize();
+    }
+}
+
+/// Close button: closes only its own window. Spark also drops its tray icon.
+/// When both windows are closed, the app exits. The tray menu's Quit exits at once.
+#[tauri::command]
+fn close_window(app: AppHandle, which: String) {
+    close_one(&app, &which);
+}
+
+fn close_one(app: &AppHandle, which: &str) {
+    if which == "spark" {
+        SPARK_CLOSED.store(true, Ordering::SeqCst);
+        if let Some(window) = app.get_webview_window(SPARK) {
+            let _ = window.hide();
+        }
+        if let Some(tray) = app.tray_by_id("spark") {
+            let _ = tray.set_visible(false);
+        }
+        focus::restore();
+    } else {
+        MAIN_CLOSED.store(true, Ordering::SeqCst);
+        if let Some(window) = app.get_webview_window(MAIN) {
+            let _ = window.hide();
+        }
+    }
+    if SPARK_CLOSED.load(Ordering::SeqCst) && MAIN_CLOSED.load(Ordering::SeqCst) {
+        app.exit(0);
+    }
 }
 
 /// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
@@ -224,7 +272,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let spark = MenuItem::with_id(app, "spark", "Hide Spark", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &spark, &quit])?;
-    let mut tray = TrayIconBuilder::new()
+    let mut tray = TrayIconBuilder::with_id("spark")
         .tooltip("TinkerBell")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -253,6 +301,10 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 /// Bring Spark to the front with keyboard focus.
 fn summon(app: &AppHandle) {
+    SPARK_CLOSED.store(false, Ordering::SeqCst);
+    if let Some(tray) = app.tray_by_id("spark") {
+        let _ = tray.set_visible(true);
+    }
     if let Some(window) = app.get_webview_window(SPARK) {
         focus::remember();
         let _ = window.unminimize();
@@ -476,6 +528,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .title(concat!("TinkerBell ", env!("CARGO_PKG_VERSION")))
         .inner_size(960.0, 640.0)
         .min_inner_size(640.0, 420.0)
+        .decorations(false)
         .visible(false)
         .content_protected(settings.hide_from_capture)
         .data_directory(dir.join("data").join("webview"))
@@ -488,7 +541,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     main_window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            hide_target.app_handle().exit(0);
+            close_one(hide_target.app_handle(), "main");
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             track_main(&hide_target, &main_shared, &main_data_dir);
@@ -539,8 +592,9 @@ fn main() {
             export_csv,
             set_autostart,
             open_main,
-            minimize_spark,
-            close_spark
+            hand_over,
+            minimize_window,
+            close_window
         ])
         .setup(setup)
         .run(tauri::generate_context!())
