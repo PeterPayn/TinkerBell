@@ -1,13 +1,79 @@
 <script lang="ts">
-  import { api, type Entry } from "./lib/api";
+  import { api, type Entry, type Tag } from "./lib/api";
 
   let line = $state("");
   let info = $state("");
   let input: HTMLInputElement;
 
-  // Sticky state for the next entry. The chips that fill it come in chunk C3.
-  let tagIds = $state<number[]>([]);
+  // Sticky state for the next entry: chosen tags and the private toggle stay on
+  // after Enter. The inbox toggle is for one entry only.
+  let chips = $state<Tag[]>([]);
+  let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
+  let inbox = $state(false);
+  let extras = $derived(picked.filter((t) => !chips.some((c) => c.id === t.id)));
+
+  // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
+  let hint = $state<string | null>(null);
+  let suggestions = $state<Tag[]>([]);
+  let sel = $state(0);
+  let lookup = 0;
+
+  function refreshChips() {
+    api.chipTags().then((c) => (chips = c)).catch(() => {});
+  }
+  refreshChips();
+
+  const isPicked = (t: Tag) => picked.some((p) => p.id === t.id);
+  function toggle(t: Tag) {
+    picked = isPicked(t) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
+    input?.focus();
+  }
+  function add(t: Tag) {
+    if (!isPicked(t)) picked = [...picked, t];
+  }
+
+  // A `#word` is a tag when it ends with a space or Enter. It leaves the text and
+  // becomes a chosen tag, which then stays on for the next lines.
+  const TOKEN = /(^|\s)#([^\s#]+)/;
+  async function takeTokens(text: string, all: boolean): Promise<string> {
+    for (;;) {
+      const m = TOKEN.exec(text);
+      if (!m || (!all && !/\s/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 1)))) return text;
+      add(await api.findOrCreateTag(m[2]));
+      text = text.slice(0, m.index) + (m[1] ? " " : "") + text.slice(m.index + m[0].length).replace(/^\s/, "");
+      text = text.replace(/^\s+/, "");
+    }
+  }
+
+  async function oninput() {
+    if (editing) return;
+    const before = line;
+    const next = await takeTokens(line, false);
+    if (line === before && next !== before) line = next;
+    const m = /(^|\s)#([^\s#]*)$/.exec(line);
+    hint = m ? m[2] : null;
+    sel = 0;
+    const mine = ++lookup;
+    if (hint !== null) {
+      const found = await api.findTags(hint);
+      if (mine === lookup) suggestions = found;
+    } else {
+      suggestions = [];
+    }
+  }
+
+  function closeHint() {
+    hint = null;
+    suggestions = [];
+  }
+
+  function pick(t: Tag) {
+    line = line.replace(/(^|\s)#[^\s#]*$/, "$1").replace(/^\s+/, "");
+    add(t);
+    closeHint();
+    input?.focus();
+  }
 
   // Up-arrow walk through the newest entries. `at` -1 means not walking.
   let recent: Entry[] = [];
@@ -42,8 +108,12 @@
   }
 
   async function save() {
-    const text = line.trim();
-    if (!text) return; // empty Enter does nothing
+    const text = (editing ? line : await takeTokens(line, true)).trim();
+    closeHint();
+    if (!text) {
+      line = ""; // a line of only tags just chooses them for the next thoughts
+      return;
+    }
     const id = editing ? recent[at].id : null;
     const walkState = { recent, at, draft };
     // The line clears at once, so the next thought can be typed right away.
@@ -51,7 +121,8 @@
     if (id !== null) stopWalking();
     try {
       if (id !== null) await api.updateEntryText(id, text);
-      else await api.createEntry(text, tagIds, priv);
+      else await api.createEntry(text, picked.map((t) => t.id), priv, inbox);
+      inbox = false;
       show(text);
     } catch (e) {
       if (line === "") {
@@ -89,7 +160,18 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.key === "Enter") {
+    const listOpen = hint !== null && suggestions.length > 0;
+    if (listOpen && (event.key === "Tab" || (event.key === "Enter" && hint !== ""))) {
+      event.preventDefault();
+      pick(suggestions[sel]);
+    } else if (listOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      const n = suggestions.length;
+      sel = (sel + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
+    } else if (event.key === "Escape" && hint !== null) {
+      event.preventDefault();
+      closeHint();
+    } else if (event.key === "Enter") {
       event.preventDefault();
       save();
     } else if (event.key === "ArrowUp") {
@@ -103,6 +185,9 @@
       if (line !== "" || editing) {
         line = ""; // an edit that was not saved is dropped
         stopWalking();
+      } else if (picked.length > 0 || inbox) {
+        picked = []; // Esc on an empty line clears the chosen tags; private stays
+        inbox = false;
       } else {
         api.releaseFocus();
       }
@@ -111,11 +196,20 @@
 </script>
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => input?.focus()} />
+<svelte:window onfocus={() => { refreshChips(); input?.focus(); }} />
 
 <div class="spark-root">
 <div class="grip" data-tauri-drag-region></div>
 <div class="fields">
+  <!-- Mouse down on a chip must not take focus from the line. -->
+  <div class="chips" role="group" aria-label="Tags">
+    {#each [...chips, ...extras] as t (t.id)}
+      <button type="button" class="chip" class:on={isPicked(t)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+    {/each}
+    <span class="spacer"></span>
+    <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
+    <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
+  </div>
   <div class="line-wrap">
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -129,12 +223,23 @@
       autofocus
       bind:this={input}
       bind:value={line}
+      {oninput}
       {onkeydown}
     />
     {#key saves}
       {#if ghost}<span class="ghost">{ghost}</span>{/if}
     {/key}
   </div>
-  <p id="info" class="info">{info}</p>
+  {#if hint !== null}
+    <div class="suggest" role="listbox">
+      {#each suggestions as t, i (t.id)}
+        <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
+      {:else}
+        <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Space or Enter`}</span>
+      {/each}
+    </div>
+  {:else}
+    <p id="info" class="info">{info}</p>
+  {/if}
 </div>
 </div>

@@ -55,6 +55,8 @@ struct CreateEntry {
     tag_ids: Vec<i64>,
     #[serde(default)]
     private: bool,
+    #[serde(default)]
+    inbox: bool,
 }
 
 #[derive(Deserialize)]
@@ -91,6 +93,23 @@ struct ListEntries {
 #[derive(Deserialize)]
 struct Query {
     query: String,
+}
+
+#[derive(Deserialize)]
+struct FindTags {
+    #[serde(default)]
+    text: String,
+    #[serde(default = "find_default")]
+    limit: u32,
+}
+
+fn find_default() -> u32 {
+    8
+}
+
+#[derive(Deserialize)]
+struct Name {
+    name: String,
 }
 
 #[derive(Deserialize)]
@@ -140,7 +159,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
-            let id = db.create_entry_tagged(&a.text, &a.source, &a.tag_ids, a.private)?;
+            let id = db.create_entry_tagged(&a.text, &a.source, &a.tag_ids, a.private, a.inbox)?;
             out(db.get_entry(id)?)
         }
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
@@ -166,6 +185,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
 
         "list_tags" => out(db.list_tags()?),
+        "chip_tags" => out(db.chip_tags(args::<FindTags>(name, value)?.limit.max(1))?),
+        "find_tags" => {
+            let a: FindTags = args(name, value)?;
+            out(db.find_tags(&a.text, a.limit)?)
+        }
+        "find_or_create_tag" => out(db.find_or_create_tag(&args::<Name>(name, value)?.name)?),
         "create_tag" => {
             let a: CreateTag = args(name, value)?;
             let id = db.create_tag(&a.name, a.parent_id)?;
