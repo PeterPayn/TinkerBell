@@ -186,7 +186,7 @@ fn switch_database(
     make: impl FnOnce(&Db) -> tinkerbell_core::db::Result<Db>,
 ) -> Result<DbChange, String> {
     let state = app.state::<AppState>();
-    {
+    let settings = {
         let mut current = state.db.lock().map_err(|_| "database lock poisoned")?;
         let mut path = state.db_path.lock().map_err(|_| "path lock poisoned")?;
         if same_file(&dest, &path) {
@@ -204,14 +204,17 @@ fn switch_database(
             status.theme = settings.theme_name().to_string();
             status.autostart = settings.autostart;
         }
-        for (label, hidden) in [(SPARK, settings.hide_spark), (MAIN, settings.hide_main)] {
-            if let Some(window) = app.get_webview_window(label) {
-                let _ = window.set_content_protected(hidden && capture_supported());
-            }
-        }
         // The old connection closes here, so the old file is free again.
         *current = new;
         *path = dest.clone();
+        settings
+    };
+    // Outside the locks: a window call waits for the main thread, which may be
+    // waiting for the database lock.
+    for (label, hidden) in [(SPARK, settings.hide_spark), (MAIN, settings.hide_main)] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.set_content_protected(hidden && capture_supported());
+        }
     }
     log(&state.dir, &format!("database: now {}", dest.display()));
     backup_today(&state);
