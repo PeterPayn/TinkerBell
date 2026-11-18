@@ -9,7 +9,9 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `tracker.md` | 1 | Chunks, status, owner. Only Gunther sets Reviewed. |
 | `requirements.md` | 7 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 11 | How: stack, crates, data model, updates, testing (§7b), chunk plan (§8). |
-| `next-iteration.md` | 6 | Plan for chunks N1–N6: window shell, tag row, eye button, database menu. |
+| `next-iteration.md` | 8 | Plan for chunks N1–N7: window shell, tag row, eye button, styling, database menu. |
+| `styling-spec.md` | 24 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
+| `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 2 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
