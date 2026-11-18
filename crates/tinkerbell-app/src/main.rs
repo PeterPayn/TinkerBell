@@ -203,20 +203,25 @@ fn minimize_spark(app: AppHandle) {
     focus::restore();
 }
 
-/// Close Spark (the close button): hide it, the app keeps running. The hotkey or
-/// the tray menu brings it back.
+/// Close Spark (the close button): quits the whole app, TinkerBell included.
 #[tauri::command]
 fn close_spark(app: AppHandle) {
+    focus::restore();
+    app.exit(0);
+}
+
+/// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
+fn hide_spark(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(SPARK) {
         let _ = window.hide();
     }
     focus::restore();
 }
 
-/// Tray icon: click opens the main window; the menu has Open and Quit.
+/// Tray icon: left-click shows Spark; the menu has Open TinkerBell, Hide Spark, Quit.
 fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let open = MenuItem::with_id(app, "open", "Open TinkerBell", true, None::<&str>)?;
-    let spark = MenuItem::with_id(app, "spark", "Show Spark", true, None::<&str>)?;
+    let spark = MenuItem::with_id(app, "spark", "Hide Spark", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &spark, &quit])?;
     let mut tray = TrayIconBuilder::new()
@@ -225,7 +230,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main(app),
-            "spark" => summon(app),
+            "spark" => hide_spark(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -236,7 +241,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 ..
             } = event
             {
-                show_main(tray.app_handle());
+                summon(tray.app_handle());
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -483,7 +488,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     main_window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            let _ = hide_target.hide();
+            hide_target.app_handle().exit(0);
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             track_main(&hide_target, &main_shared, &main_data_dir);
