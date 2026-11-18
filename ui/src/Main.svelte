@@ -5,6 +5,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import About from "./About.svelte";
+  import Help from "./Help.svelte";
   import { api, onFolderImport, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
@@ -33,6 +34,7 @@
   let selected = $state<number | null>(null);
   let showBrief = $state(false);
   let showAbout = $state(false);
+  let showHelp = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   let filters = $state<number[]>([]);
@@ -195,8 +197,10 @@
       search?.focus();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
-      showAbout = true;
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && rows.length > 0) {
+      showHelp = true;
+      showBrief = false;
+      selected = null;
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && rows.length > 0) {
       e.preventDefault();
       const at = rows.findIndex((r) => r.id === selected);
       const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
@@ -222,20 +226,23 @@
 <div class="main-root">
   <nav class="lists" aria-label="Lists">
     <h1>TinkerBell</h1>
-    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (selected = null))}>
+    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
       <span>Morning brief</span>
     </button>
     {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={!showBrief && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (selected = null))}>
+      <button type="button" class="list" class:on={!showBrief && !showHelp && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (selected = null))}>
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
-    <button type="button" class="list about-link" onclick={() => (showAbout = true)}><span>About and shortcuts ( ? )</span></button>
+    <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (selected = null))}><span>Help ( ? )</span></button>
+    <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
 
   {#if showBrief}
     <Brief onopen={(id) => (selected = id)} />
+  {:else if showHelp}
+    <Help />
   {:else}
   <section class="content">
     <header class="tools">

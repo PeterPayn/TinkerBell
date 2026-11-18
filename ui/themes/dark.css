@@ -137,3 +137,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .lic { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .lic li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
 .muted { color: var(--muted); }
+
+/* Help view */
+.help { overflow-y: auto; }
+.help-steps { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
