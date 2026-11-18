@@ -113,7 +113,7 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **C2 Capture bar**: text line, Enter saves, sticky tags, Esc behaviour, Up arrow edit, inbox auto-flag.
 - **C3 Tags on the bar**: 8 chips, `#` type-ahead, create tag inline, private toggle.
 - **C4 Main window shell**: open from bar or tray, list of entries, sorting, text search.
-- **I1 Icons wired in**: exe icon from `icons/icon.ico` (TinkerBell, the build embeds it); main window keeps the exe icon, so the title bar and taskbar pick the crisp size; Spark gets its own window icon from `icons/spark.png`; each window gets its own Windows taskbar identity (AppUserModelID), otherwise Windows groups both windows under one button with one icon. The tray icon comes with C10.
+- **I1 Icons and taskbar**: exe icon from `icons/icon.ico` (TinkerBell; `tauri-build` embeds it on Windows), main window and tray use it. Spark is hidden from the taskbar (`skip_taskbar`), so TinkerBell is the only taskbar button. Spark lives behind the hotkey and the tray; the tray icon (TinkerBell) opens the main window. `spark.ico` and `spark.png` stay as art for later use.
 - **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.
 - **C6 Tag management and tree**: parents, colors and inheritance, pinning, folder tree navigation, filter chips.
 - **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, due walk-through (Done / Push back / Do now), Review list, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
