@@ -7,6 +7,7 @@ pub mod detail;
 pub mod entry;
 pub mod import;
 pub mod review;
+pub mod safety;
 pub mod settings;
 pub mod tag;
 pub mod window_state;

@@ -6,7 +6,7 @@
   import Folders from "./Folders.svelte";
   import About from "./About.svelte";
   import Help from "./Help.svelte";
-  import { api, onFolderImport, type List, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -43,6 +43,22 @@
   let picker: HTMLInputElement;
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
+  // Startup messages that stay until the next start: failed settings, read-only database.
+  let alert = $state("");
+  let autostart = $state(false);
+
+  api.status().then((s: ShellStatus) => {
+    autostart = s.autostart;
+    alert = s.note ?? "";
+  });
+
+  async function toggleAutostart() {
+    try {
+      autostart = await api.setAutostart(!autostart);
+    } catch (e) {
+      say(`Autostart failed: ${e}`);
+    }
+  }
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
@@ -211,7 +227,7 @@
       api.deleteEntry(id).then(() => deleted(id));
     } else if (e.key === "Escape" && query !== "") {
       query = "";
-    } else if (e.key === "Escape" && selected !== null && !typing(e.target)) {
+    } else if (e.key === "Escape" && selected !== null && !(e.target instanceof HTMLTextAreaElement)) {
       selected = null;
     }
   }
@@ -245,6 +261,7 @@
     <Help />
   {:else}
   <section class="content">
+    {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
     <header class="tools">
       <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <span class="sorts" role="group" aria-label="Sort by">
@@ -256,6 +273,7 @@
         <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
         <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
       </span>
+      <button type="button" class="chip" class:on={autostart} title="Start TinkerBell when Windows starts" onclick={toggleAutostart}>Autostart</button>
       <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
