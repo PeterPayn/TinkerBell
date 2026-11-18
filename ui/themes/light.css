@@ -15,5 +15,7 @@
   --waiting: #2b6fd6;
   --done: #2f8f3f;
   --dropped: #9a9ea8;
+  --warn-bg: #fff3d6;
+  --warn-line: #e0c27a;
   color-scheme: light;
 }

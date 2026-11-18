@@ -102,11 +102,12 @@ export interface ShellStatus {
   hotkey_ok: boolean;
   hide_from_capture: boolean;
   theme: "dark" | "light" | "system";
+  autostart: boolean;
   note: string | null;
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "export_csv"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "export_csv", "set_autostart"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -119,7 +120,7 @@ export async function call<T = unknown>(name: string, args: object = {}): Promis
   const core = tauri();
   if (core) {
     const result = SHELL_COMMANDS.has(name)
-      ? await core.invoke(name)
+      ? await core.invoke(name, args)
       : await core.invoke("api", { name, args });
     return result as T;
   }
@@ -143,6 +144,7 @@ export const api = {
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),
   /** Writes the CSV export next to the exe. Returns the file path. */
+  setAutostart: (enabled: boolean) => call<boolean>("set_autostart", { enabled }),
   exportCsv: () => call<string>("export_csv"),
   review: () => call<ReviewRow[]>("review"),
   reviewCount: () => call<number>("review_count"),
