@@ -1,0 +1,12 @@
+:root {
+  --bg: #1e2026;
+  --fg: #e8e8ea;
+  --muted: #8b8f98;
+  --accent: #ffc43c;
+  --radius: 10px;
+}
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
+body.spark { display: flex; flex-direction: column; justify-content: center; padding: 0 16px; box-sizing: border-box; }
+#line { width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 18px; color: var(--fg); background: #2a2d35; border: 1px solid #3a3e48; border-radius: var(--radius); outline: none; }
+#line:focus { border-color: var(--accent); }
+.info { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }

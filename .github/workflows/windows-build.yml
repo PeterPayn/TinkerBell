@@ -1,0 +1,23 @@
+name: windows-build
+
+# Manual only: Actions minutes and artifact storage are metered.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+      - name: Release build
+        run: cargo build --release -p tinkerbell-app --features custom-protocol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinkerbell-exe
+          path: target/release/tinkerbell.exe
+          retention-days: 7
