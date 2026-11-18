@@ -158,3 +158,102 @@ fn recent_entries_are_newest_first_with_current_text() {
         .collect();
     assert_eq!(texts, ["third", "second", "first fixed"]);
 }
+
+#[test]
+fn chips_are_pinned_first_then_most_used_max_eight() {
+    let db = db();
+    let mut ids = vec![];
+    for n in 0..10 {
+        let t = call(&db, "create_tag", json!({"name": format!("t{n}")}));
+        ids.push(t["id"].as_i64().unwrap());
+    }
+    // t3 used twice, t5 once, t9 pinned but never used.
+    for text in ["a", "b"] {
+        call(
+            &db,
+            "create_entry",
+            json!({"text": text, "tag_ids": [ids[3]]}),
+        );
+    }
+    call(
+        &db,
+        "create_entry",
+        json!({"text": "c", "tag_ids": [ids[5]]}),
+    );
+    call(&db, "set_tag_pinned", json!({"id": ids[9], "pinned": true}));
+
+    let chips = call(&db, "chip_tags", Value::Null);
+    let names: Vec<&str> = chips
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names.len(), 8);
+    assert_eq!(&names[..3], ["t9", "t3", "t5"]);
+}
+
+#[test]
+fn find_tags_puts_prefix_matches_first_and_ignores_case() {
+    let db = db();
+    for n in ["Workshop", "homework", "work", "Plans"] {
+        call(&db, "create_tag", json!({"name": n}));
+    }
+    let found = call(&db, "find_tags", json!({"text": "WORK"}));
+    let names: Vec<&str> = found
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["work", "Workshop", "homework"]);
+    // Wildcard characters are plain text.
+    assert!(
+        call(&db, "find_tags", json!({"text": "%"}))
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    // Empty text lists tags.
+    assert_eq!(
+        call(&db, "find_tags", json!({})).as_array().unwrap().len(),
+        4
+    );
+}
+
+#[test]
+fn find_or_create_tag_reuses_a_name_in_any_case() {
+    let db = db();
+    let a = call(&db, "find_or_create_tag", json!({"name": " Work "}));
+    let b = call(&db, "find_or_create_tag", json!({"name": "work"}));
+    assert_eq!(a["id"], b["id"]);
+    assert_eq!(a["name"], "Work");
+    assert_eq!(
+        call(&db, "list_tags", Value::Null)
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(dispatch(&db, "find_or_create_tag", json!({"name": "  "})).is_err());
+}
+
+#[test]
+fn inbox_toggle_keeps_a_tagged_entry_in_the_inbox() {
+    let db = db();
+    let tag = call(&db, "create_tag", json!({"name": "work"}));
+    let kept = call(
+        &db,
+        "create_entry",
+        json!({"text": "unsure", "tag_ids": [tag["id"]], "inbox": true}),
+    );
+    assert_eq!(kept["inbox"], true);
+    let id = kept["id"].as_i64().unwrap();
+    assert_eq!(
+        call(&db, "tags_of_entry", json!({"entry_id": id}))
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
