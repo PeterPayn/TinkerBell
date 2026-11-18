@@ -36,7 +36,7 @@ Gunther brings the ideas and tests; the agent helps turn them into a working too
 2. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
 3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
 4. `make check` must pass (fmt, clippy, tests).
-5. A chunk with visible UI is run and screenshotted by you (`docs/recipes/run-and-screenshot.md`); the shots go in your report.
+5. Never run or screenshot the UI unless Gunther asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md`.
 6. Update docs and tracker (Implemented), commit, push.
 7. Report: what was done, how to test it, open points. Gunther tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
 
@@ -59,7 +59,7 @@ He does not always know what lands in these files.
 - No subagents. Use tools sparingly; grep before reading large files; read line ranges.
 - If Gunther can run a probe more cheaply, give him the command and wait.
 - Ask before triggering GitHub Actions or uploading artifacts (metered).
-- Run the app yourself; do not ask Gunther to start it for feedback. Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
+- Do not run the app or take screenshots unless Gunther asks; if a chunk seems to need it, ask him first (owner rule, 2026-11-18). Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
 - Screenshot and test runs keep hide-from-capture off (a protected window captures black).
 - `tinkerbell-core` stays UI-free and tested. Every schema change is a new migration.
 - Never write user data outside the exe's folder.

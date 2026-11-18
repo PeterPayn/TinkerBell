@@ -22,3 +22,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | undated | No subagents; grep before reading; give him cheap probe commands | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
 | undated | Proactive advisor role | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
 | 2026-11-18 | Reply style: leave out what needs no action and what he did not ask for | CLAUDE.md (Reply style) | Unconfirmed |
+| 2026-11-18 | UI runs and screenshots only when he asks; if a chunk seems to need it, prompt him for a decision | CLAUDE.md (workflow 5, Rules) | Unconfirmed |
