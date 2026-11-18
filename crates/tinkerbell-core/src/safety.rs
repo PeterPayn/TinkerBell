@@ -1,0 +1,128 @@
+//! Safety net: daily backups with rotation and the error log.
+//!
+//! Both are best effort. A failed backup or a failed log write is reported
+//! to the caller but must never stop the app.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use crate::db::{Db, Result};
+
+/// How many daily backups are kept.
+pub const KEEP_BACKUPS: usize = 14;
+/// The log rotates to `tinkerbell.log.old` above this size.
+pub const LOG_MAX_BYTES: u64 = 1_000_000;
+pub const LOG_NAME: &str = "tinkerbell.log";
+
+/// Calendar date (UTC) of a unix time, as `YYYY-MM-DD`.
+pub fn civil_date(unix: i64) -> String {
+    let z = unix.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+fn is_daily(name: &str) -> bool {
+    name.len() == 24 && name.starts_with("tinkerbell-") && name.ends_with(".db")
+}
+
+/// Write `tinkerbell-YYYY-MM-DD.db` into `dir` unless today's exists, then
+/// delete all but the newest `KEEP_BACKUPS`. Returns the new file, if any.
+/// `pre-upgrade-*` copies are never touched.
+pub fn daily_backup(db: &Db, dir: &Path) -> Result<Option<PathBuf>> {
+    std::fs::create_dir_all(dir)?;
+    let target = dir.join(format!("tinkerbell-{}.db", civil_date(db.now())));
+    let made = if target.exists() {
+        None
+    } else {
+        db.backup_to(&target)?;
+        Some(target)
+    };
+    prune(dir, KEEP_BACKUPS)?;
+    Ok(made)
+}
+
+fn prune(dir: &Path, keep: usize) -> Result<()> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| is_daily(n))
+        .collect();
+    names.sort(); // ISO dates sort oldest first
+    let extra = names.len().saturating_sub(keep);
+    for name in names.into_iter().take(extra) {
+        std::fs::remove_file(dir.join(name))?;
+    }
+    Ok(())
+}
+
+/// Append one line to `dir/tinkerbell.log`. Rotates once above 1 MB.
+pub fn log_line(dir: &Path, unix: i64, message: &str) {
+    let path = dir.join(LOG_NAME);
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > LOG_MAX_BYTES) {
+        let _ = std::fs::rename(&path, dir.join(format!("{LOG_NAME}.old")));
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(
+            f,
+            "{} {unix} {}",
+            civil_date(unix),
+            message.replace('\n', " | ")
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_are_right() {
+        assert_eq!(civil_date(0), "1970-01-01");
+        assert_eq!(civil_date(951_782_400), "2000-02-29");
+        assert_eq!(civil_date(1_763_424_000), "2025-11-18");
+    }
+
+    #[test]
+    fn backup_is_made_once_per_day_and_old_ones_go() {
+        let dir = tempfile::tempdir().unwrap();
+        let backups = dir.path().join("backups");
+        let mut db = Db::open(&dir.path().join("t.db")).unwrap();
+        std::fs::create_dir_all(&backups).unwrap();
+        for d in 1..=20 {
+            std::fs::write(backups.join(format!("tinkerbell-2020-01-{d:02}.db")), "x").unwrap();
+        }
+        std::fs::write(backups.join("pre-upgrade-v1.db"), "x").unwrap();
+        db.set_clock(|| 1_763_424_000);
+        assert!(daily_backup(&db, &backups).unwrap().is_some());
+        assert!(daily_backup(&db, &backups).unwrap().is_none());
+        let n = std::fs::read_dir(&backups).unwrap().count();
+        assert_eq!(n, KEEP_BACKUPS + 1); // 14 daily + the pre-upgrade copy
+        assert!(backups.join("tinkerbell-2025-11-18.db").exists());
+        assert!(backups.join("pre-upgrade-v1.db").exists());
+        let copy = Db::open(&backups.join("tinkerbell-2025-11-18.db")).unwrap();
+        assert_eq!(copy.schema_version().unwrap(), crate::SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn log_rotates_above_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        log_line(dir.path(), 0, "first\nline");
+        let text = std::fs::read_to_string(dir.path().join(LOG_NAME)).unwrap();
+        assert_eq!(text, "1970-01-01 0 first | line\n");
+        std::fs::write(dir.path().join(LOG_NAME), vec![b'x'; 1_000_001]).unwrap();
+        log_line(dir.path(), 0, "after");
+        assert!(dir.path().join("tinkerbell.log.old").exists());
+        let text = std::fs::read_to_string(dir.path().join(LOG_NAME)).unwrap();
+        assert!(text.contains("after") && text.len() < 100);
+    }
+}
