@@ -1,4 +1,4 @@
-// Snooze choices (requirements §7). Pure helpers, local time. C7 reuses them for "Push back".
+// Snooze choices (requirements §7). Pure helpers, local time. Used by the due walk-through ("Push back") and the detail panel.
 
 export type SnoozeChoice = "later_today" | "tomorrow" | "next_monday" | "never";
 
@@ -44,4 +44,20 @@ export function fromInputDate(value: string): number | null {
   if (!value) return null;
   const [y, m, d] = value.split("-").map(Number);
   return Math.floor(new Date(y, m - 1, d, MORNING_HOUR).getTime() / 1000);
+}
+
+/** Local date of a moment as "YYYY-MM-DD" (the brief prompt's once-a-day key). */
+export function dayKey(nowSecs: number): string {
+  return toInputDate(nowSecs);
+}
+
+/** Unix seconds of the end of the local day, `addDays` days after the one holding `nowSecs`. */
+export function endOfDay(nowSecs: number, addDays = 0): number {
+  const d = new Date(nowSecs * 1000);
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + addDays + 1).getTime() / 1000) - 1;
+}
+
+/** Local hour (0-23) of a moment. */
+export function hourOf(nowSecs: number): number {
+  return new Date(nowSecs * 1000).getHours();
 }
