@@ -41,6 +41,12 @@ export interface Tag {
   use_count: number;
 }
 
+/** A tag in the folder tree: effective color and entries in it and below. */
+export interface TagNode extends Tag {
+  color_effective: string | null;
+  count: number;
+}
+
 /** An entry for the detail panel: private text is withheld by the core. */
 export interface Detail extends Entry {
   tags: Tag[];
@@ -102,8 +108,8 @@ export const api = {
   status: () => call<ShellStatus>("status"),
   releaseFocus: () => call<null>("release_focus"),
   openMain: () => call<null>("open_main"),
-  browse: (list: List, query = "", sort: Sort = "created") =>
-    call<Row[]>("browse", { list, query, sort }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
   now: () => call<number>("now"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false) =>
@@ -124,6 +130,16 @@ export const api = {
   detachTag: (entryId: number, tagId: number) =>
     call<null>("detach_tag", { entry_id: entryId, tag_id: tagId }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
+  tagTree: () => call<TagNode[]>("tag_tree"),
+  createTag: (name: string, parentId: number | null = null) =>
+    call<Tag>("create_tag", { name, parent_id: parentId }),
+  renameTag: (id: number, name: string) => call<Tag>("rename_tag", { id, name }),
+  moveTag: (id: number, parentId: number | null) =>
+    call<Tag>("move_tag", { id, parent_id: parentId }),
+  setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
+  setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),
+  deleteTag: (id: number) => call<null>("delete_tag", { id }),
+  restoreTag: (id: number) => call<Tag>("restore_tag", { id }),
   listTags: () => call<Tag[]>("list_tags"),
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),

@@ -1,5 +1,7 @@
 //! Tags: a tree (`parent_id`), attached to entries many-to-many.
 
+use std::collections::{HashMap, HashSet};
+
 use rusqlite::{ErrorCode, Row, params};
 use serde::Serialize;
 
@@ -14,6 +16,17 @@ pub struct Tag {
     pub color: Option<String>,
     pub pinned: bool,
     pub use_count: i64,
+}
+
+/// A tag as the folder tree needs it: the effective color and how many live
+/// entries sit in the tag or below it.
+#[derive(Debug, Clone, Serialize)]
+pub struct TagNode {
+    #[serde(flatten)]
+    pub tag: Tag,
+    /// Own color, else the nearest parent's.
+    pub color_effective: Option<String>,
+    pub count: i64,
 }
 
 const COLS: &str = "id, name, parent_id, color, pinned, use_count";
@@ -133,6 +146,91 @@ impl Db {
             params![pinned, id],
         )?;
         Ok(())
+    }
+
+    /// Sets or clears (`None`) a tag's own color, written as `#rrggbb`.
+    pub fn set_tag_color(&self, id: i64, color: Option<&str>) -> Result<()> {
+        self.writable()?;
+        self.get_tag(id)?;
+        if let Some(c) = color {
+            let ok = c.len() == 7
+                && c.starts_with('#')
+                && c[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+            if !ok {
+                return Err(DbError::BadColor);
+            }
+        }
+        self.conn.execute(
+            "UPDATE tag SET color = ?1 WHERE id = ?2",
+            params![color, id],
+        )?;
+        Ok(())
+    }
+
+    /// Brings a deleted tag back. If its old parent is gone too, it returns
+    /// at the top level. Its children stay where the delete lifted them.
+    pub fn restore_tag(&self, id: i64) -> Result<()> {
+        self.writable()?;
+        let n = self
+            .conn
+            .execute(
+                "UPDATE tag SET deleted_at = NULL,
+                     parent_id = CASE WHEN parent_id IN
+                         (SELECT id FROM tag WHERE deleted_at IS NULL)
+                         THEN parent_id ELSE NULL END
+                 WHERE id = ?1 AND deleted_at IS NOT NULL",
+                [id],
+            )
+            .map_err(dup)?;
+        if n == 0 {
+            return Err(DbError::NotFound);
+        }
+        Ok(())
+    }
+
+    /// Every live tag with its effective color and entry count (the tag and
+    /// everything below it), by name. The UI builds the tree from `parent_id`.
+    pub fn tag_tree(&self) -> Result<Vec<TagNode>> {
+        let tags = self.list_tags()?;
+        let by_id: HashMap<i64, &Tag> = tags.iter().map(|t| (t.id, t)).collect();
+        let mut stmt = self.conn.prepare(
+            "SELECT et.tag_id, et.entry_id FROM entry_tag et
+             JOIN entry e ON e.id = et.entry_id WHERE e.deleted_at IS NULL",
+        )?;
+        let links: Vec<(i64, i64)> = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut below: HashMap<i64, HashSet<i64>> = HashMap::new();
+        for (tag_id, entry_id) in links {
+            let mut cur = Some(tag_id);
+            for _ in 0..=tags.len() {
+                let Some(t) = cur.and_then(|id| by_id.get(&id)) else {
+                    break;
+                };
+                below.entry(t.id).or_default().insert(entry_id);
+                cur = t.parent_id;
+            }
+        }
+        Ok(tags
+            .iter()
+            .map(|t| {
+                let mut color = None;
+                let mut cur = Some(t);
+                for _ in 0..=tags.len() {
+                    let Some(c) = cur else { break };
+                    if c.color.is_some() {
+                        color = c.color.clone();
+                        break;
+                    }
+                    cur = c.parent_id.and_then(|p| by_id.get(&p).copied());
+                }
+                TagNode {
+                    tag: t.clone(),
+                    color_effective: color,
+                    count: below.get(&t.id).map_or(0, |s| s.len() as i64),
+                }
+            })
+            .collect())
     }
 
     /// All live tags, by name.

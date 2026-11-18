@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Detail from "./Detail.svelte";
-  import { api, type List, type Row, type Sort } from "./lib/api";
+  import Folders from "./Folders.svelte";
+  import { api, type List, type Row, type Sort, type TagNode } from "./lib/api";
 
   const lists: { id: List; label: string }[] = [
     { id: "inbox", label: "Inbox" },
@@ -25,7 +26,9 @@
   let counts = $state<Partial<Record<List, number>>>({});
   let error = $state("");
   let selected = $state<number | null>(null);
-  let undo = $state<number | null>(null);
+  let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
+  let tags = $state<TagNode[]>([]);
+  let filters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
 
@@ -34,7 +37,7 @@
   async function load() {
     const mine = ++seq;
     try {
-      const found = await api.browse(list, query, sort);
+      const found = await api.browse(list, query, sort, filters);
       if (mine === seq) {
         rows = found;
         error = "";
@@ -46,47 +49,66 @@
 
   async function loadCounts() {
     for (const l of lists) {
-      counts[l.id] = (await api.browse(l.id, "", "created")).length;
+      counts[l.id] = (await api.browse(l.id, "", "created", filters)).length;
     }
   }
 
   $effect(() => {
-    // Re-run when any of the three choices change.
-    void [list, sort, query];
+    // Re-run when any of the choices change.
+    void [list, sort, query, filters];
     load();
+    loadCounts();
   });
 
   onMount(async () => {
-    await loadCounts();
+    await Promise.all([loadCounts(), loadTags()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
     search?.focus();
     // Entries come in from Spark while this window is hidden: refresh on focus.
     window.addEventListener("focus", () => {
-      load();
-      loadCounts();
+      refresh();
     });
   });
+
+  async function loadTags() {
+    tags = await api.tagTree();
+    // A filter on a deleted tag drops out.
+    const live = new Set(tags.map((t) => t.id));
+    if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
+  }
 
   function refresh() {
     load();
     loadCounts();
+    loadTags();
+  }
+
+  function toggleFilter(id: number) {
+    filters = filters.includes(id) ? filters.filter((f) => f !== id) : [...filters, id];
+    selected = null;
+  }
+
+  function offerUndo(label: string, run: () => Promise<void>) {
+    undo = { label, run };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => (undo = null), 8000);
   }
 
   function deleted(id: number) {
     selected = null;
-    undo = id;
-    clearTimeout(undoTimer);
-    undoTimer = setTimeout(() => (undo = null), 8000);
+    offerUndo("Entry deleted.", async () => {
+      await api.restoreEntry(id);
+      selected = id;
+    });
     refresh();
   }
 
   async function undoDelete() {
     if (undo === null) return;
-    const id = undo;
+    const job = undo;
     undo = null;
-    await api.restoreEntry(id);
-    selected = id;
+    await job.run();
     refresh();
   }
 
@@ -116,6 +138,7 @@
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
+    <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
 
   <section class="content">
@@ -127,6 +150,20 @@
         {/each}
       </span>
     </header>
+
+    {#if filters.length}
+      <div class="filters" role="group" aria-label="Tag filters">
+        {#each filters as id (id)}
+          {@const t = tags.find((x) => x.id === id)}
+          {#if t}
+            <button type="button" class="chip on" onclick={() => toggleFilter(id)}>
+              <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>{t.name} ✕
+            </button>
+          {/if}
+        {/each}
+        <button type="button" class="chip" onclick={() => (filters = [])}>Clear</button>
+      </div>
+    {/if}
 
     {#if error}
       <p class="info">{error}</p>
@@ -159,7 +196,7 @@
 
 {#if undo !== null}
   <div class="toast" role="status">
-    <span>Entry deleted.</span>
+    <span>{undo.label}</span>
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>
 {/if}

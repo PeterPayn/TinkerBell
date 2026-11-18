@@ -14,7 +14,7 @@ Chunk goals: `docs/architecture.md` §8.
 | C4 | Main window shell | Implemented (awaiting review) | Claude | Branch `claude/c4-main-window`. Core `browse` (list, search, sort, private text withheld), main page, tray, Main chip on Spark. Core, UI and devserver checked here; the Tauri crate (window, tray) is only built in CI. Folder tree and chips are C6. |
 | I1 | Icons and taskbar | Implemented (awaiting review) | Claude | Branch `claude/i1-icons-taskbar`. Spark hidden from taskbar; exe, main window and tray use the TinkerBell icon. Windows-only: Gunther checks the taskbar (one button) and the exe icon. |
 | C5 | Detail panel | Implemented (awaiting review) | Claude | Branch `claude/c5-detail-panel`. Core `detail`, `hand_off`, `take_back`, Deleted list; panel with autosave fields, tags, status, hand-off, snooze, flags, history, delete with Undo, restore. Core, UI and devserver checked here; Tauri crate only built in CI. Private text stays hidden until C8. Links open via the webview: check on Windows. |
-| C6 | Tag management and tree | Planned |  |  |
+| C6 | Tag management and tree | Implemented (awaiting review) | Claude | Branch `claude/c6-tag-tree`. Core: `tag_tree` (counts, inherited color), `set_tag_color`, `restore_tag`, `browse` tag filter (AND, folder includes children). Main window: folder tree, tag editor (name, parent, color, pin, add child, delete with Undo), filter chips. Core, UI and devserver checked here; Tauri crate only built in CI. |
 | C7 | Reminders, review and morning brief | Planned |  |  |
 | C8 | Privacy | Planned |  |  |
 | C9 | Import and export | Planned |  |  |
