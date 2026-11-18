@@ -1,5 +1,7 @@
 //! The main window's list: one query for list choice, text search and sort.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, Result};
@@ -50,8 +52,13 @@ pub struct Row {
 }
 
 impl Db {
-    /// Entries for the main window. A blank `query` means no search.
-    pub fn browse(&self, list: List, query: &str, sort: Sort) -> Result<Vec<Row>> {
+    /// Entries for the main window. A blank `query` means no search. With
+    /// `tag_ids`, an entry must sit in every one of those tags or below it.
+    pub fn browse(&self, list: List, query: &str, sort: Sort, tag_ids: &[i64]) -> Result<Vec<Row>> {
+        let wanted: Vec<HashSet<i64>> = tag_ids
+            .iter()
+            .map(|&id| Ok(self.tag_subtree(id)?.into_iter().collect()))
+            .collect::<Result<_>>()?;
         let found = if list == List::Deleted {
             self.deleted_entries()?
         } else if query.trim().is_empty() {
@@ -72,11 +79,14 @@ impl Db {
             if !keep {
                 continue;
             }
-            let tags = self
-                .tags_of_entry(entry.id)?
-                .into_iter()
-                .map(|t| t.name)
-                .collect();
+            let of_entry = self.tags_of_entry(entry.id)?;
+            if !wanted
+                .iter()
+                .all(|set| of_entry.iter().any(|t| set.contains(&t.id)))
+            {
+                continue;
+            }
+            let tags = of_entry.into_iter().map(|t| t.name).collect();
             let mut entry = entry;
             if entry.private {
                 entry.text = PRIVATE_PLACEHOLDER.to_string();

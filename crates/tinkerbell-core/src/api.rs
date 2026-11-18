@@ -107,6 +107,15 @@ struct Browse {
     query: String,
     #[serde(default)]
     sort: Sort,
+    #[serde(default)]
+    tag_ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+struct TagColor {
+    id: i64,
+    #[serde(default)]
+    color: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -208,7 +217,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
-            out(db.browse(a.list, &a.query, a.sort)?)
+            out(db.browse(a.list, &a.query, a.sort, &a.tag_ids)?)
         }
         "search" => out(db.search(&args::<Query>(name, value)?.query)?),
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
@@ -244,6 +253,17 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.set_tag_pinned(a.id, a.pinned)?;
             out(db.get_tag(a.id)?)
         }
+        "set_tag_color" => {
+            let a: TagColor = args(name, value)?;
+            db.set_tag_color(a.id, a.color.as_deref())?;
+            out(db.get_tag(a.id)?)
+        }
+        "restore_tag" => {
+            let id = args::<Id>(name, value)?.id;
+            db.restore_tag(id)?;
+            out(db.get_tag(id)?)
+        }
+        "tag_tree" => out(db.tag_tree()?),
         "attach_tag" => {
             let a: Attach = args(name, value)?;
             db.attach_tag(a.entry_id, a.tag_id)?;
