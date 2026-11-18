@@ -1,0 +1,239 @@
+<script lang="ts">
+  import { api, type Detail, type HistoryRow, type Tag } from "./lib/api";
+  import { SNOOZE_CHOICES, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+
+  let {
+    id,
+    onchange,
+    ondeleted,
+    onclose,
+  }: {
+    id: number;
+    onchange: () => void;
+    ondeleted: (id: number) => void;
+    onclose: () => void;
+  } = $props();
+
+  let d = $state<Detail | null>(null);
+  let hist = $state<HistoryRow[]>([]);
+  let error = $state("");
+  let text = $state("");
+  let description = $state("");
+  let handedTo = $state("");
+  let followUp = $state("");
+  let tagText = $state("");
+  let suggest = $state<Tag[]>([]);
+
+  const locked = $derived(d?.private ?? false);
+  const deleted = $derived(d?.deleted_at != null);
+  const links = $derived(d ? (d.text + "\n" + d.description).match(/https?:\/\/[^\s<>"')]+/g) ?? [] : []);
+
+  async function load() {
+    try {
+      d = await api.detail(id);
+      hist = await api.history(id);
+      text = d.text;
+      description = d.description;
+      handedTo = d.handed_to ?? "";
+      followUp = toInputDate(d.follow_up_at);
+      error = "";
+    } catch (e) {
+      error = String(e);
+    }
+  }
+
+  $effect(() => {
+    void id;
+    load();
+  });
+
+  /** Run a change, then refresh the panel and tell the list. */
+  async function run(change: () => Promise<unknown>) {
+    try {
+      await change();
+      await load();
+      onchange();
+    } catch (e) {
+      error = String(e);
+      await load();
+    }
+  }
+
+  const saveText = () => {
+    if (!d || locked || text.trim() === d.text) return;
+    if (!text.trim()) return void (text = d.text);
+    run(() => api.updateEntry(id, { text }));
+  };
+  const saveDescription = () => {
+    if (!d || locked || description === d.description) return;
+    run(() => api.updateEntry(id, { description }));
+  };
+  const flag = (patch: { private?: boolean; inbox?: boolean }) => run(() => api.updateEntry(id, patch));
+
+  const handOff = () => {
+    if (!handedTo.trim()) return;
+    run(() => api.handOff(id, handedTo, fromInputDate(followUp)));
+  };
+
+  async function snooze(choice: SnoozeChoice) {
+    const until = snoozeUntil(choice, await api.now());
+    run(() => api.updateEntry(id, { snooze_until: until, snooze_never: choice === "never" }));
+  }
+  const snoozeDate = (value: string) =>
+    run(() => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
+
+  async function findTags() {
+    suggest = tagText.trim() ? (await api.findTags(tagText, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
+  }
+  const addTag = (tag: Tag) => {
+    tagText = "";
+    suggest = [];
+    run(() => api.attachTag(id, tag.id));
+  };
+  function tagEnter() {
+    const name = tagText.trim();
+    if (!name) return;
+    run(async () => {
+      const tag = suggest.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? (await api.findOrCreateTag(name));
+      await api.attachTag(id, tag.id);
+      tagText = "";
+      suggest = [];
+    });
+  }
+
+  async function remove() {
+    await api.deleteEntry(id);
+    ondeleted(id);
+  }
+
+  const dateTime = (secs: number | null) =>
+    secs === null ? "–" : new Date(secs * 1000).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  const DATE_FIELDS = new Set(["follow_up_at", "snooze_until", "deleted_at", "closed_at"]);
+  const FIELD_NAMES: Record<string, string> = {
+    text: "Text",
+    description: "Description",
+    status: "Status",
+    handed_to: "Handed to",
+    follow_up_at: "Follow-up",
+    private: "Private",
+    inbox: "Inbox",
+    snooze_until: "Snooze until",
+    snooze_never: "Don't remind me",
+    deleted_at: "Deleted",
+    tag: "Tag",
+  };
+  function shown(field: string, v: string | null): string {
+    if (v === null) return "–";
+    if (DATE_FIELDS.has(field)) return dateTime(Number(v));
+    if (v === "1") return "yes";
+    if (v === "0") return "no";
+    return v.length > 60 ? v.slice(0, 60) + "…" : v;
+  }
+</script>
+
+<aside class="detail" aria-label="Entry detail">
+  <header class="d-head">
+    <span class="d-title">Entry</span>
+    <button type="button" class="chip" onclick={onclose}>Close</button>
+  </header>
+
+  {#if error}<p class="info">{error}</p>{/if}
+
+  {#if d}
+    <fieldset class="d-body" disabled={deleted}>
+      {#if deleted}
+        <div class="d-banner">
+          <span>Deleted {dateTime(d.deleted_at)}</span>
+          <button type="button" class="chip on" onclick={() => run(() => api.restoreEntry(id))}>Restore</button>
+        </div>
+      {/if}
+
+      <label class="d-label" for="d-text">Text</label>
+      <textarea id="d-text" class="d-input" rows="2" bind:value={text} onblur={saveText} readonly={locked}></textarea>
+
+      <label class="d-label" for="d-desc">Description</label>
+      <textarea id="d-desc" class="d-input" rows="4" bind:value={description} onblur={saveDescription} readonly={locked}></textarea>
+      {#if locked}<p class="d-note">Private: text stays hidden until you unlock it.</p>{/if}
+
+      {#if links.length}
+        <div class="d-links">
+          {#each links as url (url)}<a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{/each}
+        </div>
+      {/if}
+
+      <span class="d-label">Tags</span>
+      <div class="chips">
+        {#each d.tags as t (t.id)}
+          <button type="button" class="chip" title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
+        {/each}
+        <input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />
+      </div>
+      {#if suggest.length}
+        <div class="chips">
+          {#each suggest as t (t.id)}<button type="button" class="chip flag" onclick={() => addTag(t)}>{t.name}</button>{/each}
+        </div>
+      {/if}
+
+      <span class="d-label">Status: {d.status}</span>
+      <div class="chips">
+        {#if d.status === "done" || d.status === "dropped"}
+          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
+        {:else}
+          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
+          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "dropped"))}>Dropped</button>
+        {/if}
+      </div>
+
+      <span class="d-label">Handed to</span>
+      <div class="chips">
+        <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
+        <input class="d-date" type="date" bind:value={followUp} aria-label="Follow-up date" />
+        <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
+          {d.status === "waiting" ? "Update" : "Hand off"}
+        </button>
+        {#if d.handed_to}<button type="button" class="chip" onclick={() => run(() => api.takeBack(id))}>Take back</button>{/if}
+      </div>
+
+      <span class="d-label">
+        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
+      </span>
+      <div class="chips">
+        {#each SNOOZE_CHOICES as c (c.id)}
+          <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
+        {/each}
+        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
+        {#if d.snooze_until || d.snooze_never}
+          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+        {/if}
+      </div>
+
+      <div class="chips">
+        <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
+        <label class="d-check"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
+      </div>
+
+      <dl class="d-dates">
+        <dt>Created</dt><dd>{dateTime(d.created_at)}</dd>
+        <dt>Modified</dt><dd>{dateTime(d.modified_at)}</dd>
+        <dt>Closed</dt><dd>{dateTime(d.closed_at)}</dd>
+      </dl>
+
+      {#if !deleted}
+        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
+      {/if}
+    </fieldset>
+
+    <span class="d-label">History</span>
+    <ul class="d-hist">
+      {#each [...hist].reverse() as h, i (i)}
+        <li>
+          <span class="when">{dateTime(h.at)}</span>
+          <span>{FIELD_NAMES[h.field] ?? h.field}: {#if h.old !== null}{shown(h.field, h.old)} → {/if}{shown(h.field, h.new)}</span>
+        </li>
+      {:else}
+        <li class="when">No changes yet.</li>
+      {/each}
+    </ul>
+  {/if}
+</aside>
