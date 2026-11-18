@@ -51,15 +51,17 @@
     closed = next;
   }
 
-  async function run(job: () => Promise<unknown>) {
+  async function run(job: () => Promise<unknown>): Promise<boolean> {
+    let ok = true;
     try {
       await job();
       error = "";
-      onchange();
     } catch (e) {
       error = String(e);
-      onchange();
+      ok = false;
     }
+    onchange();
+    return ok;
   }
 
   const create = (name: string, parent: number | null) =>
@@ -70,7 +72,7 @@
   async function remove(t: TagNode) {
     const children = (kids.get(t.id) ?? []).map((c) => c.id);
     editId = null;
-    await run(() => api.deleteTag(t.id));
+    if (!(await run(() => api.deleteTag(t.id)))) return;
     onundo(`Tag "${t.name}" deleted.`, async () => {
       await api.restoreTag(t.id);
       for (const c of children) await api.moveTag(c, t.id);

@@ -57,6 +57,11 @@
     // Re-run when any of the choices change.
     void [list, sort, query, filters];
     load();
+  });
+
+  $effect(() => {
+    // The list counts only follow the tag filter, not each keystroke.
+    void filters;
     loadCounts();
   });
 
