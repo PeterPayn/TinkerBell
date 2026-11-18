@@ -169,7 +169,7 @@ fn shell_command(name: &str) -> Option<Value> {
     match name {
         "status" => Some(json!({
             "hotkey": "Win+Y", "hotkey_ok": true,
-            "hide_from_capture": false, "note": "dev server"
+            "hide_from_capture": false, "theme": "dark", "note": "dev server"
         })),
         "release_focus" | "open_main" => Some(Value::Null),
         _ => None,

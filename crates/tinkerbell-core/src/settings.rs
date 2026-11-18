@@ -20,6 +20,8 @@ pub struct Settings {
     pub hotkey: String,
     /// Hide the windows from screen capture and screen sharing.
     pub hide_from_capture: bool,
+    /// Skin: "dark" (default), "light" or "system" (follows Windows).
+    pub theme: String,
     /// Open entries unchanged this many days need review.
     pub review_open_days: i64,
     /// Waiting entries unchanged this many days need review.
@@ -37,6 +39,7 @@ impl Default for Settings {
         Self {
             hotkey: "Super+Y".to_string(),
             hide_from_capture: true,
+            theme: "dark".to_string(),
             review_open_days: 14,
             review_waiting_days: 7,
             closed_hide_days: 30,
@@ -55,6 +58,15 @@ pub enum SettingsError {
 }
 
 impl Settings {
+    /// The theme as the UI wants it. Anything unknown falls back to dark.
+    pub fn theme_name(&self) -> &'static str {
+        match self.theme.trim().to_ascii_lowercase().as_str() {
+            "light" => "light",
+            "system" => "system",
+            _ => "dark",
+        }
+    }
+
     /// The review thresholds as `Db` wants them. Nonsense values (zero or
     /// negative) fall back to the defaults.
     pub fn rules(&self) -> Rules {
@@ -93,6 +105,18 @@ mod tests {
         let s = Settings::default();
         assert_eq!(s.hotkey, "Super+Y");
         assert!(s.hide_from_capture);
+    }
+
+    #[test]
+    fn theme_defaults_to_dark_and_unknown_values_fall_back() {
+        assert_eq!(Settings::default().theme_name(), "dark");
+        for (text, want) in [
+            ("theme = \"Light\"", "light"),
+            ("theme = \"system\"", "system"),
+            ("theme = \"blue\"", "dark"),
+        ] {
+            assert_eq!(Settings::parse(text).unwrap().theme_name(), want);
+        }
     }
 
     #[test]
