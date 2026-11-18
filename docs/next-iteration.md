@@ -79,7 +79,7 @@ Spark should be wide and flat so it gets in the way less. It is resized like any
   - Unknown tag → a new chip appears, marked "new", active right away.
 - On Enter: entry is saved with those tags; a new tag is created for real only now. Deleting `#abc` before Enter removes the preview chip.
 - Scope (from the earlier rule): a typed `#abc` applies to this one entry only. After Enter the chip goes back to its earlier state.
-- Smart tags by text too: `#inbox`, `#private`, `#due:fri` / `#due:2026-11-25` (exact syntax decided in N4, kept short).
+- Smart tags by text too: `#inbox`, `#private`, `#due:fri` / `#due:2026-11-25` (built: `today`, `tomorrow`, a weekday = the next one, or a full date; anything else is a normal tag).
 
 ### N6 — Database file menu (TinkerBell only)
 
