@@ -25,6 +25,7 @@ TinkerBell\
   tinkerbell.exe
   tinkerbell.toml (settings)
   data\tinkerbell.db
+  data\tinkerbell.log (1 MB, then tinkerbell.log.old)
   data\backups\tinkerbell-YYYY-MM-DD.db
   data\webview\
   inbox-drop\
@@ -125,6 +126,6 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, due walk-through (Done / Push back / Do now), Review list, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
 - **C8 Privacy**: blur and reveal, auto re-blur, private in search. The hide-from-capture setting itself was built in S0.
 - **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
-- **C10 Robustness**: single instance, backups, tray icon (TinkerBell icon), autostart setting, settings file, error logging to `data\tinkerbell.log`.
+- **C10 Robustness**: single instance (second start opens TinkerBell), daily backup (first start of a UTC day, checked every minute, keep 14, SQLite online backup), tray icon (TinkerBell icon), `autostart` setting (HKCU Run entry, off by default, chip in TinkerBell), settings file (broken file kept as `tinkerbell.toml.broken`), error and panic log to `data\tinkerbell.log`, startup failures shown in a message box. Startup notes (broken settings, read-only database) show as a banner in TinkerBell.
 - **C11 Polish for v1**: default dark skin, window position memory, keyboard shortcuts pass, About with licences. Release v1.0.
 - **Later**: phone producer (v1.1), skins pass (v1.1), SQLCipher password (v2), smart folders (v2).

@@ -169,9 +169,10 @@ fn shell_command(name: &str) -> Option<Value> {
     match name {
         "status" => Some(json!({
             "hotkey": "Win+Y", "hotkey_ok": true,
-            "hide_from_capture": false, "note": "dev server"
+            "hide_from_capture": false, "autostart": false, "note": null
         })),
         "release_focus" | "open_main" => Some(Value::Null),
+        "set_autostart" => Some(json!(false)),
         _ => None,
     }
 }

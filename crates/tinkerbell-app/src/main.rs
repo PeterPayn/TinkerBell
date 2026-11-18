@@ -32,6 +32,7 @@ struct Status {
     hotkey: String,
     hotkey_ok: bool,
     hide_from_capture: bool,
+    autostart: bool,
     note: Option<String>,
 }
 
@@ -76,12 +77,86 @@ fn export_csv(state: State<AppState>) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
+/// Daily backup; the first call of a day makes the file, later calls only
+/// look. A failure goes to the log and never stops the app.
+fn backup_today(state: &AppState) {
+    let Ok(db) = state.db.lock() else { return };
+    let dir = state.dir.join("data").join("backups");
+    if let Err(e) = tinkerbell_core::safety::daily_backup(&db, &dir) {
+        log(&state.dir, &format!("daily backup failed: {e}"));
+    }
+}
+
+/// One line into `data\tinkerbell.log`.
+fn log(dir: &std::path::Path, message: &str) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    tinkerbell_core::safety::log_line(&dir.join("data"), now, message);
+}
+
+/// Login start (HKCU Run entry, no admin). Windows only.
+#[cfg(windows)]
+fn apply_autostart(enabled: bool) -> Result<(), String> {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+    let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
+        .create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")
+        .map_err(|e| e.to_string())?;
+    if enabled {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        key.set_value("TinkerBell", &format!("\"{}\"", exe.display()))
+            .map_err(|e| e.to_string())
+    } else {
+        match key.delete_value("TinkerBell") {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_autostart(_enabled: bool) -> Result<(), String> {
+    Ok(())
+}
+
+/// Switch autostart on or off: registry entry and settings file together.
+#[tauri::command]
+fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> {
+    apply_autostart(enabled)?;
+    Settings::set_key(&state.dir, "autostart", toml::Value::Boolean(enabled))
+        .map_err(|e| e.to_string())?;
+    state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
+    Ok(enabled)
+}
+
+/// Startup failed before any window exists: log it and tell the user.
+fn fatal(dir: &std::path::Path, message: &str) {
+    log(dir, message);
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+        use windows::core::HSTRING;
+        let text = format!("{message}\n\nDetails are in data\\tinkerbell.log.");
+        unsafe {
+            MessageBoxW(
+                None,
+                &HSTRING::from(text),
+                &HSTRING::from("TinkerBell"),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
+    eprintln!("{message}");
+}
+
 /// Checks the drop folder every minute and tells the windows what came in.
 fn watch_drop_folder(app: AppHandle) {
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(DROP_EVERY);
             let state = app.state::<AppState>();
+            backup_today(&state);
             let report = match state.db.lock() {
                 Ok(db) => db.import_drop_folder(&state.dir.join(DROP_FOLDER)),
                 Err(_) => return,
@@ -201,10 +276,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = exe_dir()?;
     let mut notes = Vec::new();
 
-    let settings = Settings::load(&dir).unwrap_or_else(|e| {
-        notes.push(format!("Settings file ignored: {e}"));
-        Settings::default()
-    });
+    let (settings, settings_note) = Settings::load_or_recover(&dir);
+    if let Some(n) = settings_note {
+        log(&dir, &n);
+        notes.push(n);
+    }
 
     // WebView2 keeps its profile inside the exe's folder, never in AppData.
     let webview_dir = dir.join("data").join("webview");
@@ -212,9 +288,28 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let mut db = Db::open(&data_dir.join("tinkerbell.db"))?;
+    let mut db = match Db::open(&data_dir.join("tinkerbell.db")) {
+        Ok(db) => db,
+        Err(e) => {
+            fatal(
+                &dir,
+                &format!("TinkerBell could not open its database. Your data was not changed. {e}"),
+            );
+            return Err(e.into());
+        }
+    };
+    if db.is_read_only() {
+        let n = "This database is newer than this TinkerBell. Read-only: please update TinkerBell.";
+        log(&dir, n);
+        notes.push(n.to_string());
+    }
     db.set_rules(settings.rules());
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
+    // Keeps the Run entry pointing at the current exe, also after a move.
+    if let Err(e) = apply_autostart(settings.autostart) {
+        log(&dir, &format!("autostart: {e}"));
+        notes.push(format!("Autostart could not be set: {e}"));
+    }
 
     let hotkey_ok = match app.global_shortcut().register(settings.hotkey.as_str()) {
         Ok(()) => true,
@@ -263,17 +358,26 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             hotkey: settings.hotkey.replace("Super", "Win"),
             hotkey_ok,
             hide_from_capture: settings.hide_from_capture,
+            autostart: settings.autostart,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),
         dir,
     });
+    backup_today(&app.state::<AppState>());
     watch_drop_folder(app.handle().clone());
     Ok(())
 }
 
 fn main() {
+    if let Ok(dir) = exe_dir() {
+        std::panic::set_hook(Box::new(move |info| log(&dir, &format!("panic: {info}"))));
+    }
     tauri::Builder::default()
+        // Must be first: a second start brings the running app to front.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main(app);
+        }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -288,6 +392,7 @@ fn main() {
             release_focus,
             api,
             export_csv,
+            set_autostart,
             open_main
         ])
         .setup(setup)
