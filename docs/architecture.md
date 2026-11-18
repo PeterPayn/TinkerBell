@@ -44,7 +44,7 @@ The exe finds its own folder at start and creates missing folders. Nothing is wr
 ## 4. Process model
 
 - Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Closing a window hides it. Two windows: **CaptureBar** and **MainWindow**.
-- Tray icon: click opens the main window; menu has Open and Quit. The Main chip on Spark opens it too.
+- Tray icon: click opens the main window; menu has Open and Quit. Spark has three buttons: open TinkerBell, minimize, close (hide; Win+Y or the tray item Show Spark brings it back).
 - Single instance: a second start brings the running app to front.
 - One database connection behind a mutex; the UI calls the generic `api` Tauri command, which runs `tinkerbell-core::api::dispatch`; results come back as the command reply or as Tauri events. A worker thread with a channel comes when a command gets slow (import, backup).
 - A timer every minute recomputes the due counter and checks the drop folder.
@@ -122,7 +122,7 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **C1 Core database**: schema, migrations, entry and tag CRUD, history, tests, upgrade test for release fixtures.
 - **H1 Test harness**: `api::dispatch`, `tinkerbell-devserver`, `ui/src/lib/api.ts` with both transports, seed fixture and fixed clock, `tools/shots/scenarios.json`, `tools/shots/run.sh`, `make shots`, recipe verified end to end. Ends with a screenshot of the placeholder bar page.
 - **C2 Capture bar**: text line, Enter saves, sticky tags, Esc behaviour, Up arrow edit, inbox auto-flag.
-- **C3 Tags on the bar**: 8 chips, `#` type-ahead, create tag inline, private toggle.
+- **C3 Tags on the bar**: 8 chips, `#` type-ahead, one-shot `#tags` applied on Enter, create tag inline, private toggle.
 - **C4 Main window shell**: open from bar or tray, list of entries, sorting, text search.
 - **I1 Icons and taskbar**: exe icon from `icons/icon.ico` (TinkerBell; `tauri-build` embeds it on Windows), main window and tray use it. Spark is hidden from the taskbar (`skip_taskbar`), so TinkerBell is the only taskbar button. Spark lives behind the hotkey and the tray; the tray icon (TinkerBell) opens the main window. `spark.ico` and `spark.png` stay as art for later use.
 - **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.

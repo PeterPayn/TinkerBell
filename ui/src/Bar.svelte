@@ -16,7 +16,14 @@
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
   let inbox = $state(false);
-  let extras = $derived(picked.filter((t) => !chips.some((c) => c.id === t.id)));
+
+  // `#word` tokens in the line. They stay in the line and only become tags of
+  // this one entry when Enter is pressed. The sticky chips are never touched.
+  let pending = $state<{ name: string; tag: Tag | null }[]>([]);
+  let resolveRun = 0;
+  let hotkey = $state("Win+Y");
+  let pendingIds = $derived(new Set(pending.flatMap((p) => (p.tag ? [p.tag.id] : []))));
+  let loose = $derived(pending.filter((p) => !p.tag || !chips.some((c) => c.id === p.tag!.id)));
 
   // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
   let hint = $state<string | null>(null);
@@ -62,29 +69,36 @@
     picked = isPicked(t) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
   }
-  function add(t: Tag) {
-    if (!isPicked(t)) picked = [...picked, t];
+  // Names of the `#word` tokens in a line. Without `last`, a token still being
+  // typed (no space after it yet) is left out.
+  function tokenNames(text: string, last: boolean): string[] {
+    const names: string[] = [];
+    for (const m of text.matchAll(/(?<=^|\s)#([^\s#]+)/g)) {
+      if (!last && m.index + m[0].length === text.length) continue;
+      if (!names.some((n) => n.toLowerCase() === m[1].toLowerCase())) names.push(m[1]);
+    }
+    return names;
+  }
+  const stripTokens = (text: string) => text.replace(/(?<=^|\s)#[^\s#]+\s?/g, "").trim();
+
+  function clearPending() {
+    resolveRun++; // a lookup still running must not bring the chips back
+    pending = [];
   }
 
-  // A `#word` is a tag when it ends with a space or Enter. It leaves the text and
-  // becomes a chosen tag, which then stays on for the next lines.
-  const TOKEN = /(^|\s)#([^\s#]+)/;
-  async function takeTokens(text: string, all: boolean): Promise<string> {
-    for (;;) {
-      const m = TOKEN.exec(text);
-      if (!m || (!all && !/\s/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 1)))) return text;
-      add(await api.findOrCreateTag(m[2]));
-      text = text.slice(0, m.index) + (m[1] ? " " : "") + text.slice(m.index + m[0].length).replace(/^\s/, "");
-      text = text.replace(/^\s+/, "");
+  async function resolvePending() {
+    const mine = ++resolveRun;
+    const out: { name: string; tag: Tag | null }[] = [];
+    for (const name of editing ? [] : tokenNames(line, false)) {
+      const found = await api.findTags(name, 50);
+      out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
+    if (mine === resolveRun) pending = out;
   }
 
   async function oninput() {
-    if (editing) return;
-    const before = line;
-    const next = await takeTokens(line, false);
-    if (line === before && next !== before) line = next;
-    const m = /(^|\s)#([^\s#]*)$/.exec(line);
+    resolvePending();
+    const m = /(^|\s)#([^\s#]*)$/.exec(editing ? "" : line);
     hint = m ? m[2] : null;
     sel = 0;
     const mine = ++lookup;
@@ -106,9 +120,9 @@
   }
 
   function pick(t: Tag) {
-    line = line.replace(/(^|\s)#[^\s#]*$/, "$1").replace(/^\s+/, "");
-    add(t);
+    line = line.replace(/(?<=^|\s)#[^\s#]*$/, `#${t.name} `);
     closeHint();
+    resolvePending();
     input?.focus();
   }
 
@@ -125,6 +139,7 @@
   let ghostTimer: ReturnType<typeof setTimeout>;
 
   api.status().then((s) => {
+    hotkey = s.hotkey;
     const parts = [`Hotkey ${s.hotkey}: ${s.hotkey_ok ? "ok" : "NOT registered"}`];
     parts.push(`hidden from capture: ${s.hide_from_capture ? "on" : "off"}`);
     if (s.note) parts.push(s.note);
@@ -143,6 +158,13 @@
     }),
   );
 
+  function flash(message: string) {
+    const before = info;
+    info = message;
+    clearTimeout(infoTimer);
+    infoTimer = setTimeout(() => (info = before), 4000);
+  }
+
   function show(text: string) {
     ghost = text;
     saves += 1;
@@ -157,26 +179,40 @@
   }
 
   async function save() {
-    const text = (editing ? line : await takeTokens(line, true)).trim();
+    const raw = line;
+    const names = editing ? [] : tokenNames(raw, true);
+    const text = (editing ? raw : stripTokens(raw)).trim();
     closeHint();
     if (!text) {
-      line = ""; // a line of only tags just chooses them for the next thoughts
+      // Tags apply to the entry being saved, so a line of only tags saves nothing.
+      if (names.length > 0) flash("Tags go with an entry: add some text first");
+      else line = "";
       return;
     }
     const id = editing ? recent[at].id : null;
     const walkState = { recent, at, draft };
     // The line clears at once, so the next thought can be typed right away.
     line = "";
+    clearPending();
     if (id !== null) stopWalking();
     try {
-      if (id !== null) await api.updateEntryText(id, text);
-      else await api.createEntry(text, picked.map((t) => t.id), priv, inbox);
+      if (id !== null) {
+        await api.updateEntryText(id, text);
+      } else {
+        const ids = picked.map((t) => t.id);
+        for (const name of names) {
+          const tag = await api.findOrCreateTag(name);
+          if (!ids.includes(tag.id)) ids.push(tag.id);
+        }
+        await api.createEntry(text, ids, priv, inbox);
+      }
       show(text);
     } catch (e) {
       if (line === "") {
         // Nothing is lost when a save fails: the text and the edit link come back.
-        line = text;
+        line = raw;
         ({ recent, at, draft } = walkState);
+        resolvePending();
       }
       info = e instanceof Error ? e.message : String(e);
     }
@@ -209,7 +245,10 @@
 
   function onkeydown(event: KeyboardEvent) {
     const listOpen = hint !== null && suggestions.length > 0;
-    if (listOpen && (event.key === "Tab" || (event.key === "Enter" && hint !== ""))) {
+    // Tab completes the name in the line. Enter completes it only when the typed
+    // part is not already a whole tag name; otherwise Enter saves the entry.
+    const partial = listOpen && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
+    if (listOpen && (event.key === "Tab" || (event.key === "Enter" && partial))) {
       event.preventDefault();
       pick(suggestions[sel]);
     } else if (listOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -232,6 +271,7 @@
       event.preventDefault();
       if (line !== "" || editing) {
         line = ""; // an edit that was not saved is dropped
+        clearPending();
         stopWalking();
       } else {
         api.releaseFocus();
@@ -245,17 +285,31 @@
 
 <div class="spark-root">
 <div class="grip" data-tauri-drag-region></div>
+<!-- Mouse down on a window button must not take focus from the line. -->
+<div class="winbtns" role="group" aria-label="Window">
+  <button type="button" class="wbtn" title="Open TinkerBell" aria-label="Open TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2H2.5A.5.5 0 0 0 2 2.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V7"/><path d="M7 2h3v3M10 2 5.5 6.5"/></svg>
+  </button>
+  <button type="button" class="wbtn" title="Minimize" aria-label="Minimize Spark" onmousedown={(e) => e.preventDefault()} onclick={() => api.minimizeSpark()}>
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+  </button>
+  <button type="button" class="wbtn close" title={`Close Spark (${hotkey} brings it back)`} aria-label="Close Spark" onmousedown={(e) => e.preventDefault()} onclick={() => api.closeSpark()}>
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
+  </button>
+</div>
 <div class="fields">
   <!-- Mouse down on a chip must not take focus from the line. -->
   <div class="chips" role="group" aria-label="Tags">
-    {#each [...chips, ...extras] as t (t.id)}
-      <button type="button" class="chip" class:on={isPicked(t)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+    {#each chips as t (t.id)}
+      <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+    {/each}
+    {#each loose as p (p.name.toLowerCase())}
+      <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
     {/each}
     <span class="spacer"></span>
     {#if dueCount > 0}
       <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
     {/if}
-    <button type="button" class="chip flag" title="Open the main window" onmousedown={(e) => e.preventDefault()} onclick={() => api.openMain()}>Main</button>
     <button type="button" class="chip flag" class:on={inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>Inbox</button>
     <button type="button" class="chip flag" class:on={priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>Private</button>
   </div>
@@ -289,7 +343,7 @@
       {#each suggestions as t, i (t.id)}
         <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
       {:else}
-        <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Space or Enter`}</span>
+        <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}</span>
       {/each}
     </div>
   {:else}
