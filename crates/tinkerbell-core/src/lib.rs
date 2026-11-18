@@ -5,6 +5,7 @@ pub mod browse;
 pub mod db;
 pub mod detail;
 pub mod entry;
+pub mod import;
 pub mod review;
 pub mod settings;
 pub mod tag;

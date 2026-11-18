@@ -41,6 +41,8 @@ pub enum DbError {
     TagCycle,
     #[error("a color looks like #1a2b3c")]
     BadColor,
+    #[error("import: {0}")]
+    BadImport(String),
 }
 
 pub type Result<T> = std::result::Result<T, DbError>;

@@ -7,8 +7,8 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | File | KB | What it is |
 |---|---|---|
 | `tracker.md` | 1 | Chunks, status, owner. Only the owner sets Reviewed. |
-| `requirements.md` | 6 | What and why: goal, constraints, behaviour, scope by version. |
-| `architecture.md` | 10 | How: stack, crates, data model, updates, testing (§7b), chunk plan (§8). |
+| `requirements.md` | 7 | What and why: goal, constraints, behaviour, scope by version. |
+| `architecture.md` | 11 | How: stack, crates, data model, updates, testing (§7b), chunk plan (§8). |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 2 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { api, type Entry, type Tag } from "./lib/api";
+  import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import DueCard from "./DueCard.svelte";
   import { dayKey, hourOf } from "./lib/snooze";
@@ -128,6 +130,18 @@
     if (s.note) parts.push(s.note);
     info = parts.join(" · ");
   });
+
+  // Files dropped on Spark go to the Inbox; the result shows on the info line.
+  let infoTimer: ReturnType<typeof setTimeout>;
+  onMount(() =>
+    listenForDrops((message) => {
+      const before = info;
+      info = message;
+      clearTimeout(infoTimer);
+      infoTimer = setTimeout(() => (info = before), 6000);
+      input?.focus();
+    }),
+  );
 
   function show(text: string) {
     ghost = text;

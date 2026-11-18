@@ -140,6 +140,12 @@ struct TagColor {
 }
 
 #[derive(Deserialize)]
+struct ImportFile {
+    name: String,
+    content: String,
+}
+
+#[derive(Deserialize)]
 struct Query {
     query: String,
 }
@@ -240,6 +246,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "browse" => {
             let a: Browse = args(name, value)?;
             out(db.browse(a.list, &a.query, a.sort, &a.tag_ids)?)
+        }
+        "import_file" => {
+            let a: ImportFile = args(name, value)?;
+            out(db.import_file(&a.name, &a.content)?)
         }
         "search" => out(db.search(&args::<Query>(name, value)?.query)?),
         "history" => out(db.history(args::<Id>(name, value)?.id)?),

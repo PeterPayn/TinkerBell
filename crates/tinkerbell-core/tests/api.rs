@@ -483,6 +483,19 @@ fn tag_move_loop_delete_restore_and_bad_color() {
 }
 
 #[test]
+fn import_file_through_the_api() {
+    let db = db();
+    let r = call(
+        &db,
+        "import_file",
+        json!({"name": "x.txt", "content": "a\nb\na"}),
+    );
+    assert_eq!(r, json!({"added": 2, "skipped": 1, "failed": 0}));
+    let err = dispatch(&db, "import_file", json!({"name": "x.exe", "content": "a"}));
+    assert!(err.is_err());
+}
+
+#[test]
 fn reveal_returns_text_only_for_private_entries() {
     let db = db();
     let p = call(
