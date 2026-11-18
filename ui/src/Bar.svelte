@@ -57,7 +57,11 @@
     const mine = ++lookup;
     if (hint !== null) {
       const found = await api.findTags(hint);
-      if (mine === lookup) suggestions = found;
+      if (mine === lookup) {
+        suggestions = found;
+        // A name typed in full picks that tag, not a longer one that starts with it.
+        sel = Math.max(0, found.findIndex((t) => t.name.toLowerCase() === hint!.toLowerCase()));
+      }
     } else {
       suggestions = [];
     }
