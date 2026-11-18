@@ -496,6 +496,39 @@ fn import_file_through_the_api() {
 }
 
 #[test]
+fn reveal_returns_text_only_for_private_entries() {
+    let db = db();
+    let p = call(
+        &db,
+        "create_entry",
+        json!({"text": "Secret plan", "private": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    let open = call(&db, "create_entry", json!({"text": "Plain"}))["id"]
+        .as_i64()
+        .unwrap();
+
+    let r = call(&db, "reveal", json!({"id": p}));
+    assert_eq!(r["text"], "Secret plan");
+
+    assert!(dispatch(&db, "reveal", json!({"id": open})).is_err());
+
+    // Lists and detail still withhold it; search finds it by its real text.
+    let rows = call(
+        &db,
+        "browse",
+        json!({"list": "all", "query": "Secret", "sort": "created", "tag_ids": []}),
+    );
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["text"], "Private entry");
+    assert_eq!(
+        call(&db, "detail", json!({"id": p}))["text"],
+        "Private entry"
+    );
+}
+
+#[test]
 fn review_brief_and_goto_commands() {
     let db = db();
     call(&db, "create_entry", json!({"text": "Check wording"}));
