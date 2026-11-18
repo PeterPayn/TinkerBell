@@ -14,7 +14,6 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-18 | Branches: one session one branch, PR at first push, true end state in the reply | CLAUDE.md | Unconfirmed |
 | 2026-11-18 | Tracker has an Owner column; an agent never takes an owned chunk; only the owner sets Reviewed | CLAUDE.md, AGENTS.md, tracker.md | Unconfirmed |
 | 2026-11-18 | `make check` is the gate for every agent | CLAUDE.md, AGENTS.md | Unconfirmed |
-| 2026-11-18 | Run the app and screenshot it yourself; ask him only for Windows-only parts | CLAUDE.md, recipes/run-and-screenshot.md | Unconfirmed |
 | 2026-11-18 | Test runs keep hide-from-capture off | CLAUDE.md, recipes/run-and-screenshot.md | Unconfirmed |
 | 2026-11-18 | Ask before triggering GitHub Actions or uploading artifacts | CLAUDE.md | Unconfirmed |
 | 2026-11-18 | Fixes are design-level, not number tweaks | CLAUDE.md (Role) | Unconfirmed |
