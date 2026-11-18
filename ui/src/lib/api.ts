@@ -101,6 +101,7 @@ export interface ShellStatus {
   hotkey: string;
   hotkey_ok: boolean;
   hide_from_capture: boolean;
+  theme: "dark" | "light" | "system";
   autostart: boolean;
   note: string | null;
 }
