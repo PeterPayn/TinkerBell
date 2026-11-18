@@ -68,7 +68,11 @@ impl Db {
                 params![name, parent_id],
             )
             .map_err(dup)?;
-        Ok(self.conn.last_insert_rowid())
+        let id = self.conn.last_insert_rowid();
+        if parent_id.is_none() {
+            self.assign_color(id, name)?;
+        }
+        Ok(id)
     }
 
     pub fn get_tag(&self, id: i64) -> Result<Tag> {
@@ -114,6 +118,10 @@ impl Db {
                 params![parent_id, id],
             )
             .map_err(dup)?;
+        if parent_id.is_none() {
+            // A tag lifted to the top level keeps its own color or gets a default now.
+            self.assign_color(id, &self.get_tag(id)?.name)?;
+        }
         Ok(())
     }
 

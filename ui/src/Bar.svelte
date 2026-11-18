@@ -204,7 +204,6 @@
   api.status().then((s) => {
     hotkey = s.hotkey;
     const parts = [`Hotkey ${s.hotkey}: ${s.hotkey_ok ? "ok" : "NOT registered"}`];
-    parts.push(`hidden from capture: ${s.hide_from_capture ? "on" : "off"}`);
     if (s.note) parts.push(s.note);
     info = parts.join(" · ");
   });
@@ -478,7 +477,7 @@
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
         {#each row.slice(0, shown) as t (t.id)}
-          <button type="button" class="chip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
         {/each}
         {#if shown < row.length}
           <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>

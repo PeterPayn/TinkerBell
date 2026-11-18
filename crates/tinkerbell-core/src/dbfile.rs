@@ -54,6 +54,30 @@ pub fn to_setting(exe_dir: &Path, path: &Path) -> String {
     }
 }
 
+/// Remember the choice in `tinkerbell.toml` next to the exe (key `database`).
+/// The path cannot live in the database it names, so it stays in this file.
+/// All other keys in the file are kept. The default is stored as no key.
+pub fn save_choice(exe_dir: &Path, db_path: &Path) -> Result<()> {
+    let file = exe_dir.join(crate::settings::FILE_NAME);
+    let mut table: toml::Table = match std::fs::read_to_string(&file) {
+        Ok(text) => toml::from_str(&text)
+            .map_err(|e| DbError::File(format!("tinkerbell.toml is broken: {e}")))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
+        Err(e) => return Err(e.into()),
+    };
+    let setting = to_setting(exe_dir, db_path);
+    if setting.is_empty() {
+        table.remove("database");
+    } else {
+        table.insert("database".into(), toml::Value::String(setting));
+    }
+    let text = toml::to_string(&table).map_err(|e| DbError::File(e.to_string()))?;
+    let tmp = file.with_extension("toml.part");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, &file)?;
+    Ok(())
+}
+
 /// Look at a file without changing it.
 pub fn inspect(path: &Path) -> Result<FileKind> {
     let Ok(meta) = std::fs::metadata(path) else {
@@ -192,6 +216,49 @@ mod tests {
         // Round trip.
         let stored = to_setting(exe, &exe.join("sync/my.db"));
         assert_eq!(resolve(exe, &stored), exe.join("sync/my.db"));
+    }
+
+    #[test]
+    fn save_choice_keeps_other_keys_and_roundtrips() {
+        let d = dir();
+        let exe = d.path();
+        let file = exe.join("tinkerbell.toml");
+        std::fs::write(&file, "hotkey = \"Super+K\"\nfuture_key = 3\n").unwrap();
+
+        save_choice(exe, &exe.join("sync").join("my.db")).unwrap();
+        let loaded = crate::settings::Settings::load(exe).unwrap();
+        assert_eq!(loaded.database, "sync/my.db");
+        assert_eq!(loaded.hotkey, "Super+K");
+        assert!(
+            std::fs::read_to_string(&file)
+                .unwrap()
+                .contains("future_key")
+        );
+        assert!(!exe.join("tinkerbell.toml.part").exists());
+
+        // The default removes the key again.
+        save_choice(exe, &exe.join("data/tinkerbell.db")).unwrap();
+        assert_eq!(crate::settings::Settings::load(exe).unwrap().database, "");
+
+        // No file yet: it is created.
+        std::fs::remove_file(&file).unwrap();
+        save_choice(exe, Path::new("/elsewhere/x.db")).unwrap();
+        assert_eq!(
+            crate::settings::Settings::load(exe).unwrap().database,
+            "/elsewhere/x.db"
+        );
+    }
+
+    #[test]
+    fn save_choice_leaves_a_broken_file_alone() {
+        let d = dir();
+        let file = d.path().join("tinkerbell.toml");
+        std::fs::write(&file, "this is = = not toml").unwrap();
+        assert!(save_choice(d.path(), Path::new("/x.db")).is_err());
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            "this is = = not toml"
+        );
     }
 
     #[test]

@@ -7,6 +7,7 @@ check: ui-build
 	cargo clippy --workspace --all-targets -- -D warnings
 	cargo test --workspace
 	npm run check --prefix ui
+	node tools/contrast.mjs
 
 ui-build:
 	@test -d ui/node_modules || npm ci --prefix ui

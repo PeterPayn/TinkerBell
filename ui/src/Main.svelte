@@ -34,12 +34,19 @@
   let counts = $state<Partial<Record<List, number>>>({});
   let error = $state("");
   let selected = $state<number | null>(null);
+  let drawer = $state(false);
+  // Picking a list closes the drawer (below 760 px).
+  $effect(() => {
+    void [list, showBrief, showHelp];
+    drawer = false;
+  });
   let showBrief = $state(false);
   let showAbout = $state(false);
   let showDatabase = $state(false);
   let showHelp = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
+  const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
@@ -244,11 +251,12 @@
 
 <div class="main-root">
 <header class="titlebar" data-tauri-drag-region>
+  <button type="button" class="chip menu-btn" aria-label="Open lists" onclick={() => (drawer = !drawer)}>☰</button>
   <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
   <WindowButtons kind="main" />
 </header>
-<div class="main-body">
-  <nav class="lists" aria-label="Lists">
+<div class="main-body" class:has-detail={selected !== null}>
+  <nav class="lists" class:open={drawer} aria-label="Lists">
     <h1>TinkerBell</h1>
     <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
       <span>Morning brief</span>
@@ -313,8 +321,8 @@
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
               {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag">{t}</span>{/each}
-              {#if r.handed_to}<span class="tag">→ {r.handed_to}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
               <span class="date">{day(r.created_at)}</span>
             </span>
             </button>
