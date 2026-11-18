@@ -19,4 +19,4 @@ Chunk goals: `docs/architecture.md` §8.
 | C8 | Privacy | Implemented (awaiting review) | Claude | Branch `claude/c8-privacy`. Core `reveal` (private only), click-to-reveal in list and panel, 30 s or focus-loss re-blur, search finds private text but rows stay blurred. Core, UI and devserver checked here; Tauri crate only built in CI. Windows-only: check hide-from-capture in a Teams share. |
 | C9 | Import and export | Implemented (awaiting review) | Claude | Branch `claude/c9-import-export`. Core `import.rs` (text, CSV, de-dup, drop folder, CSV export), `import_file` API, Main window Import/Export buttons, drag and drop on both windows, minute timer on `inbox-drop`. Core, UI build and type check done here; Tauri crate (timer, drop, export path) only built in CI. |
 | C10 | Robustness | In progress | Claude |  |
-| C11 | Polish, v1.0 release | Planned |  |  |
+| C11 | Polish, v1.0 release | In progress | Claude |  |
