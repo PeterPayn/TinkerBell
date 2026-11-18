@@ -66,6 +66,13 @@ export interface Detail extends Entry {
   tags: Tag[];
 }
 
+/** The real text of a private entry, sent only on reveal. */
+export interface Revealed {
+  id: number;
+  text: string;
+  description: string;
+}
+
 export interface HistoryRow {
   at: number;
   field: string;
@@ -151,6 +158,7 @@ export const api = {
   updateEntryText: (id: number, text: string) =>
     call<Entry>("update_entry", { id, patch: { text } }),
   detail: (id: number) => call<Detail>("detail", { id }),
+  reveal: (id: number) => call<Revealed>("reveal", { id }),
   history: (id: number) => call<HistoryRow[]>("history", { id }),
   updateEntry: (id: number, patch: EntryPatch) => call<Entry>("update_entry", { id, patch }),
   setStatus: (id: number, status: Status) => call<Entry>("set_status", { id, status }),
