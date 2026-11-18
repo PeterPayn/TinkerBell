@@ -1,9 +1,96 @@
 {
-  "viewport": [1100, 720],
+  "viewport": [
+    1100,
+    720
+  ],
   "scale": 1.25,
   "shots": [
-    { "name": "bar-empty", "path": "/bar.html", "viewport": [640, 144] },
-    { "name": "bar-typed", "path": "/bar.html", "viewport": [640, 144],
-      "steps": [["type", "#line", "Call Christian about the plan #work"]] }
+    {
+      "name": "bar-empty",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": []
+    },
+    {
+      "name": "bar-typed",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": [
+        [
+          "type",
+          "#line",
+          "Call Christian about the plan #work"
+        ]
+      ]
+    },
+    {
+      "name": "bar-saved",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": [
+        [
+          "type",
+          "#line",
+          "Call Christian about the plan"
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "wait",
+          120
+        ]
+      ]
+    },
+    {
+      "name": "bar-up-arrow",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": [
+        [
+          "type",
+          "#line",
+          "one"
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "type",
+          "#line",
+          "two"
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "press",
+          "ArrowUp"
+        ],
+        [
+          "press",
+          "ArrowUp"
+        ],
+        [
+          "wait",
+          600
+        ]
+      ]
+    }
   ]
 }
