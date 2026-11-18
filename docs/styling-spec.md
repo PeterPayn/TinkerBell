@@ -4,6 +4,8 @@ Date: 18 November 2026
 
 ## 1. Instruction to Claude
 
+**Owner overrides (2026-11-18), see `next-iteration.md` N3 and N7:** child tags inherit the parent's color unless set (not their own identity); Spark is wide and flat, resizable, with layouts by space (not 960 × 176 / 208 px).
+
 Implement the approved desktop appearance in the existing TinkerBell project. Inspect the repository instructions, UI framework, current theme and component structure before editing. Use the approved concept, `docs/img/styling-concept.png`, as the visual reference.
 
 The design combines **04's layout** with **05's obsidian and neutral-grey surfaces**, restrained **vermillion/coral accents**, and the original **warm yellow**. Tags use visibly different category colors and are a primary scanning aid.
