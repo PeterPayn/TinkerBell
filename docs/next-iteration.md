@@ -1,4 +1,4 @@
-# TinkerBell: next iteration (N1–N6)
+# TinkerBell: next iteration (N1–N7)
 
 Status of every chunk: see `tracker.md`. Builds on I1 (Spark off the taskbar, tray icon) and C12 (Spark buttons, one-shot tags); N1–N4 extend those, they do not redo them.
 
@@ -42,16 +42,24 @@ Both windows get the same three-button group, top right, same order and size:
 - Quit everything via tray menu → Quit.
 - Plus the eye button from N5, left of this group, in both windows.
 
-### N3 — Spark layout: two rows only
+### N3 — Spark layout: wide, not tall (overrides `styling-spec.md` §8 sizes)
 
-- Row 1: tag chips + controls (eye, hand-over, minimize, close).
-- Row 2: single-line entry field. Enter saves and stays open (unchanged).
-- Nothing below row 2. No multiline for now.
+Spark should be wide and flat so it gets in the way less. It is resized like any window, and the layout adapts to the space (common name: responsive layout with breakpoints).
+
+- Parts: Spark mark (drag handle), entry field, window controls (eye, hand-over, minimize, close), tag chips, Due count, Inbox, Private, short "Enter save · ↑↓ recent" hint.
+- Rule: use the **fewest rows that fit everything**, unclipped. Width decides first.
+  - **One row** (very wide, about ≥ 1400 px): mark · field · chips · Due/Inbox/Private · controls. Hint hidden.
+  - **Two rows** (default, about ≥ 760 px): row 1 = mark · field · controls; row 2 = chips · Due/Inbox/Private · hint.
+  - **Three rows** (narrow): row 1 = mark · controls; row 2 = field; row 3 = chips then Due/Inbox/Private (these wrap; utilities never go offscreen).
+- If space is tight, things give way in this order: hint hides, then chips fold into `+N`, then the next layout with more rows.
+- If the owner drags it taller than the layout needs, it may use the extra rows, but never more than it needs.
+- Sizes: default 960 × 96 px (two rows). Minimum 480 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
+- Entry field: 40 px high in one- and two-row layouts, 44 px in three rows. Enter saves and stays open (unchanged). No multiline for now.
 
 ### N4 — Tag row (Spark and TinkerBell capture field)
 
 **Visible chips**
-- Always show 8 chips.
+- Show up to 8 chips if they fit; the rest goes behind a `+N` chip (spec §8). The window never grows wider for tags.
 - Fill order: (1) every currently active tag, (2) then most recently used, (3) then most used, until 8.
 - Design assumption: never more than 8 active at once, so active tags always fit. If a 9th is activated anyway, the oldest-used inactive chip drops out; no wrapping, no scrolling.
 
@@ -91,8 +99,30 @@ Menu entry **File → Database…** with:
 - One setting for each window separately; remembered across restarts. Default: off.
 - Works on Windows 10 2004+ and Windows 11. On older systems the button is greyed out with a short tap popup saying why.
 
+### N7 — Obsidian styling (TinkerBell and Spark)
+
+Spec: `styling-spec.md`. Target picture: `img/styling-concept.png`. The spec wins over older visual notes; functional rules stay.
+
+- **Theme tokens**: the spec's §3 palette as CSS variables in `ui/themes/dark.css`; components use variables only. `light.css` stays as it is.
+- **Main window**: one sidebar (240 px), card list, full-height inspector on the right. Below ~1042 px the detail replaces the list (Back restores scroll, search, filters, selection); below 760 px the sidebar becomes a drawer.
+- **Cards, sidebar, inspector**: as spec §6–§7. Selected card = 2 px vermilion outline; keyboard focus = gold ring; Done = gold button with dark text.
+- **Spark**: N3 layout styled per §8 (gold focus ring on the field, gold Due chip, chip states per §4).
+- **Tag colors (overrides spec §4 on nesting)**: a child tag shows its parent's color unless it has its own (as today). Any color can be chosen. A new top-level tag gets a stored default from the palette: the palette color most different from the colors already in use (common name: max-min distance or "most distinct color" picking). Ties go to palette order. Migration: top-level tags without a color get one this way, the five spec names first. User-set colors are never overwritten. Test: sort, rename, filter and restart never change a color.
+- **Chip states**: attached, suggestion off, persistent on (checkmark), one-shot `#tag` (1× marker), new tag (dashed gold, "new"). Never color alone.
+- **Checks**: contrast per spec §12 (script over the token pairs), `make check`. Screenshots only when the owner says so (repo rule).
+
+Notes for Claude: Svelte + CSS only, no new component library. Fonts: Segoe UI, system fallback. Keep chip and card components shared between both windows.
+
 ## Order
 
-N1 → N2 → N3 → N4 → N5 → N6. (N5 is small and independent; N6 touches migrations, so last.)
+N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 restyles what N1–N5 build; N6 touches migrations, so last. N7 adds a migration too: take the next free number.)
 
-No open questions. Decided 2026-11-18: Spark minimize goes to the tray, Spark close really closes, TinkerBell is minimized (not hidden) on hand-over, `#abc` returns to the earlier chip state after Enter, the dropdown can create tags.
+## Open questions (styling, 2026-11-18)
+
+1. "Most different" counts against all live tags, or only those visible together (chip row, tree)? [All live top-level tags: simpler, and it stays stable.]
+2. Smart tags (Due, Inbox, Private): N4 puts them left with an accent color; the concept puts them right of the topic tags as utilities. [Follow the concept: topic tags left, smart tags right in fixed positions.]
+3. Light theme: keep it as it is, untouched by N7? [Yes, as the spec says.]
+4. Screenshots: the spec asks for review shots; the repo rule says only on your request. [N7 asks you at the end of the chunk.]
+5. The concept shows spec and team-meeting in their own colors; under the inherit rule they show work's cyan. Seed those two with the concept colors in the migration? [No, they inherit like any child.]
+
+Decided 2026-11-18: Spark minimize goes to the tray, Spark close really closes, TinkerBell is minimized (not hidden) on hand-over, `#abc` returns to the earlier chip state after Enter, the dropdown can create tags.
