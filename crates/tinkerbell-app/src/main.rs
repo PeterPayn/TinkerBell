@@ -193,17 +193,39 @@ fn open_main(app: AppHandle) {
     show_main(&app);
 }
 
+/// Minimize Spark (the minimize button). Spark has no taskbar button; the hotkey
+/// or the tray menu brings it back.
+#[tauri::command]
+fn minimize_spark(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(SPARK) {
+        let _ = window.minimize();
+    }
+    focus::restore();
+}
+
+/// Close Spark (the close button): hide it, the app keeps running. The hotkey or
+/// the tray menu brings it back.
+#[tauri::command]
+fn close_spark(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(SPARK) {
+        let _ = window.hide();
+    }
+    focus::restore();
+}
+
 /// Tray icon: click opens the main window; the menu has Open and Quit.
 fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let open = MenuItem::with_id(app, "open", "Open TinkerBell", true, None::<&str>)?;
+    let spark = MenuItem::with_id(app, "spark", "Show Spark", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &spark, &quit])?;
     let mut tray = TrayIconBuilder::new()
         .tooltip("TinkerBell")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main(app),
+            "spark" => summon(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -228,6 +250,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 fn summon(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(SPARK) {
         focus::remember();
+        let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
     }
@@ -510,7 +533,9 @@ fn main() {
             api,
             export_csv,
             set_autostart,
-            open_main
+            open_main,
+            minimize_spark,
+            close_spark
         ])
         .setup(setup)
         .run(tauri::generate_context!())

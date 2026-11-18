@@ -14,6 +14,7 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
+        "The three buttons top right: open TinkerBell, minimize Spark, close Spark. The hotkey or the tray menu (Show Spark) brings it back.",
         "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
         "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
       ],
@@ -22,7 +23,7 @@
       title: "Tag, Private and Inbox on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off.",
-        "Type # and a name for any other tag. Tab or Enter takes the top match. A new name creates a new tag.",
+        "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag.",
         "Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
         "An entry without any tag goes to the Inbox by itself.",
       ],

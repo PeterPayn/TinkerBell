@@ -21,7 +21,7 @@
   color-scheme: dark;
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
-.spark-root { display: flex; flex-direction: column; height: 100%; padding: 0 16px; box-sizing: border-box; }
+.spark-root { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0 16px; box-sizing: border-box; }
 .grip { flex: none; height: 28px; margin: 0 -16px; cursor: grab; display: flex; align-items: center; justify-content: center; }
 .grip::after { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--line); pointer-events: none; }
 .grip:hover::after { background: var(--muted); }
@@ -44,6 +44,13 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip:hover { color: var(--fg); }
 .chip.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .chip.flag { border-style: dashed; }
+/* A #tag typed in the line: for this entry only. The sticky state of the chip is not changed. */
+.chip.once:not(.on) { color: var(--accent); border-color: var(--accent); }
+.chip.once.fresh { border-style: dashed; cursor: default; }
+.winbtns { position: absolute; top: 3px; right: 8px; display: flex; gap: 2px; }
+.wbtn { display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.wbtn:hover { color: var(--fg); background: var(--panel); }
+.wbtn.close:hover { color: #fff; background: var(--danger); }
 
 /* Main window */
 .main-root { display: flex; height: 100%; }
