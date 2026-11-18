@@ -112,6 +112,7 @@ struct Options {
     dist: PathBuf,
     now: i64,
     data: PathBuf,
+    seed: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Options> {
@@ -120,6 +121,7 @@ fn parse_args() -> Result<Options> {
         dist: PathBuf::from("ui/dist"),
         now: OffsetDateTime::now_utc().unix_timestamp(),
         data: std::env::temp_dir().join(format!("tinkerbell-dev-{}", std::process::id())),
+        seed: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -128,13 +130,14 @@ fn parse_args() -> Result<Options> {
             "--port" => o.port = value()?.parse().context("--port")?,
             "--dist" => o.dist = PathBuf::from(value()?),
             "--data" => o.data = PathBuf::from(value()?),
+            "--seed" => o.seed = Some(PathBuf::from(value()?)),
             "--now" => {
                 o.now = OffsetDateTime::parse(&value()?, &Rfc3339)
                     .context("--now needs a time like 2026-01-15T09:00:00Z")?
                     .unix_timestamp()
             }
             other => bail!(
-                "unknown option {other}\nusage: tinkerbell-devserver [--port N] [--dist DIR] [--now RFC3339] [--data DIR]"
+                "unknown option {other}\nusage: tinkerbell-devserver [--port N] [--dist DIR] [--now RFC3339] [--data DIR] [--seed FILE]"
             ),
         }
     }
@@ -241,7 +244,14 @@ fn main() -> Result<()> {
     let _ = fs::remove_dir_all(&o.data);
     fs::create_dir_all(&o.data)?;
     let mut db = Db::open(&o.data.join("tinkerbell.db"))?;
-    seed(&mut db, SEED, o.now)?;
+    match &o.seed {
+        Some(file) => seed(
+            &mut db,
+            &fs::read_to_string(file).context("--seed file")?,
+            o.now,
+        )?,
+        None => seed(&mut db, SEED, o.now)?,
+    }
 
     let server = Server::http(("127.0.0.1", o.port))
         .map_err(|e| anyhow::anyhow!("cannot listen on port {}: {e}", o.port))?;

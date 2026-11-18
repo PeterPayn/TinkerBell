@@ -11,6 +11,7 @@ Design: `docs/architecture.md` §7b.
 |---|---|---|---|
 | T1 | Core unit tests | `make check` | Logic, migrations, queries, review rules |
 | T2 | Real UI in headless Chrome against the real core | `make shots` | Layout, CSS, flows, states. Chrome is the same engine family as WebView2 |
+| T2 demo | Same, with filled fake data (`tools/shots/demo/`) for showing the apps | `make shots-demo` | Looks of a lived-in list, the morning-brief prompt, detail panel |
 | T3 | Real Tauri exe on Linux (WebKitGTK under Xvfb) | optional, not used by default (decided in S0) | Shell boots, UI-to-core bridge. Look differs from Windows |
 | T4 | Windows only: tray, global hotkey, hide-from-capture, WebView2 look | Gunther on the laptop, or the manual `windows-build` workflow (S0; ask before running) | The parts Linux cannot show |
 
