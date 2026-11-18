@@ -1,0 +1,115 @@
+<script lang="ts">
+  // KEEP IN SYNC: change this page whenever a workflow or shortcut changes (see CLAUDE.md).
+  import { onMount } from "svelte";
+  import { api } from "./lib/api";
+
+  let hotkey = $state("Win+Y");
+  onMount(() => {
+    api.status().then((s) => (hotkey = s.hotkey)).catch(() => {});
+  });
+
+  const workflows = $derived([
+    {
+      title: "Capture a thought",
+      steps: [
+        `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
+        "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
+        "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
+        "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
+      ],
+    },
+    {
+      title: "Tag, Private and Inbox on Spark",
+      steps: [
+        "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off.",
+        "Type # and a name for any other tag. Tab or Enter takes the top match. A new name creates a new tag.",
+        "Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
+        "An entry without any tag goes to the Inbox by itself.",
+      ],
+    },
+    {
+      title: "Sort and work through entries",
+      steps: [
+        "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
+        "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
+        "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
+        "Pick tags in the folder tree to filter. Several tags narrow the list.",
+      ],
+    },
+    {
+      title: "Hand off and follow up",
+      steps: [
+        "Type a name under Hand off. The entry becomes Waiting and shows the name.",
+        "Set a follow-up date. When it comes, the entry shows up in Review.",
+        "Take back returns it to Open.",
+      ],
+    },
+    {
+      title: "Reminders and Review",
+      steps: [
+        "The counter on Spark shows what is due. Click it to walk through the items one by one.",
+        "Each item offers Done, Push back (snooze) or Do now (opens it).",
+        "Snooze: Later today, Tomorrow morning, Next Monday, a date, or Don't remind me.",
+        "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
+      ],
+    },
+    {
+      title: "Morning brief",
+      steps: [
+        "The first time you open Spark after 5:00, it asks: Morning brief now?",
+        "Yes opens this window on the brief: due today, due soon, and sitting untouched.",
+        "Not today skips it. Snooze asks again later.",
+      ],
+    },
+    {
+      title: "Private entries",
+      steps: [
+        "A private entry is blurred in lists and search results.",
+        "Click it to reveal. It blurs again after 30 seconds or when the window loses focus.",
+      ],
+    },
+    {
+      title: "Import and export",
+      steps: [
+        "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
+        "Importing the same file twice makes no duplicates.",
+        "Export saves all entries as CSV in the export folder next to the exe. Private text is included.",
+      ],
+    },
+  ]);
+
+  const spark = $derived([
+    [hotkey, "Open Spark from anywhere"],
+    ["Enter", "Save the entry"],
+    ["Up / Down", "Walk through recent entries"],
+    ["#name", "Add a tag. Tab picks the top match"],
+    ["Esc", "Clear the line, then hand focus back"],
+  ]);
+  const main = [
+    ["/ or Ctrl+F", "Search"],
+    ["Up / Down", "Select the previous or next entry"],
+    ["Delete", "Delete the selected entry. Undo stays for 8 seconds"],
+    ["Esc", "Clear the search, then close the panel"],
+    ["?", "Open this help"],
+  ];
+</script>
+
+<section class="content help">
+  <h1 class="brief-title">Help</h1>
+
+  <h2 class="brief-h">Shortcuts: Spark</h2>
+  <dl class="keys">
+    {#each spark as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
+  </dl>
+  <h2 class="brief-h">Shortcuts: main window</h2>
+  <dl class="keys">
+    {#each main as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
+  </dl>
+
+  {#each workflows as w (w.title)}
+    <h2 class="brief-h">{w.title}</h2>
+    <ul class="help-steps">
+      {#each w.steps as s (s)}<li>{s}</li>{/each}
+    </ul>
+  {/each}
+</section>

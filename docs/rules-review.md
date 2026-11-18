@@ -24,3 +24,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-18 | UI runs and screenshots only when he asks; if a chunk seems to need it, prompt him for a decision | CLAUDE.md (workflow 5, Rules) | Unconfirmed |
 | 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Unconfirmed |
 | 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Unconfirmed |
+| 2026-11-18 | Help view must be updated whenever a workflow or shortcut changes | CLAUDE.md (workflow 6), architecture.md | Unconfirmed |
