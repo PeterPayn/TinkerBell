@@ -5,12 +5,44 @@
   let { kind, hotkey = "" }: { kind: "spark" | "main"; hotkey?: string } = $props();
 
   const spark = $derived(kind === "spark");
+
+  // Eye: hide this window from screenshots, recordings and screen sharing.
+  let hidden = $state(false);
+  let supported = $state(true);
+  let note = $state("");
+  let noteTimer: ReturnType<typeof setTimeout>;
+  api.status().then((s) => {
+    hidden = spark ? s.hide_spark : s.hide_main;
+    supported = s.capture_supported;
+  });
+  async function toggleEye() {
+    clearTimeout(noteTimer);
+    if (!supported) {
+      note = "This Windows version cannot hide windows from capture (needs Windows 10 2004 or newer).";
+    } else {
+      try {
+        hidden = await api.setHideFromCapture(kind, !hidden);
+        note = "";
+      } catch (e) {
+        note = `Could not change it: ${e}`;
+      }
+    }
+    if (note) noteTimer = setTimeout(() => (note = ""), 5000);
+  }
+  const eyeText = $derived(hidden ? "Hidden from capture. Click to show again" : "Visible to capture. Click to hide from screenshots and screen sharing");
   const handOverText = $derived(spark ? "Call TinkerBell" : "Hand over to Spark");
   const minimizeText = $derived(spark ? `Hide Spark (${hotkey} brings it back)` : "Minimize");
 </script>
 
 <!-- Mouse down on a window button must not take focus from the line. -->
 <div class="winbtns" role="group" aria-label="Window">
+  <button type="button" class="wbtn eye" class:on={hidden} class:disabled={!supported} title={eyeText} aria-label="Hide from capture" aria-pressed={hidden} onmousedown={(e) => e.preventDefault()} onclick={toggleEye}>
+    {#if hidden}
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/><path d="M2 10 10 2"/></svg>
+    {:else}
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
+    {/if}
+  </button>
   <button type="button" class="wbtn" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
     {#if spark}
       <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2H2.5A.5.5 0 0 0 2 2.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V7"/><path d="M7 2h3v3M10 2 5.5 6.5"/></svg>
@@ -25,3 +57,4 @@
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
   </button>
 </div>
+{#if note}<div class="winnote" role="status">{note}</div>{/if}

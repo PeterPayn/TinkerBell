@@ -18,8 +18,8 @@ pub const FILE_NAME: &str = "tinkerbell.toml";
 pub struct Settings {
     /// Global hotkey that focuses Spark. "Super" is the Windows key.
     pub hotkey: String,
-    /// Hide the windows from screen capture and screen sharing.
-    pub hide_from_capture: bool,
+    /// Old key, read once to seed the database preferences (eye buttons).
+    pub hide_from_capture: Option<bool>,
     /// Skin: "dark" (default), "light" or "system" (follows Windows).
     pub theme: String,
     /// Open entries unchanged this many days need review.
@@ -32,7 +32,7 @@ pub struct Settings {
     pub brief_hour: u32,
     /// "Snooze" on the brief prompt asks again after this many minutes.
     pub brief_snooze_minutes: i64,
-    /// Start TinkerBell at Windows login (HKCU Run entry, no admin).
+    /// Old key, read once to seed the database preference.
     pub autostart: bool,
 }
 
@@ -40,7 +40,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: "Super+Y".to_string(),
-            hide_from_capture: true,
+            hide_from_capture: None,
             theme: "dark".to_string(),
             review_open_days: 14,
             review_waiting_days: 7,
@@ -67,6 +67,16 @@ impl Settings {
             "light" => "light",
             "system" => "system",
             _ => "dark",
+        }
+    }
+
+    /// What the old file said about the UI preferences, for the one-time seed.
+    pub fn legacy_prefs(&self) -> crate::prefs::Prefs {
+        let hide = self.hide_from_capture.unwrap_or(false);
+        crate::prefs::Prefs {
+            hide_spark: hide,
+            hide_main: hide,
+            autostart: self.autostart,
         }
     }
 
@@ -146,7 +156,8 @@ mod tests {
     fn defaults() {
         let s = Settings::default();
         assert_eq!(s.hotkey, "Super+Y");
-        assert!(s.hide_from_capture);
+        assert_eq!(s.hide_from_capture, None);
+        assert!(!s.legacy_prefs().hide_spark);
     }
 
     #[test]
@@ -169,7 +180,7 @@ mod tests {
     #[test]
     fn partial_file_overrides_only_what_it_names() {
         let s = Settings::parse("hide_from_capture = false").unwrap();
-        assert!(!s.hide_from_capture);
+        assert_eq!(s.hide_from_capture, Some(false));
         assert_eq!(s.hotkey, "Super+Y");
     }
 

@@ -142,7 +142,6 @@
   api.status().then((s) => {
     hotkey = s.hotkey;
     const parts = [`Hotkey ${s.hotkey}: ${s.hotkey_ok ? "ok" : "NOT registered"}`];
-    parts.push(`hidden from capture: ${s.hide_from_capture ? "on" : "off"}`);
     if (s.note) parts.push(s.note);
     info = parts.join(" · ");
   });

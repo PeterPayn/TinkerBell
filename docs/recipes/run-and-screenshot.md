@@ -32,7 +32,7 @@ Default is T1 + T2 for every chunk. Ask the owner only for T4 items.
 
 ## Traps
 
-- Hide-from-capture makes a protected window capture black. Test runs set `hide_from_capture = false`.
+- Hide-from-capture makes a protected window capture black. The eye buttons default to off; keep them off in test runs.
 - Global hotkey and tray cannot be simulated. The bar is opened as page `/bar.html`, the main window as `/main.html`.
 - Linux has no Segoe UI: the theme falls back, so text can differ by a few pixels. Judge layout and flow, not font metrics.
 - Kill stray servers with `pkill -x tinkerbell-devserver`, never `pkill -f` (it matches your own shell).

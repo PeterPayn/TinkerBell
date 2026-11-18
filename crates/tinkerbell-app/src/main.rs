@@ -41,7 +41,10 @@ static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 struct Status {
     hotkey: String,
     hotkey_ok: bool,
-    hide_from_capture: bool,
+    hide_spark: bool,
+    hide_main: bool,
+    /// False on Windows older than 10 2004: the eye buttons are greyed out.
+    capture_supported: bool,
     theme: String,
     autostart: bool,
     note: Option<String>,
@@ -135,10 +138,67 @@ fn apply_autostart(_enabled: bool) -> Result<(), String> {
 #[tauri::command]
 fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> {
     apply_autostart(enabled)?;
-    Settings::set_key(&state.dir, "autostart", toml::Value::Boolean(enabled))
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_pref("autostart", enabled)
         .map_err(|e| e.to_string())?;
     state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
     Ok(enabled)
+}
+
+/// Windows 10 2004 (build 19041) is the first with "exclude from capture".
+#[cfg(windows)]
+fn capture_supported() -> bool {
+    use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
+    RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+        .and_then(|k| k.get_value::<String, _>("CurrentBuildNumber"))
+        .ok()
+        .and_then(|b| b.trim().parse::<u32>().ok())
+        .is_none_or(|b| b >= 19041)
+}
+
+#[cfg(not(windows))]
+fn capture_supported() -> bool {
+    true
+}
+
+/// Eye button: hide one window from screenshots, recordings and screen
+/// sharing, and remember it per window in the database.
+#[tauri::command]
+fn set_hide_from_capture(
+    app: AppHandle,
+    state: State<AppState>,
+    which: String,
+    hidden: bool,
+) -> Result<bool, String> {
+    let (label, key) = match which.as_str() {
+        "spark" => (SPARK, "hide_spark"),
+        "main" => (MAIN, "hide_main"),
+        _ => return Err("unknown window".into()),
+    };
+    if hidden && !capture_supported() {
+        return Err("This Windows version cannot hide windows from capture (needs Windows 10 2004 or newer).".into());
+    }
+    let window = app.get_webview_window(label).ok_or("window not found")?;
+    window
+        .set_content_protected(hidden)
+        .map_err(|e| e.to_string())?;
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_pref(key, hidden)
+        .map_err(|e| e.to_string())?;
+    let mut status = state.status.lock().map_err(|_| "status lock")?;
+    if key == "hide_spark" {
+        status.hide_spark = hidden;
+    } else {
+        status.hide_main = hidden;
+    }
+    Ok(hidden)
 }
 
 /// Startup failed before any window exists: log it and tell the user.
@@ -510,12 +570,16 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         notes.push(n.to_string());
     }
     db.set_rules(settings.rules());
+    // First start after the upgrade: take the old toml values once.
+    let _ = db.seed_prefs(settings.legacy_prefs());
+    let prefs = db.prefs().unwrap_or_default();
+    let can_hide = capture_supported();
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
     // Keeps the Run entry pointing at the current exe, also after a move.
     // A locked-down laptop may refuse the registry: only complain when the user asked for autostart.
-    if let Err(e) = apply_autostart(settings.autostart) {
+    if let Err(e) = apply_autostart(prefs.autostart) {
         log(&dir, &format!("autostart: {e}"));
-        if settings.autostart {
+        if prefs.autostart {
             notes.push(format!("Autostart could not be set: {e}"));
         }
     }
@@ -537,7 +601,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
-        .content_protected(settings.hide_from_capture)
+        .content_protected(prefs.hide_spark && can_hide)
         .data_directory(webview_dir)
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
@@ -584,7 +648,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .min_inner_size(640.0, 420.0)
         .decorations(false)
         .visible(false)
-        .content_protected(settings.hide_from_capture)
+        .content_protected(prefs.hide_main && can_hide)
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
@@ -608,9 +672,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         status: Mutex::new(Status {
             hotkey: settings.hotkey.replace("Super", "Win"),
             hotkey_ok,
-            hide_from_capture: settings.hide_from_capture,
+            hide_spark: prefs.hide_spark && can_hide,
+            hide_main: prefs.hide_main && can_hide,
+            capture_supported: can_hide,
             theme: settings.theme_name().to_string(),
-            autostart: settings.autostart,
+            autostart: prefs.autostart,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),
@@ -645,6 +711,7 @@ fn main() {
             api,
             export_csv,
             set_autostart,
+            set_hide_from_capture,
             open_main,
             hand_over,
             minimize_window,
