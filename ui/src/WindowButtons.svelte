@@ -54,6 +54,11 @@
   <button type="button" class="wbtn" title={minimizeText} aria-label={spark ? "Hide Spark" : "Minimize TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.minimizeWindow(kind)}>
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
   </button>
+  {#if !spark}
+    <button type="button" class="wbtn" title="Maximize or restore" aria-label="Maximize or restore TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={() => api.toggleMaximize()}>
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg>
+    </button>
+  {/if}
   <button type="button" class="wbtn close" title={spark ? "Close Spark" : "Close TinkerBell"} aria-label={spark ? "Close Spark" : "Close TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.closeWindow(kind)}>
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
   </button>

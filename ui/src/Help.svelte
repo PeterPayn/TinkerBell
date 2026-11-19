@@ -10,6 +10,15 @@
 
   const workflows = $derived([
     {
+      title: "Move entries together",
+      steps: [
+        "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
+        "Drag one entry, or any ticked one, onto a Status (Open, Waiting, Done), a folder or a person in the sidebar.",
+        "A folder move takes the entries out of the folder you are viewing. A person is added. Undo stays for 8 seconds.",
+        "+ New entry adds one in the list; the folders and persons you filter by are attached.",
+      ],
+    },
+    {
       title: "Change a setting",
       steps: [
         "Click Settings in the sidebar. Every change applies at once; there is no Save button.",

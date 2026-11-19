@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, type PersonCount } from "./lib/api";
+  import { droppable } from "./lib/dnd";
 
   let {
     persons,
@@ -7,12 +8,14 @@
     ontoggle,
     onchange,
     onundo,
+    ondropto,
   }: {
     persons: PersonCount[];
     filters: number[];
     ontoggle: (id: number) => void;
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
+    ondropto?: (ids: number[], personId: number) => void;
   } = $props();
 
   let editId = $state<number | null>(null);
@@ -43,12 +46,11 @@
 </script>
 
 {#if persons.length > 0}
-  <section class="folders persons" aria-label="Persons">
-    <h2>Persons</h2>
+  <div class="folders persons">
     <ul class="f-tree">
       {#each persons as p (p.id)}
         <li>
-          <div class="f-row" class:on={filters.includes(p.id)}>
+          <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}>
             <button type="button" class="f-name" onclick={() => ontoggle(p.id)}>
               <span class="f-text">+{p.name}</span>
               <span class="count">{p.count || ""}</span>
@@ -72,5 +74,5 @@
       {/key}
     {/if}
     {#if error}<p class="info">{error}</p>{/if}
-  </section>
+  </div>
 {/if}
