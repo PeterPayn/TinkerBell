@@ -11,6 +11,7 @@ pub mod holidays;
 pub mod ics;
 pub mod import;
 pub mod palette;
+pub mod person;
 pub mod prefs;
 pub mod recurrence;
 pub mod review;

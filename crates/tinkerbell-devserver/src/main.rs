@@ -40,6 +40,8 @@ struct SeedEntry {
     text: String,
     #[serde(default)]
     tags: Vec<String>,
+    #[serde(default)]
+    persons: Vec<String>,
     status: Option<Status>,
     handed_to: Option<String>,
     #[serde(default)]
@@ -87,6 +89,10 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
                 .get(name)
                 .with_context(|| format!("unknown tag {name}"))?;
             db.attach_tag(id, tag)?;
+        }
+        for name in &e.persons {
+            let person = db.find_or_create_person(name)?;
+            db.attach_person(id, person.id)?;
         }
         db.update_entry(
             id,

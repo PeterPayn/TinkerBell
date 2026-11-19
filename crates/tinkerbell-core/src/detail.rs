@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::browse::PRIVATE_PLACEHOLDER;
 use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, Status, entry_cols, map_entry};
+use crate::person::Person;
 use crate::tag::Tag;
 
 /// An entry as the detail panel shows it. Private text is withheld until reveal.
@@ -14,6 +15,7 @@ pub struct Detail {
     #[serde(flatten)]
     pub entry: Entry,
     pub tags: Vec<Tag>,
+    pub persons: Vec<Person>,
     pub schedule: Option<crate::recurrence::Schedule>,
 }
 
@@ -47,10 +49,12 @@ impl Db {
             entry.description = String::new();
         }
         let tags = self.tags_of_entry(id)?;
+        let persons = self.persons_of_entry(id)?;
         let schedule = self.schedule_of_entry(id)?;
         Ok(Detail {
             entry,
             tags,
+            persons,
             schedule,
         })
     }

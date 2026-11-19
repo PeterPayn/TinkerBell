@@ -55,6 +55,7 @@ struct Item {
     text: String,
     description: String,
     tags: Vec<String>,
+    persons: Vec<String>,
     status: Option<Status>,
     created_at: Option<i64>,
     private: bool,
@@ -199,6 +200,10 @@ impl Db {
         }
         let id =
             self.create_entry_tagged(&item.text, SOURCE, &tag_ids, item.private, false, None)?;
+        for name in &item.persons {
+            let person = self.find_or_create_person(name)?;
+            self.attach_person(id, person.id)?;
+        }
         if !item.description.is_empty() {
             self.update_entry(
                 id,
@@ -260,7 +265,7 @@ impl Db {
     }
 
     /// CSV with a header row. Columns (any order, any case): `text` (required),
-    /// `description`, `tags` (separated by `;`), `status`, `created_at`, `private`.
+    /// `description`, `tags` and `persons` (each separated by `;`), `status`, `created_at`, `private`.
     /// Other columns, such as those of an export, are ignored.
     pub fn import_csv(&self, content: &str) -> Result<ImportReport> {
         let content = strip_bom(content);
@@ -286,9 +291,10 @@ impl Db {
                 "the CSV needs a header row with a text column".into(),
             ));
         };
-        let (desc, tags, status, created, private) = (
+        let (desc, tags, persons, status, created, private) = (
             col("description"),
             col("tags"),
+            col("persons"),
             col("status"),
             col("created_at"),
             col("private"),
@@ -305,6 +311,12 @@ impl Db {
                     text: text.to_string(),
                     description: get(desc).to_string(),
                     tags: get(tags)
+                        .split(';')
+                        .map(str::trim)
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_string)
+                        .collect(),
+                    persons: get(persons)
                         .split(';')
                         .map(str::trim)
                         .filter(|t| !t.is_empty())
@@ -397,6 +409,7 @@ impl Db {
                 "description",
                 "status",
                 "tags",
+                "persons",
                 "private",
                 "inbox",
                 "handed_to",
@@ -416,12 +429,19 @@ impl Db {
                 .map(|t| t.name)
                 .collect::<Vec<_>>()
                 .join(";");
+            let persons = self
+                .persons_of_entry(e.id)?
+                .into_iter()
+                .map(|p| p.name)
+                .collect::<Vec<_>>()
+                .join(";");
             writer
                 .write_record([
                     e.text.as_str(),
                     e.description.as_str(),
                     e.status.as_str(),
                     tags.as_str(),
+                    persons.as_str(),
                     if e.private { "yes" } else { "" },
                     if e.inbox { "yes" } else { "" },
                     e.handed_to.as_deref().unwrap_or(""),
