@@ -14,6 +14,7 @@
   import Help from "./Help.svelte";
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
+  import Confirm from "./Confirm.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey } from "./lib/snooze";
@@ -56,6 +57,8 @@
   let showHelp = $state(false);
   let showSettings = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
+  // A mass action waits here for the person's OK (more than one entry at once).
+  let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
@@ -221,6 +224,20 @@
       return r && r.status !== status ? [[id, r.status as Status] as const] : [];
     });
     if (prev.length === 0) return;
+    if (status === "dropped" && prev.length > 1) {
+      ask = {
+        title: `Drop ${plural(prev.length)}?`,
+        text: `${plural(prev.length)} will be set to Dropped and leave the open lists. Undo stays for 8 seconds.`,
+        action: `Drop ${prev.length}`,
+        danger: true,
+        run: () => applyStatus(prev, status, label),
+      };
+      return;
+    }
+    await applyStatus(prev, status, label);
+  }
+
+  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string) {
     try {
       for (const [id] of prev) await api.setStatus(id, status);
     } catch (e) {
@@ -237,6 +254,20 @@
     const here = new Set(rows.map((r) => r.id));
     const todo = ids.filter((id) => here.has(id));
     if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Delete ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will move to Deleted. You can restore them there. Undo stays for 8 seconds.`,
+        action: `Delete ${todo.length}`,
+        danger: true,
+        run: () => applyDelete(todo),
+      };
+      return;
+    }
+    await applyDelete(todo);
+  }
+
+  async function applyDelete(todo: number[]) {
     try {
       for (const id of todo) await api.deleteEntry(id);
     } catch (e) {
@@ -246,6 +277,36 @@
     if (selected !== null && todo.includes(selected)) selected = null;
     moved(`${plural(todo.length)} deleted.`, async () => {
       for (const id of todo) await api.restoreEntry(id);
+    });
+  }
+
+  /** Brings entries back from Deleted (the Restore button in the Deleted list). */
+  async function dropRestore(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Restore ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will come back from Deleted into their lists.`,
+        action: `Restore ${todo.length}`,
+        danger: false,
+        run: () => applyRestore(todo),
+      };
+      return;
+    }
+    await applyRestore(todo);
+  }
+
+  async function applyRestore(todo: number[]) {
+    try {
+      for (const id of todo) await api.restoreEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(todo.length)} restored.`, async () => {
+      for (const id of todo) await api.deleteEntry(id);
     });
   }
 
@@ -446,7 +507,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (showAbout) return;
+    if (showAbout || ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
@@ -589,11 +650,15 @@
         <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Select entries to act on them together"}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
         <span class="selact" role="group" aria-label="Act on selected entries">
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
-          <button type="button" class="chip danger" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropDelete(ticked())}>Delete</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
+          {#if list === "deleted"}
+            <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
+          {:else}
+            <button type="button" class="chip danger" disabled={checked.size === 0} onclick={() => dropDelete(ticked())}>Delete</button>
+          {/if}
           <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
         </span>
       </div>
@@ -636,6 +701,15 @@
 </div>
 </div>
 
+{#if ask !== null}
+  <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
+    oncancel={() => (ask = null)}
+    onconfirm={() => {
+      const job = ask?.run;
+      ask = null;
+      void job?.();
+    }} />
+{/if}
 {#if showEndOfDay}
   <EndOfDay onclose={() => (showEndOfDay = false)} />
 {/if}
