@@ -53,7 +53,7 @@ Spark should be wide and flat so it gets in the way less. It is resized like any
   - **Three rows** (narrow): row 1 = mark · controls; row 2 = field; row 3 = chips then Due/Inbox/Private (these wrap; utilities never go offscreen).
 - If space is tight, things give way in this order: hint hides, then chips fold into `+N`, then the next layout with more rows.
 - If Gunther drags it taller than the layout needs, it may use the extra rows, but never more than it needs.
-- Sizes: default 960 × 84 px (grip row, top line, field; N13; the height snaps to the content, no spare space below the field). Minimum 760 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
+- Sizes: default 960 × 90 px (grip row, top line, field; N13; the height snaps to the content, no spare space below the field). Minimum 760 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
 - Entry field: 36 px high. Enter saves and stays open (unchanged). No multiline for now.
 
 ### N4 — Tag row (Spark and TinkerBell capture field)

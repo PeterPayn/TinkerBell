@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, type PersonCount } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
+  import { clickOutside, focusSelect } from "./lib/outside";
 
   let {
     persons,
@@ -19,8 +20,8 @@
   } = $props();
 
   let editId = $state<number | null>(null);
+  let draft = $state("");
   let error = $state("");
-  const editing = $derived(persons.find((p) => p.id === editId) ?? null);
 
   async function run(job: () => Promise<unknown>): Promise<boolean> {
     let ok = true;
@@ -37,6 +38,18 @@
 
   const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderPerson(dragId, targetId, after));
 
+  function startEdit(p: PersonCount) {
+    draft = p.name;
+    editId = p.id;
+  }
+
+  /** Close the edit row and save a changed name. Used by Enter, Close and a click outside. */
+  function finish(p: PersonCount) {
+    const name = draft.trim();
+    editId = null;
+    if (name && name !== p.name) run(() => api.renamePerson(p.id, name));
+  }
+
   async function remove(p: PersonCount) {
     editId = null;
     if (!(await run(() => api.deletePerson(p.id)))) return;
@@ -48,34 +61,33 @@
 </script>
 
 {#if persons.length > 0}
-  <div class="folders persons">
+  <div class="folders persons" data-help="persons">
     <ul class="f-tree">
       {#each persons as p (p.id)}
         <li>
-          <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
-            use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
-            <button type="button" class="f-name" onclick={() => ontoggle(p.id)}>
-              <span class="f-text">{p.name}</span>
-              <span class="count">{p.count || ""}</span>
-            </button>
-            <button type="button" class="f-edit" aria-label="Edit person {p.name}" onclick={() => (editId = editId === p.id ? null : p.id)}>✎</button>
-          </div>
+          {#if editId === p.id}
+            <div class="f-row f-editing" use:clickOutside={() => finish(p)}>
+              <input class="d-input f-rename" bind:value={draft} aria-label="Person name" use:focusSelect
+                onkeydown={(e) => {
+                  if (e.key === "Enter") finish(p);
+                  else if (e.key === "Escape") editId = null;
+                }} />
+              <button type="button" class="f-icon danger" aria-label="Delete person {p.name}" title="Delete" onclick={() => remove(p)}>🗑</button>
+              <button type="button" class="f-icon" aria-label="Close" title="Close" onclick={() => finish(p)}>✕</button>
+            </div>
+          {:else}
+            <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
+              use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
+              <button type="button" class="f-name" onclick={() => ontoggle(p.id)}>
+                <span class="f-text">{p.name}</span>
+                <span class="count">{p.count || ""}</span>
+              </button>
+              <button type="button" class="f-edit" aria-label="Edit person {p.name}" onclick={() => startEdit(p)}>✎</button>
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
-    {#if editing}
-      {#key editing.id}
-        <div class="f-editor">
-          <label class="d-label" for="person-name">Name</label>
-          <input id="person-name" class="d-input" value={editing.name}
-            onchange={(e) => run(() => api.renamePerson(editing.id, e.currentTarget.value))} />
-          <div class="f-line">
-            <button type="button" class="chip danger" onclick={() => remove(editing)}>Delete person</button>
-            <button type="button" class="chip" onclick={() => (editId = null)}>Close</button>
-          </div>
-        </div>
-      {/key}
-    {/if}
     {#if error}<p class="info">{error}</p>{/if}
   </div>
 {/if}

@@ -157,7 +157,7 @@
   {/if}
 {/snippet}
 
-<section class="content settings">
+<section class="content settings" data-help="settings">
   <h1 class="brief-title">Settings</h1>
   <p class="d-note set-msg" class:db-fail={failed} role="status">{message || "Changes apply at once."}</p>
 
@@ -185,7 +185,7 @@
     </div>
     <div class="set-row">
       <span class="set-label">Start with Windows</span>
-      <span class="set-field"><input type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
+      <span class="set-field" data-help="autostart"><input type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
       {@render resetLink("autostart")}
     </div>
 

@@ -34,7 +34,7 @@
 
 <svelte:window onfocus={load} />
 
-<section class="content brief">
+<section class="content brief" data-help="brief">
   <h2 class="brief-title">Morning brief</h2>
   {#if error}
     <p class="info">{error}</p>
