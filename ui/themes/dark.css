@@ -58,7 +58,10 @@
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
 /* Spark layout (N13): grip row, top line (chips, flags, buttons), field. One layout at every width. */
-.spark-root { height: 100%; overflow: hidden; box-sizing: border-box; }
+.spark-root { position: relative; height: 100%; overflow: hidden; box-sizing: border-box; }
+.spark-root .popzone { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-end; padding-bottom: 4px; box-sizing: border-box; pointer-events: none; }
+.popover { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; width: 180px; max-height: 100%; overflow-y: auto; padding: 6px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35); }
+.popover .chip { width: 100%; justify-content: center; flex: none; }
 .spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 4px; padding: 2px 12px 3px; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "grip grip grip" "chips flags ctrl" "field field field" "hint hint hint"; box-sizing: border-box; }
 .spark-root .grip { grid-area: grip; height: 10px; cursor: grab; display: flex; align-items: center; justify-content: center; --dot: var(--line); }
 .grip::after { content: ""; width: 24px; height: 4px; background: radial-gradient(circle, var(--dot) 1.6px, transparent 2px) 0 0 / 8px 4px repeat-x; pointer-events: none; }
@@ -302,14 +305,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
 .chip.smart.once:not(.on) { color: var(--smart); border-color: var(--smart); border-style: dashed; }
 .chips .sep { flex: none; width: 1px; height: 16px; background: var(--line); }
-/* All-tags list: replaces the line, like the due card. */
-.picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.picker-head { display: flex; gap: 6px; align-items: center; }
-.picker-head input { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 10px; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
-.picker-head input:focus { border-color: var(--accent); }
-.picker-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.picker-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; max-height: 84px; overflow-y: auto; }
-.picker-list .chip.fresh { border-style: dashed; color: var(--accent); border-color: var(--accent); }
+/* All-tags and all-persons list: the popover (.popover) opens upward, see .popzone. */
 
 /* End of day (celebration) */
 .eod { position: relative; overflow: hidden; }
@@ -416,8 +412,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .help-cat-body { padding: 0 6px 8px 14px; }
 
 /* Help mode: the yellow ? in the title bar. Cursor is a question mark; things with help shine under the pointer. */
-.help-q { flex: none; width: 22px; height: 22px; margin-right: 6px; padding: 0; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; color: #2b2100; background: #ffc94d; border: 0; border-radius: 50%; cursor: pointer; }
-.help-q:hover, .help-q.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
+.help-q { position: relative; isolation: isolate; flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; margin-right: 6px; padding: 0; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; color: #2b2100; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.help-q::before { content: ""; position: absolute; z-index: -1; width: 20px; height: 20px; border-radius: 50%; background: #ffc94d; }
+.titlebar .help-q { width: 36px; height: 28px; }
+.titlebar .help-q::before { width: 22px; height: 22px; }
+.help-q:hover::before, .help-q.on::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
 body.help-mode, body.help-mode * { cursor: help !important; }
 body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px solid var(--gold); outline-offset: 1px; border-radius: 6px; animation: help-shine 1.4s ease-in-out infinite; }
 @keyframes help-shine { 0%, 100% { box-shadow: 0 0 4px color-mix(in srgb, var(--gold) 40%, transparent); } 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 75%, transparent); } }

@@ -5,7 +5,7 @@
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
-  import TagPicker from "./TagPicker.svelte";
+  import TagPopover from "./TagPopover.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
   import { repeatLabel } from "./lib/repeat";
@@ -30,7 +30,11 @@
   // Due date for the next entry only ("YYYY-MM-DD"). Unlike Inbox and Private it
   // does not stay on: a date that sticks to every later thought would be a trap.
   let due = $state<string | null>(null);
-  let picking = $state(false); // the all-tags list replaces the line
+  // The full tag or person list opens upward from its "+N" button. The window grows up by POP_H,
+  // so the line stays where it is on screen (owner rule, 2026-11-19).
+  const POP_H = 156;
+  let popup = $state<{ kind: "tags" | "persons"; left: number } | null>(null);
+  let allTags = $state<Tag[]>([]);
 
   // Persons work like tags, with a flat list. Chips switched on stay on for the
   // next entry. A typed `+Name` counts for this entry only and never turns a chip
@@ -174,30 +178,20 @@
     return true;
   }
   const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
-  // From the all-tags list: switch it on and make sure its chip is in the row.
-  function activate(t: Tag) {
-    if (viewing) {
-      // Picked from the all-tags list while an earlier entry is on the line: the tag goes to that entry.
-      if (!isPicked(t)) onEntry((id) => api.attachTag(id, t.id));
-      closePicker();
+  async function openPopup(kind: "tags" | "persons", event: MouseEvent) {
+    if (popup?.kind === kind) {
+      closePopup();
       return;
     }
-    if (!picked.some((p) => p.id === t.id)) picked = [...picked, t];
-    layout();
-    closePicker();
+    const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
+    if (kind === "tags") api.listTags().then((t) => (allTags = t)).catch(() => {});
+    if (!popup) await api.setSparkHeight(window.innerHeight + POP_H).catch(() => {});
+    popup = { kind, left };
   }
-  // From the all-tags list: switch the person on for the next entries.
-  function activatePerson(p: Person) {
-    if (viewing) {
-      if (!activePersons.some((x) => x.id === p.id)) onEntry((id) => api.attachPerson(id, p.id));
-      closePicker();
-      return;
-    }
-    if (!pickedPersons.some((x) => x.id === p.id)) pickedPersons = [...pickedPersons, p];
-    closePicker();
-  }
-  function closePicker() {
-    picking = false;
+  function closePopup() {
+    if (!popup) return;
+    popup = null;
+    api.setSparkHeight(window.innerHeight - POP_H).catch(() => {});
     input?.focus();
   }
 
@@ -551,6 +545,11 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (popup && event.key === "Escape") {
+      event.preventDefault();
+      closePopup();
+      return;
+    }
     if (blurred) {
       if (event.key === "Enter" || event.key === "Backspace" || event.key === " ") {
         event.preventDefault();
@@ -638,7 +637,7 @@
   const MIN_H = 56;
   let width = $state(window.innerWidth);
   const MAX_H = 220;
-  let card = $derived(asking || picking);
+  let card = $derived(asking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
   let shown = $state(Infinity); // unselected tag chips shown before "+N"
@@ -654,7 +653,7 @@
 
   function needed(): number {
     if (card) return MAX_H;
-    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
+    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)) + (popup ? POP_H : 0);
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
@@ -719,9 +718,19 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
 
-<div class="spark-root" class:card>
+<div class="spark-root" class:card style:padding-top={popup ? `${POP_H}px` : undefined}>
+{#if popup}
+  <div class="popzone" style:height="{POP_H}px">
+    <TagPopover
+      left={popup.left}
+      kind={popup.kind}
+      items={popup.kind === "tags" ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t), ref: t })) : personChips.map((p) => ({ id: p.id, name: p.name, color: null, on: activePersons.some((x) => x.id === p.id), ref: p }))}
+      onpick={(ref) => (popup?.kind === "tags" ? toggle(ref as Tag) : togglePerson(ref as Person))}
+    />
+  </div>
+{/if}
 <div class="grid" bind:this={grid}>
 <div class="grip" data-help="capture" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
@@ -730,10 +739,6 @@
   <div class="card-area">
     {#if asking}
       <BriefPrompt onclose={closeCard} />
-    {:else}
-      <TagPicker activeIds={activeTags.map((p) => p.id)} persons={personChips} activePersonIds={activePersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
-        {@render smartChips()}
-      </TagPicker>
     {/if}
   </div>
 {:else}
@@ -783,7 +788,7 @@
           <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
         {#if visibleRow.length < row.length}
-          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - visibleRow.length}</button>
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{row.length - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
@@ -796,12 +801,12 @@
           {/each}
         {/if}
         {#if pHidden > 0}
-          <button type="button" class="chip more" data-help="capture" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{pHidden}</button>
+          <button type="button" class="chip more" data-help="capture" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
-        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
+        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>▾</button>
       </div>
     {/if}
     <div class="flags">

@@ -33,6 +33,19 @@ fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T> {
     })
 }
 
+/// The selected status list for the sidebar counts; no argument means All open.
+fn list_arg(name: &str, value: Value) -> Result<List> {
+    #[derive(Deserialize, Default)]
+    struct ListArg {
+        #[serde(default)]
+        list: List,
+    }
+    if value.is_null() {
+        return Ok(List::All);
+    }
+    Ok(args::<ListArg>(name, value)?.list)
+}
+
 fn out<T: serde::Serialize>(value: T) -> Result<Value> {
     // Plain data types always serialize; the fallback only keeps this total.
     Ok(serde_json::to_value(value).unwrap_or(Value::Null))
@@ -442,9 +455,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.restore_tag(id)?;
             out(db.get_tag(id)?)
         }
-        "tag_tree" => out(db.tag_tree()?),
+        "tag_tree" => out(db.tag_tree_for(list_arg(name, value)?)?),
         "list_persons" => out(db.list_persons()?),
-        "person_counts" => out(db.person_counts()?),
+        "person_counts" => out(db.person_counts_for(list_arg(name, value)?)?),
         "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
         "find_persons" => {
             let a: FindTags = args(name, value)?;
