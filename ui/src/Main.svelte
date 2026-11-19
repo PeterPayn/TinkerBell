@@ -6,6 +6,7 @@
   import Folders from "./Folders.svelte";
   import About from "./About.svelte";
   import DatabaseDialog from "./DatabaseDialog.svelte";
+  import EndOfDay from "./EndOfDay.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
@@ -43,6 +44,7 @@
   let showBrief = $state(false);
   let showAbout = $state(false);
   let showDatabase = $state(false);
+  let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
@@ -286,6 +288,7 @@
           <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
         {/each}
       </span>
+      <button type="button" class="chip eod-btn" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
       <span class="sorts" role="group" aria-label="Import and export">
         <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
         <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
@@ -339,6 +342,9 @@
 </div>
 </div>
 
+{#if showEndOfDay}
+  <EndOfDay onclose={() => (showEndOfDay = false)} />
+{/if}
 {#if showDatabase}
   <DatabaseDialog onclose={() => (showDatabase = false)} />
 {/if}

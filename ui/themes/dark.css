@@ -275,3 +275,19 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .picker-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .picker-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; max-height: 84px; overflow-y: auto; }
 .picker-list .chip.fresh { border-style: dashed; color: var(--accent); border-color: var(--accent); }
+
+/* End of day (celebration) */
+.eod { position: relative; overflow: hidden; }
+.eod-count { margin: 4px 0 8px; font-size: 1.3em; color: var(--accent); }
+.eod-list { list-style: none; margin: 0; padding: 0; cursor: pointer; }
+.eod-day { margin: 10px 0 4px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); animation: eod-in 0.25s ease-out both; }
+.eod-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; animation: eod-in 0.25s ease-out both; }
+.eod-check { color: var(--status-done); font-weight: 700; animation: eod-pop 0.35s ease-out both; }
+.eod-private .eod-text { color: var(--muted); font-style: italic; }
+.eod-done { margin: 12px 0 4px; color: var(--accent); font-weight: 600; animation: eod-in 0.4s ease-out both; }
+.eod-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.eod-bit { position: absolute; top: -14px; left: var(--x); width: 8px; height: 14px; background: var(--c); opacity: 0; border-radius: 2px; animation: eod-fall var(--t) ease-in var(--d) forwards; }
+@keyframes eod-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes eod-pop { 0% { transform: scale(0); } 70% { transform: scale(1.4); } 100% { transform: scale(1); } }
+@keyframes eod-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 460px) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .eod-bit { display: none; } .eod-day, .eod-item, .eod-check, .eod-done { animation: none; } }

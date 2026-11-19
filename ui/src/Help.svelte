@@ -52,8 +52,16 @@
       steps: [
         "The counter on Spark shows what is due. Click it to walk through the items one by one.",
         "Each item offers Done, Push back (snooze) or Do now (opens it).",
-        "Snooze: Later today, Tomorrow morning, Next Monday, a date, or Don't remind me.",
+        "Snooze: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked.",
         "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
+      ],
+    },
+    {
+      title: "End of day",
+      steps: [
+        "Click End of day in the main window. Everything you finished since the last time is celebrated, one by one.",
+        "Each finished entry is celebrated once. Private entries show as Private item. Dropped entries are not celebrated.",
+        "Click the list to show everything at once. Esc closes.",
       ],
     },
     {
