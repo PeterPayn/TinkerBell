@@ -85,3 +85,44 @@ export function hourOf(nowSecs: number): number {
 
 /** How many days ahead the morning brief looks for follow-ups. */
 export const SOON_DAYS = 7;
+
+/** The snooze choice that would land closest to the set time, as of now. A saved snooze keeps its date, so on a later day the highlight can move (3 working days becomes Tomorrow morning). */
+export function closestChoice(until: number | null, never: boolean, nowSecs: number): SnoozeChoice | null {
+  if (never) return "never";
+  if (until === null) return null;
+  let best: SnoozeChoice | null = null;
+  let bestGap = Infinity;
+  // On a tie (two choices land on the same moment) "Later today" loses, since it often is not today any more.
+  for (const id of ["tomorrow", "in_3_days", "next_monday", "later_today"] as const) {
+    const c = { id };
+    const t = snoozeUntil(c.id, nowSecs);
+    if (t === null) continue;
+    const gap = Math.abs(t - until);
+    if (gap < bestGap) {
+      best = c.id;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
+/** An easy-to-read due time for the list: "in 2 hours", "tomorrow", "in 5 days", "overdue". Empty without a time. `late` marks overdue. */
+export function dueLabel(when: number | null, nowSecs: number): { text: string; late: boolean } {
+  if (when === null) return { text: "", late: false };
+  const diff = when - nowSecs;
+  const start = (secs: number) => {
+    const d = new Date(secs * 1000);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000;
+  };
+  const days = Math.round(start(when) - start(nowSecs));
+  if (diff < 0) return { text: days < 0 ? `${-days}d overdue` : "overdue", late: true };
+  if (days === 0) {
+    if (diff < 3600) return { text: `in ${Math.max(1, Math.round(diff / 60))} min`, late: false };
+    const h = Math.round(diff / 3600);
+    return { text: h === 1 ? "in 1 hour" : `in ${h} hours`, late: false };
+  }
+  if (days === 1) return { text: "tomorrow", late: false };
+  if (days < 14) return { text: `in ${days} days`, late: false };
+  if (days < 60) return { text: `in ${Math.round(days / 7)} weeks`, late: false };
+  return { text: `in ${Math.round(days / 30)} months`, late: false };
+}
