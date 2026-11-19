@@ -201,6 +201,7 @@
     snooze_never: "Don't remind me",
     deleted_at: "Deleted",
     tag: "Tag",
+    person: "Person",
   };
   function shown(field: string, v: string | null): string {
     if (v === null) return "–";
