@@ -184,8 +184,8 @@
       {@render resetLink("hotkey")}
     </div>
     <div class="set-row">
-      <span class="set-label">Start with Windows</span>
-      <span class="set-field" data-help="autostart"><input type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
+      <label class="set-label" for="set-autostart">Start with Windows</label>
+      <span class="set-field" data-help="autostart"><input id="set-autostart" type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
       {@render resetLink("autostart")}
     </div>
 
@@ -212,13 +212,13 @@
 
     <h2 class="brief-h">Privacy</h2>
     <div class="set-row">
-      <span class="set-label">Hide Spark from screen capture<small>{status && !status.capture_supported ? "Needs Windows 10 2004 or newer." : "Screenshots and screen sharing show black."}</small></span>
-      <span class="set-field"><input type="checkbox" checked={v.hide_spark} disabled={status ? !status.capture_supported : false} onchange={(e) => setFlag("hide_spark", e.currentTarget.checked)} aria-label="Hide Spark from screen capture" /></span>
+      <label class="set-label" for="set-hide_spark">Hide Spark from screen capture<small>{status && !status.capture_supported ? "Needs Windows 10 2004 or newer." : "Screenshots and screen sharing show black."}</small></label>
+      <span class="set-field"><input id="set-hide_spark" type="checkbox" checked={v.hide_spark} disabled={status ? !status.capture_supported : false} onchange={(e) => setFlag("hide_spark", e.currentTarget.checked)} aria-label="Hide Spark from screen capture" /></span>
       {@render resetLink("hide_spark")}
     </div>
     <div class="set-row">
-      <span class="set-label">Hide TinkerBell from screen capture</span>
-      <span class="set-field"><input type="checkbox" checked={v.hide_main} disabled={status ? !status.capture_supported : false} onchange={(e) => setFlag("hide_main", e.currentTarget.checked)} aria-label="Hide TinkerBell from screen capture" /></span>
+      <label class="set-label" for="set-hide_main">Hide TinkerBell from screen capture</label>
+      <span class="set-field"><input id="set-hide_main" type="checkbox" checked={v.hide_main} disabled={status ? !status.capture_supported : false} onchange={(e) => setFlag("hide_main", e.currentTarget.checked)} aria-label="Hide TinkerBell from screen capture" /></span>
       {@render resetLink("hide_main")}
     </div>
 
