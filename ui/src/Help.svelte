@@ -41,7 +41,7 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it. Tags and persons that do not fit fold into +N; click it to open the list of all of them. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
+        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it. Tags and persons that do not fit fold into +N; click it to open a list of all tags (or all persons) above the line. Click an item to switch it on or off. Esc, a click outside, or a second click on +N closes the list. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
         "In a narrow TinkerBell window an open entry fills the window: Close brings the list back with your search and filters intact. When it is very narrow, the ☰ button opens the sidebar.",
         "Esc clears the line. Esc on an empty line hands focus back to the app you came from. If Spark was hidden or minimized when you pressed the hotkey, Esc puts it away again.",
         "Up and Down walk through your newest entries. Change the text and press Enter to save the fix. A private entry stays blurred until you press Enter, Backspace or Space; that key press only unblurs.",
@@ -74,11 +74,12 @@
       cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
-        "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
+        "Inbox holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Remove from inbox and review next item\". The entry fades out and the next one opens, so you can work through the Inbox with few clicks.",
+        "Private, Inbox and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
-        "Click a tag in the sidebar to filter by it alone; a second click on it clears the filter. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list.",
-        "Persons on the left list everyone you have used. Click one to filter by it alone; Ctrl+click adds it to or removes it from the selection. It combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
+        "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and persons count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list.",
+        "Persons on the left list everyone you have used. Click one to filter by it alone (this also drops any selected tags); Ctrl+click adds it to or removes it from the selection. It combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
         "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
@@ -90,6 +91,7 @@
         "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
         "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
+        "Hide: hover a tag or person and click the eye left of its dot. After 2 seconds it fades away; click the struck eye before that to keep it. The eye left of the + in the header lists hidden ones again (muted); click their struck eye to bring them back. Hidden tags and persons are not offered on Spark, but typing them still works.",
       ],
     },
     {
@@ -104,18 +106,18 @@
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
-        "Set a follow-up date. When it comes, the entry shows up in Review.",
+        "Set a follow-up date. When it comes, the entry shows up in the Inbox.",
         "Take back returns it to Open.",
       ],
     },
     {
       id: "reminders",
       cat: "Reminders and dates",
-      title: "Reminders and Review",
+      title: "Reminders and the Inbox",
       steps: [
-        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, the Inbox).",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
-        "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
+        "The Inbox lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
       ],
     },
     {
@@ -125,7 +127,7 @@
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
         "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
-        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "When two copies are open, the Inbox asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
         "Choosing Does not repeat ends the schedule. Existing copies stay.",
       ],
     },
@@ -183,6 +185,17 @@
       cat: "App and data",
       title: "About",
       steps: ["About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences."],
+    },
+    {
+      id: "phone",
+      cat: "App and data",
+      title: "Capture on the phone (Pocket Spark)",
+      steps: [
+        "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
+        "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
+        "Click Scan phone entries in the Phone section of TinkerBell's sidebar and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
+        "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes and it drops those lines: they disappear from the list, and Undo drop on the phone brings them back for 3 days, then they are gone for good. Scanning the same lines again adds nothing twice.",
+      ],
     },
     {
       id: "importexport",

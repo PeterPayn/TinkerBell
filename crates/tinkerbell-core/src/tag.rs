@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{ErrorCode, Row, params};
 use serde::Serialize;
 
+use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, entry_cols, map_entry};
 
@@ -16,6 +17,8 @@ pub struct Tag {
     pub color: Option<String>,
     pub pinned: bool,
     pub use_count: i64,
+    /// Out of the sidebar list and Spark's chips; typing it still works.
+    pub hidden: bool,
 }
 
 /// A tag as the folder tree needs it: the effective color and how many live
@@ -29,7 +32,7 @@ pub struct TagNode {
     pub count: i64,
 }
 
-const COLS: &str = "id, name, parent_id, color, pinned, use_count";
+const COLS: &str = "id, name, parent_id, color, pinned, use_count, hidden";
 
 fn map_tag(r: &Row) -> rusqlite::Result<Tag> {
     Ok(Tag {
@@ -39,6 +42,7 @@ fn map_tag(r: &Row) -> rusqlite::Result<Tag> {
         color: r.get(3)?,
         pinned: r.get(4)?,
         use_count: r.get(5)?,
+        hidden: r.get(6)?,
     })
 }
 
@@ -156,6 +160,17 @@ impl Db {
         Ok(())
     }
 
+    /// Hides a tag from the sidebar list and Spark's chips, or shows it again.
+    pub fn set_tag_hidden(&self, id: i64, hidden: bool) -> Result<()> {
+        self.writable()?;
+        self.get_tag(id)?;
+        self.conn.execute(
+            "UPDATE tag SET hidden = ?1 WHERE id = ?2",
+            params![hidden, id],
+        )?;
+        Ok(())
+    }
+
     /// Sets or clears (`None`) a tag's own color, written as `#rrggbb`.
     pub fn set_tag_color(&self, id: i64, color: Option<&str>) -> Result<()> {
         self.writable()?;
@@ -238,15 +253,23 @@ impl Db {
     /// Every live tag with its effective color and entry count (the tag and
     /// everything below it), in the hand-made order. The UI builds the tree from `parent_id`.
     pub fn tag_tree(&self) -> Result<Vec<TagNode>> {
+        self.tag_tree_for(List::All)
+    }
+
+    /// Like `tag_tree`, but the counts only cover the entries of `list` (the selected status).
+    pub fn tag_tree_for(&self, list: List) -> Result<Vec<TagNode>> {
+        let in_list = self.list_entry_ids(list)?;
         let tags = self.list_tags()?;
         let by_id: HashMap<i64, &Tag> = tags.iter().map(|t| (t.id, t)).collect();
-        let mut stmt = self.conn.prepare(
-            "SELECT et.tag_id, et.entry_id FROM entry_tag et
-             JOIN entry e ON e.id = et.entry_id WHERE e.deleted_at IS NULL",
-        )?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT tag_id, entry_id FROM entry_tag")?;
         let links: Vec<(i64, i64)> = stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .filter(|(_, e)| in_list.contains(e))
+            .collect();
         let mut below: HashMap<i64, HashSet<i64>> = HashMap::new();
         for (tag_id, entry_id) in links {
             let mut cur = Some(tag_id);
@@ -294,7 +317,7 @@ impl Db {
     /// At most `limit`.
     pub fn chip_tags(&self, limit: u32) -> Result<Vec<Tag>> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL \
+            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL AND hidden = 0 \
              ORDER BY pinned DESC, \
              ifnull((SELECT max(e.created_at) FROM entry_tag et \
                      JOIN entry e ON e.id = et.entry_id \

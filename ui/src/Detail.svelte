@@ -11,11 +11,14 @@
     onchange,
     ondeleted,
     onclose,
+    reviewNext,
   }: {
     id: number;
     onchange: () => void;
     ondeleted: (id: number) => void;
     onclose: () => void;
+    /** Inbox list only: removes the entry from the Inbox and opens the next one. */
+    reviewNext?: () => void;
   } = $props();
 
   let d = $state<Detail | null>(null);
@@ -63,6 +66,19 @@
     void id;
     load();
   });
+
+  // Quick due dates (Today, Tomorrow, Monday); the lit one matches the saved date, a second click clears it.
+  let dueChoices = $state<{ label: string; date: string }[]>([]);
+  $effect(() => {
+    void id;
+    (async () => {
+      const today = dayKey(await api.now());
+      const specs: [string, string][] = [["Today", "today"], ["Tomorrow", "tomorrow"], ["Monday", "monday"]];
+      dueChoices = await Promise.all(specs.map(async ([label, spec]) => ({ label, date: (await api.parseDue(spec, today)) ?? "" })));
+    })().catch(() => {});
+  });
+  const dueDate = $derived(toInputDate(d?.follow_up_at ?? null));
+  const setDue = (date: string) => run(() => api.updateEntry(id, { follow_up_at: date ? fromInputDate(date) : null }));
 
   // Quiet hint when the snooze date is a public holiday. The date stays unless the owner moves it.
   $effect(() => {
@@ -228,9 +244,15 @@
     <button type="button" class="chip" onclick={onclose}>Close</button>
   </header>
 
+  {#if reviewNext}
+    <button type="button" class="d-review" class:gone={!d?.inbox} disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Remove from inbox and review next item</button>
+  {/if}
+
   {#if error}<p class="info">{error}</p>{/if}
 
   {#if d}
+  {#key d.id}
+  <div class="d-swap">
     {#if deleted}
       <div class="d-banner">
         <span>Deleted {dateTime(d.deleted_at)}</span>
@@ -238,6 +260,12 @@
       </div>
     {/if}
     <fieldset class="d-body" disabled={deleted}>
+
+      <div class="chips d-flags">
+        <button type="button" class="chip smart" class:on={d.private} aria-pressed={d.private} data-help="private" onclick={() => flag({ private: !d!.private })}>Private</button>
+        <button type="button" class="chip smart" class:on={d.inbox} aria-pressed={d.inbox} data-help="smart" onclick={() => flag({ inbox: !d!.inbox })}>Inbox</button>
+        <button type="button" class="chip smart" class:on={d.important} aria-pressed={d.important} data-help="smart" onclick={() => flag({ important: !d!.important })}>Important</button>
+      </div>
 
       <label class="d-label" for="d-text">Text</label>
       <textarea id="d-text" class="d-input" rows="2" bind:value={text} onblur={saveText} readonly={locked}></textarea>
@@ -268,15 +296,24 @@
       <span class="d-label" data-help="persons">Persons</span>
       <div class="chips" data-help="persons">
         {#each d.persons as p (p.id)}
-          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
+          <button type="button" class="chip personchip on" style:--tag-color={p.color ?? undefined} title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
         {/each}
         <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
       </div>
       {#if personSuggest.length}
         <div class="chips">
-          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>{p.name}</button>{/each}
+          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" style:--tag-color={p.color ?? undefined} onclick={() => addPerson(p)}>{p.name}</button>{/each}
         </div>
       {/if}
+
+      <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
+      <div class="chips" data-help="reminders">
+        {#each dueChoices as c (c.label)}
+          <button type="button" class="chip" class:on={!!c.date && dueDate === c.date} aria-pressed={!!c.date && dueDate === c.date} onclick={() => setDue(dueDate === c.date ? "" : c.date)}>{c.label}</button>
+        {/each}
+        <input class="d-date" type="date" value={dueDate} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" />
+        {#if dueDate}<button type="button" class="chip" onclick={() => setDue("")}>Clear</button>{/if}
+      </div>
 
       <span class="d-label" data-help="sort">Status: {d.status}</span>
       <div class="chips" data-help="sort">
@@ -325,12 +362,6 @@
           <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
         </div>
       {/if}
-
-      <div class="chips">
-        <label class="d-check" data-help="private"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
-        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
-        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.important} onchange={(e) => flag({ important: e.currentTarget.checked })} /> Important</label>
-      </div>
 
       {#if !deleted}
         <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
@@ -387,5 +418,7 @@
       {/each}
     </ul>
     {/if}
+  </div>
+  {/key}
   {/if}
 </aside>

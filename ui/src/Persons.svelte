@@ -2,6 +2,8 @@
   import { api, type PersonCount } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
+  import { createHider } from "./lib/hide.svelte";
+  import EyeButton from "./EyeButton.svelte";
 
   let {
     persons,
@@ -10,6 +12,7 @@
     onchange,
     onundo,
     ondropto,
+    showHidden = false,
   }: {
     persons: PersonCount[];
     filters: number[];
@@ -17,7 +20,12 @@
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
     ondropto?: (ids: number[], personId: number) => void;
+    /** Hidden persons are listed (muted, with the struck eye) while this is on. */
+    showHidden?: boolean;
   } = $props();
+
+  const hider = createHider((id, hidden) => api.setPersonHidden(id, hidden), () => onchange());
+  const shown = $derived(showHidden ? persons : persons.filter((p) => !p.hidden));
 
   let editId = $state<number | null>(null);
   let draft = $state("");
@@ -60,11 +68,12 @@
   }
 </script>
 
-{#if persons.length > 0}
+{#if shown.length > 0}
   <div class="folders persons" data-help="persons">
     <ul class="f-tree">
-      {#each persons as p (p.id)}
-        <li>
+      {#each shown as p (p.id)}
+        <li class="f-item" class:fading={hider.isFading(p.id)} class:is-hidden={p.hidden}>
+<div class="f-collapse">
           {#if editId === p.id}
             <div class="f-row f-editing" use:clickOutside={() => finish(p)}>
               <input class="d-input f-rename" bind:value={draft} aria-label="Person name" use:focusSelect
@@ -78,14 +87,17 @@
           {:else}
             <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
               use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
+              <EyeButton off={p.hidden || hider.isPending(p.id)} label={p.hidden ? `Show person ${p.name}` : hider.isPending(p.id) ? `Keep person ${p.name}` : `Hide person ${p.name}`} onclick={() => hider.press(p.id, p.hidden)} />
               <button type="button" class="f-name" onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
+                <span class="f-dot" style:background={p.color ?? "transparent"}></span>
                 <span class="f-text">{p.name}</span>
                 <span class="count">{p.count || ""}</span>
               </button>
               <button type="button" class="f-edit" aria-label="Edit person {p.name}" onclick={() => startEdit(p)}>✎</button>
             </div>
           {/if}
-        </li>
+        </div>
+</li>
       {/each}
     </ul>
     {#if error}<p class="info">{error}</p>{/if}

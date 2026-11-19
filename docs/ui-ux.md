@@ -7,7 +7,15 @@ Binding for every agent and every UI change, current and future. All are the own
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
+- A list of "all of them" (all tags, all persons) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. Spark has no room below, so it opens upward and the window grows up, which keeps the line where it is on screen (owner rule, 2026-11-19).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
+
+## Transitions are always smooth (owner rule, 2026-11-19)
+
+- Anything that appears, disappears, swaps or changes state (icons, rows, popups, hover controls) fades in and fades out. Never a hard cut.
+- Quick but smooth: short, about 150 to 250 ms. A removal fades first, then the space closes smoothly, so the layout does not jump.
+- A delayed action (for example hide after 2 seconds) shows its pending state first and stays cancellable until it fades.
+- Timings live in `ui/themes/*.css`.
 
 ## Tags (all kinds, everywhere)
 
@@ -19,9 +27,11 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - A person is named "Ivan" in tags, lists and chips, never "+Ivan".
 - `+` and `-` are only typing commands: add or remove that word as a person.
+- (owner rule, 2026-11-19) Every person has their own color, picked like a tag color (distinct from the other persons) and shown on person chips, list tags and the sidebar dot.
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
+- (owner rule, 2026-11-19) "+N" on tags and "+N" on persons each open their own vertical list upward (tags A-Z, persons most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
@@ -47,6 +57,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Screens and help (owner rule, 2026-11-19)
 
+- TinkerBell title bar menu order, left to right: Settings, Scan phone, Database, Help, About (owner rule, 2026-11-19).
 - Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
@@ -54,15 +65,21 @@ Binding for every agent and every UI change, current and future. All are the own
 - Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
+- Scan phone entries (Phone section of TinkerBell's sidebar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
+
+- (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and Persons headers lists the hidden ones again, muted. Hidden tags and persons are not offered on Spark (chips, +N), but typing them works as always.
+
 ## List rows (owner rule, 2026-11-19)
 
+- (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting, Done and Dropped keep theirs. The same holds for any other state that is the default.
 - A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.
 
 ## Filters
 
-- Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
+- Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person and drops every other tag and person selection; the status stays (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
+- The numbers next to tags and persons count only the entries of the selected status (done and deleted only count when selected) (owner rule, 2026-11-19).
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
 - (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
@@ -73,3 +90,9 @@ Binding for every agent and every UI change, current and future. All are the own
 - Hotkey with Spark open (also minimized): show and focus Spark.
 - Hotkey with Spark closed and TinkerBell open: TinkerBell launches Spark again.
 - Both closed: the app is gone and the hotkey does nothing. That is fine.
+
+## Entry panel and Inbox review (owner rule, 2026-11-19)
+
+- Private, Inbox and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
+- In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
+- Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.

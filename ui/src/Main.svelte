@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { flip } from "svelte/animate";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import Persons from "./Persons.svelte";
+  import EyeButton from "./EyeButton.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
   import Database from "./Database.svelte";
@@ -18,6 +20,7 @@
   import Section from "./Section.svelte";
   import AddPopover from "./AddPopover.svelte";
   import Confirm from "./Confirm.svelte";
+  import Scan from "./Scan.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
@@ -27,7 +30,6 @@
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
     { id: "inbox", label: "Inbox" },
-    { id: "review", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
@@ -56,6 +58,7 @@
   let showBrief = $state(false);
   let showAbout = $state(false);
   let showDatabase = $state(false);
+  let showScan = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let showSettings = $state(false);
@@ -67,9 +70,13 @@
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
+  // The eye in a section header lists the hidden tags (or persons) again, muted.
+  let showHiddenTags = $state(false);
+  let showHiddenPersons = $state(false);
+  const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
-  let search: HTMLInputElement;
+  let search = $state<HTMLInputElement>();
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
@@ -110,6 +117,13 @@
     // The list counts only follow the tag filter, not each keystroke.
     void [filters, personFilters];
     loadCounts();
+  });
+
+  $effect(() => {
+    // Tag and person numbers follow the selected status.
+    void list;
+    loadTags();
+    loadPersons();
   });
 
   onMount(async () => {
@@ -479,14 +493,14 @@
   }
 
   async function loadTags() {
-    tags = await api.tagTree();
+    tags = await api.tagTree(list);
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
   }
 
   async function loadPersons() {
-    persons = await api.personCounts();
+    persons = await api.personCounts(list);
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));
     if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
@@ -501,17 +515,21 @@
 
   // A plain click in the sidebar selects just that one (a second click on the only one clears it);
   // Ctrl+click adds it to or removes it from the selection. The ✕ chips above the list always remove.
-  function pickFilter(list: number[], id: number, additive: boolean): number[] {
-    if (additive) return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
-    return list.length === 1 && list[0] === id ? [] : [id];
+  function pickFilter(list: number[], id: number): number[] {
+    return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
   }
+  // A plain click keeps only that one, tag or person alike; the status stays.
   function togglePersonFilter(id: number, additive = true) {
-    personFilters = pickFilter(personFilters, id, additive);
+    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0;
+    if (!additive) filters = [];
+    personFilters = additive ? pickFilter(personFilters, id) : only ? [] : [id];
     selected = null;
   }
 
   function toggleFilter(id: number, additive = true) {
-    filters = pickFilter(filters, id, additive);
+    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0;
+    if (!additive) personFilters = [];
+    filters = additive ? pickFilter(filters, id) : only ? [] : [id];
     selected = null;
   }
 
@@ -547,6 +565,34 @@
       error = String(e);
     }
     selected = r.id;
+  }
+
+  // Inbox review: the entry loses its Inbox flag and fades out, the next one opens at once, then the gap closes smoothly.
+  const fadeMs = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
+  let leavingId = $state<number | null>(null);
+  async function reviewNext() {
+    const id = selected;
+    if (id === null || leavingId !== null) return;
+    const i = rows.findIndex((r) => r.id === id);
+    const next = rows[i + 1] ?? rows[i - 1] ?? null;
+    leavingId = id;
+    try {
+      await api.updateEntry(id, { inbox: false });
+    } catch (e) {
+      error = String(e);
+      leavingId = null;
+      return;
+    }
+    if (next) await open(next);
+    else selected = null;
+    await tick();
+    document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    await new Promise((done) => setTimeout(done, fadeMs()));
+    await load();
+    loadCounts();
+    loadTags();
+    loadPersons();
+    leavingId = null;
   }
 
   function deleted(id: number) {
@@ -627,8 +673,9 @@
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
-      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
       <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
@@ -651,12 +698,17 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
-      <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      <Folders showHidden={showHiddenTags} {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
-      <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons showHidden={showHiddenPersons} {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
+    <Section id="phone" title="Phone" help="phone">
+      <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
+        <span>Scan phone entries</span>
+      </button>
     </Section>
   </nav>
 
@@ -700,7 +752,7 @@
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
         {#if p}
-          <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+          <button type="button" class="chip on personchip" style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
         {/if}
       {/each}
       {#if list !== "all" || filters.length || personFilters.length}
@@ -708,7 +760,7 @@
       {/if}
     </div>
 
-    {#if list === "review"}<PileUps onchange={refresh} />{/if}
+    {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
 
     {#if adding}
       <div class="newrow">
@@ -751,7 +803,7 @@
       <ul class="rows" data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" animate:flip={{ duration: fadeMs() }} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
@@ -760,7 +812,7 @@
             <span class="meta">
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
               {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
               <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
@@ -773,7 +825,7 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={list === "inbox" ? reviewNext : undefined} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
@@ -782,6 +834,9 @@
 
 {#if note}
   <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
+{#if showScan}
+  <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
 {/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
