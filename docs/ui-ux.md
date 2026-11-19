@@ -24,11 +24,11 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
-## Mass actions
+## Mass actions (owner rule, 2026-11-19)
 
 - Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
-## Tags and persons in the sidebar
+## Tags and persons in the sidebar (owner rule, 2026-11-19)
 
 - They are called tags, never folders.
 - Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
@@ -37,7 +37,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Tag and person filters are additive (AND).
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
-- With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
+- (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
 ## Windows and hotkey
 

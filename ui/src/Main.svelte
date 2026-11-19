@@ -225,11 +225,10 @@
     });
     if (prev.length === 0) return;
     if (prev.length > 1) {
-      const verb = status === "dropped" ? "Drop" : `Set to ${label}:`;
       ask = {
         title: status === "dropped" ? `Drop ${plural(prev.length)}?` : `Set ${plural(prev.length)} to ${label}?`,
         text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
-        action: status === "dropped" ? `${verb} ${prev.length}` : `${label} ${prev.length}`,
+        action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
         danger: status === "dropped",
         run: () => applyStatus(prev, status, label),
       };
@@ -678,7 +677,7 @@
     {#if rows.length > 0}
       <div class="selbar">
         <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Select entries to act on them together"}</span>
+        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
         <span class="selact" role="group" aria-label="Act on selected entries">
           <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
