@@ -133,8 +133,13 @@
     const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
     row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
   }
-  function refreshChips() {
-    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(() => {});
+  // At startup the database may not be ready yet; a failed read is retried until it works,
+  // so the tags are there when Spark first shows instead of after the first click.
+  function refreshChips(retries = 20) {
+    const retry = () => {
+      if (retries > 0) setTimeout(() => refreshChips(retries - 1), 250);
+    };
+    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(retry);
     api.chipPersons(500).then((c) => {
       personChips = c;
       // A person deleted elsewhere must not stay switched on here.

@@ -77,7 +77,7 @@
     },
     {
       title: "Start with Windows",
-      steps: ["Autostart in the main window starts TinkerBell with Windows. Only Spark opens, in the tray."],
+      steps: ["Autostart in Settings starts TinkerBell with Windows. Only Spark opens, in the tray."],
     },
     {
       title: "Hand off and follow up",
@@ -151,7 +151,7 @@
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
-        "Importing the same file twice makes no duplicates.",
+        "The Import and Export CSV buttons are in Database (top row). Importing the same file twice makes no duplicates.",
         "Export saves all entries as CSV in the export folder next to the exe. Private text is included.",
       ],
     },
