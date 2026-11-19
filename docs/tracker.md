@@ -47,3 +47,4 @@ Chunk goals: `docs/architecture.md` §8.
 | P3 | Scan from phone | Planned |  | `phone-capture.md`. Camera pane in Spark and TinkerBell, frame decoding, progress bar, camera off when done. |
 | P4 | Phone import | Planned |  | `phone-capture.md`. Lines through the Spark parser into the Inbox, phone timestamps kept, duplicate check table (migration), toast. |
 | P5 | Phone pairing (optional) | Planned |  | `phone-capture.md`. One-time laptop QR: tag and person list for phone autocomplete, key to encrypt payloads. |
+| N22 | Spark autocase | Implemented (awaiting review) | Claude | Branch `claude/autocase-tokens`. After a space, a typed #tag, smart tag, +person or -person is corrected to the stored casing (smart tags lower case); the caret stays put; new names stay as typed. Not run here. |

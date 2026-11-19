@@ -53,7 +53,7 @@
       title: "Tag, Private, Important and Inbox on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
-        "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag.",
+        "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag. When you press space after a word, it takes the casing of the tag or person it names (#PROJ1 becomes #Proj1, +ivan becomes +Ivan, #IMPORTANT becomes #important); a new name stays as typed.",
         "Inbox, Private, Important and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists.",
         "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
         "An entry without any tag goes to the Inbox by itself.",
