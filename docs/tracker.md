@@ -44,7 +44,7 @@ Chunk goals: `docs/architecture.md` §8.
 | N21 | Snooze highlight, due label | Implemented (awaiting review) | Claude | Branch `claude/snooze-due-label`. Detail: the snooze option closest to the saved time is lit (`closestChoice`). List: created date replaced by a due label in a fixed 88 px column (`dueLabel`: in 30 min, in 2 hours, tomorrow, in 5 days, 3 weeks, overdue); all tag text centered. Not run or shot here. |
 | P1 | Pocket Spark: phone capture page | In progress | Claude | `phone-capture.md`. Installable offline page (PWA), Spark syntax kept as raw text, lines stored only on the phone, edit and delete. |
 | P2 | Pocket Spark: send to laptop | In progress | Claude | `phone-capture.md`. "Send to laptop" shows cycling QR frames; "Done, clear sent". |
-| P3 | Scan from phone | Planned |  | `phone-capture.md`. Camera pane in Spark and TinkerBell, frame decoding, progress bar, camera off when done. |
-| P4 | Phone import | Planned |  | `phone-capture.md`. Lines through the Spark parser into the Inbox, phone timestamps kept, duplicate check table (migration), toast. |
+| P3 | Scan from phone | In progress | Claude | `phone-capture.md`. Camera pane in Spark and TinkerBell, frame decoding, progress bar, camera off when done. |
+| P4 | Phone import | In progress | Claude | `phone-capture.md`. Lines through the Spark parser into the Inbox, phone timestamps kept, duplicate check table (migration), toast. |
 | P5 | Phone pairing (optional) | Planned |  | `phone-capture.md`. One-time laptop QR: tag and person list for phone autocomplete, key to encrypt payloads. |
 | N22 | Spark autocase | Implemented (awaiting review) | Claude | Branch `claude/autocase-tokens`. After a space, a typed #tag, smart tag, +person or -person is corrected to the stored casing (smart tags lower case); the caret stays put; new names stay as typed. Not run here. Also: in the sidebar a plain click on a tag or person selects only it, Ctrl+click adds or removes. |
