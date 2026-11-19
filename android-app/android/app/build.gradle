@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def vCode = Integer.parseInt(System.getenv("ANDROID_VERSION_CODE") ?: "1")
+def vName = System.getenv("ANDROID_VERSION_NAME") ?: "0.1.0"
+
 android {
     namespace = "app.tinkerbell.pocketspark"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,8 +11,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Play needs a higher versionCode for every upload: the CI run number.
-        versionCode (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("ANDROID_VERSION_NAME") ?: "0.1.0"
+        versionCode vCode
+        versionName vName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
