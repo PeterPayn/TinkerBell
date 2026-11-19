@@ -45,3 +45,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-19 | Tag and person numbers follow the selected status; plain click clears all other tag and person selections, status stays | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Lists of all tags or persons open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
+| 2026-11-19 | All show/hide and state transitions fade in and out, quick but smooth | ui-ux.md | Unconfirmed |
