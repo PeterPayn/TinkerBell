@@ -107,6 +107,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .winnote { position: fixed; top: 30px; right: 8px; z-index: 50; max-width: 260px; padding: 6px 8px; font-size: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border, var(--muted)); border-radius: 6px; }
 .wbtn .bellicon { display: block; border-radius: 50%; opacity: .9; }
 .wbtn:hover .bellicon { opacity: 1; }
+.wbtn.handover { width: 32px; height: 26px; }
 .wbtn.close:hover { color: #fff; background: var(--danger); }
 
 /* Main window */
