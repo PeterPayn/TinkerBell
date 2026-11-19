@@ -228,6 +228,7 @@ export const api = {
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null) =>
     call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox, follow_up_at: followUpAt }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
+  holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),
   updateEntryText: (id: number, text: string) =>
     call<Entry>("update_entry", { id, patch: { text } }),
