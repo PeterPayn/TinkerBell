@@ -158,6 +158,8 @@ impl Db {
         };
         // N7: default colors for top-level tags that have none (own colors stay).
         db.assign_missing_colors()?;
+        // 2026-11-19, once: tags that share one color get distinct ones.
+        db.rechoose_duplicate_colors_once()?;
         Ok(db)
     }
 

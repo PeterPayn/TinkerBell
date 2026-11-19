@@ -403,3 +403,29 @@ fn child_lifted_to_top_level_gets_a_color_at_once() {
     db.move_tag(c, None).unwrap();
     assert!(db.get_tag(c).unwrap().color.is_some());
 }
+
+#[test]
+fn duplicate_colors_are_rechosen_once_and_the_most_used_keeps_its_own() {
+    let db = db();
+    let mut ids = Vec::new();
+    for n in ["a", "b", "c", "d"] {
+        let id = db.create_tag(n, None).unwrap();
+        db.set_tag_color(id, Some("#62B8E8")).unwrap();
+        ids.push(id);
+    }
+    let e = db.create_entry("x", "spark").unwrap();
+    db.attach_tag(e, ids[2]).unwrap();
+    assert_eq!(db.rechoose_duplicate_colors_once().unwrap(), 3);
+    let colors: Vec<_> = ids
+        .iter()
+        .map(|i| db.get_tag(*i).unwrap().color.unwrap())
+        .collect();
+    assert_eq!(colors[2], "#62B8E8");
+    let mut sorted = colors.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(sorted.len(), 4);
+    // Second run changes nothing, even when Gunther picks equal colors on purpose.
+    db.set_tag_color(ids[0], Some("#62B8E8")).unwrap();
+    assert_eq!(db.rechoose_duplicate_colors_once().unwrap(), 0);
+}
