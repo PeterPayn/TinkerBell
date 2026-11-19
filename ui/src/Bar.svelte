@@ -170,12 +170,23 @@
   const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
   // From the all-tags list: switch it on and make sure its chip is in the row.
   function activate(t: Tag) {
+    if (viewing) {
+      // Picked from the all-tags list while an earlier entry is on the line: the tag goes to that entry.
+      if (!isPicked(t)) onEntry((id) => api.attachTag(id, t.id));
+      closePicker();
+      return;
+    }
     if (!picked.some((p) => p.id === t.id)) picked = [...picked, t];
     layout();
     closePicker();
   }
   // From the all-tags list: switch the person on for the next entries.
   function activatePerson(p: Person) {
+    if (viewing) {
+      if (!activePersons.some((x) => x.id === p.id)) onEntry((id) => api.attachPerson(id, p.id));
+      closePicker();
+      return;
+    }
     if (!pickedPersons.some((x) => x.id === p.id)) pickedPersons = [...pickedPersons, p];
     closePicker();
   }
@@ -425,6 +436,7 @@
         line = raw;
         ({ recent, at, draft } = walkState);
         resolvePending();
+        if (at >= 0) void showEntry();
       }
       info = e instanceof Error ? e.message : String(e);
     }
@@ -663,7 +675,7 @@
     {#if asking}
       <BriefPrompt onclose={closeCard} />
     {:else}
-      <TagPicker activeIds={picked.map((p) => p.id)} persons={personChips} activePersonIds={pickedPersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
+      <TagPicker activeIds={activeTags.map((p) => p.id)} persons={personChips} activePersonIds={activePersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
         {@render smartChips()}
       </TagPicker>
     {/if}
