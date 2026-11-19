@@ -49,3 +49,6 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | Entry panel: Private, Inbox, Important as smart tags on top; Inbox review button removes the flag, fades the row, opens the next entry | ui-ux.md | Unconfirmed |
 | 2026-11-19 | All checkboxes share one style (18 px, drawn tick, hover, focus ring, clickable label) | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Every person has their own color, picked like a tag color | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Hide eye on tags and persons: 2 s cancellable, fade then collapse; hidden ones off Spark unless typed | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Default state gets no marking (Open has no dot) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | No Review list or tag: Inbox is the one list for unsorted and needs-attention entries | requirements.md, Help | Unconfirmed |

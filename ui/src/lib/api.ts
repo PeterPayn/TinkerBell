@@ -25,7 +25,7 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "review" | "open" | "waiting" | "done" | "all" | "deleted";
+export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
@@ -56,6 +56,8 @@ export interface Tag {
   color: string | null;
   pinned: boolean;
   use_count: number;
+  /** Out of the sidebar list and Spark's chips; typing it still works. */
+  hidden: boolean;
 }
 
 /** A person (`+Name`): a flat list, no tree. */
@@ -64,6 +66,7 @@ export interface Person {
   name: string;
   use_count: number;
   color: string | null;
+  hidden: boolean;
 }
 
 /** A person in the sidebar: how many live entries carry the person. */
@@ -306,6 +309,7 @@ export const api = {
   reorderTag: (id: number, targetId: number, after: boolean) => call<null>("reorder_tag", { id, target_id: targetId, after }),
   setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
   setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),
+  setTagHidden: (id: number, hidden: boolean) => call<Tag>("set_tag_hidden", { id, hidden }),
   deleteTag: (id: number) => call<null>("delete_tag", { id }),
   restoreTag: (id: number) => call<Tag>("restore_tag", { id }),
   listTags: () => call<Tag[]>("list_tags"),
@@ -313,6 +317,7 @@ export const api = {
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
   reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
+  setPersonHidden: (id: number, hidden: boolean) => call<Person>("set_person_hidden", { id, hidden }),
   personCounts: (list: List = "all") => call<PersonCount[]>("person_counts", { list }),
   chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
   findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),

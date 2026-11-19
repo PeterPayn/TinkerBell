@@ -260,6 +260,12 @@ struct MoveTag {
 }
 
 #[derive(Deserialize)]
+struct HideItem {
+    id: i64,
+    hidden: bool,
+}
+
+#[derive(Deserialize)]
 struct PinTag {
     id: i64,
     pinned: bool,
@@ -444,6 +450,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: PinTag = args(name, value)?;
             db.set_tag_pinned(a.id, a.pinned)?;
             out(db.get_tag(a.id)?)
+        }
+        "set_tag_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_tag_hidden(a.id, a.hidden)?;
+            out(db.get_tag(a.id)?)
+        }
+        "set_person_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_person_hidden(a.id, a.hidden)?;
+            out(db.get_person(a.id)?)
         }
         "set_tag_color" => {
             let a: TagColor = args(name, value)?;

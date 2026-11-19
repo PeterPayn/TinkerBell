@@ -471,3 +471,19 @@ label.set-label { cursor: pointer; }
 .d-review.gone { opacity: 0; pointer-events: none; }
 .row { transition: opacity var(--fade) ease, background var(--fade) ease; }
 .row.leaving { opacity: 0; pointer-events: none; }
+
+/* Hide eye (tags and persons): appears on row hover, left of the dot; fades like everything else. */
+.f-item { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity var(--fade) ease, grid-template-rows var(--fade) ease var(--fade); }
+.f-item > .f-collapse { min-height: 0; }
+.f-item.fading { grid-template-rows: 0fr; opacity: 0; }
+.f-item.fading > .f-collapse { overflow: hidden; }
+.f-item.is-hidden .f-name { opacity: 0.55; }
+.f-hide { flex: none; display: grid; place-content: center; width: 20px; height: 24px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; opacity: 0; transition: opacity var(--fade) ease, color var(--fade) ease; }
+.f-row:hover .f-hide, .f-hide:focus-visible, .f-hide.off { opacity: 1; }
+.f-hide:hover { color: var(--fg); }
+.f-hide .strike, .sec-eye .strike { opacity: 0; transition: opacity var(--fade) ease; }
+.f-hide.off .strike, .sec-eye .strike { opacity: 1; }
+.sec-eye[aria-pressed="true"] { color: var(--fg); background: var(--hover); }
+.sec-eye { display: grid; place-content: center; padding: 0; }
+/* Open is the default state of every shown entry, so it gets no dot (the slot stays, rows keep their alignment). */
+.dot.open { visibility: hidden; }
