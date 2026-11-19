@@ -291,6 +291,7 @@ impl Db {
                 &EntryPatch {
                     description: Some(e.description.clone()),
                     inbox: Some(false),
+                    important: Some(e.important),
                     ..EntryPatch::default()
                 },
             )?;

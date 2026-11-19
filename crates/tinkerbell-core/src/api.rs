@@ -112,6 +112,8 @@ struct CreateEntry {
     #[serde(default)]
     inbox: bool,
     #[serde(default)]
+    important: bool,
+    #[serde(default)]
     follow_up_at: Option<i64>,
 }
 
@@ -302,6 +304,15 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             )?;
             for person_id in &a.person_ids {
                 db.attach_person(id, *person_id)?;
+            }
+            if a.important {
+                db.update_entry(
+                    id,
+                    &EntryPatch {
+                        important: Some(true),
+                        ..EntryPatch::default()
+                    },
+                )?;
             }
             out(db.get_entry(id)?)
         }

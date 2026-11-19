@@ -65,4 +65,5 @@ He does not always know what lands in these files.
 - Screenshot and test runs keep hide-from-capture off (a protected window captures black).
 - `tinkerbell-core` stays UI-free and tested. Every schema change is a new migration.
 - Never write user data outside the exe's folder.
+- UI, window and hotkey behaviour: `docs/ui-ux.md` is binding for every UI change (owner rule, 2026-11-19).
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.

@@ -15,6 +15,7 @@ export interface Entry {
   follow_up_at: number | null;
   private: boolean;
   inbox: boolean;
+  important: boolean;
   snooze_until: number | null;
   snooze_never: boolean;
   source: string;
@@ -126,6 +127,7 @@ export interface EntryPatch {
   description?: string;
   private?: boolean;
   inbox?: boolean;
+  important?: boolean;
   snooze_until?: number | null;
   snooze_never?: boolean;
 }
@@ -268,8 +270,8 @@ export const api = {
   gotoSet: (target: string) => call<null>("goto_set", { target }),
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = []) =>
-    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, follow_up_at: followUpAt }),
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false) =>
+    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),

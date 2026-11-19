@@ -132,7 +132,14 @@ impl Db {
                 reason,
             });
         }
-        out.sort_by_key(|r| (r.reason as u8, r.row.entry.modified_at, r.row.entry.id));
+        out.sort_by_key(|r| {
+            (
+                !(r.row.entry.important && r.reason == Reason::FollowUp),
+                r.reason as u8,
+                r.row.entry.modified_at,
+                r.row.entry.id,
+            )
+        });
         Ok(out)
     }
 

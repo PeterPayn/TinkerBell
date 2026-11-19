@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
+use crate::review::Reason;
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
@@ -91,6 +92,8 @@ impl Db {
         let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
         let searching = !query.trim().is_empty();
         let mut rows = Vec::new();
+        // Important entries that are due go to the top, whatever the sort.
+        let mut top: HashSet<i64> = HashSet::new();
         for entry in found {
             let keep = match list {
                 List::Inbox => entry.inbox && !entry.status.is_closed(),
@@ -121,6 +124,9 @@ impl Db {
             {
                 continue;
             }
+            if entry.important && self.review_reason(&entry) == Some(Reason::FollowUp) {
+                top.insert(entry.id);
+            }
             let tags = of_entry.into_iter().map(|t| t.name).collect();
             let persons = if entry.private {
                 Vec::new()
@@ -136,6 +142,8 @@ impl Db {
             });
         }
         sort_rows(&mut rows, sort, searching);
+        // Stable: inside each group the chosen sort stays.
+        rows.sort_by_key(|r| !top.contains(&r.entry.id));
         Ok(rows)
     }
 }
