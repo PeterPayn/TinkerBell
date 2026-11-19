@@ -670,6 +670,18 @@ fn minimize_window(app: AppHandle, which: String) {
     }
 }
 
+/// Maximize button of TinkerBell: maximizes, or restores when already maximized.
+#[tauri::command]
+fn toggle_maximize(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        if window.is_maximized().unwrap_or(false) {
+            let _ = window.unmaximize();
+        } else {
+            let _ = window.maximize();
+        }
+    }
+}
+
 /// Close button: closes only its own window. Spark also drops its tray icon.
 /// When both windows are closed, the app exits. The tray menu's Quit exits at once.
 #[tauri::command]
@@ -1099,6 +1111,7 @@ fn main() {
             open_main,
             hand_over,
             minimize_window,
+            toggle_maximize,
             close_window,
             set_spark_height
         ])
