@@ -46,5 +46,5 @@ Chunk goals: `docs/architecture.md` §8.
 | P2 | Pocket Spark: send to laptop | Implemented (awaiting review) | Claude | `phone-capture.md`. "Send to laptop" shows cycling QR frames; "Done, clear sent". |
 | P3 | Scan from phone | Implemented (awaiting review) | Claude | `phone-capture.md`. Camera pane in Spark and TinkerBell, frame decoding, progress bar, camera off when done. |
 | P4 | Phone import | Implemented (awaiting review) | Claude | `phone-capture.md`. Lines through the Spark parser into the Inbox, phone timestamps kept, duplicate check table (migration), toast. |
-| P5 | Phone pairing (optional) | Planned |  | `phone-capture.md`. One-time laptop QR: tag and person list for phone autocomplete, key to encrypt payloads. |
+| P5 | PhoneDrop tag, format ready for encryption | In progress | Claude | `phone-capture.md`. Phone lines land in the Inbox and carry the tag "PhoneDrop" until reviewed. No tag lists go to the phone. Transfer format reserves room for encryption (parked). |
 | N22 | Spark autocase | Implemented (awaiting review) | Claude | Branch `claude/autocase-tokens`. After a space, a typed #tag, smart tag, +person or -person is corrected to the stored casing (smart tags lower case); the caret stays put; new names stay as typed. Not run here. Also: in the sidebar a plain click on a tag or person selects only it, Ctrl+click adds or removes. |
