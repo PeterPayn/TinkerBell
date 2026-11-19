@@ -605,7 +605,8 @@
     const t = setInterval(() => api.now().then((n) => (nowSecs = n)).catch(() => {}), 60_000);
     return () => clearInterval(t);
   });
-  const dueOf = (r: Row) => dueLabel(r.follow_up_at ?? r.snooze_until, nowSecs);
+  // Closed or deleted entries have nothing coming up; "never remind" has no snooze time to show.
+  const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(r.follow_up_at ?? (r.snooze_never ? null : r.snooze_until), nowSecs));
 
 </script>
 
