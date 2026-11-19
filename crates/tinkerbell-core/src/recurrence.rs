@@ -270,6 +270,11 @@ impl Db {
             }
             let e = self.get_entry(source)?;
             let tag_ids: Vec<i64> = self.tags_of_entry(source)?.iter().map(|t| t.id).collect();
+            let person_ids: Vec<i64> = self
+                .persons_of_entry(source)?
+                .iter()
+                .map(|p| p.id)
+                .collect();
             let id = self.create_entry_tagged(
                 &e.text,
                 "recurring",
@@ -278,6 +283,9 @@ impl Db {
                 false,
                 Some(self.now()),
             )?;
+            for person_id in &person_ids {
+                self.attach_person(id, *person_id)?;
+            }
             self.update_entry(
                 id,
                 &EntryPatch {
@@ -443,6 +451,19 @@ mod tests {
             .map(|e| e.text)
             .collect();
         assert_eq!(texts.iter().filter(|t| *t == "Weekly report").count(), 3);
+    }
+
+    #[test]
+    fn copy_keeps_persons() {
+        let db = db();
+        let p = db.create_person("Chris").unwrap();
+        let id = db.create_entry("Sync", "t").unwrap();
+        db.attach_person(id, p).unwrap();
+        db.set_recurrence(id, Some(rule("day")), TODAY).unwrap();
+        assert_eq!(db.run_recurrences("2026-11-20").unwrap(), 1);
+        let copies = db.list_entries(None).unwrap();
+        let copy = copies.iter().find(|e| e.id != id).unwrap();
+        assert_eq!(db.persons_of_entry(copy.id).unwrap().len(), 1);
     }
 
     #[test]

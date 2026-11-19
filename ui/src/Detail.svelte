@@ -1,6 +1,6 @@
 <script lang="ts">
   import { reveals } from "./lib/reveal.svelte";
-  import { api, type Detail, type HistoryRow, type Tag } from "./lib/api";
+  import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
   import { SNOOZE_CHOICES, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
@@ -30,6 +30,8 @@
   let calMinutes = $state(30);
   let calNote = $state("");
   let suggest = $state<Tag[]>([]);
+  let personText = $state("");
+  let personSuggest = $state<Person[]>([]);
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
   const deleted = $derived(d?.deleted_at != null);
@@ -140,6 +142,34 @@
     });
   }
 
+  // Persons: type a name, Tab fills the top match, Enter saves. An unknown name is created.
+  const bare = (s: string) => s.trim().replace(/^\+/, "").replace(/^"(.*)"$/, "$1").trim();
+  async function findPersons() {
+    const q = bare(personText);
+    personSuggest = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
+  }
+  const addPerson = (p: Person) => {
+    personText = "";
+    personSuggest = [];
+    run(() => api.attachPerson(id, p.id));
+  };
+  function personKey(e: KeyboardEvent) {
+    if (e.key === "Tab" && personSuggest.length) {
+      e.preventDefault();
+      personText = personSuggest[0].name;
+      findPersons();
+    } else if (e.key === "Enter") {
+      const name = bare(personText);
+      if (!name) return;
+      run(async () => {
+        const person = await api.findOrCreatePerson(name);
+        await api.attachPerson(id, person.id);
+        personText = "";
+        personSuggest = [];
+      });
+    }
+  }
+
   async function remove() {
     await api.deleteEntry(id);
     ondeleted(id);
@@ -211,6 +241,19 @@
       {#if suggest.length}
         <div class="chips">
           {#each suggest as t (t.id)}<button type="button" class="chip flag" onclick={() => addTag(t)}>{t.name}</button>{/each}
+        </div>
+      {/if}
+
+      <span class="d-label">Persons</span>
+      <div class="chips">
+        {#each d.persons as p (p.id)}
+          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>+{p.name} ×</button>
+        {/each}
+        <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
+      </div>
+      {#if personSuggest.length}
+        <div class="chips">
+          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>+{p.name}</button>{/each}
         </div>
       {/if}
 

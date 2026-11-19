@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type Entry, type Rule, type Tag } from "./lib/api";
+  import { api, type Entry, type Person, type Rule, type Tag } from "./lib/api";
+  import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import DueCard from "./DueCard.svelte";
@@ -28,6 +29,38 @@
   let due = $state<string | null>(null);
   let picking = $state(false); // the all-tags list replaces the line
 
+  // Persons work like tags, with a flat list. Chips switched on stay on for the
+  // next entry. A typed `+Name` counts for this entry only and never turns a chip
+  // on. A typed `-Name` switches an active person off for this entry only.
+  // The row shows the active ones, then the typed ones, then the most recent.
+  const PERSON_ROW = 4;
+  let personChips = $state<Person[]>([]); // every live person, most recent first
+  let pickedPersons = $state<Person[]>([]);
+  let typedPersons = $state<{ name: string; person: Person | null }[]>([]);
+  type PItem = { key: string; name: string; person: Person | null; active: boolean; once: boolean; off: boolean };
+  let pItems = $derived.by(() => {
+    const items: PItem[] = [];
+    const seen = new Set<string>();
+    const add = (name: string, person: Person | null, active: boolean, once: boolean) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({ key, name, person, active, once, off: active && offNames.includes(key) });
+    };
+    for (const p of pickedPersons) add(p.name, p, true, false);
+    for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false, true);
+    const must = items.length;
+    for (const p of personChips) {
+      if (items.length >= Math.max(PERSON_ROW, must)) break;
+      add(p.name, p, false, false);
+    }
+    return items;
+  });
+  function togglePerson(p: Person) {
+    pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
+    input?.focus();
+  }
+
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
   type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due" | "every"; date?: string; rule?: Rule };
@@ -43,8 +76,11 @@
   let effDue = $derived(typedDue ?? due);
 
   // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
+  // `hintKind`: `#` tags, `+` persons, `-` an active person to switch off.
   let hint = $state<string | null>(null);
-  let suggestions = $state<Tag[]>([]);
+  let hintKind = $state<"tag" | "plus" | "minus">("tag");
+  let suggestions = $state<(Tag | Person)[]>([]);
+  const sigil = (k: "tag" | "plus" | "minus") => (k === "tag" ? "#" : k === "plus" ? "+" : "-");
   let sel = $state(0);
   let lookup = 0;
 
@@ -89,6 +125,11 @@
   }
   function refreshChips() {
     api.chipTags(500).then((c) => { chips = c; layout(); }).catch(() => {});
+    api.chipPersons(500).then((c) => {
+      personChips = c;
+      // A person deleted elsewhere must not stay switched on here.
+      pickedPersons = pickedPersons.flatMap((p) => c.filter((x) => x.id === p.id));
+    }).catch(() => {});
   }
   refreshChips();
 
@@ -150,6 +191,7 @@
   function clearPending() {
     resolveRun++; // a lookup still running must not bring the chips back
     pending = [];
+    typedPersons = [];
   }
 
   async function resolvePending() {
@@ -164,21 +206,38 @@
       const found = await api.findTags(name, 50);
       out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
-    if (mine === resolveRun) pending = out;
+    const people: { name: string; person: Person | null }[] = [];
+    for (const name of editing ? [] : plusNames(line, false)) {
+      const found = await api.findPersons(name, 50);
+      people.push({ name, person: found.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null });
+    }
+    if (mine === resolveRun) {
+      pending = out;
+      typedPersons = people;
+    }
   }
 
   async function oninput() {
     resolvePending();
-    const m = /(^|\s)#([^\s#]*)$/.exec(editing ? "" : line);
-    hint = m ? m[2] : null;
+    const text = editing ? "" : line;
+    const m = /(^|\s)#([^\s#]*)$/.exec(text);
+    const p = m ? null : personHint(text, pickedPersons.length > 0);
+    hintKind = m ? "tag" : (p?.kind ?? "tag");
+    hint = m ? m[2] : p ? p.text : null;
     sel = 0;
     const mine = ++lookup;
     if (hint !== null) {
-      const found = await api.findTags(hint);
+      const low = hint.toLowerCase();
+      const found: (Tag | Person)[] =
+        hintKind === "tag"
+          ? await api.findTags(hint)
+          : hintKind === "plus"
+            ? await api.findPersons(hint)
+            : pickedPersons.filter((x) => x.name.toLowerCase().includes(low)).sort((a, b) => Number(b.name.toLowerCase().startsWith(low)) - Number(a.name.toLowerCase().startsWith(low)));
       if (mine === lookup) {
         suggestions = found;
         // A name typed in full picks that tag, not a longer one that starts with it.
-        sel = Math.max(0, found.findIndex((t) => t.name.toLowerCase() === hint!.toLowerCase()));
+        sel = Math.max(0, found.findIndex((t) => t.name.toLowerCase() === low));
       }
     } else {
       suggestions = [];
@@ -186,12 +245,16 @@
   }
 
   function closeHint() {
+    lookup++; // a lookup still running must not bring the list back
     hint = null;
     suggestions = [];
   }
 
-  function pick(t: Tag) {
-    line = line.replace(/(?<=^|\s)#[^\s#]*$/, `#${t.name} `);
+  function pick(t: Tag | Person) {
+    line =
+      hintKind === "tag"
+        ? line.replace(/(?<=^|\s)#[^\s#]*$/, `#${t.name} `)
+        : line.replace(TRAILING(hintKind === "plus" ? "+" : "-"), `${sigil(hintKind)}${quoteName(t.name)} `);
     closeHint();
     resolvePending();
     input?.focus();
@@ -203,6 +266,8 @@
   let draft = "";
   let walk: Promise<void> = Promise.resolve();
   let editing = $derived(at >= 0);
+  // Active persons switched off for this entry by a typed `-Name`.
+  let offNames = $derived(minusNames(editing ? "" : line, false, pickedPersons.map((p) => p.name)).map((n) => n.toLowerCase()));
 
   // The saved-text ghost that fades out above the line. `saves` restarts it.
   let ghost = $state("");
@@ -251,11 +316,14 @@
   async function save() {
     const raw = line;
     const names = editing ? [] : tokenNames(raw, true);
-    const text = (editing ? raw : stripTokens(raw)).trim();
+    const activeNames = pickedPersons.map((p) => p.name);
+    const plus = editing ? [] : plusNames(raw, true);
+    const off = editing ? [] : minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
+    const text = (editing ? raw : composeText(stripTokens(raw), activeNames)).trim();
     closeHint();
     if (!text) {
       // Tags apply to the entry being saved, so a line of only tags saves nothing.
-      if (names.length > 0) flash("Tags go with an entry: add some text first");
+      if (names.length > 0 || off.length > 0) flash("Tags and persons go with an entry: add some text first");
       else line = "";
       return;
     }
@@ -285,7 +353,12 @@
             if (!ids.includes(tag.id)) ids.push(tag.id);
           }
         }
-        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null);
+        const personIds = pickedPersons.filter((p) => !off.includes(p.name.toLowerCase())).map((p) => p.id);
+        for (const name of plus) {
+          const person = await api.findOrCreatePerson(name);
+          if (!personIds.includes(person.id)) personIds.push(person.id);
+        }
+        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds);
         if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
         due = null;
         refreshChips();
@@ -331,7 +404,9 @@
     const listOpen = hint !== null && suggestions.length > 0;
     // Tab completes the name in the line. Enter completes it only when the typed
     // part is not already a whole tag name; otherwise Enter saves the entry.
-    const partial = listOpen && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
+    // Persons: Enter always saves (an unknown name is created), except in `-`,
+    // where a partial name has nothing to create and is completed first.
+    const partial = listOpen && hintKind !== "plus" && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
     if (listOpen && (event.key === "Tab" || (event.key === "Enter" && partial))) {
       event.preventDefault();
       pick(suggestions[sel]);
@@ -407,7 +482,7 @@
     }
   }
   $effect(() => {
-    void [width, rows, row.length, loose.length, expanded, effDue];
+    void [width, rows, row.length, loose.length, pItems.length, expanded, effDue];
     fold().then(() => tick()).then(() => fit(false));
   });
   $effect(() => {
@@ -480,9 +555,13 @@
     {#if hint !== null}
       <div class="chips suggest" role="listbox">
         {#each suggestions as t, i (t.id)}
-          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
+          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>{sigil(hintKind)}{t.name}</button>
         {:else}
-          <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}</span>
+          <span class="info">
+            {#if hintKind === "tag"}{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}
+            {:else if hintKind === "plus"}{hint === "" ? "Type a name: Enter creates a new person" : `New person "${hint}": press Enter`}
+            {:else}No active person matches{/if}
+          </span>
         {/each}
       </div>
     {:else}
@@ -495,6 +574,16 @@
         {/each}
         {#if shown < row.length}
           <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>
+        {/if}
+        {#if pItems.length > 0}
+          <span class="sep" aria-hidden="true"></span>
+          {#each pItems as it (it.key)}
+            {#if it.person}
+              <button type="button" class="chip personchip" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}>{#if it.active && !it.off}✓ {/if}<span class="nm">+{it.name}</span></button>
+            {:else}
+              <span class="chip personchip once fresh" title="Only for the entry you are typing">+{it.name} · new</span>
+            {/if}
+          {/each}
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>

@@ -50,18 +50,33 @@ pub(crate) fn mask_private(entry: &mut Entry) {
     }
 }
 
-/// One list row: the entry plus its tag names. Private text is withheld.
+/// One list row: the entry plus its tag and person names. Private text is
+/// withheld, and so are the person names (the filter still counts them).
 #[derive(Debug, Clone, Serialize)]
 pub struct Row {
     #[serde(flatten)]
     pub entry: Entry,
     pub tags: Vec<String>,
+    pub persons: Vec<String>,
 }
 
 impl Db {
     /// Entries for the main window. A blank `query` means no search. With
     /// `tag_ids`, an entry must sit in every one of those tags or below it.
     pub fn browse(&self, list: List, query: &str, sort: Sort, tag_ids: &[i64]) -> Result<Vec<Row>> {
+        self.browse_with(list, query, sort, tag_ids, &[])
+    }
+
+    /// Like `browse`, and an entry must also carry every one of `person_ids`.
+    /// Persons are a flat list: no children, no inheritance.
+    pub fn browse_with(
+        &self,
+        list: List,
+        query: &str,
+        sort: Sort,
+        tag_ids: &[i64],
+        person_ids: &[i64],
+    ) -> Result<Vec<Row>> {
         let wanted: Vec<HashSet<i64>> = tag_ids
             .iter()
             .map(|&id| Ok(self.tag_subtree(id)?.into_iter().collect()))
@@ -99,10 +114,26 @@ impl Db {
             {
                 continue;
             }
+            let persons = self.persons_of_entry(entry.id)?;
+            if !person_ids
+                .iter()
+                .all(|id| persons.iter().any(|p| p.id == *id))
+            {
+                continue;
+            }
             let tags = of_entry.into_iter().map(|t| t.name).collect();
+            let persons = if entry.private {
+                Vec::new()
+            } else {
+                persons.into_iter().map(|p| p.name).collect()
+            };
             let mut entry = entry;
             mask_private(&mut entry);
-            rows.push(Row { entry, tags });
+            rows.push(Row {
+                entry,
+                tags,
+                persons,
+            });
         }
         sort_rows(&mut rows, sort, searching);
         Ok(rows)

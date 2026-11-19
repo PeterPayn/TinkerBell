@@ -20,6 +20,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
 - **Tag**: color-coded label. Tags can have one parent, which builds the folder tree.
+- **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no folder, no inheritance.
 - **Inbox**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
 - **Status**: Open, Waiting (handed off), Done, Dropped.
@@ -34,6 +35,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
+- **Persons (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips (active ones, then typed ones, then the most recent, 4 in the row) are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of the Inbox.
 - **Private toggle**: on the bar, sticky like tags.
 - **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
@@ -47,6 +49,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Folder tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A folder shows entries of its tag and its child tags. No real folders exist.
 - **Filter chips** and text search.
 - **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
+- **Persons list** in the sidebar below the folders: flat, with counts; click filters (AND with the tag filter); rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
