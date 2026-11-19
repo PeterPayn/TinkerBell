@@ -522,6 +522,69 @@
           300
         ]
       ]
+    },
+    {
+      "name": "settings-dark",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "shot"
+        ]
+      ]
+    },
+    {
+      "name": "settings-light",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "button.chip:has-text('Light')"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
     }
   ]
 }
