@@ -7,7 +7,7 @@
   import DueCard from "./DueCard.svelte";
   import TagPicker from "./TagPicker.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-  import { dayKey, fromInputDate, hourOf } from "./lib/snooze";
+  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS } from "./lib/snooze";
   import { repeatLabel } from "./lib/repeat";
 
   let line = $state("");
@@ -102,8 +102,13 @@
       await api.runRecurrences(dayKey(now)).catch(() => 0);
       dueCount = await api.reviewCount();
       if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
-        asking = true;
-        walking = false;
+        // An empty brief is not worth asking about. It is checked again every minute,
+        // so it still shows up once something becomes due.
+        const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
+        if (b.due.length + b.soon.length + b.untouched.length > 0) {
+          asking = true;
+          walking = false;
+        }
       }
     } catch {
       // The counter is a convenience: a failed refresh shows the old number.

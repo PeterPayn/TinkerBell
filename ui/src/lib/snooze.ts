@@ -82,3 +82,6 @@ export function endOfDay(nowSecs: number, addDays = 0): number {
 export function hourOf(nowSecs: number): number {
   return new Date(nowSecs * 1000).getHours();
 }
+
+/** How many days ahead the morning brief looks for follow-ups. */
+export const SOON_DAYS = 7;
