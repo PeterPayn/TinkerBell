@@ -4,7 +4,7 @@
   // A sidebar section with a header that folds it. The state is remembered in the
   // webview storage, which lives next to the exe. An optional action (such as a "+")
   // sits at the right end of the header.
-  let { id, title, children, action }: { id: string; title: string; children: Snippet; action?: Snippet } = $props();
+  let { id, title, children, action, help }: { id: string; title: string; children: Snippet; action?: Snippet; help?: string } = $props();
 
   const key = () => `tinkerbell.section.${id}`;
   let closed = $state(false);
@@ -23,7 +23,7 @@
   }
 </script>
 
-<section class="side-section" aria-label={title}>
+<section class="side-section" aria-label={title} data-help={help}>
   <div class="sec-bar">
     <button type="button" class="sec-head" aria-expanded={!closed} onclick={toggle}>
       <span class="caret">{closed ? "▸" : "▾"}</span><span>{title}</span>

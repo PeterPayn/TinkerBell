@@ -3,17 +3,15 @@
   import { api, type DbInfo } from "./lib/api";
   import { importFiles } from "./lib/drop";
 
-  let { onclose, onimported }: { onclose: () => void; onimported: (message: string) => void } = $props();
+  let { onimported }: { onimported: (message: string) => void } = $props();
 
   let info = $state<DbInfo | null>(null);
   let message = $state("");
   let failed = $state(false);
   let busy = $state(false);
-  let close: HTMLButtonElement;
   let picker: HTMLInputElement;
 
   onMount(() => {
-    close?.focus();
     api.databaseInfo().then((i) => (info = i));
   });
 
@@ -55,15 +53,8 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), onclose())} />
-
-<div class="modal-back" role="presentation" onclick={onclose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Database" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-    <header class="d-head">
-      <span class="d-title">Database</span>
-      <button type="button" class="chip" bind:this={close} onclick={onclose}>Close</button>
-    </header>
-    <div class="modal-body">
+<section class="content settings" data-help="database">
+  <h1 class="brief-title">Database</h1>
       <h2 class="brief-h">Current file</h2>
       {#if info}
         <p class="db-path">{info.path}</p>
@@ -93,6 +84,4 @@
         <li><strong>Import</strong> adds the entries of a .txt or .csv file. <strong>Export CSV</strong> saves all entries next to the exe.</li>
         <li>Spark and TinkerBell always use the same file. Both reload after a switch.</li>
       </ul>
-    </div>
-  </div>
-</div>
+</section>

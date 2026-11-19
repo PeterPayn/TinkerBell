@@ -3,30 +3,17 @@
   import { api, call } from "./lib/api";
   import about from "./lib/about.generated.json";
 
-  let { onclose }: { onclose: () => void } = $props();
-
-  let close: HTMLButtonElement;
-
   let schema = $state<number | null>(null);
   let dbPath = $state("");
 
   onMount(() => {
-    close?.focus();
     call<number>("schema_version").then((v) => (schema = v)).catch(() => {});
     api.databaseInfo().then((i) => (dbPath = i.path)).catch(() => {});
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), onclose())} />
-
-<div class="modal-back" role="presentation" onclick={onclose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label="About TinkerBell" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-    <header class="d-head">
-      <span class="d-title">TinkerBell {about.version}</span>
-      <button type="button" class="chip" bind:this={close} onclick={onclose}>Close</button>
-    </header>
-    <div class="modal-body">
-      <h2 class="brief-h">About</h2>
+<section class="content settings" data-help="about">
+  <h1 class="brief-title">About TinkerBell {about.version}</h1>
       <dl class="keys">
         <dt>Version</dt><dd>{about.version}</dd>
         <dt>Made by</dt><dd>PeterPain Studios - Gunther Berthold</dd>
@@ -42,6 +29,4 @@
           <li><span>{p.name} {p.version}</span><span class="muted">{p.license}</span></li>
         {/each}
       </ul>
-    </div>
-  </div>
-</div>
+</section>
