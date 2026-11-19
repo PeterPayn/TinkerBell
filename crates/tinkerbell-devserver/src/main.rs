@@ -185,7 +185,7 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
                 json!({"changed": false, "info": info})
             })
         }
-        "database_show_folder" => Some(Value::Null),
+        "database_show_folder" | "add_to_calendar" => Some(Value::Null),
         "set_hide_from_capture" => Some(args.get("hidden").cloned().unwrap_or(json!(false))),
         _ => None,
     }

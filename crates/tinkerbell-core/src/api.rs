@@ -39,6 +39,30 @@ fn out<T: serde::Serialize>(value: T) -> Result<Value> {
 }
 
 #[derive(Deserialize)]
+struct SetRecurrence {
+    id: i64,
+    rule: Option<crate::recurrence::Rule>,
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct ParseRepeat {
+    spec: String,
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct Today {
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct PauseSchedule {
+    schedule_id: i64,
+    paused: bool,
+}
+
+#[derive(Deserialize)]
 struct Id {
     id: i64,
 }
@@ -218,6 +242,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
     let value = if value.is_null() { json!({}) } else { value };
     match name {
         "now" => out(db.now()),
+        "parse_repeat" => {
+            let a: ParseRepeat = args(name, value)?;
+            out(crate::recurrence::Rule::parse(&a.spec, &a.today))
+        }
         "parse_due" => {
             let a: ParseDue = args(name, value)?;
             out(crate::smart::parse_due(&a.spec, &a.today))
@@ -246,6 +274,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.set_status(a.id, a.status)?)
         }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
+        "set_recurrence" => {
+            let a: SetRecurrence = args(name, value)?;
+            out(db.set_recurrence(a.id, a.rule, &a.today)?)
+        }
+        "run_recurrences" => out(db.run_recurrences(&args::<Today>(name, value)?.today)?),
+        "pile_ups" => out(db.pile_ups()?),
+        "set_schedule_paused" => {
+            let a: PauseSchedule = args(name, value)?;
+            out(db.set_schedule_paused(a.schedule_id, a.paused)?)
+        }
         "end_of_day" => out(db.end_of_day()?),
         "reveal" => out(db.reveal(args::<Id>(name, value)?.id)?),
         "hand_off" => {

@@ -62,8 +62,33 @@ export interface TagNode extends Tag {
 }
 
 /** An entry for the detail panel: private text is withheld by the core. */
+export type RepeatKind = "daily" | "weekdays" | "weekly" | "monthly";
+
+/** A repeat rule. `weekday`: 0 = Sunday .. 6 = Saturday (weekly). `month_day`: 1..31 (monthly). */
+export interface Rule {
+  kind: RepeatKind;
+  weekday?: number | null;
+  month_day?: number | null;
+}
+
+export interface Schedule {
+  id: number;
+  rule: Rule;
+  next_date: string;
+  paused: boolean;
+}
+
+/** A schedule with two or more open copies: asks whether to pause. */
+export interface PileUp {
+  schedule_id: number;
+  entry_id: number;
+  text: string;
+  open: number;
+}
+
 export interface Detail extends Entry {
   tags: Tag[];
+  schedule: Schedule | null;
 }
 
 /** The real text of a private entry, sent only on reveal. */
@@ -178,6 +203,16 @@ export const api = {
   databaseOpen: () => call<DbChange>("database_open"),
   databaseCreate: () => call<DbChange>("database_create"),
   databaseMove: () => call<DbChange>("database_move"),
+  /** The repeat rule a typed `#every:<spec>` means, or null. `today` is the local date. */
+  parseRepeat: (spec: string, today: string) => call<Rule | null>("parse_repeat", { spec, today }),
+  /** Sets, changes or (rule null) ends the repeat of an entry. */
+  setRecurrence: (id: number, rule: Rule | null, today: string) => call<Schedule | null>("set_recurrence", { id, rule, today }),
+  /** Makes the copies due today or earlier. Safe to call often. Returns how many were made. */
+  runRecurrences: (today: string) => call<number>("run_recurrences", { today }),
+  pileUps: () => call<PileUp[]>("pile_ups"),
+  setSchedulePaused: (scheduleId: number, paused: boolean) => call<null>("set_schedule_paused", { schedule_id: scheduleId, paused }),
+  /** Writes an .ics next to the exe and opens it in the default calendar app. */
+  addToCalendar: (id: number, date: string, time: string, minutes: number) => call<null>("add_to_calendar", { id, date, time, minutes }),
   /** Done entries not celebrated yet, newest first. Marks them celebrated. */
   endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
   review: () => call<ReviewRow[]>("review"),

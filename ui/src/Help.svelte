@@ -40,6 +40,18 @@
       ],
     },
     {
+      title: "Tags and folders",
+      steps: [
+        "Folders on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
+        "Click the pencil ✎ next to a tag to rename it, move it (Inside), pin it, give it a color, or add a child tag. Children inherit the color until you set their own; Inherit takes it back.",
+        "Delete tag has an Undo. Pinned tags come first on Spark.",
+      ],
+    },
+    {
+      title: "Start with Windows",
+      steps: ["Autostart in the main window starts TinkerBell with Windows. Only Spark opens, in the tray."],
+    },
+    {
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
@@ -57,9 +69,25 @@
       ],
     },
     {
+      title: "Repeating entries",
+      steps: [
+        "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
+        "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
+        "When two copies are open, Review and the due walk-through ask: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "Choosing Does not repeat ends the schedule. Existing copies stay.",
+      ],
+    },
+    {
+      title: "Add to calendar",
+      steps: [
+        "In the detail panel, click Add to calendar, pick date, time and length, then Open in calendar.",
+        "Your calendar app opens the event (in Outlook: Save & Close). Private entries are not sent.",
+      ],
+    },
+    {
       title: "End of day",
       steps: [
-        "Click End of day in the main window. Everything you finished since the last time is celebrated, one by one.",
+        "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one.",
         "Each finished entry is celebrated once. Private entries show as Private item. Dropped entries are not celebrated.",
         "Click the list to show everything at once. Esc closes.",
       ],
@@ -89,6 +117,10 @@
       ],
     },
     {
+      title: "About",
+      steps: ["About in the list on the left shows the version, who made TinkerBell, the database file and the open source licences."],
+    },
+    {
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
@@ -104,6 +136,7 @@
     ["Up / Down", "Walk through recent entries"],
     ["#name", "Add a tag. Tab picks the top match"],
     ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
+    ["#every:mon", "Repeat this entry (day, weekdays, a weekday, month)"],
     ["Esc", "Clear the line, then hand focus back"],
   ]);
   const main = [

@@ -291,3 +291,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 @keyframes eod-pop { 0% { transform: scale(0); } 70% { transform: scale(1.4); } 100% { transform: scale(1); } }
 @keyframes eod-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 460px) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .eod-bit { display: none; } .eod-day, .eod-item, .eod-check, .eod-done { animation: none; } }
+
+/* Repeating entries: the pause question */
+.pileup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.pileup-text { flex: 1 1 200px; }

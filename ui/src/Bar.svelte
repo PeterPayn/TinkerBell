@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type Entry, type Tag } from "./lib/api";
+  import { api, type Entry, type Rule, type Tag } from "./lib/api";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import DueCard from "./DueCard.svelte";
   import TagPicker from "./TagPicker.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, fromInputDate, hourOf } from "./lib/snooze";
+  import { repeatLabel } from "./lib/repeat";
 
   let line = $state("");
   let info = $state("");
@@ -29,7 +30,7 @@
 
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
-  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due"; date?: string };
+  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due" | "every"; date?: string; rule?: Rule };
   let pending = $state<Pending[]>([]);
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
@@ -37,6 +38,7 @@
   let loose = $derived(pending.filter((p) => !p.smart && (!p.tag || !row.some((c) => c.id === p.tag!.id))));
   let typedInbox = $derived(pending.some((p) => p.smart === "inbox"));
   let typedPrivate = $derived(pending.some((p) => p.smart === "private"));
+  let typedEvery = $derived(pending.find((p) => p.smart === "every")?.rule ?? null);
   let typedDue = $derived(pending.find((p) => p.smart === "due")?.date ?? null);
   let effDue = $derived(typedDue ?? due);
 
@@ -54,8 +56,10 @@
 
   async function refreshDue() {
     try {
-      dueCount = await api.reviewCount();
       const now = await api.now();
+      // Copies of repeating entries; a read-only database must not stop the counter.
+      await api.runRecurrences(dayKey(now)).catch(() => 0);
+      dueCount = await api.reviewCount();
       if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
         asking = true;
         walking = false;
@@ -113,13 +117,17 @@
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
-  // A `#word` that is a smart tag (`#inbox`, `#private`, `#due:fri`), or null.
+  // A `#word` that is a smart tag (`#inbox`, `#private`, `#due:fri`, `#every:mon`), or null.
   async function smartOf(name: string): Promise<Pending | null> {
     const low = name.toLowerCase();
     if (low === "inbox" || low === "private") return { name, tag: null, smart: low };
     if (low.startsWith("due:")) {
       const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
       if (date) return { name, tag: null, smart: "due", date };
+    }
+    if (low.startsWith("every:")) {
+      const rule = await api.parseRepeat(low.slice(6), dayKey(await api.now()));
+      if (rule) return { name, tag: null, smart: "every", rule };
     }
     return null;
   }
@@ -265,17 +273,20 @@
         let asPrivate = priv;
         let asInbox = inbox;
         let dueDate = due;
+        let repeat: Rule | null = null;
         for (const name of names) {
           const smart = await smartOf(name);
           if (smart?.smart === "inbox") asInbox = true;
           else if (smart?.smart === "private") asPrivate = true;
           else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
+          else if (smart?.smart === "every") repeat = smart.rule ?? null;
           else {
             const tag = await api.findOrCreateTag(name);
             if (!ids.includes(tag.id)) ids.push(tag.id);
           }
         }
-        await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null);
+        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null);
+        if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
         due = null;
         refreshChips();
       }
@@ -419,6 +430,9 @@
   <button type="button" class="chip smart" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{effDue ? dueText(effDue) : "Due"}
   </button>
+  {#if typedEvery}
+    <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
+  {/if}
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->

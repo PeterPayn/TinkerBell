@@ -1,7 +1,8 @@
 <script lang="ts">
   import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Tag } from "./lib/api";
-  import { SNOOZE_CHOICES, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { SNOOZE_CHOICES, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
   let {
     id,
@@ -23,6 +24,11 @@
   let handedTo = $state("");
   let followUp = $state("");
   let tagText = $state("");
+  let showCal = $state(false);
+  let calDate = $state("");
+  let calTime = $state("09:00");
+  let calMinutes = $state(30);
+  let calNote = $state("");
   let suggest = $state<Tag[]>([]);
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
@@ -95,6 +101,25 @@
   }
   const snoozeDate = (value: string) =>
     run(() => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
+
+  async function setRepeat(spec: string) {
+    const today = dayKey(await api.now());
+    const rule = spec ? await api.parseRepeat(spec, today) : null;
+    run(() => api.setRecurrence(id, rule, today));
+  }
+
+  // The form opens on the follow-up date, else the next working day.
+  async function openCalendarForm() {
+    calNote = "";
+    calDate = followUp || toInputDate(snoozeUntil("tomorrow", await api.now()));
+    showCal = true;
+  }
+  const addToCalendar = () =>
+    run(async () => {
+      await api.addToCalendar(id, calDate, calTime, calMinutes);
+      showCal = false;
+      calNote = "Opened in your calendar app.";
+    });
 
   async function findTags() {
     suggest = tagText.trim() ? (await api.findTags(tagText, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
@@ -208,6 +233,42 @@
         </button>
         {#if d.handed_to}<button type="button" class="chip" onclick={() => run(() => api.takeBack(id))}>Take back</button>{/if}
       </div>
+
+      <span class="d-label">
+        Repeat: {d.schedule ? `${repeatLabel(d.schedule.rule)}${d.schedule.paused ? " (paused)" : `, next ${d.schedule.next_date}`}` : "off"}
+      </span>
+      <div class="chips">
+        <select class="d-date" aria-label="Repeat" value={repeatSpec(d.schedule?.rule)} onchange={(e) => setRepeat(e.currentTarget.value)}>
+          <option value="">Does not repeat</option>
+          <option value="day">Every day</option>
+          <option value="weekdays">Every weekday</option>
+          {#each WEEKDAY_SPECS as w (w)}<option value={w}>Every {w.charAt(0).toUpperCase() + w.slice(1)}</option>{/each}
+          <option value="month">Every month, on today's day</option>
+        </select>
+        {#if d.schedule}
+          <button type="button" class="chip" onclick={() => run(() => api.setSchedulePaused(d!.schedule!.id, !d!.schedule!.paused))}>
+            {d.schedule.paused ? "Resume" : "Pause"}
+          </button>
+        {/if}
+      </div>
+
+      <span class="d-label">Calendar</span>
+      <div class="chips">
+        <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
+        {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
+        {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
+      </div>
+      {#if showCal}
+        <div class="chips">
+          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
+          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
+          <select class="d-date" bind:value={calMinutes} aria-label="Length">
+            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
+          </select>
+          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
+          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
+        </div>
+      {/if}
 
       <span class="d-label">
         Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}

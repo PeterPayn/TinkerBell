@@ -17,6 +17,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
     include_str!("../migrations/002_settings.sql"),
     include_str!("../migrations/003_celebrated.sql"),
+    include_str!("../migrations/004_recurrence.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -39,6 +40,10 @@ pub enum DbError {
     EmptyText,
     #[error("not found")]
     NotFound,
+    #[error("that is not a valid date or repeat rule")]
+    BadSchedule,
+    #[error("private entries are not sent to the calendar")]
+    PrivateEntry,
     #[error("a tag with this name already exists here")]
     DuplicateTag,
     #[error("a tag cannot move into itself or its own children")]

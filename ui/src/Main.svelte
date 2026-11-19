@@ -7,8 +7,10 @@
   import About from "./About.svelte";
   import DatabaseDialog from "./DatabaseDialog.svelte";
   import EndOfDay from "./EndOfDay.svelte";
+  import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
+  import { dayKey } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
@@ -106,6 +108,12 @@
   });
 
   onMount(async () => {
+    // Repeating entries that came due while the app was closed.
+    try {
+      await api.runRecurrences(dayKey(await api.now()));
+    } catch {
+      // A failed run only means the copies come at the next try.
+    }
     await Promise.all([loadCounts(), loadTags()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
@@ -263,6 +271,7 @@
     <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
       <span>Morning brief</span>
     </button>
+    <button type="button" class="list" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}><span>End of day</span></button>
     {#each lists as l (l.id)}
       <button type="button" class="list" class:on={!showBrief && !showHelp && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (selected = null))}>
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
@@ -288,7 +297,6 @@
           <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
         {/each}
       </span>
-      <button type="button" class="chip eod-btn" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
       <span class="sorts" role="group" aria-label="Import and export">
         <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
         <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
@@ -310,6 +318,8 @@
         <button type="button" class="chip" onclick={() => (filters = [])}>Clear</button>
       </div>
     {/if}
+
+    {#if list === "review"}<PileUps onchange={refresh} />{/if}
 
     {#if error}
       <p class="info">{error}</p>
