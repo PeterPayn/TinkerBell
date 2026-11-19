@@ -13,9 +13,9 @@
       title: "Move entries together",
       steps: [
         "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
-        "Drag one entry, or any ticked one, onto a Status (Open, Waiting, Done), a folder or a person in the sidebar.",
-        "A folder move takes the entries out of the folder you are viewing. A person is added. Undo stays for 8 seconds.",
-        "+ New entry adds one in the list; the folders and persons you filter by are attached.",
+        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Open, Waiting, Done, Drop, Delete or Restore, Clear) act on all ticked entries. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half); tags change places among their siblings.",
+        "Dropping on a tag takes the entries out of the tag you are viewing. A person is added. Undo stays for 8 seconds.",
+        "+ New entry adds one in the list; the tags and persons you filter by are attached.",
       ],
     },
     {
@@ -62,15 +62,15 @@
         "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
-        "Pick tags in the folder tree to filter. Several tags narrow the list.",
-        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the folder tree. The pencil ✎ renames or deletes a person; delete has an Undo. On a private entry the list does not show the person.",
+        "Pick tags in the tag tree to filter. Several tags narrow the list.",
+        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the tag treer tree. The pencil ✎ renames or deletes a person; delete has an Undo. On a private entry the list does not show the person.",
         "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
     {
-      title: "Tags and folders",
+      title: "Tags",
       steps: [
-        "Folders on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
+        "Tags on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
         "Click the pencil ✎ next to a tag to rename it, move it (Inside), pin it, give it a color, or add a child tag. Children inherit the color until you set their own; Inherit takes it back.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
       ],

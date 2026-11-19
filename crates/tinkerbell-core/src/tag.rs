@@ -196,8 +196,47 @@ impl Db {
         Ok(())
     }
 
+    /// Puts a tag next to a sibling (same parent): before it, or after it when
+    /// `after` is set. Only the tags of that level change places.
+    pub fn reorder_tag(&self, id: i64, target_id: i64, after: bool) -> Result<()> {
+        self.writable()?;
+        let tag = self.get_tag(id)?;
+        let target = self.get_tag(target_id)?;
+        if tag.parent_id != target.parent_id || id == target_id {
+            return Err(DbError::NotFound);
+        }
+        let mut stmt = self.conn.prepare(
+            "SELECT id FROM tag WHERE deleted_at IS NULL AND parent_id IS ?1 AND id != ?2
+             ORDER BY position, name COLLATE NOCASE",
+        )?;
+        let mut ids: Vec<i64> = stmt
+            .query_map(params![tag.parent_id, id], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let at = ids
+            .iter()
+            .position(|x| *x == target_id)
+            .ok_or(DbError::NotFound)?;
+        ids.insert(at + usize::from(after), id);
+        // Spread over the old positions of this level so other levels keep theirs.
+        let mut slots: Vec<i64> = ids
+            .iter()
+            .map(|i| {
+                self.conn
+                    .query_row("SELECT position FROM tag WHERE id = ?1", [i], |r| r.get(0))
+            })
+            .collect::<rusqlite::Result<_>>()?;
+        slots.sort_unstable();
+        for (i, slot) in ids.iter().zip(slots) {
+            self.conn.execute(
+                "UPDATE tag SET position = ?1 WHERE id = ?2",
+                params![slot, i],
+            )?;
+        }
+        Ok(())
+    }
+
     /// Every live tag with its effective color and entry count (the tag and
-    /// everything below it), by name. The UI builds the tree from `parent_id`.
+    /// everything below it), in the hand-made order. The UI builds the tree from `parent_id`.
     pub fn tag_tree(&self) -> Result<Vec<TagNode>> {
         let tags = self.list_tags()?;
         let by_id: HashMap<i64, &Tag> = tags.iter().map(|t| (t.id, t)).collect();
@@ -244,7 +283,7 @@ impl Db {
     /// All live tags, by name.
     pub fn list_tags(&self) -> Result<Vec<Tag>> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE"
+            "SELECT {COLS} FROM tag WHERE deleted_at IS NULL ORDER BY position, name COLLATE NOCASE"
         ))?;
         let rows = stmt.query_map([], map_tag)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -401,5 +440,35 @@ impl Db {
         ))?;
         let rows = stmt.query_map([], map_entry)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use crate::db::Db;
+
+    #[test]
+    fn tags_reorder_among_siblings_only() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        let a = db.create_tag("a", None).unwrap();
+        let b = db.create_tag("b", None).unwrap();
+        let c = db.create_tag("c", None).unwrap();
+        let kid = db.create_tag("kid", Some(a)).unwrap();
+        let names = |db: &Db| {
+            db.list_tags()
+                .unwrap()
+                .into_iter()
+                .filter(|t| t.parent_id.is_none())
+                .map(|t| t.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&db), ["a", "b", "c"]);
+        db.reorder_tag(c, a, false).unwrap();
+        assert_eq!(names(&db), ["c", "a", "b"]);
+        db.reorder_tag(c, b, true).unwrap();
+        assert_eq!(names(&db), ["a", "b", "c"]);
+        // Different level: refused.
+        assert!(db.reorder_tag(kid, b, false).is_err());
     }
 }

@@ -112,10 +112,38 @@ impl Db {
         Ok(())
     }
 
-    /// All live persons, by name.
+    /// Puts a person before another one, or after it when `after` is set.
+    pub fn reorder_person(&self, id: i64, target_id: i64, after: bool) -> Result<()> {
+        self.writable()?;
+        self.get_person(id)?;
+        self.get_person(target_id)?;
+        if id == target_id {
+            return Err(DbError::NotFound);
+        }
+        let mut ids: Vec<i64> = self
+            .list_persons()?
+            .into_iter()
+            .map(|p| p.id)
+            .filter(|x| *x != id)
+            .collect();
+        let at = ids
+            .iter()
+            .position(|x| *x == target_id)
+            .ok_or(DbError::NotFound)?;
+        ids.insert(at + usize::from(after), id);
+        for (n, i) in ids.iter().enumerate() {
+            self.conn.execute(
+                "UPDATE person SET position = ?1 WHERE id = ?2",
+                params![n as i64 + 1, i],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// All live persons, in the hand-made order.
     pub fn list_persons(&self) -> Result<Vec<Person>> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {COLS} FROM person WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE"
+            "SELECT {COLS} FROM person WHERE deleted_at IS NULL ORDER BY position, name COLLATE NOCASE"
         ))?;
         let rows = stmt.query_map([], map_person)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -127,7 +155,7 @@ impl Db {
             "SELECT p.id, p.name, p.use_count,
                     (SELECT count(*) FROM entry_person ep JOIN entry e ON e.id = ep.entry_id
                      WHERE ep.person_id = p.id AND e.deleted_at IS NULL)
-             FROM person p WHERE p.deleted_at IS NULL ORDER BY p.name COLLATE NOCASE",
+             FROM person p WHERE p.deleted_at IS NULL ORDER BY p.position, p.name COLLATE NOCASE",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok(PersonCount {
@@ -256,6 +284,32 @@ mod tests {
         let mut db = Db::open_in_memory().unwrap();
         db.set_clock(|| 1_000);
         db
+    }
+
+    #[test]
+    fn persons_reorder_and_new_ones_go_last() {
+        let db = db();
+        let (a, b, c) = (
+            db.create_person("Anna").unwrap(),
+            db.create_person("Ben").unwrap(),
+            db.create_person("Cleo").unwrap(),
+        );
+        let names = |db: &Db| {
+            db.list_persons()
+                .unwrap()
+                .into_iter()
+                .map(|p| p.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&db), ["Anna", "Ben", "Cleo"]);
+        db.reorder_person(c, a, false).unwrap();
+        assert_eq!(names(&db), ["Cleo", "Anna", "Ben"]);
+        db.reorder_person(c, b, true).unwrap();
+        assert_eq!(names(&db), ["Anna", "Ben", "Cleo"]);
+        db.reorder_person(a, b, true).unwrap();
+        db.create_person("Aaron").unwrap();
+        assert_eq!(names(&db), ["Ben", "Anna", "Cleo", "Aaron"]);
+        assert!(db.reorder_person(a, a, true).is_err());
     }
 
     #[test]
