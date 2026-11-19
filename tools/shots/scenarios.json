@@ -339,7 +339,7 @@
       "name": "bar-person-hint",
       "path": "/bar.html",
       "viewport": [
-        960,
+        1280,
         110
       ],
       "steps": [
@@ -370,7 +370,7 @@
       "name": "bar-person-typed",
       "path": "/bar.html",
       "viewport": [
-        960,
+        1280,
         110
       ],
       "steps": [
@@ -401,7 +401,7 @@
       "name": "bar-person-off",
       "path": "/bar.html",
       "viewport": [
-        960,
+        1280,
         110
       ],
       "steps": [
@@ -436,7 +436,7 @@
       "name": "bar-person-saved",
       "path": "/bar.html",
       "viewport": [
-        960,
+        1280,
         110
       ],
       "steps": [

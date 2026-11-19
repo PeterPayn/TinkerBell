@@ -70,6 +70,12 @@ impl Db {
         if let Some(t) = self.setting_text("theme")? {
             s.theme = t;
         }
+        if let Some(h) = self
+            .setting_text("holiday_state")?
+            .filter(|h| crate::holidays::is_state(h))
+        {
+            s.holiday_state = h;
+        }
         s.review_open_days = number("review_open_days", s.review_open_days)?;
         s.review_waiting_days = number("review_waiting_days", s.review_waiting_days)?;
         s.closed_hide_days = number("closed_hide_days", s.closed_hide_days)?;
@@ -87,6 +93,8 @@ impl Db {
             value.parse::<i64>().is_ok()
         } else if key == "theme" {
             matches!(value, "dark" | "light" | "system")
+        } else if key == "holiday_state" {
+            crate::holidays::is_state(value)
         } else {
             key == "hotkey" && !value.trim().is_empty()
         };
@@ -184,6 +192,17 @@ mod tests {
         assert!(db.set_setting("brief_hour", "x").is_err());
         assert!(db.set_setting("theme", "pink").is_err());
         assert!(db.set_setting("hotkey", " ").is_err());
+    }
+
+    #[test]
+    fn holiday_state_defaults_to_saxony_and_refuses_nonsense() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.settings().unwrap().holiday_state, "SN");
+        db.set_setting("holiday_state", "BY").unwrap();
+        assert_eq!(db.settings().unwrap().holiday_state, "BY");
+        assert!(db.set_setting("holiday_state", "by").is_err());
+        assert!(db.set_setting("holiday_state", "XX").is_err());
+        assert_eq!(db.settings().unwrap().holiday_state, "BY");
     }
 
     #[test]
