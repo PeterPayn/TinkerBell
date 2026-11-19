@@ -33,3 +33,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | Every change to more than one entry asks first in a confirm popup with the count | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Sidebar says "Tags" (never folders); tags and persons reorder by drag | ui-ux.md | Unconfirmed |
 | 2026-11-19 | With entries ticked, a click anywhere on a row ticks it; actions as buttons in the select bar | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: selected tags always visible, "+N" lights up when one is hidden; selected vs unselected clearly different; top line on one middle line | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: Up shows the earlier entry's tags, persons and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
