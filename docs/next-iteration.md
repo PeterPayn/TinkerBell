@@ -115,7 +115,7 @@ Notes for Claude: Svelte + CSS only, no new component library. Fonts: Segoe UI, 
 
 ## Order
 
-N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 restyles what N1–N5 build; N6 touches migrations, so last. N7 adds a migration too: take the next free number.)
+N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 restyles what N1–N5 build; N6 touches migrations, so last. N5 added migration 002; N6 and N7 shipped without a migration.)
 
 ## Open questions (styling, 2026-11-18)
 
