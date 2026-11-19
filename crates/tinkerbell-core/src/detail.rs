@@ -14,6 +14,7 @@ pub struct Detail {
     #[serde(flatten)]
     pub entry: Entry,
     pub tags: Vec<Tag>,
+    pub schedule: Option<crate::recurrence::Schedule>,
 }
 
 /// The real text of a private entry, sent only on reveal.
@@ -46,7 +47,12 @@ impl Db {
             entry.description = String::new();
         }
         let tags = self.tags_of_entry(id)?;
-        Ok(Detail { entry, tags })
+        let schedule = self.schedule_of_entry(id)?;
+        Ok(Detail {
+            entry,
+            tags,
+            schedule,
+        })
     }
 
     /// Hands the entry to someone: sets "handed to", the optional follow-up
