@@ -20,7 +20,7 @@
   import Confirm from "./Confirm.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
-  import { dayKey } from "./lib/snooze";
+  import { dayKey, dueLabel } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
@@ -598,9 +598,16 @@
     }
   }
 
-  function day(secs: number): string {
-    return new Date(secs * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  }
+  // The list shows when an entry is due ("in 2 hours", "tomorrow"); `nowSecs` ticks along.
+  let nowSecs = $state(Math.floor(Date.now() / 1000));
+  api.now().then((n) => (nowSecs = n)).catch(() => {});
+  onMount(() => {
+    const t = setInterval(() => api.now().then((n) => (nowSecs = n)).catch(() => {}), 60_000);
+    return () => clearInterval(t);
+  });
+  // Closed or deleted entries have nothing coming up; "never remind" has no snooze time to show.
+  const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(r.follow_up_at ?? (r.snooze_never ? null : r.snooze_until), nowSecs));
+
 </script>
 
 <svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
@@ -749,7 +756,7 @@
               {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
               {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
-              <span class="date" data-help="sort">{day(r.created_at)}</span>
+              <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
             </button>
           </li>
