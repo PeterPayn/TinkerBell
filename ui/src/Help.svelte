@@ -123,7 +123,7 @@
     {
       title: "Morning brief",
       steps: [
-        "The first time you open Spark after 5:00, it asks: Morning brief now?",
+        "The first time you open Spark after 5:00, it asks: Morning brief now? Nothing to show: no question.",
         "Yes opens this window on the brief: due today, due soon, and sitting untouched.",
         "Not today skips it. Snooze asks again later.",
       ],

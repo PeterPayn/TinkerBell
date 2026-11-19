@@ -1,11 +1,10 @@
 <script lang="ts">
   // The morning brief view in the main window.
   import { api, type Brief, type Row } from "./lib/api";
-  import { endOfDay } from "./lib/snooze";
+  import { endOfDay, SOON_DAYS } from "./lib/snooze";
 
   let { onopen }: { onopen: (id: number) => void } = $props();
 
-  const SOON_DAYS = 7;
   let brief = $state<Brief | null>(null);
   let error = $state("");
 
