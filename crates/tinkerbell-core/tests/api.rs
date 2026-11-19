@@ -615,7 +615,11 @@ fn due_and_follow_up_come_in_with_the_entry() {
 fn important_and_due_entries_go_to_the_top() {
     let db = db();
     let plain = call(&db, "create_entry", json!({"text": "plain"}));
-    let important = call(&db, "create_entry", json!({"text": "important", "important": true}));
+    let important = call(
+        &db,
+        "create_entry",
+        json!({"text": "important", "important": true}),
+    );
     let urgent = call(
         &db,
         "create_entry",

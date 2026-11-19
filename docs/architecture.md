@@ -53,7 +53,7 @@ The exe finds its own folder at start and creates missing folders.
 
 ## 5. Data model
 
-- `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
+- `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, important (migration 006), snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
 - `tag`: id, name, parent_id, color, pinned, use_count, deleted_at. Unique name per parent.
 - `entry_tag`: entry_id, tag_id.
 - `person`: id, name, use_count, deleted_at. Unique name (any case) among live persons. `entry_person`: entry_id, person_id (migration 005).
