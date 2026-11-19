@@ -3,6 +3,9 @@
   import { onMount } from "svelte";
   import { api } from "./lib/api";
 
+  // `topic`: the help id the help mode was pointed at ("" = no topic). `onclear` shows everything again.
+  let { topic = "", onclear }: { topic?: string; onclear?: () => void } = $props();
+
   let hotkey = $state("Win+Y");
   onMount(() => {
     api.status().then((s) => (hotkey = s.hotkey)).catch(() => {});
@@ -10,36 +13,94 @@
 
   const workflows = $derived([
     {
+      id: "move",
+      cat: "Entries and lists",
+      title: "Move entries together",
+      steps: [
+        "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
+        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Open, Waiting, Done, Drop, Delete or Restore, Clear) act on all ticked entries. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half); tags change places among their siblings.",
+        "Dropping on a tag takes the entries out of the tag you are viewing. A person is added. Undo stays for 8 seconds.",
+        "+ New entry adds one in the list; the tags and persons you filter by are attached.",
+      ],
+    },
+    {
+      id: "settings",
+      cat: "App and data",
+      title: "Change a setting",
+      steps: [
+        "Click Settings in the sidebar. Every change applies at once; there is no Save button.",
+        "A Reset link appears next to a setting you changed. It puts the original value back.",
+        `To change the hotkey (now ${hotkey}), click it and press the new keys. Hold Ctrl, Alt, Shift or Win with a letter, number or F-key. If Windows refuses the keys, the old hotkey stays.`,
+        "Theme, reminder times, screen-capture hiding, holidays and the database location are here too.",
+      ],
+    },
+    {
+      id: "capture",
+      cat: "Capture on Spark",
       title: "Capture a thought",
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "Spark is wide and flat. Drag its edges to resize it: it uses one, two or three rows depending on the width. Tags that do not fit fold into +N; click it to see them all. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over: Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. The app ends when both are closed; tray menu Quit ends it at once.",
+        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it. Tags and persons that do not fit fold into +N; click it to open a list of all tags (or all persons) above the line. Click an item to switch it on or off. Esc, a click outside, or a second click on +N closes the list. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
         "In a narrow TinkerBell window an open entry fills the window: Close brings the list back with your search and filters intact. When it is very narrow, the ☰ button opens the sidebar.",
-        "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
-        "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
+        "Esc clears the line. Esc on an empty line hands focus back to the app you came from. If Spark was hidden or minimized when you pressed the hotkey, Esc puts it away again.",
+        "Up and Down walk through your newest entries. Change the text and press Enter to save the fix. A private entry stays blurred until you press Enter, Backspace or Space; that key press only unblurs.",
       ],
     },
     {
-      title: "Tag, Private and Inbox on Spark",
+      id: "smart",
+      cat: "Capture on Spark",
+      title: "Tag, Private, Important and Inbox on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
-        "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag.",
-        "Inbox, Private and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
-        "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox and #private work in the line too, for that one entry.",
+        "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag. When you press space after a word, it takes the casing of the tag or person it names (#PROJ1 becomes #Proj1, +ivan becomes +Ivan, #IMPORTANT becomes #important); a new name stays as typed.",
+        "Inbox, Private, Important and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists.",
+        "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
         "An entry without any tag goes to the Inbox by itself.",
       ],
     },
     {
+      id: "persons",
+      cat: "Tags and persons",
+      title: "Persons on Spark",
+      steps: [
+        "Type +Name in the line to link a person to this one entry. A name with spaces goes in quotes: +\"Anna Meier\". Prediction starts at the +, Tab fills the top match, Enter saves. A new name creates a new person on the spot. The name stays in the text, without the +.",
+        "The person chips sit right of the tags. Click one to keep that person on for the next entries. The row shows the persons that are on, then the ones you typed, then the most recent. A typed +Name never turns a chip on for later entries.",
+        "Type -Name to switch an active person off for this one entry. It disappears from the text; the chip stays on for the next entry.",
+      ],
+    },
+    {
+      id: "sort",
+      cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
         "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
-        "Pick tags in the folder tree to filter. Several tags narrow the list.",
+        "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and persons count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list.",
+        "Persons on the left list everyone you have used. Click one to filter by it alone (this also drops any selected tags); Ctrl+click adds it to or removes it from the selection. It combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
+        "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
     {
+      id: "tags",
+      cat: "Tags and persons",
+      title: "Tags",
+      steps: [
+        "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
+        "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
+        "Delete tag has an Undo. Pinned tags come first on Spark.",
+      ],
+    },
+    {
+      id: "autostart",
+      cat: "App and data",
+      title: "Start with Windows",
+      steps: ["Autostart in Settings starts TinkerBell with Windows. Only Spark opens, in the tray."],
+    },
+    {
+      id: "handoff",
+      cat: "Reminders and dates",
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
@@ -48,23 +109,58 @@
       ],
     },
     {
+      id: "reminders",
+      cat: "Reminders and dates",
       title: "Reminders and Review",
       steps: [
-        "The counter on Spark shows what is due. Click it to walk through the items one by one.",
-        "Each item offers Done, Push back (snooze) or Do now (opens it).",
-        "Snooze: Later today, Tomorrow morning, Next Monday, a date, or Don't remind me.",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
+        "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
         "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
       ],
     },
     {
+      id: "repeat",
+      cat: "Reminders and dates",
+      title: "Repeating entries",
+      steps: [
+        "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
+        "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
+        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "Choosing Does not repeat ends the schedule. Existing copies stay.",
+      ],
+    },
+    {
+      id: "calendar",
+      cat: "Reminders and dates",
+      title: "Add to calendar",
+      steps: [
+        "In the detail panel, click Add to calendar, pick date, time and length, then Open in calendar.",
+        "Your calendar app opens the event (in Outlook: Save & Close). Private entries are not sent.",
+      ],
+    },
+    {
+      id: "eod",
+      cat: "Reminders and dates",
+      title: "End of day",
+      steps: [
+        "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one.",
+        "Each finished entry is celebrated once. Private entries show as Private item. Dropped entries are not celebrated.",
+        "Click the list to show everything at once. Esc closes.",
+      ],
+    },
+    {
+      id: "brief",
+      cat: "Reminders and dates",
       title: "Morning brief",
       steps: [
-        "The first time you open Spark after 5:00, it asks: Morning brief now?",
+        "The first time you open Spark after 5:00, it asks: Morning brief now? Nothing to show: no question.",
         "Yes opens this window on the brief: due today, due soon, and sitting untouched.",
         "Not today skips it. Snooze asks again later.",
       ],
     },
     {
+      id: "private",
+      cat: "Entries and lists",
       title: "Private entries",
       steps: [
         "A private entry is blurred in lists and search results.",
@@ -72,11 +168,52 @@
       ],
     },
     {
+      id: "database",
+      cat: "App and data",
+      title: "Database file",
+      steps: [
+        "Database in the top row opens a full screen that shows where your data lives, and lets you pick another file.",
+        "Open another uses an existing TinkerBell database. Create new starts an empty one.",
+        "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
+        "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
+      ],
+    },
+    {
+      id: "about",
+      cat: "App and data",
+      title: "About",
+      steps: ["About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences."],
+    },
+    {
+      id: "phone",
+      cat: "App and data",
+      title: "Capture on the phone (Pocket Spark)",
+      steps: [
+        "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
+        "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
+        "Click Scan phone entries in the Phone section of TinkerBell's sidebar and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
+        "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes and it drops those lines: they disappear from the list, and Undo drop on the phone brings them back for 3 days, then they are gone for good. Scanning the same lines again adds nothing twice.",
+      ],
+    },
+    {
+      id: "importexport",
+      cat: "App and data",
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
-        "Importing the same file twice makes no duplicates.",
+        "The Import and Export CSV buttons are on the Database screen (top row). Importing the same file twice makes no duplicates.",
         "Export saves all entries as CSV in the export folder next to the exe. Private text is included.",
+      ],
+    },
+    {
+      id: "help",
+      cat: "App and data",
+      title: "Find help",
+      steps: [
+        "Help is sorted into groups that start closed. Click a group to open it.",
+        "Type in the filter box on top: groups with a match open by themselves and show only what matches.",
+        "The yellow ? in the top right of TinkerBell and of Spark starts help mode. The cursor becomes a question mark and things that have help glow when you point at them. Click one to see only its help; from Spark this opens TinkerBell on that help. Esc or the ? again ends the mode.",
+        "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Inbox, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
       ],
     },
   ]);
@@ -84,9 +221,11 @@
   const spark = $derived([
     [hotkey, "Open Spark from anywhere"],
     ["Enter", "Save the entry"],
-    ["Up / Down", "Walk through recent entries"],
+    ["Up / Down", "Walk through recent entries; the chips show that entry's tags and flags, and a click on a chip changes that entry"],
     ["#name", "Add a tag. Tab picks the top match"],
+    ["#important", "Important: goes to the top of the lists once due"],
     ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
+    ["#every:mon", "Repeat this entry (day, weekdays, a weekday, month)"],
     ["Esc", "Clear the line, then hand focus back"],
   ]);
   const main = [
@@ -96,24 +235,68 @@
     ["Esc", "Clear the search, then close the panel"],
     ["?", "Open this help"],
   ];
+
+  type Item = { id: string; cat: string; title: string; steps?: string[]; keys?: string[][] };
+  const items = $derived<Item[]>([
+    { id: "keys-spark", cat: "Shortcuts", title: "Shortcuts: Spark", keys: spark },
+    { id: "keys-main", cat: "Shortcuts", title: "Shortcuts: main window", keys: main },
+    ...workflows,
+  ]);
+  const CATS = ["Shortcuts", "Capture on Spark", "Entries and lists", "Tags and persons", "Reminders and dates", "App and data"];
+
+  let query = $state("");
+  let openCats = $state<Set<string>>(new Set());
+  const needle = $derived(query.trim().toLowerCase());
+  const textOf = (i: Item) => [i.cat, i.title, ...(i.steps ?? []), ...(i.keys ?? []).flat()].join(" ").toLowerCase();
+  const topicHit = $derived(topic !== "" && items.some((i) => i.id === topic));
+  // Filtering (a typed word or a help-mode topic) opens every group that has a match.
+  const filtering = $derived(needle !== "" || topicHit);
+  const groups = $derived(
+    CATS.map((c) => ({
+      cat: c,
+      list: items.filter((i) => i.cat === c && (!topicHit || i.id === topic) && (needle === "" || textOf(i).includes(needle))),
+    })).filter((g) => g.list.length > 0),
+  );
+
+  function toggle(cat: string) {
+    const next = new Set(openCats);
+    if (next.has(cat)) next.delete(cat);
+    else next.add(cat);
+    openCats = next;
+  }
 </script>
 
-<section class="content help">
+<section class="content help" data-help="help">
   <h1 class="brief-title">Help</h1>
+  <input class="d-input help-filter" type="search" bind:value={query} placeholder="Filter help" aria-label="Filter help" />
+  {#if topicHit}
+    <p class="help-topic">Help for what you clicked. <button type="button" class="chip" onclick={() => onclear?.()}>Show all</button></p>
+  {:else if topic}
+    <p class="help-topic">There is no help text for that yet. <button type="button" class="chip" onclick={() => onclear?.()}>OK</button></p>
+  {/if}
 
-  <h2 class="brief-h">Shortcuts: Spark</h2>
-  <dl class="keys">
-    {#each spark as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
-  </dl>
-  <h2 class="brief-h">Shortcuts: main window</h2>
-  <dl class="keys">
-    {#each main as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
-  </dl>
-
-  {#each workflows as w (w.title)}
-    <h2 class="brief-h">{w.title}</h2>
-    <ul class="help-steps">
-      {#each w.steps as s (s)}<li>{s}</li>{/each}
-    </ul>
+  {#each groups as g (g.cat)}
+    {@const open = filtering || openCats.has(g.cat)}
+    <button type="button" class="help-cat" aria-expanded={open} onclick={() => toggle(g.cat)}>
+      <span class="caret">{open ? "▾" : "▸"}</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
+    </button>
+    {#if open}
+      <div class="help-cat-body">
+        {#each g.list as w (w.id)}
+          <h2 class="brief-h">{w.title}</h2>
+          {#if w.keys}
+            <dl class="keys">
+              {#each w.keys as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
+            </dl>
+          {:else}
+            <ul class="help-steps">
+              {#each w.steps ?? [] as step (step)}<li>{step}</li>{/each}
+            </ul>
+          {/if}
+        {/each}
+      </div>
+    {/if}
+  {:else}
+    <p class="empty">Nothing found.</p>
   {/each}
 </section>

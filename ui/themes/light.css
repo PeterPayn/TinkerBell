@@ -1,22 +1,62 @@
 :root[data-theme="light"] {
-  --bg: #f6f6f4;
-  --fg: #23252b;
-  --muted: #6b6f78;
-  --accent: #b87800;
-  --line: #d3d5da;
-  --line-soft: #e4e5e8;
-  --panel: #ffffff;
-  --hover: #ebebe8;
-  --sunken: #efefec;
-  --side: #ecece9;
-  --on-accent: #ffffff;
-  --smart: #00796b;
-  --due: #c9620f;
-  --danger: #c0392b;
-  --waiting: #2b6fd6;
-  --done: #2f8f3f;
-  --dropped: #9a9ea8;
-  --warn-bg: #fff3d6;
-  --warn-line: #e0c27a;
+  /* Shared paper surfaces for all TinkerBell and Spark views. */
+  --bg-app: #f7f3ea;
+  --bg-sidebar: #f3eee5;
+  --bg-panel: #f3eee5;
+  --bg-card: #efe8dc;
+  --bg-card-hover: #ebe2d4;
+  --bg-card-selected: #e7dccb;
+  --bg-field: #faf7f0;
+  --bg-control-hover: #ebe2d4;
+  --bg-control-pressed: #e7dccb;
+
+  /* Quiet dividers and clearly visible interactive outlines. */
+  --border-subtle: #d6ccbd;
+  --border-default: #b0a493;
+  --border-control: #81776a;
+
+  /* Warm text, including readable secondary and disabled labels. */
+  --text-primary: #302b25;
+  --text-secondary: #625b51;
+  --text-disabled: #665d52;
+
+  /* Antique gold: readable headings and strong selected fills. */
+  --gold: #785a00;
+  --gold-hover: #8c6a00;
+  --gold-pressed: #654c00;
+  --on-gold: #fff8e8;
+
+  /* Vermilion selection accents with pale tinted backgrounds. */
+  --vermilion: #a83e2c;
+  --vermilion-hover: #a23a29;
+  --vermilion-soft: #fbe9e3;
+
+  /* Dark focus outline contrasts with paper and supplied accent fills. */
+  --focus-ring: #080706;
+
+  /* Distinct status hues: vermilion, blue, green, plum, gold, burnt orange. */
+  --status-open: #a83e2c;
+  --status-waiting: #245f9c;
+  --status-done: #356b40;
+  --status-dropped: #73577d;
+  --status-due: #785a00;
+  --status-overdue: #9d4706;
+
+  /* Error feedback on a very light rose surface. */
+  --error: #a52d43;
+  --error-soft: #fcebef;
+
+  /* Tag fallback only: arbitrary light/dark fills require per-tag adaptive ink. */
+  --tag-ink: #302b25;
+
+  /* Smart filters and people retain separate teal and ochre identities. */
+  --smart: #216b64;
+  --person: #815126;
+
+  /* Warm warning banners with a visible ochre boundary. */
+  --warn-bg: #ffecc4;
+  --warn-line: #8b6200;
+
+  /* Native controls use the light appearance. */
   color-scheme: light;
 }

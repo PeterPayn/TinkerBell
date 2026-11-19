@@ -15,7 +15,7 @@
   }
 </script>
 
-<div class="due-card" role="region" aria-label="Morning brief">
+<div class="due-card" data-help="brief" role="region" aria-label="Morning brief">
   <p class="due-text">Morning brief now?</p>
   <div class="due-actions">
     <button type="button" class="chip on" onclick={() => answer("yes")}>Yes now</button>

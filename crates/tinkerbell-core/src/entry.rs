@@ -52,6 +52,7 @@ pub struct Entry {
     pub follow_up_at: Option<i64>,
     pub private: bool,
     pub inbox: bool,
+    pub important: bool,
     pub snooze_until: Option<i64>,
     pub snooze_never: bool,
     pub source: String,
@@ -84,6 +85,7 @@ pub struct EntryPatch {
     pub follow_up_at: Option<Option<i64>>,
     pub private: Option<bool>,
     pub inbox: Option<bool>,
+    pub important: Option<bool>,
     #[serde(deserialize_with = "present")]
     pub snooze_until: Option<Option<i64>>,
     pub snooze_never: Option<bool>,
@@ -98,7 +100,7 @@ pub struct HistoryRow {
 }
 
 const COLS: &str = "id, text, description, status, handed_to, follow_up_at, private, inbox, \
-    snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at";
+    snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at, important";
 
 pub(crate) fn map_entry(r: &Row) -> rusqlite::Result<Entry> {
     Ok(Entry {
@@ -117,6 +119,7 @@ pub(crate) fn map_entry(r: &Row) -> rusqlite::Result<Entry> {
         modified_at: r.get(12)?,
         closed_at: r.get(13)?,
         deleted_at: r.get(14)?,
+        important: r.get(15)?,
     })
 }
 
@@ -288,6 +291,9 @@ impl Db {
         if let Some(v) = patch.inbox {
             set("inbox", opt(&Some(cur.inbox)), opt(&Some(v)), &v)?;
         }
+        if let Some(v) = patch.important {
+            set("important", opt(&Some(cur.important)), opt(&Some(v)), &v)?;
+        }
         if let Some(v) = &patch.snooze_until {
             set("snooze_until", opt(&cur.snooze_until), opt(v), v)?;
         }
@@ -324,7 +330,7 @@ impl Db {
         let closed = status.is_closed().then(|| self.now());
         let tx = self.conn.unchecked_transaction()?;
         self.conn.execute(
-            "UPDATE entry SET status = ?1, closed_at = ?2 WHERE id = ?3",
+            "UPDATE entry SET status = ?1, closed_at = ?2, celebrated_at = NULL WHERE id = ?3",
             params![status.as_str(), closed, id],
         )?;
         self.log(

@@ -15,6 +15,7 @@ export interface Entry {
   follow_up_at: number | null;
   private: boolean;
   inbox: boolean;
+  important: boolean;
   snooze_until: number | null;
   snooze_never: boolean;
   source: string;
@@ -30,6 +31,8 @@ export type Sort = "created" | "modified" | "status" | "tag";
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
 export interface Row extends Entry {
   tags: string[];
+  /** Person names. Empty on private rows: the name stays hidden. */
+  persons: string[];
 }
 
 export type Reason = "follow_up" | "snooze_ended" | "stale" | "inbox";
@@ -55,15 +58,53 @@ export interface Tag {
   use_count: number;
 }
 
-/** A tag in the folder tree: effective color and entries in it and below. */
+/** A person (`+Name`): a flat list, no tree. */
+export interface Person {
+  id: number;
+  name: string;
+  use_count: number;
+}
+
+/** A person in the sidebar: how many live entries carry the person. */
+export interface PersonCount extends Person {
+  count: number;
+}
+
+/** A tag in the tag tree: effective color and entries in it and below. */
 export interface TagNode extends Tag {
   color_effective: string | null;
   count: number;
 }
 
 /** An entry for the detail panel: private text is withheld by the core. */
+export type RepeatKind = "daily" | "weekdays" | "weekly" | "monthly";
+
+/** A repeat rule. `weekday`: 0 = Sunday .. 6 = Saturday (weekly). `month_day`: 1..31 (monthly). */
+export interface Rule {
+  kind: RepeatKind;
+  weekday?: number | null;
+  month_day?: number | null;
+}
+
+export interface Schedule {
+  id: number;
+  rule: Rule;
+  next_date: string;
+  paused: boolean;
+}
+
+/** A schedule with two or more open copies: asks whether to pause. */
+export interface PileUp {
+  schedule_id: number;
+  entry_id: number;
+  text: string;
+  open: number;
+}
+
 export interface Detail extends Entry {
   tags: Tag[];
+  persons: Person[];
+  schedule: Schedule | null;
 }
 
 /** The real text of a private entry, sent only on reveal. */
@@ -86,6 +127,8 @@ export interface EntryPatch {
   description?: string;
   private?: boolean;
   inbox?: boolean;
+  important?: boolean;
+  follow_up_at?: number | null;
   snooze_until?: number | null;
   snooze_never?: boolean;
 }
@@ -108,8 +151,50 @@ export interface ShellStatus {
   note: string | null;
 }
 
+export interface Celebrated {
+  id: number;
+  text: string;
+  private: boolean;
+  closed_at: number;
+}
+
+/** The settings the Settings view edits (database path and window state are not here). */
+export interface SettingValues {
+  theme: "dark" | "light" | "system";
+  hotkey: string;
+  autostart: boolean;
+  hide_spark: boolean;
+  hide_main: boolean;
+  review_open_days: number;
+  review_waiting_days: number;
+  closed_hide_days: number;
+  brief_hour: number;
+  brief_snooze_minutes: number;
+  holiday_state: string;
+}
+
+export interface SettingsView {
+  values: SettingValues;
+  defaults: SettingValues;
+  /** Two-letter state codes for the holiday list. */
+  states: string[];
+}
+
+export interface DbInfo {
+  path: string;
+  /** The standard file next to the exe. */
+  default: boolean;
+  read_only: boolean;
+}
+
+/** Answer of open, create and move. `changed` is false when the user cancelled. */
+export interface DbChange {
+  changed: boolean;
+  info: DbInfo;
+}
+
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_hide_from_capture"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -142,17 +227,40 @@ export const api = {
   openMain: () => call<null>("open_main"),
   handOver: (from: "spark" | "main") => call<null>("hand_over", { from }),
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
+  toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
-  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
-    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = []) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),
   /** Writes the CSV export next to the exe. Returns the file path. */
   setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
+  settingsView: () => call<SettingsView>("settings_view"),
+  setSetting: (key: keyof SettingValues, value: string) => call<SettingsView>("set_setting", { key, value }),
+  setTheme: (theme: string) => call<string>("set_theme", { theme }),
+  setHotkey: (hotkey: string) => call<string>("set_hotkey", { hotkey }),
+  lastBackup: () => call<string | null>("last_backup"),
   setAutostart: (enabled: boolean) => call<boolean>("set_autostart", { enabled }),
   exportCsv: () => call<string>("export_csv"),
+  databaseInfo: () => call<DbInfo>("database_info"),
+  databaseShowFolder: () => call<null>("database_show_folder"),
+  databaseOpen: () => call<DbChange>("database_open"),
+  databaseCreate: () => call<DbChange>("database_create"),
+  databaseMove: () => call<DbChange>("database_move"),
+  /** The repeat rule a typed `#every:<spec>` means, or null. `today` is the local date. */
+  parseRepeat: (spec: string, today: string) => call<Rule | null>("parse_repeat", { spec, today }),
+  /** Sets, changes or (rule null) ends the repeat of an entry. */
+  setRecurrence: (id: number, rule: Rule | null, today: string) => call<Schedule | null>("set_recurrence", { id, rule, today }),
+  /** Makes the copies due today or earlier. Safe to call often. Returns how many were made. */
+  runRecurrences: (today: string) => call<number>("run_recurrences", { today }),
+  pileUps: () => call<PileUp[]>("pile_ups"),
+  setSchedulePaused: (scheduleId: number, paused: boolean) => call<null>("set_schedule_paused", { schedule_id: scheduleId, paused }),
+  /** Writes an .ics next to the exe and opens it in the default calendar app. */
+  addToCalendar: (id: number, date: string, time: string, minutes: number) => call<null>("add_to_calendar", { id, date, time, minutes }),
+  /** Done entries not celebrated yet, newest first. Marks them celebrated. */
+  endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
   review: () => call<ReviewRow[]>("review"),
   reviewCount: () => call<number>("review_count"),
   brief: (todayEnd: number, soonEnd: number) =>
@@ -163,9 +271,13 @@ export const api = {
   gotoSet: (target: string) => call<null>("goto_set", { target }),
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null) =>
-    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox, follow_up_at: followUpAt }),
+  /** `phone`: a line from Pocket Spark (its id for the duplicate check, and the second it was typed). */
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number } | null = null) =>
+    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null }),
+  /** Which of these phone line ids were imported before. */
+  phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
+  holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),
   updateEntryText: (id: number, text: string) =>
     call<Entry>("update_entry", { id, patch: { text } }),
@@ -184,12 +296,13 @@ export const api = {
   detachTag: (entryId: number, tagId: number) =>
     call<null>("detach_tag", { entry_id: entryId, tag_id: tagId }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
-  tagTree: () => call<TagNode[]>("tag_tree"),
+  tagTree: (list: List = "all") => call<TagNode[]>("tag_tree", { list }),
   createTag: (name: string, parentId: number | null = null) =>
     call<Tag>("create_tag", { name, parent_id: parentId }),
   renameTag: (id: number, name: string) => call<Tag>("rename_tag", { id, name }),
   moveTag: (id: number, parentId: number | null) =>
     call<Tag>("move_tag", { id, parent_id: parentId }),
+  reorderTag: (id: number, targetId: number, after: boolean) => call<null>("reorder_tag", { id, target_id: targetId, after }),
   setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
   setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),
   deleteTag: (id: number) => call<null>("delete_tag", { id }),
@@ -198,6 +311,18 @@ export const api = {
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
+  reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
+  personCounts: (list: List = "all") => call<PersonCount[]>("person_counts", { list }),
+  chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
+  findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),
+  findOrCreatePerson: (name: string) => call<Person>("find_or_create_person", { name }),
+  renamePerson: (id: number, name: string) => call<Person>("rename_person", { id, name }),
+  deletePerson: (id: number) => call<null>("delete_person", { id }),
+  restorePerson: (id: number) => call<Person>("restore_person", { id }),
+  attachPerson: (entryId: number, personId: number) =>
+    call<null>("attach_person", { entry_id: entryId, person_id: personId }),
+  detachPerson: (entryId: number, personId: number) =>
+    call<null>("detach_person", { entry_id: entryId, person_id: personId }),
 };
 
 /** Calls back when the drop folder imported something (real shell only). */
@@ -206,5 +331,14 @@ export function onFolderImport(cb: (r: ImportReport & { files: number }) => void
     __TAURI__?: { event?: { listen: (n: string, f: (e: { payload: never }) => void) => Promise<() => void> } };
   }).__TAURI__;
   const off = t?.event?.listen("tinkerbell-imported", (e) => cb(e.payload));
+  return () => void off?.then((f) => f());
+}
+
+/** Calls back after the app switched to another database file (real shell only). */
+export function onDatabaseChanged(cb: () => void): () => void {
+  const t = (window as unknown as {
+    __TAURI__?: { event?: { listen: (n: string, f: () => void) => Promise<() => void> } };
+  }).__TAURI__;
+  const off = t?.event?.listen("tinkerbell-database-changed", cb);
   return () => void off?.then((f) => f());
 }

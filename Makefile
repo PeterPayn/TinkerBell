@@ -1,5 +1,5 @@
 # Needs the Cargo workspace (chunks S0/C1). One gate for every agent.
-.PHONY: check shots ui-build
+.PHONY: check shots shots-demo ui-build
 
 # The Tauri build needs ui/dist, so build the UI first.
 check: ui-build
@@ -8,6 +8,9 @@ check: ui-build
 	cargo test --workspace
 	npm run check --prefix ui
 	node tools/contrast.mjs
+	node --experimental-strip-types --test tools/snooze.test.mjs
+	node --test tools/frames.test.mjs
+	node --test tools/qr-roundtrip.test.mjs
 
 ui-build:
 	@test -d ui/node_modules || npm ci --prefix ui
@@ -16,3 +19,6 @@ ui-build:
 # Build the UI, start the dev server on a seeded temp folder, shoot, stop.
 shots:
 	tools/shots/run.sh $(NAMES)
+
+shots-demo:
+	TB_SEED=tools/shots/demo/seed.json TB_SCENARIOS=tools/shots/demo/scenarios.json tools/shots/run.sh $(NAMES)

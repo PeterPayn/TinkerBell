@@ -12,14 +12,15 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **Portable**: one exe, no installer, no admin rights. Runs from a user folder.
 - **Local-first**: all data in one database file next to the exe. No cloud database.
-- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Each window closes only itself, and the app ends when both are closed; a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark, sleek, Windows 11 style; the look is set in `docs/styling-spec.md`. Skins can be swapped later.
+- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Each window closes only itself (X closes for real, _ minimizes), and the app ends when both are closed (`docs/ui-ux.md`); a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark, sleek, Windows 11 style; the look is set in `docs/styling-spec.md`. Skins can be swapped later.
 - **Windows 11, 64-bit.** Unsigned exe is fine (one SmartScreen click).
 - **English UI.**
 
 ## 3. Concepts
 
 - **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
-- **Tag**: color-coded label. Tags can have one parent, which builds the folder tree.
+- **Tag**: color-coded label. Tags can have one parent, which builds the tag tree.
+- **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
 - **Inbox**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
 - **Status**: Open, Waiting (handed off), Done, Dropped.
@@ -34,6 +35,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
+- **Persons (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of the Inbox.
 - **Private toggle**: on the bar, sticky like tags.
 - **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
@@ -44,16 +46,18 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 5. Main window
 
 - Full management view: list, filters, tree, detail editing, tag management, settings.
-- **Folder tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A folder shows entries of its tag and its child tags. No real folders exist.
+- **Tag tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A tag in the tree shows entries of its tag and its child tags. No real folders exist.
 - **Filter chips** and text search.
 - **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
+- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Sidebar counts**: the numbers next to tags and persons count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
   - tags
   - status, owner (me / handed off)
   - "handed to" free-text field and optional follow-up date
-  - private flag, inbox flag
+  - private flag, inbox flag, important flag (smart tag `#important`; an important entry that is due goes to the top of the lists and of Review)
   - created, modified, closed dates (read-only)
   - snooze
   - change history
@@ -66,7 +70,10 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 ## 7. Reminders and cleanup
 
-- Snooze choices: Later today, Tomorrow morning, Next Monday, Pick a date, Don't remind me.
+- Snooze choices: Later today, Tomorrow morning, In 3 working days, Next Monday, Pick a date, Don't remind me. The timed choices land on Mon–Fri; a picked date is kept as picked. A snooze date on a public holiday (setting `holiday_state`, default `SN`) shows a quiet hint in the detail panel: "Move to the day before or after?" Day before/after are the nearest working days that are not holidays. Ignoring it keeps the date.
+- **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, the Review list and the due walk-through ask "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
+- **Add to calendar**: the detail panel writes an `.ics` event (date, time, length; default follow-up date or next working day, 09:00, 30 min) into `calendar` next to the exe and opens it with the default calendar app. Private entries are not sent.
+- **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; dropped and deleted ones are skipped.
 - Review list collects:
   - Open entries unchanged for 14 days
   - Waiting entries unchanged for 7 days, or past their follow-up date

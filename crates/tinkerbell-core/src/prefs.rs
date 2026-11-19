@@ -19,6 +19,16 @@ const NUMBERS: [&str; 5] = [
 ];
 const WINDOW_STATE: &str = "window_state";
 
+/// Allowed range per number setting, so a typo cannot switch a rule off.
+pub fn number_range(key: &str) -> (i64, i64) {
+    match key {
+        "brief_hour" => (0, 23),
+        "brief_snooze_minutes" => (1, 1440),
+        "closed_hide_days" => (1, 3650),
+        _ => (1, 365),
+    }
+}
+
 fn bad(key: &str) -> DbError {
     DbError::BadImport(format!("bad setting {key}"))
 }
@@ -70,6 +80,12 @@ impl Db {
         if let Some(t) = self.setting_text("theme")? {
             s.theme = t;
         }
+        if let Some(h) = self
+            .setting_text("holiday_state")?
+            .filter(|h| crate::holidays::is_state(h))
+        {
+            s.holiday_state = h;
+        }
         s.review_open_days = number("review_open_days", s.review_open_days)?;
         s.review_waiting_days = number("review_waiting_days", s.review_waiting_days)?;
         s.closed_hide_days = number("closed_hide_days", s.closed_hide_days)?;
@@ -84,9 +100,12 @@ impl Db {
         let ok = if FLAGS.contains(&key) {
             value == "0" || value == "1"
         } else if NUMBERS.contains(&key) {
-            value.parse::<i64>().is_ok()
+            let (lo, hi) = number_range(key);
+            value.parse::<i64>().is_ok_and(|v| (lo..=hi).contains(&v))
         } else if key == "theme" {
             matches!(value, "dark" | "light" | "system")
+        } else if key == "holiday_state" {
+            crate::holidays::is_state(value)
         } else {
             key == "hotkey" && !value.trim().is_empty()
         };
@@ -94,6 +113,37 @@ impl Db {
             return Err(bad(key));
         }
         self.write_setting(key, value)
+    }
+
+    /// What the Settings view shows: the current values and the defaults.
+    pub fn settings_view(&self) -> Result<serde_json::Value> {
+        let row = |s: &Settings| {
+            serde_json::json!({
+                "theme": s.theme_name(),
+                "hotkey": s.hotkey,
+                "autostart": s.autostart,
+                "hide_spark": s.hide_spark,
+                "hide_main": s.hide_main,
+                "review_open_days": s.review_open_days,
+                "review_waiting_days": s.review_waiting_days,
+                "closed_hide_days": s.closed_hide_days,
+                "brief_hour": s.brief_hour,
+                "brief_snooze_minutes": s.brief_snooze_minutes,
+                "holiday_state": s.holiday_state,
+            })
+        };
+        Ok(serde_json::json!({
+            "values": row(&self.settings()?),
+            "defaults": row(&Settings::default()),
+            "states": crate::holidays::STATES,
+        }))
+    }
+
+    /// Save one setting and bring the live review rules up to date.
+    pub fn apply_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.set_setting(key, value)?;
+        self.set_rules(self.settings()?.rules());
+        Ok(())
     }
 
     /// Save a yes/no setting.
@@ -120,11 +170,11 @@ impl Db {
         self.set_setting("hotkey", &old.hotkey)?;
         self.set_setting("theme", old.theme_name())?;
         let r = old.rules();
-        self.set_setting("review_open_days", &r.open_days.to_string())?;
-        self.set_setting("review_waiting_days", &r.waiting_days.to_string())?;
-        self.set_setting("closed_hide_days", &r.closed_hide_days.to_string())?;
-        self.set_setting("brief_hour", &r.brief_hour.to_string())?;
-        self.set_setting("brief_snooze_minutes", &r.brief_snooze_minutes.to_string())?;
+        self.write_setting("review_open_days", &r.open_days.to_string())?;
+        self.write_setting("review_waiting_days", &r.waiting_days.to_string())?;
+        self.write_setting("closed_hide_days", &r.closed_hide_days.to_string())?;
+        self.write_setting("brief_hour", &r.brief_hour.to_string())?;
+        self.write_setting("brief_snooze_minutes", &r.brief_snooze_minutes.to_string())?;
         Ok(true)
     }
 
@@ -165,6 +215,47 @@ mod tests {
     }
 
     #[test]
+    fn numbers_outside_their_range_are_refused() {
+        let db = Db::open_in_memory().unwrap();
+        for (key, bad) in [
+            ("review_open_days", "0"),
+            ("review_open_days", "366"),
+            ("brief_hour", "24"),
+            ("brief_hour", "-1"),
+            ("brief_snooze_minutes", "0"),
+            ("closed_hide_days", "abc"),
+        ] {
+            assert!(db.set_setting(key, bad).is_err(), "{key}={bad}");
+        }
+        db.set_setting("brief_hour", "23").unwrap();
+        db.set_setting("review_open_days", "365").unwrap();
+        assert_eq!(db.settings().unwrap().brief_hour, 23);
+    }
+
+    #[test]
+    fn apply_setting_updates_the_live_rules() {
+        let db = Db::open_in_memory().unwrap();
+        db.apply_setting("review_open_days", "30").unwrap();
+        db.apply_setting("brief_snooze_minutes", "15").unwrap();
+        assert_eq!(db.rules().open_days, 30);
+        assert_eq!(db.rules().brief_snooze_minutes, 15);
+    }
+
+    #[test]
+    fn settings_view_has_values_defaults_and_states() {
+        let db = Db::open_in_memory().unwrap();
+        db.set_setting("theme", "light").unwrap();
+        db.set_setting("holiday_state", "NI").unwrap();
+        let v = db.settings_view().unwrap();
+        assert_eq!(v["values"]["theme"], "light");
+        assert_eq!(v["defaults"]["theme"], "dark");
+        assert_eq!(v["values"]["holiday_state"], "NI");
+        assert_eq!(v["states"].as_array().unwrap().len(), 16);
+        assert!(db.set_setting("holiday_state", "XX").is_err());
+        assert!(db.set_setting("theme", "pink").is_err());
+    }
+
+    #[test]
     fn each_window_is_remembered_on_its_own() {
         let db = Db::open_in_memory().unwrap();
         db.set_flag("hide_spark", true).unwrap();
@@ -187,12 +278,23 @@ mod tests {
     }
 
     #[test]
+    fn holiday_state_defaults_to_saxony_and_refuses_nonsense() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.settings().unwrap().holiday_state, "SN");
+        db.set_setting("holiday_state", "BY").unwrap();
+        assert_eq!(db.settings().unwrap().holiday_state, "BY");
+        assert!(db.set_setting("holiday_state", "by").is_err());
+        assert!(db.set_setting("holiday_state", "XX").is_err());
+        assert_eq!(db.settings().unwrap().holiday_state, "BY");
+    }
+
+    #[test]
     fn tuning_values_load_from_the_table() {
         let db = Db::open_in_memory().unwrap();
         db.set_setting("hotkey", "Ctrl+Q").unwrap();
         db.set_setting("theme", "light").unwrap();
         db.set_setting("review_open_days", "30").unwrap();
-        db.set_setting("brief_hour", "99").unwrap();
+        db.write_setting("brief_hour", "99").unwrap();
         let s = db.settings().unwrap();
         assert_eq!(s.hotkey, "Ctrl+Q");
         assert_eq!(s.theme_name(), "light");

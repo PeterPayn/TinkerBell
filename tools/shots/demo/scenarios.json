@@ -1,0 +1,106 @@
+{
+  "viewport": [
+    1100,
+    720
+  ],
+  "scale": 1.25,
+  "shots": [
+    {
+      "name": "bar-brief-prompt",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": [
+        [
+          "wait",
+          600
+        ]
+      ]
+    },
+    {
+      "name": "bar-typed",
+      "path": "/bar.html",
+      "viewport": [
+        640,
+        144
+      ],
+      "steps": [
+        [
+          "wait",
+          600
+        ],
+        [
+          "click",
+          "button:has-text('Not today')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "type",
+          "#line",
+          "Call Eva about the crew schedule #crew-prep"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "main-all",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "wait",
+          700
+        ]
+      ]
+    },
+    {
+      "name": "main-detail",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".list:has-text('Waiting')"
+        ],
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit:has-text('Waiting for Eva')"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    }
+  ]
+}

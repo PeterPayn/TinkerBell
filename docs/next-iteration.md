@@ -46,15 +46,15 @@ Both windows get the same three-button group, top right, same order and size:
 
 Spark should be wide and flat so it gets in the way less. It is resized like any window, and the layout adapts to the space (common name: responsive layout with breakpoints).
 
-- Parts: Spark mark (drag handle), entry field, window controls (eye, hand-over, minimize, close), tag chips, Due count, Inbox, Private, short "Enter save · ↑↓ recent" hint.
+- Parts: Spark mark (thin dotted drag grip), entry field, window controls (eye, hand-over as the TinkerBell icon, minimize, close), tag chips, Due count, Inbox, Private. No idle hint line (N13).
 - Rule: use the **fewest rows that fit everything**, unclipped. Width decides first.
   - **One row** (very wide, about ≥ 1400 px): mark · field · chips · Due/Inbox/Private · controls. Hint hidden.
   - **Two rows** (default, about ≥ 760 px): row 1 = mark · field · controls; row 2 = chips · Due/Inbox/Private · hint.
   - **Three rows** (narrow): row 1 = mark · controls; row 2 = field; row 3 = chips then Due/Inbox/Private (these wrap; utilities never go offscreen).
 - If space is tight, things give way in this order: hint hides, then chips fold into `+N`, then the next layout with more rows.
 - If the owner drags it taller than the layout needs, it may use the extra rows, but never more than it needs.
-- Sizes: default 960 × 96 px (two rows). Minimum 480 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
-- Entry field: 40 px high in one- and two-row layouts, 44 px in three rows. Enter saves and stays open (unchanged). No multiline for now.
+- Sizes: default 960 × 90 px (grip row, top line, field; N13; the height snaps to the content, no spare space below the field). Minimum 760 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
+- Entry field: 36 px high. Enter saves and stays open (unchanged). No multiline for now.
 
 ### N4 — Tag row (Spark and TinkerBell capture field)
 
@@ -103,7 +103,7 @@ Menu entry **File → Database…** with:
 
 Spec: `styling-spec.md`. Target picture: `img/styling-concept.png`. The spec wins over older visual notes; functional rules stay.
 
-- **Theme tokens**: the spec's §3 palette as CSS variables in `ui/themes/dark.css`; components use variables only. `light.css` stays as it is.
+- **Theme tokens**: the spec's §3 palette as CSS variables in `ui/themes/dark.css`; components use variables only. `light.css` carries the same tokens as a daylight palette (2026-11-19).
 - **Main window**: one sidebar (240 px), card list, full-height inspector on the right. Below ~1042 px the detail replaces the list (Back restores scroll, search, filters, selection); below 760 px the sidebar becomes a drawer.
 - **Cards, sidebar, inspector**: as spec §6–§7. Selected card = 2 px vermilion outline; keyboard focus = gold ring; Done = gold button with dark text.
 - **Spark**: N3 layout styled per §8 (gold focus ring on the field, gold Due chip, chip states per §4).
@@ -115,7 +115,7 @@ Notes for Claude: Svelte + CSS only, no new component library. Fonts: Segoe UI, 
 
 ## Order
 
-N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 restyles what N1–N5 build; N6 touches migrations, so last. N7 shipped without a migration; N6 takes the next free number (check open branches first).)
+N1 → N2 → N3 → N4 → N5 → N7 → N6. (N5 is small and independent; N7 restyles what N1–N5 build; N6 touches migrations, so last. N5 added migration 002; N6 and N7 shipped without a migration.)
 
 ## Open questions (styling, 2026-11-18)
 

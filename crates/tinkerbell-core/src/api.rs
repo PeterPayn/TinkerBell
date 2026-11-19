@@ -33,9 +33,52 @@ fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T> {
     })
 }
 
+/// The selected status list for the sidebar counts; no argument means All open.
+fn list_arg(name: &str, value: Value) -> Result<List> {
+    #[derive(Deserialize, Default)]
+    struct ListArg {
+        #[serde(default)]
+        list: List,
+    }
+    if value.is_null() {
+        return Ok(List::All);
+    }
+    Ok(args::<ListArg>(name, value)?.list)
+}
+
 fn out<T: serde::Serialize>(value: T) -> Result<Value> {
     // Plain data types always serialize; the fallback only keeps this total.
     Ok(serde_json::to_value(value).unwrap_or(Value::Null))
+}
+
+#[derive(Deserialize)]
+struct SetRecurrence {
+    id: i64,
+    rule: Option<crate::recurrence::Rule>,
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct ParseRepeat {
+    spec: String,
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct SetSetting {
+    key: String,
+    value: String,
+}
+
+#[derive(Deserialize)]
+struct Today {
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct PauseSchedule {
+    schedule_id: i64,
+    paused: bool,
 }
 
 #[derive(Deserialize)]
@@ -76,11 +119,20 @@ struct CreateEntry {
     #[serde(default)]
     tag_ids: Vec<i64>,
     #[serde(default)]
+    person_ids: Vec<i64>,
+    #[serde(default)]
     private: bool,
     #[serde(default)]
     inbox: bool,
     #[serde(default)]
+    important: bool,
+    #[serde(default)]
     follow_up_at: Option<i64>,
+    /// A line from the phone: its id (for the duplicate check) and the second it was typed.
+    #[serde(default)]
+    phone_id: Option<String>,
+    #[serde(default)]
+    phone_created: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -138,6 +190,8 @@ struct Browse {
     sort: Sort,
     #[serde(default)]
     tag_ids: Vec<i64>,
+    #[serde(default)]
+    person_ids: Vec<i64>,
 }
 
 #[derive(Deserialize)]
@@ -171,6 +225,11 @@ fn find_default() -> u32 {
 }
 
 #[derive(Deserialize)]
+struct PhoneIds {
+    ids: Vec<String>,
+}
+
+#[derive(Deserialize)]
 struct Name {
     name: String,
 }
@@ -185,6 +244,13 @@ struct CreateTag {
 struct RenameTag {
     id: i64,
     name: String,
+}
+
+#[derive(Deserialize)]
+struct Reorder {
+    id: i64,
+    target_id: i64,
+    after: bool,
 }
 
 #[derive(Deserialize)]
@@ -206,10 +272,21 @@ struct Attach {
 }
 
 #[derive(Deserialize)]
+struct AttachPerson {
+    entry_id: i64,
+    person_id: i64,
+}
+
+#[derive(Deserialize)]
 struct WithTag {
     tag_id: i64,
     #[serde(default)]
     with_children: bool,
+}
+
+#[derive(Deserialize)]
+struct HolidayArgs {
+    date: String,
 }
 
 /// Run one command. `args` is a JSON object (or `null` when a command takes none).
@@ -218,14 +295,41 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
     let value = if value.is_null() { json!({}) } else { value };
     match name {
         "now" => out(db.now()),
+        "parse_repeat" => {
+            let a: ParseRepeat = args(name, value)?;
+            out(crate::recurrence::Rule::parse(&a.spec, &a.today))
+        }
         "parse_due" => {
             let a: ParseDue = args(name, value)?;
             out(crate::smart::parse_due(&a.spec, &a.today))
         }
+        "holiday_hint" => {
+            let a: HolidayArgs = args(name, value)?;
+            out(crate::holidays::hint(
+                &db.settings()?.holiday_state,
+                &a.date,
+            ))
+        }
         "schema_version" => out(db.schema_version()?),
+        "settings_view" => out(db.settings_view()?),
+        "set_setting" => {
+            let a: SetSetting = args(name, value)?;
+            db.apply_setting(&a.key, &a.value)?;
+            out(db.settings_view()?)
+        }
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
+            // A phone line that came in before writes nothing.
+            if let Some(phone_id) = &a.phone_id
+                && !db.phone_seen(std::slice::from_ref(phone_id))?.is_empty()
+            {
+                return Err(DbError::AlreadyImported.into());
+            }
+            // Fail on a bad person before anything is written.
+            for person_id in &a.person_ids {
+                db.get_person(*person_id)?;
+            }
             let id = db.create_entry_tagged(
                 &a.text,
                 &a.source,
@@ -234,8 +338,24 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                 a.inbox,
                 a.follow_up_at,
             )?;
+            if let Some(phone_id) = &a.phone_id {
+                db.phone_mark(phone_id, id, a.phone_created.unwrap_or(0))?;
+            }
+            for person_id in &a.person_ids {
+                db.attach_person(id, *person_id)?;
+            }
+            if a.important {
+                db.update_entry(
+                    id,
+                    &EntryPatch {
+                        important: Some(true),
+                        ..EntryPatch::default()
+                    },
+                )?;
+            }
             out(db.get_entry(id)?)
         }
+        "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
         "update_entry" => {
             let a: UpdateEntry = args(name, value)?;
@@ -246,6 +366,17 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.set_status(a.id, a.status)?)
         }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
+        "set_recurrence" => {
+            let a: SetRecurrence = args(name, value)?;
+            out(db.set_recurrence(a.id, a.rule, &a.today)?)
+        }
+        "run_recurrences" => out(db.run_recurrences(&args::<Today>(name, value)?.today)?),
+        "pile_ups" => out(db.pile_ups()?),
+        "set_schedule_paused" => {
+            let a: PauseSchedule = args(name, value)?;
+            out(db.set_schedule_paused(a.schedule_id, a.paused)?)
+        }
+        "end_of_day" => out(db.end_of_day()?),
         "reveal" => out(db.reveal(args::<Id>(name, value)?.id)?),
         "hand_off" => {
             let a: HandOff = args(name, value)?;
@@ -264,7 +395,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
-            out(db.browse(a.list, &a.query, a.sort, &a.tag_ids)?)
+            out(db.browse_with(a.list, &a.query, a.sort, &a.tag_ids, &a.person_ids)?)
         }
         "import_file" => {
             let a: ImportFile = args(name, value)?;
@@ -290,6 +421,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.rename_tag(a.id, &a.name)?;
             out(db.get_tag(a.id)?)
         }
+        "reorder_tag" => {
+            let a: Reorder = args(name, value)?;
+            db.reorder_tag(a.id, a.target_id, a.after)?;
+            Ok(Value::Null)
+        }
+        "reorder_person" => {
+            let a: Reorder = args(name, value)?;
+            db.reorder_person(a.id, a.target_id, a.after)?;
+            Ok(Value::Null)
+        }
         "move_tag" => {
             let a: MoveTag = args(name, value)?;
             db.move_tag(a.id, a.parent_id)?;
@@ -314,7 +455,40 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.restore_tag(id)?;
             out(db.get_tag(id)?)
         }
-        "tag_tree" => out(db.tag_tree()?),
+        "tag_tree" => out(db.tag_tree_for(list_arg(name, value)?)?),
+        "list_persons" => out(db.list_persons()?),
+        "person_counts" => out(db.person_counts_for(list_arg(name, value)?)?),
+        "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
+        "find_persons" => {
+            let a: FindTags = args(name, value)?;
+            out(db.find_persons(&a.text, a.limit)?)
+        }
+        "find_or_create_person" => out(db.find_or_create_person(&args::<Name>(name, value)?.name)?),
+        "rename_person" => {
+            let a: RenameTag = args(name, value)?;
+            db.rename_person(a.id, &a.name)?;
+            out(db.get_person(a.id)?)
+        }
+        "delete_person" => {
+            db.delete_person(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "restore_person" => {
+            let id = args::<Id>(name, value)?.id;
+            db.restore_person(id)?;
+            out(db.get_person(id)?)
+        }
+        "attach_person" => {
+            let a: AttachPerson = args(name, value)?;
+            db.attach_person(a.entry_id, a.person_id)?;
+            Ok(Value::Null)
+        }
+        "detach_person" => {
+            let a: AttachPerson = args(name, value)?;
+            db.detach_person(a.entry_id, a.person_id)?;
+            Ok(Value::Null)
+        }
+        "persons_of_entry" => out(db.persons_of_entry(args::<EntryId>(name, value)?.entry_id)?),
         "attach_tag" => {
             let a: Attach = args(name, value)?;
             db.attach_tag(a.entry_id, a.tag_id)?;

@@ -25,3 +25,24 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Unconfirmed |
 | 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Unconfirmed |
 | 2026-11-18 | Help view must be updated whenever a workflow or shortcut changes | CLAUDE.md (workflow 6), architecture.md | Unconfirmed |
+| 2026-11-19 | Layout stays put: interaction must not move other things | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Tags of every kind: unselected dark and muted, selected opaque and lighter | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | People are named without + (+ and - are typing commands) | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | X closes for real (app ends when both are closed), _ minimizes, hotkey reopens Spark from TinkerBell | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Filters are additive; status counts as a filter and Clear jumps to All | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Every change to more than one entry asks first in a confirm popup with the count | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sidebar says "Tags" (never folders); tags and persons reorder by drag | ui-ux.md | Unconfirmed |
+| 2026-11-19 | With entries ticked, a click anywhere on a row ticks it; actions as buttons in the select bar | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: selected tags always visible, "+N" lights up when one is hidden; selected vs unselected clearly different; top line on one middle line | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: Up shows the earlier entry's tags, persons and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Hand-offs for other tools (ChatGPT prompt etc.) are delivered first, unless the dev work blocks them | CLAUDE.md | Unconfirmed |
+| 2026-11-19 | List rows: due label instead of created date in a fixed column; snooze option closest to the saved time is lit; tag text centered | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: a finished #tag, smart tag, +person or -person takes the stored casing after the space | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sidebar filters: plain click selects only that one, Ctrl+click adds or removes | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sidebar tags and persons: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sort control labelled with an arrow on the active chip; Import/Export CSV in Database, Autostart in Settings; Spark field has space above it | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Database and About are full screens; Help in closed groups with a filter box; yellow ? help mode (cursor, glow, click opens filtered help); Spark icon on TinkerBell's hand-over button | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Tag and person numbers follow the selected status; plain click clears all other tag and person selections, status stays | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Lists of all tags or persons open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
+| 2026-11-19 | All show/hide and state transitions fade in and out, quick but smooth | ui-ux.md | Unconfirmed |

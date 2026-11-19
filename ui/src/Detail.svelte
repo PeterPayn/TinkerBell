@@ -1,7 +1,10 @@
 <script lang="ts">
+  // Rarely needed fields (handed to, repeat, dates, history) sit behind "More". The choice stays when another entry opens.
+  let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
-  import { api, type Detail, type HistoryRow, type Tag } from "./lib/api";
-  import { SNOOZE_CHOICES, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
+  import { SNOOZE_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
   let {
     id,
@@ -23,7 +26,15 @@
   let handedTo = $state("");
   let followUp = $state("");
   let tagText = $state("");
+  let showCal = $state(false);
+  let calDate = $state("");
+  let calTime = $state("09:00");
+  let calMinutes = $state(30);
+  let calNote = $state("");
   let suggest = $state<Tag[]>([]);
+  let personText = $state("");
+  let personSuggest = $state<Person[]>([]);
+  let holiday = $state<{ name: string; before: string; after: string } | null>(null);
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
   const deleted = $derived(d?.deleted_at != null);
@@ -51,6 +62,15 @@
   $effect(() => {
     void id;
     load();
+  });
+
+  // Quiet hint when the snooze date is a public holiday. The date stays unless the owner moves it.
+  $effect(() => {
+    const date = toInputDate(d?.snooze_until ?? null);
+    let stale = false;
+    if (!date) holiday = null;
+    else api.holidayHint(date).then((h) => { if (!stale) holiday = h; }).catch(() => { if (!stale) holiday = null; });
+    return () => { stale = true; };
   });
 
   // When the reveal times out or the window loses focus, drop the real text.
@@ -82,12 +102,20 @@
     if (!d || locked || description === d.description) return;
     run(() => api.updateEntry(id, { description }));
   };
-  const flag = (patch: { private?: boolean; inbox?: boolean }) => run(() => api.updateEntry(id, patch));
+  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => run(() => api.updateEntry(id, patch));
 
   const handOff = () => {
     if (!handedTo.trim()) return;
     run(() => api.handOff(id, handedTo, fromInputDate(followUp)));
   };
+
+  // The snooze option closest to the saved time is lit; "now" is refreshed whenever the time changes.
+  let nowSecs = $state(Math.floor(Date.now() / 1000));
+  $effect(() => {
+    void d?.snooze_until;
+    api.now().then((n) => (nowSecs = n)).catch(() => {});
+  });
+  const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
   async function snooze(choice: SnoozeChoice) {
     const until = snoozeUntil(choice, await api.now());
@@ -95,6 +123,25 @@
   }
   const snoozeDate = (value: string) =>
     run(() => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
+
+  async function setRepeat(spec: string) {
+    const today = dayKey(await api.now());
+    const rule = spec ? await api.parseRepeat(spec, today) : null;
+    run(() => api.setRecurrence(id, rule, today));
+  }
+
+  // The form opens on the follow-up date, else the next working day.
+  async function openCalendarForm() {
+    calNote = "";
+    calDate = followUp || toInputDate(snoozeUntil("tomorrow", await api.now()));
+    showCal = true;
+  }
+  const addToCalendar = () =>
+    run(async () => {
+      await api.addToCalendar(id, calDate, calTime, calMinutes);
+      showCal = false;
+      calNote = "Opened in your calendar app.";
+    });
 
   async function findTags() {
     suggest = tagText.trim() ? (await api.findTags(tagText, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
@@ -113,6 +160,34 @@
       tagText = "";
       suggest = [];
     });
+  }
+
+  // Persons: type a name, Tab fills the top match, Enter saves. An unknown name is created.
+  const bare = (s: string) => s.trim().replace(/^\+/, "").replace(/^"(.*)"$/, "$1").trim();
+  async function findPersons() {
+    const q = bare(personText);
+    personSuggest = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
+  }
+  const addPerson = (p: Person) => {
+    personText = "";
+    personSuggest = [];
+    run(() => api.attachPerson(id, p.id));
+  };
+  function personKey(e: KeyboardEvent) {
+    if (e.key === "Tab" && personSuggest.length) {
+      e.preventDefault();
+      personText = personSuggest[0].name;
+      findPersons();
+    } else if (e.key === "Enter") {
+      const name = bare(personText);
+      if (!name) return;
+      run(async () => {
+        const person = await api.findOrCreatePerson(name);
+        await api.attachPerson(id, person.id);
+        personText = "";
+        personSuggest = [];
+      });
+    }
   }
 
   async function remove() {
@@ -136,6 +211,7 @@
     snooze_never: "Don't remind me",
     deleted_at: "Deleted",
     tag: "Tag",
+    person: "Person",
   };
   function shown(field: string, v: string | null): string {
     if (v === null) return "–";
@@ -176,21 +252,34 @@
         </div>
       {/if}
 
-      <span class="d-label">Tags</span>
-      <div class="chips">
+      <span class="d-label" data-help="tags">Tags</span>
+      <div class="chips" data-help="tags">
         {#each d.tags as t (t.id)}
-          <button type="button" class="chip" title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
         {/each}
         <input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />
       </div>
       {#if suggest.length}
         <div class="chips">
-          {#each suggest as t (t.id)}<button type="button" class="chip flag" onclick={() => addTag(t)}>{t.name}</button>{/each}
+          {#each suggest as t (t.id)}<button type="button" class="chip tagchip" style:--tag-color={t.color ?? undefined} onclick={() => addTag(t)}>{t.name}</button>{/each}
         </div>
       {/if}
 
-      <span class="d-label">Status: {d.status}</span>
-      <div class="chips">
+      <span class="d-label" data-help="persons">Persons</span>
+      <div class="chips" data-help="persons">
+        {#each d.persons as p (p.id)}
+          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
+        {/each}
+        <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
+      </div>
+      {#if personSuggest.length}
+        <div class="chips">
+          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>{p.name}</button>{/each}
+        </div>
+      {/if}
+
+      <span class="d-label" data-help="sort">Status: {d.status}</span>
+      <div class="chips" data-help="sort">
         {#if d.status === "done" || d.status === "dropped"}
           <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
         {:else}
@@ -199,8 +288,60 @@
         {/if}
       </div>
 
-      <span class="d-label">Handed to</span>
+      <span class="d-label" data-help="reminders">
+        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
+      </span>
+      <div class="chips" data-help="reminders">
+        {#each SNOOZE_CHOICES as c (c.id)}
+          <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
+        {/each}
+        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
+        {#if d.snooze_until || d.snooze_never}
+          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+        {/if}
+      </div>
+      {#if holiday}
+        <div class="chips">
+          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
+        </div>
+      {/if}
+
+      <span class="d-label" data-help="calendar">Calendar</span>
+      <div class="chips" data-help="calendar">
+        <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
+        {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
+        {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
+      </div>
+      {#if showCal}
+        <div class="chips">
+          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
+          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
+          <select class="d-date" bind:value={calMinutes} aria-label="Length">
+            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
+          </select>
+          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
+          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
+        </div>
+      {/if}
+
       <div class="chips">
+        <label class="d-check" data-help="private"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
+        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
+        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.important} onchange={(e) => flag({ important: e.currentTarget.checked })} /> Important</label>
+      </div>
+
+      {#if !deleted}
+        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
+      {/if}
+    </fieldset>
+
+    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
+    {#if showMore}
+    <fieldset class="d-body" disabled={deleted}>
+      <span class="d-label" data-help="handoff">Handed to</span>
+      <div class="chips" data-help="handoff">
         <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
         <input class="d-date" type="date" bind:value={followUp} aria-label="Follow-up date" />
         <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
@@ -209,22 +350,22 @@
         {#if d.handed_to}<button type="button" class="chip" onclick={() => run(() => api.takeBack(id))}>Take back</button>{/if}
       </div>
 
-      <span class="d-label">
-        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
+      <span class="d-label" data-help="repeat">
+        Repeat: {d.schedule ? `${repeatLabel(d.schedule.rule)}${d.schedule.paused ? " (paused)" : `, next ${d.schedule.next_date}`}` : "off"}
       </span>
-      <div class="chips">
-        {#each SNOOZE_CHOICES as c (c.id)}
-          <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
-        {/each}
-        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
-        {#if d.snooze_until || d.snooze_never}
-          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+      <div class="chips" data-help="repeat">
+        <select class="d-date" aria-label="Repeat" value={repeatSpec(d.schedule?.rule)} onchange={(e) => setRepeat(e.currentTarget.value)}>
+          <option value="">Does not repeat</option>
+          <option value="day">Every day</option>
+          <option value="weekdays">Every weekday</option>
+          {#each WEEKDAY_SPECS as w (w)}<option value={w}>Every {w.charAt(0).toUpperCase() + w.slice(1)}</option>{/each}
+          <option value="month">Every month, on today's day</option>
+        </select>
+        {#if d.schedule}
+          <button type="button" class="chip" onclick={() => run(() => api.setSchedulePaused(d!.schedule!.id, !d!.schedule!.paused))}>
+            {d.schedule.paused ? "Resume" : "Pause"}
+          </button>
         {/if}
-      </div>
-
-      <div class="chips">
-        <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
-        <label class="d-check"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
       </div>
 
       <dl class="d-dates">
@@ -233,11 +374,7 @@
         <dt>Closed</dt><dd>{dateTime(d.closed_at)}</dd>
       </dl>
 
-      {#if !deleted}
-        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
-      {/if}
     </fieldset>
-
     <span class="d-label">History</span>
     <ul class="d-hist">
       {#each [...hist].reverse() as h, i (i)}
@@ -249,5 +386,6 @@
         <li class="when">No changes yet.</li>
       {/each}
     </ul>
+    {/if}
   {/if}
 </aside>

@@ -16,6 +16,12 @@ use thiserror::Error;
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
     include_str!("../migrations/002_settings.sql"),
+    include_str!("../migrations/003_celebrated.sql"),
+    include_str!("../migrations/004_recurrence.sql"),
+    include_str!("../migrations/005_person.sql"),
+    include_str!("../migrations/006_important.sql"),
+    include_str!("../migrations/007_order.sql"),
+    include_str!("../migrations/008_phone_import.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -38,14 +44,25 @@ pub enum DbError {
     EmptyText,
     #[error("not found")]
     NotFound,
+    #[error("that is not a valid date or repeat rule")]
+    BadSchedule,
+    #[error("private entries are not sent to the calendar")]
+    PrivateEntry,
+    #[error("a person with this name already exists")]
+    DuplicatePerson,
     #[error("a tag with this name already exists here")]
     DuplicateTag,
+    #[error("this phone line was already imported")]
+    AlreadyImported,
     #[error("a tag cannot move into itself or its own children")]
     TagCycle,
     #[error("a color looks like #1a2b3c")]
     BadColor,
     #[error("import: {0}")]
     BadImport(String),
+    /// A database file that cannot be used for what the user asked (N6).
+    #[error("{0}")]
+    File(String),
 }
 
 pub type Result<T> = std::result::Result<T, DbError>;
@@ -55,7 +72,7 @@ pub struct Db {
     pub(crate) conn: Connection,
     read_only: bool,
     clock: Box<dyn Fn() -> i64 + Send>,
-    pub(crate) rules: crate::review::Rules,
+    pub(crate) rules: std::cell::Cell<crate::review::Rules>,
 }
 
 fn system_now() -> i64 {
@@ -66,7 +83,7 @@ fn system_now() -> i64 {
 }
 
 /// Schema version of an open connection; 0 for an empty file.
-fn read_version(conn: &Connection) -> Result<i64> {
+pub(crate) fn read_version(conn: &Connection) -> Result<i64> {
     let has_meta: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta')",
         [],

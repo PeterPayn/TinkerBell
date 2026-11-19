@@ -2,12 +2,19 @@
 
 pub mod api;
 pub mod browse;
+pub mod celebrate;
 pub mod db;
+pub mod dbfile;
 pub mod detail;
 pub mod entry;
+pub mod holidays;
+pub mod ics;
 pub mod import;
 pub mod palette;
+pub mod person;
+pub mod phone;
 pub mod prefs;
+pub mod recurrence;
 pub mod review;
 pub mod safety;
 pub mod settings;
