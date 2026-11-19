@@ -224,12 +224,13 @@
       return r && r.status !== status ? [[id, r.status as Status] as const] : [];
     });
     if (prev.length === 0) return;
-    if (status === "dropped" && prev.length > 1) {
+    if (prev.length > 1) {
+      const verb = status === "dropped" ? "Drop" : `Set to ${label}:`;
       ask = {
-        title: `Drop ${plural(prev.length)}?`,
-        text: `${plural(prev.length)} will be set to Dropped and leave the open lists. Undo stays for 8 seconds.`,
-        action: `Drop ${prev.length}`,
-        danger: true,
+        title: status === "dropped" ? `Drop ${plural(prev.length)}?` : `Set ${plural(prev.length)} to ${label}?`,
+        text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
+        action: status === "dropped" ? `${verb} ${prev.length}` : `${label} ${prev.length}`,
+        danger: status === "dropped",
         run: () => applyStatus(prev, status, label),
       };
       return;
@@ -316,6 +317,22 @@
   async function dropTag(ids: number[], tagId: number) {
     const target = tags.find((t) => t.id === tagId);
     if (!target) return;
+    if (ids.length > 1) {
+      ask = {
+        title: `Move ${plural(ids.length)} to ${target.name}?`,
+        text: `${plural(ids.length)} will get the tag ${target.name} and leave the tag you are viewing. Undo stays for 8 seconds.`,
+        action: `Move ${ids.length}`,
+        danger: false,
+        run: () => applyDropTag(ids, tagId),
+      };
+      return;
+    }
+    await applyDropTag(ids, tagId);
+  }
+
+  async function applyDropTag(ids: number[], tagId: number) {
+    const target = tags.find((t) => t.id === tagId);
+    if (!target) return;
     const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
     const viewing = (t: number | null): boolean => {
       while (t !== null) {
@@ -361,13 +378,27 @@
     const by = rowsById();
     const todo = ids.filter((id) => !(by.get(id)?.persons ?? []).includes(target.name));
     if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Add ${target.name} to ${plural(todo.length)}?`,
+        text: `${target.name} will be added to ${plural(todo.length)}. Undo stays for 8 seconds.`,
+        action: `Add to ${todo.length}`,
+        danger: false,
+        run: () => applyPerson(todo, personId, target.name),
+      };
+      return;
+    }
+    await applyPerson(todo, personId, target.name);
+  }
+
+  async function applyPerson(todo: number[], personId: number, name: string) {
     try {
       for (const id of todo) await api.attachPerson(id, personId);
     } catch (e) {
       alert = String(e);
       return;
     }
-    moved(`+${target.name} added to ${plural(todo.length)}.`, async () => {
+    moved(`${name} added to ${plural(todo.length)}.`, async () => {
       for (const id of todo) await api.detachPerson(id, personId);
     });
   }

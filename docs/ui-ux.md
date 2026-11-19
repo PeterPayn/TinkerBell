@@ -26,7 +26,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Mass actions
 
-- Delete, Drop and Restore on more than one entry (buttons or drag onto Deleted) open a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
+- Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
 ## Tags and persons in the sidebar
 
