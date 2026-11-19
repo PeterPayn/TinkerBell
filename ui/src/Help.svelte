@@ -160,7 +160,7 @@
   const spark = $derived([
     [hotkey, "Open Spark from anywhere"],
     ["Enter", "Save the entry"],
-    ["Up / Down", "Walk through recent entries; the chips show that entry's tags and flags"],
+    ["Up / Down", "Walk through recent entries; the chips show that entry's tags and flags, and a click on a chip changes that entry"],
     ["#name", "Add a tag. Tab picks the top match"],
     ["#important", "Important: goes to the top of the lists once due"],
     ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],

@@ -62,7 +62,8 @@
   // Persons that do not fit in the slots: they fold into "+N".
   let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
   function togglePerson(p: Person) {
-    if (readOnly()) return;
+    const on = activePersons.some((x) => x.id === p.id);
+    if (onEntry((id) => (on ? api.detachPerson(id, p.id) : api.attachPerson(id, p.id)))) return;
     pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
     input?.focus();
   }
@@ -142,7 +143,7 @@
   }
   refreshChips();
 
-  // Walking back with Up shows the chips of that earlier entry (read-only). Otherwise the sticky state for the next entry.
+  // Walking back with Up shows the chips of that earlier entry, and a click changes that entry. Otherwise the sticky state for the next entry.
   let entryView = $state<Detail | null>(null);
   const viewing = $derived(entryView !== null);
   const activeTags = $derived(viewing ? entryView!.tags : picked);
@@ -151,11 +152,19 @@
   const onPrivate = $derived(viewing ? entryView!.private : priv);
   const onImportant = $derived(viewing ? entryView!.important : important);
   const shownDue = $derived(viewing ? (entryView!.follow_up_at !== null ? toInputDate(entryView!.follow_up_at) : null) : effDue);
-  /** Chips of an earlier entry cannot be changed here: say where. Returns true when the click was swallowed. */
-  function readOnly(): boolean {
+  /** While an earlier entry is on the line, a chip click changes that entry. Returns true when it did. */
+  function onEntry(job: (id: number) => Promise<unknown>): boolean {
     if (!viewing) return false;
-    flash("These are the tags of the entry you are looking at. Change them in TinkerBell.");
-    input?.focus();
+    const id = entryView!.id;
+    void (async () => {
+      try {
+        await job(id);
+        await showEntry();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : String(e));
+      }
+      input?.focus();
+    })();
     return true;
   }
   const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
@@ -178,10 +187,16 @@
   // The local date, then the due choices the Due chip walks through.
   const DUE_STEPS = ["today", "tomorrow", "mon"];
   async function cycleDue() {
-    if (readOnly()) return;
     input?.focus();
     const today = dayKey(await api.now());
     const steps = await Promise.all(DUE_STEPS.map((w) => api.parseDue(w, today)));
+    if (viewing) {
+      const cur = shownDue;
+      const k = cur === null ? -1 : steps.indexOf(cur);
+      const next = cur === null ? steps[0] : k >= 0 && k < steps.length - 1 ? steps[k + 1] : null;
+      onEntry((id) => api.updateEntry(id, { follow_up_at: next === null ? null : fromInputDate(next) }));
+      return;
+    }
     const at = due === null ? -1 : steps.indexOf(due);
     due = due === null ? steps[0] : at >= 0 && at < steps.length - 1 ? steps[at + 1] : null;
   }
@@ -204,7 +219,8 @@
     return null;
   }
   function toggle(t: Tag) {
-    if (readOnly()) return;
+    const on = isPicked(t);
+    if (onEntry((id) => (on ? api.detachTag(id, t.id) : api.attachTag(id, t.id)))) return;
     picked = picked.some((p) => p.id === t.id) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
   }
@@ -435,7 +451,10 @@
     if (id === undefined) return;
     try {
       const d = await api.detail(id);
-      if (recent[at]?.id === id) entryView = d;
+      if (recent[at]?.id === id) {
+        entryView = d;
+        recent[at].private = d.private; // the blur follows the Private chip
+      }
     } catch {
       entryView = null;
     }
@@ -614,13 +633,13 @@
 
 <!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (readOnly()) return; inbox = !inbox; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
   </button>
-  <button type="button" class="chip smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (readOnly()) return; priv = !priv; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
-  <button type="button" class="chip smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (readOnly()) return; important = !important; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
   <button type="button" class="chip smart duechip" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
