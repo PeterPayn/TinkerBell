@@ -21,7 +21,7 @@
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
-    { id: "all", label: "All" },
+    { id: "all", label: "All open" },
     { id: "inbox", label: "Inbox" },
     { id: "review", label: "Review" },
     { id: "open", label: "Open" },
@@ -184,6 +184,11 @@
     lastChecked = i;
     checked = next;
   }
+  // With something already ticked, a click anywhere on a row ticks or unticks it. Otherwise it opens the entry.
+  function rowClick(e: MouseEvent, r: Row, i: number) {
+    if (checked.size > 0 || e.target instanceof HTMLInputElement) toggleCheck(e, i);
+    else void open(r);
+  }
   const checkAll = () => (checked = allChecked ? new Set() : new Set(rows.map((r) => r.id)));
 
   function dragStart(e: DragEvent, r: Row) {
@@ -227,7 +232,26 @@
     });
   }
 
-  /** Moves into a folder: the entry gets the tag and leaves the folder(s) shown in the filter. */
+  /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
+  async function dropDelete(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    try {
+      for (const id of todo) await api.deleteEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    if (selected !== null && todo.includes(selected)) selected = null;
+    moved(`${plural(todo.length)} deleted.`, async () => {
+      for (const id of todo) await api.restoreEntry(id);
+    });
+  }
+
+  const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
+
+  /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
     const target = tags.find((t) => t.id === tagId);
     if (!target) return;
@@ -292,7 +316,7 @@
     await tick();
     newInput?.focus();
   }
-  /** Enter saves and stays open for the next one. The open filters become the new entry's folders and persons. */
+  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and persons. */
   async function saveNew() {
     const text = newText.trim();
     if (text === "") return;
@@ -407,14 +431,25 @@
     refresh();
   }
 
+  // A focused check box, button or file field is not typing: "/" and the arrow keys still work there.
+  const NOT_TEXT = new Set(["checkbox", "radio", "button", "submit", "file", "range", "color"]);
   const typing = (target: EventTarget | null) =>
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+
+  async function focusSearch() {
+    if (showBrief || showHelp || showSettings) {
+      view("list");
+      await tick();
+    }
+    search?.focus();
+    search?.select();
+  }
 
   function onKey(e: KeyboardEvent) {
     if (showAbout) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
-      search?.focus();
+      void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
       showHelp = true;
@@ -471,12 +506,12 @@
       {#each lists as l (l.id)}
         {@const target = statusDrop[l.id]}
         <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), view("list"))}
-          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : undefined }}>
+          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : l.id === "deleted" ? dropDelete : undefined }}>
           <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
         </button>
       {/each}
     </Section>
-    <Section id="folders" title="Folders">
+    <Section id="folders" title="Tags">
       <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     {#if persons.length > 0}
@@ -551,8 +586,16 @@
     {#if rows.length > 0}
       <div class="selbar">
         <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span>{checked.size > 0 ? `${checked.size} selected: drag onto a folder, person or status` : "Select entries to move them together"}</span>
-        {#if checked.size > 0}<button type="button" class="chip" onclick={() => (checked = new Set())}>Clear</button>{/if}
+        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Select entries to act on them together"}</span>
+        <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
+        <span class="selact" role="group" aria-label="Act on selected entries">
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
+          <button type="button" class="chip danger" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropDelete(ticked())}>Delete</button>
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
+        </span>
       </div>
     {/if}
 
@@ -563,9 +606,11 @@
     {:else}
       <ul class="rows">
         {#each rows as r, i (r.id)}
-          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}>
-            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} onclick={(e) => toggleCheck(e, i)} />
-            <button type="button" class="row-hit" onclick={() => open(r)}>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
+          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+            onclick={(e) => rowClick(e, r, i)}>
+            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
+            <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">

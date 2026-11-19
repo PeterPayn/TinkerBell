@@ -434,21 +434,20 @@ mod tests {
     }
 
     #[test]
-    fn old_closed_entries_leave_all_but_stay_searchable() {
+    fn all_open_hides_closed_entries_but_search_finds_them() {
         let (db, clock) = db();
         let id = mk(&db, "finished", "t");
+        mk(&db, "still open", "t");
         db.set_status(id, Status::Done).unwrap();
-        clock.store(T0 + 30 * DAY, Ordering::SeqCst);
+        let all = db.browse(List::All, "", Sort::Created, &[]).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].entry.text, "still open");
+        // The Done list still shows it for 30 days, then it only stays searchable.
         assert_eq!(
-            db.browse(List::All, "", Sort::Created, &[]).unwrap().len(),
+            db.browse(List::Done, "", Sort::Created, &[]).unwrap().len(),
             1
         );
         clock.store(T0 + 30 * DAY + 1, Ordering::SeqCst);
-        assert!(
-            db.browse(List::All, "", Sort::Created, &[])
-                .unwrap()
-                .is_empty()
-        );
         assert!(
             db.browse(List::Done, "", Sort::Created, &[])
                 .unwrap()

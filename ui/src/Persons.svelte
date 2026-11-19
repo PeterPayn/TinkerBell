@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api, type PersonCount } from "./lib/api";
-  import { droppable } from "./lib/dnd";
+  import { droppable, reorderable } from "./lib/dnd";
 
   let {
     persons,
@@ -35,6 +35,8 @@
     return ok;
   }
 
+  const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderPerson(dragId, targetId, after));
+
   async function remove(p: PersonCount) {
     editId = null;
     if (!(await run(() => api.deletePerson(p.id)))) return;
@@ -50,7 +52,8 @@
     <ul class="f-tree">
       {#each persons as p (p.id)}
         <li>
-          <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}>
+          <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
+            use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
             <button type="button" class="f-name" onclick={() => ontoggle(p.id)}>
               <span class="f-text">{p.name}</span>
               <span class="count">{p.count || ""}</span>

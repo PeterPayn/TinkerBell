@@ -19,8 +19,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 3. Concepts
 
 - **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
-- **Tag**: color-coded label. Tags can have one parent, which builds the folder tree.
-- **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no folder, no inheritance.
+- **Tag**: color-coded label. Tags can have one parent, which builds the tag tree.
+- **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
 - **Inbox**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
 - **Status**: Open, Waiting (handed off), Done, Dropped.
@@ -46,10 +46,10 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 5. Main window
 
 - Full management view: list, filters, tree, detail editing, tag management, settings.
-- **Folder tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A folder shows entries of its tag and its child tags. No real folders exist.
+- **Tag tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A tag in the tree shows entries of its tag and its child tags. No real folders exist.
 - **Filter chips** and text search.
 - **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
-- **Persons list** in the sidebar below the folders: flat, with counts; click filters (AND with the tag filter); rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)

@@ -96,6 +96,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 /* A #tag typed in the line: for this entry only. The sticky state of the chip is not changed. */
 .chip.once:not(.on) { color: var(--accent); border-color: var(--accent); }
 .chip.once.fresh { border-style: dashed; cursor: default; }
+.winbtns { display: flex; align-items: center; gap: 2px; flex: none; }
 .wbtn { display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .wbtn:hover { color: var(--fg); background: var(--panel); }
 .wbtn.on { color: var(--accent, var(--fg)); }
@@ -193,6 +194,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row.checked { border-color: var(--accent); }
 .selbar { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
 .selbar .row-check { margin-left: 12px; }
+.selbar .selinfo { flex: none; min-width: 150px; }
+.selbar .selact { display: flex; gap: 6px; }
+.selbar .chip:disabled { opacity: .4; cursor: default; }
+.selbar .chip.danger:not(:disabled):hover { color: #fff; background: var(--danger); }
 .newrow { flex: none; margin-bottom: 8px; }
 .newrow input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; }
 .drag-ghost { position: fixed; top: -100px; left: -100px; padding: 6px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, #fff); font-size: 13px; }
@@ -200,6 +205,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .f-row { display: flex; align-items: center; border-radius: 8px; }
 .f-row:hover { background: var(--hover); }
 .f-row.on { background: var(--panel); }
+.f-row.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
+.f-row.drop-after { box-shadow: 0 2px 0 0 var(--accent); }
 .f-open { flex: none; width: 18px; font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 0; }
 .f-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; padding: 5px 4px; color: var(--muted); background: none; border: 0; text-align: left; cursor: pointer; }
 .f-row.on .f-name, .f-name:hover { color: var(--fg); }
