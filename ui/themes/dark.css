@@ -1,4 +1,6 @@
 :root {
+  /* Every fade, appear and disappear uses this one time (ui-ux.md: quick but smooth). */
+  --fade: 200ms;
   /* Obsidian, Vermilion & Gold (styling-spec §3). Components use these names only. */
   --bg-app: #17181a;
   --bg-sidebar: #1c1d20;
@@ -172,7 +174,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .d-links { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 12px; overflow-wrap: anywhere; }
 .d-links a { color: var(--accent); }
 .d-banner { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; margin-bottom: 4px; font-size: 13px; background: var(--panel); border-radius: var(--radius); }
-.d-check { display: flex; gap: 6px; align-items: center; margin-top: 12px; font-size: 13px; }
 .d-dates { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 12px 0 0; font-size: 12px; color: var(--muted); }
 .d-dates dd { margin: 0; }
 .chip.danger { color: var(--danger); }
@@ -194,7 +195,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .side-section .folders { margin: 0; padding: 0; border: 0; }
 .drop { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--hover); }
 .chip.accent { color: var(--accent); border-color: var(--accent); }
-.row-check { flex: none; margin: 0 0 0 12px; width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent); }
+.row-check { flex: none; margin: 0 0 0 12px; }
 .row.checked { border-color: var(--accent); }
 .selbar { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
 .selbar .row-check { margin-left: 12px; }
@@ -444,3 +445,29 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 .scan-bar { height: 6px; margin-top: 10px; background: var(--panel); border-radius: 3px; overflow: hidden; }
 .scan-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.15s; }
 .scan-status { min-height: 2.6em; margin: 8px 0 0; }
+
+@media (prefers-reduced-motion: reduce) { :root { --fade: 0ms; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Checkboxes (all of them): 18 px box, tick drawn in CSS, clear hover, focus ring, disabled. Labels are clickable. */
+input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 5px; transition: background var(--fade) ease, border-color var(--fade) ease; }
+input[type="checkbox"]::before { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: translateY(-1px) rotate(-45deg) scale(0); opacity: 0; transition: transform var(--fade) ease, opacity var(--fade) ease; }
+input[type="checkbox"]:hover:not(:disabled) { border-color: var(--accent); }
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+input[type="checkbox"]:indeterminate::before { width: 8px; height: 0; border-left: 0; transform: none; opacity: 1; }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+input[type="checkbox"]:disabled { opacity: 0.4; cursor: default; }
+label.set-label { cursor: pointer; }
+
+/* Entry panel: Private, Inbox and Important are smart tags on top; the Inbox review button is a large inline button that fades in. */
+.d-flags { margin: 0 0 10px; gap: 6px; }
+.d-flags .chip.smart { color: var(--muted); background: var(--bg-card); border-color: var(--border-default); transition: background var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
+.d-flags .chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
+.d-swap { animation: fade-in var(--fade) ease both; }
+.d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
+.d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
+.d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.d-review.gone { opacity: 0; pointer-events: none; }
+.row { transition: opacity var(--fade) ease, background var(--fade) ease; }
+.row.leaving { opacity: 0; pointer-events: none; }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { flip } from "svelte/animate";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -562,6 +563,34 @@
     selected = r.id;
   }
 
+  // Inbox review: the entry loses its Inbox flag and fades out, the next one opens at once, then the gap closes smoothly.
+  const fadeMs = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
+  let leavingId = $state<number | null>(null);
+  async function reviewNext() {
+    const id = selected;
+    if (id === null || leavingId !== null) return;
+    const i = rows.findIndex((r) => r.id === id);
+    const next = rows[i + 1] ?? rows[i - 1] ?? null;
+    leavingId = id;
+    try {
+      await api.updateEntry(id, { inbox: false });
+    } catch (e) {
+      error = String(e);
+      leavingId = null;
+      return;
+    }
+    if (next) await open(next);
+    else selected = null;
+    await tick();
+    document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    await new Promise((done) => setTimeout(done, fadeMs()));
+    await load();
+    loadCounts();
+    loadTags();
+    loadPersons();
+    leavingId = null;
+  }
+
   function deleted(id: number) {
     selected = null;
     offerUndo("Entry deleted.", async () => {
@@ -770,7 +799,7 @@
       <ul class="rows" data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" animate:flip={{ duration: fadeMs() }} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
@@ -792,7 +821,7 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={list === "inbox" ? reviewNext : undefined} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
