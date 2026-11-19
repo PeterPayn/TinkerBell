@@ -271,8 +271,11 @@ export const api = {
   gotoSet: (target: string) => call<null>("goto_set", { target }),
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false) =>
-    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt }),
+  /** `phone`: a line from Pocket Spark (its id for the duplicate check, and the second it was typed). */
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number } | null = null) =>
+    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null }),
+  /** Which of these phone line ids were imported before. */
+  phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),

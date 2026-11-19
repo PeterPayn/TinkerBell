@@ -640,3 +640,35 @@ fn important_and_due_entries_go_to_the_top() {
     // Important without a due date does not jump the queue.
     assert_eq!(texts[1], "important");
 }
+
+#[test]
+fn phone_lines_are_imported_once_and_keep_their_time() {
+    let db = db();
+    let first = call(
+        &db,
+        "create_entry",
+        json!({"text": "call Frank", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+    );
+    assert_eq!(first["created_at"], 1000);
+    assert_eq!(first["source"], "phone");
+    let seen = call(&db, "phone_seen", json!({"ids": ["abcd1234", "other000"]}));
+    assert_eq!(seen, json!(["abcd1234"]));
+    // The same phone id cannot be imported a second time, and nothing is left behind.
+    let before = call(&db, "list_entries", json!({}))
+        .as_array()
+        .map(Vec::len);
+    assert!(
+        dispatch(
+            &db,
+            "create_entry",
+            json!({"text": "again", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+        )
+        .is_err()
+    );
+    assert_eq!(
+        call(&db, "list_entries", json!({}))
+            .as_array()
+            .map(Vec::len),
+        before
+    );
+}
