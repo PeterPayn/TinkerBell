@@ -619,7 +619,7 @@
       } else {
         const name = (m[2] ?? m[3]).toLowerCase();
         const found = typedPersons.find((x) => (x.person?.name ?? x.name).toLowerCase() === name);
-        out.push({ text: m[0], kind: "person", fresh: !!found && !found.person });
+        out.push({ text: m[0], kind: "person", color: found?.person?.color ?? undefined, fresh: !!found && !found.person });
       }
       last = m.index + m[0].length;
     }
@@ -726,7 +726,7 @@
     <TagPopover
       left={popup.left}
       kind={popup.kind}
-      items={popup.kind === "tags" ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t), ref: t })) : personChips.map((p) => ({ id: p.id, name: p.name, color: null, on: activePersons.some((x) => x.id === p.id), ref: p }))}
+      items={popup.kind === "tags" ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t), ref: t })) : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id), ref: p }))}
       onpick={(ref) => (popup?.kind === "tags" ? toggle(ref as Tag) : togglePerson(ref as Person))}
     />
   </div>
@@ -794,7 +794,7 @@
           <span class="sep" aria-hidden="true"></span>
           {#each pItems as it (it.key)}
             {#if it.person}
-              <button type="button" class="chip personchip" data-help="persons" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
+              <button type="button" class="chip personchip" style:--tag-color={it.person.color ?? undefined} data-help="persons" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
             {:else}
               <span class="chip personchip once fresh" title="Only for the entry you are typing">{it.name} · new</span>
             {/if}
