@@ -48,6 +48,16 @@ pub fn daily_backup(db: &Db, dir: &Path) -> Result<Option<PathBuf>> {
     Ok(made)
 }
 
+/// Date (`YYYY-MM-DD`) of the newest daily backup in `dir`, if any.
+pub fn latest_backup(dir: &Path) -> Option<String> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| is_daily(n))
+        .max()
+        .map(|n| n["tinkerbell-".len()..n.len() - 3].to_string())
+}
+
 fn prune(dir: &Path, keep: usize) -> Result<()> {
     let mut names: Vec<String> = std::fs::read_dir(dir)?
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
@@ -90,6 +100,21 @@ mod tests {
         assert_eq!(civil_date(0), "1970-01-01");
         assert_eq!(civil_date(951_782_400), "2000-02-29");
         assert_eq!(civil_date(1_763_424_000), "2025-11-18");
+    }
+
+    #[test]
+    fn latest_backup_is_the_newest_daily_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(latest_backup(dir.path()), None);
+        for n in [
+            "tinkerbell-2025-11-17.db",
+            "tinkerbell-2025-11-18.db",
+            "pre-upgrade-v3.db",
+        ] {
+            std::fs::write(dir.path().join(n), "x").unwrap();
+        }
+        assert_eq!(latest_backup(dir.path()).as_deref(), Some("2025-11-18"));
+        assert_eq!(latest_backup(&dir.path().join("none")), None);
     }
 
     #[test]

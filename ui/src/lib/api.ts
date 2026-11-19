@@ -155,6 +155,28 @@ export interface Celebrated {
   closed_at: number;
 }
 
+/** The settings the Settings view edits (database path and window state are not here). */
+export interface SettingValues {
+  theme: "dark" | "light" | "system";
+  hotkey: string;
+  autostart: boolean;
+  hide_spark: boolean;
+  hide_main: boolean;
+  review_open_days: number;
+  review_waiting_days: number;
+  closed_hide_days: number;
+  brief_hour: number;
+  brief_snooze_minutes: number;
+  holiday_state: string;
+}
+
+export interface SettingsView {
+  values: SettingValues;
+  defaults: SettingValues;
+  /** Two-letter state codes for the holiday list. */
+  states: string[];
+}
+
 export interface DbInfo {
   path: string;
   /** The standard file next to the exe. */
@@ -169,7 +191,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "close_window", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -211,6 +233,11 @@ export const api = {
     call<ImportReport>("import_file", { name, content }),
   /** Writes the CSV export next to the exe. Returns the file path. */
   setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
+  settingsView: () => call<SettingsView>("settings_view"),
+  setSetting: (key: keyof SettingValues, value: string) => call<SettingsView>("set_setting", { key, value }),
+  setTheme: (theme: string) => call<string>("set_theme", { theme }),
+  setHotkey: (hotkey: string) => call<string>("set_hotkey", { hotkey }),
+  lastBackup: () => call<string | null>("last_backup"),
   setAutostart: (enabled: boolean) => call<boolean>("set_autostart", { enabled }),
   exportCsv: () => call<string>("export_csv"),
   databaseInfo: () => call<DbInfo>("database_info"),
