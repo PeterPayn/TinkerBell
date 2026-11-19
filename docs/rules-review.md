@@ -42,6 +42,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | Sidebar tags and persons: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Sort control labelled with an arrow on the active chip; Import/Export CSV in Database, Autostart in Settings; Spark field has space above it | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Database and About are full screens; Help in closed groups with a filter box; yellow ? help mode (cursor, glow, click opens filtered help); Spark icon on TinkerBell's hand-over button | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Demo screenshot data: PM with Avengers as persons and matching projects | `docs/recipes/run-and-screenshot.md` | Unconfirmed |
 | 2026-11-19 | Tag and person numbers follow the selected status; plain click clears all other tag and person selections, status stays | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Lists of all tags or persons open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
