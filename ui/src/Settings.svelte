@@ -153,7 +153,7 @@
   {#if changed(key)}
     <button type="button" class="set-reset" onclick={() => reset(key)}>Reset to {key === "hotkey" ? pretty(String(d?.[key])) : String(d?.[key])}</button>
   {:else}
-    <span></span>
+    <span class="set-reset-slot"></span>
   {/if}
 {/snippet}
 
