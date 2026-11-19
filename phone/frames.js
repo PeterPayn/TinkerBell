@@ -6,7 +6,7 @@
 //   batch  first 8 chars of base64url(SHA-256 of the compressed payload)
 //   n      1-based frame number, count = number of frames
 //   data   a slice of base64url(deflate-raw(payload))
-// Payload text: "v1" line, then one line per entry: id TAB seconds(base36) TAB text.
+// Payload text: "v1" line (plain; "v2" is reserved for encryption, parked), then one line per entry: id TAB seconds(base36) TAB text.
 
 export const FRAME_DATA_CHARS = 320;
 const PREFIX = "TB1";
