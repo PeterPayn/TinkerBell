@@ -1,6 +1,6 @@
 # Phone capture via QR hand-off ("Pocket Spark")
 
-Status per chunk: `tracker.md` (P1–P5).
+Status per chunk: `tracker.md` (P1–P7).
 
 ## Goal
 
@@ -16,7 +16,7 @@ nothing extra installed on the laptop.
    If the lines don't fit in one code, it cycles through several codes on its own.
 4. In Spark or TinkerBell, click **Scan from phone**. A small camera pane opens.
 5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in the Inbox.
-6. TinkerBell shows "N items imported". On the phone, tap **Done, clear sent**.
+6. TinkerBell shows "N items imported". The phone asks "Did the laptop import them?". Yes drops the lines.
 
 ## Phone side
 
@@ -31,13 +31,15 @@ nothing extra installed on the laptop.
   `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
 - Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
-  **Clear sent (N)** sits in the header; it clears only the lines that were in the last QR batch.
+  One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
+  otherwise **Undo drop (N)** while dropped lines exist.
+- Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
 - Deleting by swipe shows a 6 s Undo.
 
 ## Transfer format
 
-- Payload text: first line `v1`, then one line per entry: `id TAB seconds(base36) TAB text`.
+- Payload text: first line `v1` (plain text). `v2` is reserved for an encrypted payload (parked, not built); a decoder rejects any version it does not know, so old laptops fail loudly instead of importing garbage. Then one line per entry: `id TAB seconds(base36) TAB text`.
   `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
 - Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
 - Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
@@ -49,13 +51,14 @@ nothing extra installed on the laptop.
 
 ## Laptop side
 
-- **Scan phone** button in TinkerBell's top row. Spark has a small phone icon that opens TinkerBell with the scan pane
-  (Spark stays small; the camera needs room).
+- **Scan phone entries** in the **Phone** section of TinkerBell's sidebar (its only item).
+  Scanning lives only in TinkerBell, never in Spark.
 - The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
   The view keeps its size in every state.
+- The preview is mirrored (selfie view) so moving the phone feels natural. Only the display is mirrored; decoding reads the raw frame.
 - Camera turns off as soon as the batch is complete or the pane is closed.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
-  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Lines without a tag land in the Inbox.
+  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in the Inbox and carries the tag `PhoneDrop` (created on first import), whatever tags it has. Removing the tag and the Inbox flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
   The entry keeps its phone time as `created_at`, source `phone`.
 - Duplicate-safe: lines whose ID was already imported are skipped. Scanning the same batch twice does nothing harmful.
 - Result toast in TinkerBell: "12 imported, 3 already there". A line that fails to save is not marked, so scanning again imports it.
@@ -64,19 +67,19 @@ nothing extra installed on the laptop.
 - A line of only tags has no text and is skipped.
 - Needs a webcam and Windows camera access for desktop apps (Settings, Privacy & security, Camera).
 
-## Why "clear sent" is manual
+## Why dropping needs a confirmation
 
 The transfer is one way. The phone cannot know the laptop got the lines.
 So the phone keeps them until the user confirms. Thanks to the duplicate check, sending again is always safe.
 
 ## Chunks
 
-P1–P5 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P7 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
 
 ## Open questions (numbered, with defaults)
 
-1. **Pairing and encryption (P5) in the first version?** Default: no, add later. Without it, any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
-2. **Tag/person autocomplete on the phone?** Default: comes with P5 pairing; until then the phone just accepts typed `#tag` / `+person`.
+1. **Encryption?** Parked. The format reserves `v2` for it. Until then any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
+2. **Tag/person autocomplete on the phone?** Dropped (owner decision 2026-11-19): nothing is transferred from the laptop to the phone.
 3. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms
