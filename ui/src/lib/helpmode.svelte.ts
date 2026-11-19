@@ -34,11 +34,13 @@ export function installHelpMode(handler: (topic: string | null, e: MouseEvent) =
   };
 }
 
-/** A short, readable description of what was clicked, for a help request. */
+/** A short, readable description of what was clicked, for a help request. Never reads entry text. */
 export function describeClick(target: HTMLElement): string {
-  const el = target.closest("button, a, input, select, textarea, label, h1, h2, h3, [role], li, section, nav, header") ?? target;
+  const el = target.closest("button, a, input, select, textarea, label, h1, h2, h3, li, section, nav, header") ?? target;
   const field = el as HTMLInputElement;
-  const label = (el.getAttribute("aria-label") || el.getAttribute("title") || field.placeholder || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  // Only controls and headings read their text. Lists and rows can hold entry text (maybe private): they are named by tag and class only.
+  const readsText = el.matches("button, a, label, h1, h2, h3, nav, header");
+  const label = (el.getAttribute("aria-label") || el.getAttribute("title") || field.placeholder || (readsText ? el.textContent : "") || "").replace(/\s+/g, " ").trim().slice(0, 40);
   const cls = [...el.classList].slice(0, 2).join(".");
   const kind = el.tagName.toLowerCase() + (cls ? "." + cls : "");
   return label ? `"${label}" (${kind})` : kind;
