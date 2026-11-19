@@ -62,6 +62,35 @@ pub struct Row {
 }
 
 impl Db {
+    /// Whether `entry` belongs to `list`. `searching` lets closed entries into All open.
+    fn in_list(&self, list: List, entry: &Entry, cutoff: i64, searching: bool) -> bool {
+        match list {
+            List::Inbox => entry.inbox && !entry.status.is_closed(),
+            List::Open => entry.status == Status::Open,
+            List::Waiting => entry.status == Status::Waiting,
+            List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
+            // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
+            List::All => searching || !entry.status.is_closed(),
+            List::Review => self.review_reason(entry).is_some(),
+            List::Deleted => true,
+        }
+    }
+
+    /// Ids of the entries in `list`, no search. The sidebar counts follow the selected status.
+    pub fn list_entry_ids(&self, list: List) -> Result<HashSet<i64>> {
+        let found = if list == List::Deleted {
+            self.deleted_entries()?
+        } else {
+            self.list_entries(None)?
+        };
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
+        Ok(found
+            .iter()
+            .filter(|e| self.in_list(list, e, cutoff, false))
+            .map(|e| e.id)
+            .collect())
+    }
+
     /// Entries for the main window. A blank `query` means no search. With
     /// `tag_ids`, an entry must sit in every one of those tags or below it.
     pub fn browse(&self, list: List, query: &str, sort: Sort, tag_ids: &[i64]) -> Result<Vec<Row>> {
@@ -95,16 +124,7 @@ impl Db {
         // Important entries that are due go to the top, whatever the sort.
         let mut top: HashSet<i64> = HashSet::new();
         for entry in found {
-            let keep = match list {
-                List::Inbox => entry.inbox && !entry.status.is_closed(),
-                List::Open => entry.status == Status::Open,
-                List::Waiting => entry.status == Status::Waiting,
-                List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-                // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
-                List::All => searching || !entry.status.is_closed(),
-                List::Review => self.review_reason(&entry).is_some(),
-                List::Deleted => true,
-            };
+            let keep = self.in_list(list, &entry, cutoff, searching);
             if !keep {
                 continue;
             }

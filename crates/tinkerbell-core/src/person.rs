@@ -4,6 +4,7 @@
 use rusqlite::{ErrorCode, Row, params};
 use serde::Serialize;
 
+use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -151,19 +152,35 @@ impl Db {
 
     /// Every live person with the number of live entries that carry them, by name.
     pub fn person_counts(&self) -> Result<Vec<PersonCount>> {
+        self.person_counts_for(List::All)
+    }
+
+    /// Like `person_counts`, but only the entries of `list` (the selected status) count.
+    pub fn person_counts_for(&self, list: List) -> Result<Vec<PersonCount>> {
+        let in_list = self.list_entry_ids(list)?;
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, p.use_count,
-                    (SELECT count(*) FROM entry_person ep JOIN entry e ON e.id = ep.entry_id
-                     WHERE ep.person_id = p.id AND e.deleted_at IS NULL)
-             FROM person p WHERE p.deleted_at IS NULL ORDER BY p.position, p.name COLLATE NOCASE",
+            "SELECT p.id, p.name, p.use_count FROM person p
+             WHERE p.deleted_at IS NULL ORDER BY p.position, p.name COLLATE NOCASE",
         )?;
-        let rows = stmt.query_map([], |r| {
-            Ok(PersonCount {
-                person: map_person(r)?,
-                count: r.get(3)?,
+        let persons: Vec<Person> = stmt
+            .query_map([], map_person)?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT person_id, entry_id FROM entry_person")?;
+        let links: Vec<(i64, i64)> = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(persons
+            .into_iter()
+            .map(|person| {
+                let count = links
+                    .iter()
+                    .filter(|(p, e)| *p == person.id && in_list.contains(e))
+                    .count() as i64;
+                PersonCount { person, count }
             })
-        })?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
+            .collect())
     }
 
     /// The chips for the capture bar: the most recently used first (newest

@@ -7,6 +7,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
+- A list of "all of them" (all tags, all persons) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. Spark has no room below, so it opens upward and the window grows up, which keeps the line where it is on screen (owner rule, 2026-11-19).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
 ## Tags (all kinds, everywhere)
@@ -22,6 +23,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
+- (owner rule, 2026-11-19) "+N" on tags and "+N" on persons each open their own vertical list upward (tags A-Z, persons most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
@@ -47,6 +49,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Screens and help (owner rule, 2026-11-19)
 
+- TinkerBell title bar menu order, left to right: Settings, Scan phone, Database, Help, About (owner rule, 2026-11-19).
 - Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
@@ -64,7 +67,8 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Filters
 
-- Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
+- Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person and drops every other tag and person selection; the status stays (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
+- The numbers next to tags and persons count only the entries of the selected status (done and deleted only count when selected) (owner rule, 2026-11-19).
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
 - (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
