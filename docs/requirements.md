@@ -66,7 +66,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 ## 7. Reminders and cleanup
 
-- Snooze choices: Later today, Tomorrow morning, Next Monday, Pick a date, Don't remind me.
+- Snooze choices: Later today, Tomorrow morning, In 3 working days, Next Monday, Pick a date, Don't remind me. The timed choices land on Mon–Fri (no holidays); a picked date is kept as picked.
+- **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; dropped and deleted ones are skipped.
 - Review list collects:
   - Open entries unchanged for 14 days
   - Waiting entries unchanged for 7 days, or past their follow-up date

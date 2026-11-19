@@ -324,7 +324,7 @@ impl Db {
         let closed = status.is_closed().then(|| self.now());
         let tx = self.conn.unchecked_transaction()?;
         self.conn.execute(
-            "UPDATE entry SET status = ?1, closed_at = ?2 WHERE id = ?3",
+            "UPDATE entry SET status = ?1, closed_at = ?2, celebrated_at = NULL WHERE id = ?3",
             params![status.as_str(), closed, id],
         )?;
         self.log(
