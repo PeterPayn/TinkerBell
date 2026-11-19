@@ -223,8 +223,20 @@ impl Db {
             .into_iter()
             .map(|t| t.name)
             .collect();
+        let persons = if entry.private {
+            Vec::new()
+        } else {
+            self.persons_of_entry(entry.id)?
+                .into_iter()
+                .map(|p| p.name)
+                .collect()
+        };
         mask_private(&mut entry);
-        Ok(Row { entry, tags })
+        Ok(Row {
+            entry,
+            tags,
+            persons,
+        })
     }
 }
 

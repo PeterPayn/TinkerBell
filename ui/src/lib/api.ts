@@ -30,6 +30,8 @@ export type Sort = "created" | "modified" | "status" | "tag";
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
 export interface Row extends Entry {
   tags: string[];
+  /** Person names. Empty on private rows: the name stays hidden. */
+  persons: string[];
 }
 
 export type Reason = "follow_up" | "snooze_ended" | "stale" | "inbox";
@@ -53,6 +55,18 @@ export interface Tag {
   color: string | null;
   pinned: boolean;
   use_count: number;
+}
+
+/** A person (`+Name`): a flat list, no tree. */
+export interface Person {
+  id: number;
+  name: string;
+  use_count: number;
+}
+
+/** A person in the sidebar: how many live entries carry the person. */
+export interface PersonCount extends Person {
+  count: number;
 }
 
 /** A tag in the folder tree: effective color and entries in it and below. */
@@ -88,6 +102,7 @@ export interface PileUp {
 
 export interface Detail extends Entry {
   tags: Tag[];
+  persons: Person[];
   schedule: Schedule | null;
 }
 
@@ -189,8 +204,8 @@ export const api = {
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
-  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = []) =>
-    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = []) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),
@@ -225,8 +240,8 @@ export const api = {
   gotoSet: (target: string) => call<null>("goto_set", { target }),
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null) =>
-    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, private: priv, inbox, follow_up_at: followUpAt }),
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = []) =>
+    call<Entry>("create_entry", { text, source: "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, follow_up_at: followUpAt }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),
   updateEntryText: (id: number, text: string) =>
@@ -260,6 +275,17 @@ export const api = {
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
+  personCounts: () => call<PersonCount[]>("person_counts"),
+  chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
+  findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),
+  findOrCreatePerson: (name: string) => call<Person>("find_or_create_person", { name }),
+  renamePerson: (id: number, name: string) => call<Person>("rename_person", { id, name }),
+  deletePerson: (id: number) => call<null>("delete_person", { id }),
+  restorePerson: (id: number) => call<Person>("restore_person", { id }),
+  attachPerson: (entryId: number, personId: number) =>
+    call<null>("attach_person", { entry_id: entryId, person_id: personId }),
+  detachPerson: (entryId: number, personId: number) =>
+    call<null>("detach_person", { entry_id: entryId, person_id: personId }),
 };
 
 /** Calls back when the drop folder imported something (real shell only). */

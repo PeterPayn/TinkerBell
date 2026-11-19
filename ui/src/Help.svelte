@@ -31,12 +31,22 @@
       ],
     },
     {
+      title: "Persons on Spark",
+      steps: [
+        "Type +Name in the line to link a person to this one entry. A name with spaces goes in quotes: +\"Anna Meier\". Prediction starts at the +, Tab fills the top match, Enter saves. A new name creates a new person on the spot. The name stays in the text, without the +.",
+        "The person chips sit right of the tags. Click one to keep that person on for the next entries. The row shows the persons that are on, then the ones you typed, then the most recent. A typed +Name never turns a chip on for later entries.",
+        "Type -Name to switch an active person off for this one entry. It disappears from the text; the chip stays on for the next entry.",
+      ],
+    },
+    {
       title: "Sort and work through entries",
       steps: [
         "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Pick tags in the folder tree to filter. Several tags narrow the list.",
+        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the folder tree. The pencil ✎ renames or deletes a person; delete has an Undo. On a private entry the list does not show the person.",
+        "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
     {
