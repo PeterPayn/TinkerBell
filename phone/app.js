@@ -11,16 +11,20 @@ const els = {
   ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
 };
 
-// state: lines = pending lines (raw Spark text), sent = ids shown in the last QR batch
+// state: lines = pending lines (raw Spark text), sent = ids shown in the last QR batch,
+// dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
+const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 let state = load();
 let editingId = null;
 
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
-    return { lines: Array.isArray(o?.lines) ? o.lines : [], sent: Array.isArray(o?.sent) ? o.sent : [] };
+    const now = Date.now();
+    const dropped = (Array.isArray(o?.dropped) ? o.dropped : []).filter((l) => now - l.droppedAt < DROP_KEEP_MS);
+    return { lines: Array.isArray(o?.lines) ? o.lines : [], sent: Array.isArray(o?.sent) ? o.sent : [], dropped };
   } catch {
-    return { lines: [], sent: [] };
+    return { lines: [], sent: [], dropped: [] };
   }
 }
 
@@ -56,10 +60,11 @@ function toast(message, action) {
 function hideToast() { els.toast.replaceChildren(); }
 
 // ---- confirm popup (no browser dialogs)
-function ask(text, yesLabel) {
+function ask(text, yesLabel, noLabel = "Cancel") {
   return new Promise((resolve) => {
     els.askText.textContent = text;
     els.askYes.textContent = yesLabel;
+    els.askNo.textContent = noLabel;
     els.ask.hidden = false;
     const end = (v) => { els.ask.hidden = true; els.askYes.onclick = els.askNo.onclick = null; resolve(v); };
     els.askYes.onclick = () => end(true);
@@ -94,8 +99,10 @@ function render() {
   els.send.disabled = state.lines.length === 0;
   els.send.textContent = state.lines.length ? `Send to laptop (${state.lines.length})` : "Send to laptop";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length;
-  els.clearSent.disabled = pendingSent === 0;
-  els.clearSent.textContent = `Clear sent (${pendingSent})`;
+  // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
+  const dropped = state.dropped.length;
+  els.clearSent.disabled = pendingSent === 0 && dropped === 0;
+  els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";
   els.label.textContent = editingId ? "Editing a line" : "New line";
   els.cancel.disabled = !editingId;
   els.save.textContent = editingId ? "Save" : "Add";
@@ -222,22 +229,45 @@ function closeSheet() {
   wake = null;
 }
 
-async function clearSent() {
+async function dropSent() {
   const sent = new Set(state.sent);
-  const n = state.lines.filter((l) => sent.has(l.id)).length;
-  if (!n) return;
-  if (!(await ask(`Clear ${plural(n, "sent line")}? The laptop should have them in its Inbox.`, "Clear"))) return;
+  const gone = state.lines.filter((l) => sent.has(l.id));
+  if (!gone.length) return;
+  if (!(await ask(`Did the laptop import ${plural(gone.length, "line")}?`, "Yes, drop them", "Not yet"))) return;
+  const at = Date.now();
+  state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
   state.lines = state.lines.filter((l) => !sent.has(l.id));
   state.sent = [];
   if (editingId && !state.lines.some((l) => l.id === editingId)) { editingId = null; els.field.value = ""; }
   persist();
   render();
+  toast(`${plural(gone.length, "line")} dropped.`, { label: "Undo", run: undoDrop });
+}
+
+// Brings back the most recently dropped batch. They stay marked unsent, so a new scan sends them again
+// (the laptop skips ids it already has).
+function undoDrop() {
+  if (!state.dropped.length) return;
+  const at = Math.max(...state.dropped.map((l) => l.droppedAt));
+  const back = state.dropped.filter((l) => l.droppedAt === at).map(({ droppedAt, ...l }) => l);
+  state.dropped = state.dropped.filter((l) => l.droppedAt !== at);
+  state.lines.push(...back);
+  state.lines.sort((a, b) => a.created - b.created);
+  persist();
+  render();
+  toast(`${plural(back.length, "line")} back on the list.`);
+}
+
+function chipAction() {
+  if (state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
+  else undoDrop();
 }
 
 els.send.addEventListener("click", openSheet);
 els.closeSheet.addEventListener("click", closeSheet);
-els.done.addEventListener("click", async () => { closeSheet(); await clearSent(); });
-els.clearSent.addEventListener("click", clearSent);
+els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
+els.clearSent.addEventListener("click", chipAction);
 
+persist(); // saves the 3-day purge
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
