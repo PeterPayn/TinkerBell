@@ -49,7 +49,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Tag tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A tag in the tree shows entries of its tag and its child tags. No real folders exist.
 - **Filter chips** and text search.
 - **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
-- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Sidebar counts**: the numbers next to tags and persons count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
