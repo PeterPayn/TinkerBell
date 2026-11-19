@@ -63,6 +63,7 @@ export interface Person {
   id: number;
   name: string;
   use_count: number;
+  color: string | null;
 }
 
 /** A person in the sidebar: how many live entries carry the person. */

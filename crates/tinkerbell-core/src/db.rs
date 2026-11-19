@@ -22,6 +22,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/006_important.sql"),
     include_str!("../migrations/007_order.sql"),
     include_str!("../migrations/008_phone_import.sql"),
+    include_str!("../migrations/009_person_color.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -160,6 +161,7 @@ impl Db {
         db.assign_missing_colors()?;
         // 2026-11-19, once: tags that share one color get distinct ones.
         db.rechoose_duplicate_colors_once()?;
+        db.assign_missing_person_colors()?;
         Ok(db)
     }
 

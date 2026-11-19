@@ -70,6 +70,7 @@
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
+  const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search = $state<HTMLInputElement>();
@@ -748,7 +749,7 @@
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
         {#if p}
-          <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+          <button type="button" class="chip on personchip" style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
         {/if}
       {/each}
       {#if list !== "all" || filters.length || personFilters.length}
@@ -808,7 +809,7 @@
             <span class="meta">
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
               {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
               <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>

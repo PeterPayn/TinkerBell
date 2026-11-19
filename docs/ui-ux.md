@@ -27,6 +27,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - A person is named "Ivan" in tags, lists and chips, never "+Ivan".
 - `+` and `-` are only typing commands: add or remove that word as a person.
+- (owner rule, 2026-11-19) Every person has their own color, picked like a tag color (distinct from the other persons) and shown on person chips, list tags and the sidebar dot.
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.

@@ -157,6 +157,38 @@ impl Db {
         Ok(dups.len())
     }
 
+    /// Stores a color on a person that has none, distinct from the other persons.
+    pub(crate) fn assign_person_color(&self, id: i64) -> Result<()> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT color FROM person WHERE deleted_at IS NULL AND color IS NOT NULL")?;
+        let used: Vec<String> = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        drop(stmt);
+        self.conn.execute(
+            "UPDATE person SET color = ?1 WHERE id = ?2 AND color IS NULL",
+            params![most_distinct(&used), id],
+        )?;
+        Ok(())
+    }
+
+    /// Gives every person without a color one (after the upgrade that added it).
+    pub fn assign_missing_person_colors(&self) -> Result<()> {
+        self.writable()?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id FROM person WHERE color IS NULL ORDER BY id")?;
+        let todo: Vec<i64> = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        drop(stmt);
+        for id in todo {
+            self.assign_person_color(id)?;
+        }
+        Ok(())
+    }
+
     /// Gives every live top-level tag without a color its default. Runs once
     /// after an upgrade and does nothing when all are colored. Own colors are
     /// never touched.
