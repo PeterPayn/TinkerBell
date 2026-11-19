@@ -92,12 +92,13 @@
       show("hotkey", keys);
     });
 
-  async function setNumber(key: keyof SettingValues, raw: string) {
+  async function setNumber(key: keyof SettingValues, input: HTMLInputElement) {
     const [lo, hi] = RANGES[key];
-    const n = Number(raw);
+    const n = Number(input.value);
     if (!Number.isInteger(n) || n < lo || n > hi) {
       note(`Please use a whole number from ${lo} to ${hi}.`, true);
-      await reload();
+      // The shown value did not change in state, so put the old one back by hand.
+      input.value = String(v?.[key] ?? "");
       return;
     }
     await run(async () => void (view = await api.setSetting(key, String(n))));
@@ -193,7 +194,7 @@
       <div class="set-row">
         <span class="set-label">{n.label}<small>{n.hint}</small></span>
         <span class="set-field">
-          <input type="number" value={v[n.key]} min={RANGES[n.key][0]} max={RANGES[n.key][1]} onchange={(e) => setNumber(n.key, e.currentTarget.value)} aria-label={n.label} />
+          <input type="number" value={v[n.key]} min={RANGES[n.key][0]} max={RANGES[n.key][1]} onchange={(e) => setNumber(n.key, e.currentTarget)} aria-label={n.label} />
           {n.unit}
         </span>
         {@render resetLink(n.key)}
