@@ -1,0 +1,61 @@
+name: android-app
+
+# Manual only: Actions minutes and artifact storage are metered.
+# Builds "TinkerBell Pocket Spark" (Capacitor shell around phone/).
+# Always: a debug APK (sideload test). With the four upload-key secrets: also the signed bundle for Play.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the frame format
+        run: node --test tools/frames.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install and sync the web page into the shell
+        working-directory: android-app
+        run: |
+          npm ci
+          npx cap sync android
+      - name: Debug APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug
+      - name: Signed bundle (only with the upload key)
+        if: env.HAS_KEY == 'true'
+        working-directory: android-app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
+          ./gradlew bundleRelease
+          rm -f "$RUNNER_TEMP/upload.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-spark-debug-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: pocket-spark-play-bundle
+          path: android-app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

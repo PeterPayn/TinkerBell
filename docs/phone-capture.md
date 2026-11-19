@@ -27,8 +27,7 @@ nothing extra installed on the laptop.
 - Each line gets a unique ID and a timestamp when it is typed.
 - List of pending lines: swipe to delete, tap to edit.
 - Dark look, matching Spark.
-- Hosting: GitHub Pages from this repo, folder `phone/`, published by the manual workflow
-  `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
+- Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
 - Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
   One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
