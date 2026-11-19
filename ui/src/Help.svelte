@@ -63,15 +63,15 @@
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Pick tags in the tag tree to filter. Several tags narrow the list.",
-        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the tag treer tree. The pencil ✎ renames or deletes a person; delete has an Undo. On a private entry the list does not show the person.",
+        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
         "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
     {
       title: "Tags",
       steps: [
-        "Tags on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
-        "Click the pencil ✎ next to a tag to rename it, move it (Inside), pin it, give it a color, or add a child tag. Children inherit the color until you set their own; Inherit takes it back.",
+        "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
+        "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
       ],
     },

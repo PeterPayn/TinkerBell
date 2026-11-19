@@ -14,6 +14,7 @@
   import Help from "./Help.svelte";
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
+  import AddPopover from "./AddPopover.svelte";
   import Confirm from "./Confirm.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
@@ -489,6 +490,24 @@
     selected = null;
   }
 
+  async function addTag(name: string) {
+    try {
+      await api.createTag(name, null);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
+  async function addPerson(name: string) {
+    try {
+      await api.findOrCreatePerson(name);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
   function offerUndo(label: string, run: () => Promise<void>) {
     undo = { label, run };
     clearTimeout(undoTimer);
@@ -603,13 +622,13 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags">
+      {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
       <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
-    {#if persons.length > 0}
-      <Section id="persons" title="Persons">
-        <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
-      </Section>
-    {/if}
+    <Section id="persons" title="Persons">
+      {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
   </nav>
 
   {#if showBrief}
