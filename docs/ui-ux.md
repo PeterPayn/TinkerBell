@@ -53,6 +53,12 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
+## List rows (owner rule, 2026-11-19)
+
+- A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
+- The snooze option closest to the saved time is lit; it can move on later days.
+- All tag and chip text is centered.
+
 ## Filters
 
 - Tag and person filters are additive (AND).
