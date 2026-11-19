@@ -191,7 +191,7 @@
       steps: [
         "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
         "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
-        "Click Scan phone in TinkerBell's top row (or the phone icon in Spark) and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox with the time you typed them.",
+        "Click Scan phone in TinkerBell's top row (or the phone icon in Spark) and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. On the phone, tap Done, clear sent. Scanning the same lines again adds nothing twice.",
       ],
     },

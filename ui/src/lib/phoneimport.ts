@@ -5,6 +5,9 @@ import { composeText, plusNames } from "./persons";
 import { smartOf, stripTokens, tokenNames } from "./spark";
 import { dayKey, fromInputDate } from "./snooze";
 
+/** Every imported phone line gets this tag and the Inbox flag, so it is reviewed before it is trusted. */
+export const PHONE_DROP_TAG = "PhoneDrop";
+
 export type PhoneLine = { id: string; text: string; created: number };
 export type ImportResult = { imported: number; already: number; failed: number };
 
@@ -22,13 +25,13 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   if (!text) return false; // a line of only tags has nothing to save
   const tagIds: number[] = [];
   let priv = false;
-  let inbox = false;
+  const inbox = true; // phone lines always stay in the Inbox, even with tags
   let important = false;
   let due: string | null = null;
   let repeat: Rule | null = null;
   for (const name of names) {
     const smart = await smartOf(name);
-    if (smart?.smart === "inbox") inbox = true;
+    if (smart?.smart === "inbox") continue; // already implied
     else if (smart?.smart === "private") priv = true;
     else if (smart?.smart === "important") important = true;
     else if (smart?.smart === "due") due = smart.date ?? due;
@@ -38,6 +41,8 @@ async function importLine(l: PhoneLine): Promise<boolean> {
       if (!tagIds.includes(tag.id)) tagIds.push(tag.id);
     }
   }
+  const drop = await api.findOrCreateTag(PHONE_DROP_TAG);
+  if (!tagIds.includes(drop.id)) tagIds.push(drop.id);
   const personIds: number[] = [];
   for (const name of plusNames(l.text, true)) {
     const person = await api.findOrCreatePerson(name);

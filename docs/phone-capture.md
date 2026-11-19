@@ -37,7 +37,7 @@ nothing extra installed on the laptop.
 
 ## Transfer format
 
-- Payload text: first line `v1`, then one line per entry: `id TAB seconds(base36) TAB text`.
+- Payload text: first line `v1` (plain text). `v2` is reserved for an encrypted payload (parked, not built); a decoder rejects any version it does not know, so old laptops fail loudly instead of importing garbage. Then one line per entry: `id TAB seconds(base36) TAB text`.
   `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
 - Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
 - Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
@@ -55,7 +55,7 @@ nothing extra installed on the laptop.
   The view keeps its size in every state.
 - Camera turns off as soon as the batch is complete or the pane is closed.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
-  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Lines without a tag land in the Inbox.
+  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in the Inbox and carries the tag `PhoneDrop` (created on first import), whatever tags it has. Removing the tag and the Inbox flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
   The entry keeps its phone time as `created_at`, source `phone`.
 - Duplicate-safe: lines whose ID was already imported are skipped. Scanning the same batch twice does nothing harmful.
 - Result toast in TinkerBell: "12 imported, 3 already there". A line that fails to save is not marked, so scanning again imports it.
@@ -75,8 +75,8 @@ P1–P5 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the
 
 ## Open questions (numbered, with defaults)
 
-1. **Pairing and encryption (P5) in the first version?** Default: no, add later. Without it, any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
-2. **Tag/person autocomplete on the phone?** Default: comes with P5 pairing; until then the phone just accepts typed `#tag` / `+person`.
+1. **Encryption?** Parked. The format reserves `v2` for it. Until then any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
+2. **Tag/person autocomplete on the phone?** Dropped (owner decision 2026-11-19): nothing is transferred from the laptop to the phone.
 3. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms
