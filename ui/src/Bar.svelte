@@ -90,8 +90,8 @@
   let sel = $state(0);
   let lookup = 0;
 
-  // Due counter and the cards that replace the line: the due walk-through and
-  // the morning brief prompt. Rechecked every minute and whenever Spark gets focus.
+  // Due counter (a label only) and the cards that replace the line: the morning brief prompt
+  // and the all-tags list. Rechecked every minute and whenever Spark gets focus.
   let dueCount = $state(0);
   let asking = $state(false);
 
