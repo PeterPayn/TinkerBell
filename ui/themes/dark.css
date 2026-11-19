@@ -305,7 +305,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
 .chip.smart.once:not(.on) { color: var(--smart); border-color: var(--smart); border-style: dashed; }
 .chips .sep { flex: none; width: 1px; height: 16px; background: var(--line); }
-/* All-tags list: replaces the line, like the due card. */
+/* All-tags and all-persons list: the popover (.popover) opens upward, see .popzone. */
 
 /* End of day (celebration) */
 .eod { position: relative; overflow: hidden; }
