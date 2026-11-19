@@ -25,6 +25,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
+- (owner rule, 2026-11-19) A finished word (space after it) takes the casing of the tag, smart tag (always lower case) or person it names, also for `-Name`. New names stay as typed.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
 ## Mass actions (owner rule, 2026-11-19)
@@ -61,7 +62,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Filters
 
-- Tag and person filters are additive (AND).
+- Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
 - (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
