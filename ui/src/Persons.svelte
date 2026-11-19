@@ -79,6 +79,7 @@
             <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
               use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
               <button type="button" class="f-name" onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
+                <span class="f-dot" style:background={p.color ?? "transparent"}></span>
                 <span class="f-text">{p.name}</span>
                 <span class="count">{p.count || ""}</span>
               </button>
