@@ -23,6 +23,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/007_order.sql"),
     include_str!("../migrations/008_phone_import.sql"),
     include_str!("../migrations/009_person_color.sql"),
+    include_str!("../migrations/010_hidden.sql"),
 ];
 
 /// Schema version this exe writes.

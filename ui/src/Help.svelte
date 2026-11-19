@@ -91,6 +91,7 @@
         "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
         "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
+        "Hide: hover a tag or person and click the eye left of its dot. After 2 seconds it fades away; click the struck eye before that to keep it. The eye left of the + in the header lists hidden ones again (muted); click their struck eye to bring them back. Hidden tags and persons are not offered on Spark, but typing them still works.",
       ],
     },
     {
