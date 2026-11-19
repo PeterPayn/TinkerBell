@@ -640,3 +640,39 @@ fn important_and_due_entries_go_to_the_top() {
     // Important without a due date does not jump the queue.
     assert_eq!(texts[1], "important");
 }
+
+#[test]
+fn sidebar_counts_follow_the_selected_status() {
+    let db = db();
+    let tag = call(&db, "create_tag", json!({"name": "Work"}));
+    let t = tag["id"].clone();
+    let person = call(&db, "find_or_create_person", json!({"name": "Anna"}));
+    let p = person["id"].clone();
+    let open = call(&db, "create_entry", json!({"text": "a", "tag_ids": [t]}));
+    let done = call(&db, "create_entry", json!({"text": "b", "tag_ids": [t]}));
+    let gone = call(&db, "create_entry", json!({"text": "c", "tag_ids": [t]}));
+    for e in [&open, &done, &gone] {
+        call(
+            &db,
+            "attach_person",
+            json!({"entry_id": e["id"], "person_id": p}),
+        );
+    }
+    call(
+        &db,
+        "set_status",
+        json!({"id": done["id"], "status": "done"}),
+    );
+    call(&db, "delete_entry", json!({"id": gone["id"]}));
+    let tag_count = |list: Value| call(&db, "tag_tree", list)[0]["count"].as_i64().unwrap();
+    let person_count = |list: Value| {
+        call(&db, "person_counts", list)[0]["count"]
+            .as_i64()
+            .unwrap()
+    };
+    assert_eq!(tag_count(json!({"list": "all"})), 1);
+    assert_eq!(person_count(json!({"list": "all"})), 1);
+    assert_eq!(tag_count(json!({"list": "done"})), 1);
+    assert_eq!(person_count(json!({"list": "deleted"})), 1);
+    assert_eq!(tag_count(json!({"list": "waiting"})), 0);
+}

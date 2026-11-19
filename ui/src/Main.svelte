@@ -112,6 +112,13 @@
     loadCounts();
   });
 
+  $effect(() => {
+    // Tag and person numbers follow the selected status.
+    void list;
+    loadTags();
+    loadPersons();
+  });
+
   onMount(async () => {
     // Repeating entries that came due while the app was closed.
     try {
@@ -479,14 +486,14 @@
   }
 
   async function loadTags() {
-    tags = await api.tagTree();
+    tags = await api.tagTree(list);
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
   }
 
   async function loadPersons() {
-    persons = await api.personCounts();
+    persons = await api.personCounts(list);
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));
     if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
@@ -501,17 +508,21 @@
 
   // A plain click in the sidebar selects just that one (a second click on the only one clears it);
   // Ctrl+click adds it to or removes it from the selection. The ✕ chips above the list always remove.
-  function pickFilter(list: number[], id: number, additive: boolean): number[] {
-    if (additive) return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
-    return list.length === 1 && list[0] === id ? [] : [id];
+  function pickFilter(list: number[], id: number): number[] {
+    return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
   }
+  // A plain click keeps only that one, tag or person alike; the status stays.
   function togglePersonFilter(id: number, additive = true) {
-    personFilters = pickFilter(personFilters, id, additive);
+    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0;
+    if (!additive) filters = [];
+    personFilters = additive ? pickFilter(personFilters, id) : only ? [] : [id];
     selected = null;
   }
 
   function toggleFilter(id: number, additive = true) {
-    filters = pickFilter(filters, id, additive);
+    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0;
+    if (!additive) personFilters = [];
+    filters = additive ? pickFilter(filters, id) : only ? [] : [id];
     selected = null;
   }
 

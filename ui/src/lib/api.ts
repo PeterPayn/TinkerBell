@@ -293,7 +293,7 @@ export const api = {
   detachTag: (entryId: number, tagId: number) =>
     call<null>("detach_tag", { entry_id: entryId, tag_id: tagId }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
-  tagTree: () => call<TagNode[]>("tag_tree"),
+  tagTree: (list: List = "all") => call<TagNode[]>("tag_tree", { list }),
   createTag: (name: string, parentId: number | null = null) =>
     call<Tag>("create_tag", { name, parent_id: parentId }),
   renameTag: (id: number, name: string) => call<Tag>("rename_tag", { id, name }),
@@ -309,7 +309,7 @@ export const api = {
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
   reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
-  personCounts: () => call<PersonCount[]>("person_counts"),
+  personCounts: (list: List = "all") => call<PersonCount[]>("person_counts", { list }),
   chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
   findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),
   findOrCreatePerson: (name: string) => call<Person>("find_or_create_person", { name }),
