@@ -103,7 +103,7 @@ Menu entry **File → Database…** with:
 
 Spec: `styling-spec.md`. Target picture: `img/styling-concept.png`. The spec wins over older visual notes; functional rules stay.
 
-- **Theme tokens**: the spec's §3 palette as CSS variables in `ui/themes/dark.css`; components use variables only. `light.css` stays as it is.
+- **Theme tokens**: the spec's §3 palette as CSS variables in `ui/themes/dark.css`; components use variables only. `light.css` carries the same tokens as a daylight palette (2026-11-19).
 - **Main window**: one sidebar (240 px), card list, full-height inspector on the right. Below ~1042 px the detail replaces the list (Back restores scroll, search, filters, selection); below 760 px the sidebar becomes a drawer.
 - **Cards, sidebar, inspector**: as spec §6–§7. Selected card = 2 px vermilion outline; keyboard focus = gold ring; Done = gold button with dark text.
 - **Spark**: N3 layout styled per §8 (gold focus ring on the field, gold Due chip, chip states per §4).
