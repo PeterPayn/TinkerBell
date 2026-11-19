@@ -471,8 +471,6 @@
     if (target === "brief") {
       showBrief = true;
       selected = null;
-    } else if (target === "scan") {
-      showScan = true;
     } else if (target?.startsWith("help:")) {
       helpTopic = target.slice(5);
       view("help");

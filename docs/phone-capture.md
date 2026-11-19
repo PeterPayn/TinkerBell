@@ -51,8 +51,8 @@ nothing extra installed on the laptop.
 
 ## Laptop side
 
-- **Scan phone entries** in the **Phone** section of TinkerBell's sidebar (its only item). Spark has a small phone icon that opens TinkerBell with the scan pane
-  (Spark stays small; the camera needs room).
+- **Scan phone entries** in the **Phone** section of TinkerBell's sidebar (its only item).
+  Scanning lives only in TinkerBell, never in Spark.
 - The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
   The view keeps its size in every state.
 - The preview is mirrored (selfie view) so moving the phone feels natural. Only the display is mirrored; decoding reads the raw frame.

@@ -444,4 +444,3 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 .scan-bar { height: 6px; margin-top: 10px; background: var(--panel); border-radius: 3px; overflow: hidden; }
 .scan-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.15s; }
 .scan-status { min-height: 2.6em; margin: 8px 0 0; }
-.spark-root .flags .phonebtn { display: flex; align-items: center; padding: 3px 7px; }
