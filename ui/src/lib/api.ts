@@ -128,6 +128,7 @@ export interface EntryPatch {
   private?: boolean;
   inbox?: boolean;
   important?: boolean;
+  follow_up_at?: number | null;
   snooze_until?: number | null;
   snooze_never?: boolean;
 }

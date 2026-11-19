@@ -21,6 +21,8 @@ Binding for every agent and every UI change, current and future. All are the own
 - `+` and `-` are only typing commands: add or remove that word as a person.
 
 ## Spark
+- (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
+- (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 

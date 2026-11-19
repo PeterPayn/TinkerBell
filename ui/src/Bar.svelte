@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type Entry, type Person, type Rule, type Tag } from "./lib/api";
+  import { api, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import TagPicker from "./TagPicker.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS } from "./lib/snooze";
+  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
   import { repeatLabel } from "./lib/repeat";
 
   let line = $state("");
@@ -54,14 +54,16 @@
     };
     // Stable order (ui-ux.md): the recency ranking, so a click never moves a chip.
     // Active or typed names that do not fit the slots follow at the end.
-    for (const p of personChips.slice(0, personCap)) add(p.name, p, pickedPersons.some((x) => x.id === p.id));
-    for (const p of pickedPersons) add(p.name, p, true);
+    for (const p of personChips.slice(0, personCap)) add(p.name, p, activePersons.some((x) => x.id === p.id));
+    for (const p of activePersons) add(p.name, p, true);
     for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false);
     return items;
   });
   // Persons that do not fit in the slots: they fold into "+N".
   let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
   function togglePerson(p: Person) {
+    const on = activePersons.some((x) => x.id === p.id);
+    if (onEntry((id) => (on ? api.detachPerson(id, p.id) : api.attachPerson(id, p.id)))) return;
     pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
     input?.focus();
   }
@@ -125,8 +127,8 @@
   // Rebuild the row. Tags that stay keep their place, so chips never jump
   // under the mouse; new ones go on the end.
   function layout() {
-    const ids = new Set(picked.map((p) => p.id));
-    const active = [...chips.filter((c) => ids.has(c.id)), ...picked.filter((p) => !chips.some((c) => c.id === p.id))];
+    const ids = new Set(activeTags.map((p) => p.id));
+    const active = [...chips.filter((c) => ids.has(c.id)), ...activeTags.filter((p) => !chips.some((c) => c.id === p.id))];
     const target = [...active, ...chips.filter((c) => !ids.has(c.id))].slice(0, Math.max(ROW_MAX, active.length));
     const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
     row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
@@ -141,15 +143,50 @@
   }
   refreshChips();
 
-  const isPicked = (t: Tag) => picked.some((p) => p.id === t.id);
+  // Walking back with Up shows the chips of that earlier entry, and a click changes that entry. Otherwise the sticky state for the next entry.
+  let entryView = $state<Detail | null>(null);
+  const viewing = $derived(entryView !== null);
+  const activeTags = $derived(viewing ? entryView!.tags : picked);
+  const activePersons = $derived(viewing ? entryView!.persons : pickedPersons);
+  const onInbox = $derived(viewing ? entryView!.inbox : inbox);
+  const onPrivate = $derived(viewing ? entryView!.private : priv);
+  const onImportant = $derived(viewing ? entryView!.important : important);
+  const shownDue = $derived(viewing ? (entryView!.follow_up_at !== null ? toInputDate(entryView!.follow_up_at) : null) : effDue);
+  /** While an earlier entry is on the line, a chip click changes that entry. Returns true when it did. */
+  function onEntry(job: (id: number) => Promise<unknown>): boolean {
+    if (!viewing) return false;
+    const id = entryView!.id;
+    void (async () => {
+      try {
+        await job(id);
+        await showEntry();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : String(e));
+      }
+      input?.focus();
+    })();
+    return true;
+  }
+  const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
   // From the all-tags list: switch it on and make sure its chip is in the row.
   function activate(t: Tag) {
-    if (!isPicked(t)) picked = [...picked, t];
+    if (viewing) {
+      // Picked from the all-tags list while an earlier entry is on the line: the tag goes to that entry.
+      if (!isPicked(t)) onEntry((id) => api.attachTag(id, t.id));
+      closePicker();
+      return;
+    }
+    if (!picked.some((p) => p.id === t.id)) picked = [...picked, t];
     layout();
     closePicker();
   }
   // From the all-tags list: switch the person on for the next entries.
   function activatePerson(p: Person) {
+    if (viewing) {
+      if (!activePersons.some((x) => x.id === p.id)) onEntry((id) => api.attachPerson(id, p.id));
+      closePicker();
+      return;
+    }
     if (!pickedPersons.some((x) => x.id === p.id)) pickedPersons = [...pickedPersons, p];
     closePicker();
   }
@@ -164,6 +201,13 @@
     input?.focus();
     const today = dayKey(await api.now());
     const steps = await Promise.all(DUE_STEPS.map((w) => api.parseDue(w, today)));
+    if (viewing) {
+      const cur = shownDue;
+      const k = cur === null ? -1 : steps.indexOf(cur);
+      const next = cur === null ? steps[0] : k >= 0 && k < steps.length - 1 ? steps[k + 1] : null;
+      onEntry((id) => api.updateEntry(id, { follow_up_at: next === null ? null : fromInputDate(next) }));
+      return;
+    }
     const at = due === null ? -1 : steps.indexOf(due);
     due = due === null ? steps[0] : at >= 0 && at < steps.length - 1 ? steps[at + 1] : null;
   }
@@ -186,7 +230,9 @@
     return null;
   }
   function toggle(t: Tag) {
-    picked = isPicked(t) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
+    const on = isPicked(t);
+    if (onEntry((id) => (on ? api.detachTag(id, t.id) : api.attachTag(id, t.id)))) return;
+    picked = picked.some((p) => p.id === t.id) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
   }
   // Names of the `#word` tokens in a line. Without `last`, a token still being
@@ -326,6 +372,8 @@
     at = -1;
     recent = [];
     draft = "";
+    entryView = null;
+    layout();
   }
 
   async function save() {
@@ -388,6 +436,7 @@
         line = raw;
         ({ recent, at, draft } = walkState);
         resolvePending();
+        if (at >= 0) void showEntry();
       }
       info = e instanceof Error ? e.message : String(e);
     }
@@ -405,13 +454,31 @@
       return;
     }
     line = recent[at].text; // unsaved changes to the previous one are dropped
+    await showEntry();
   }
 
-  function newer() {
+  // The chips follow the entry that is on the line.
+  async function showEntry() {
+    const id = recent[at]?.id;
+    if (id === undefined) return;
+    try {
+      const d = await api.detail(id);
+      if (recent[at]?.id === id) {
+        entryView = d;
+        recent[at].private = d.private; // the blur follows the Private chip
+      }
+    } catch {
+      entryView = null;
+    }
+    layout();
+  }
+
+  async function newer() {
     if (!editing) return;
     if (at > 0) {
       at -= 1;
       line = recent[at].text;
+      await showEntry();
     } else {
       line = draft;
       stopWalking();
@@ -518,7 +585,16 @@
   let card = $derived(asking || picking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
-  let shown = $state(Infinity); // sticky chips shown before "+N"
+  let shown = $state(Infinity); // unselected tag chips shown before "+N"
+  let shownSel = $state(Infinity); // selected tag chips shown (they only fold when even they do not fit)
+  // Selected tags always stay in the visible row, in row order. Only unselected ones fold into "+N" first.
+  let visibleRow = $derived.by(() => {
+    let free = shown;
+    let sel = shownSel;
+    return row.filter((t) => (isPicked(t) ? sel-- > 0 : free-- > 0));
+  });
+  // "+N" lights up when a selected tag is hidden in it.
+  let hiddenSelected = $derived(row.some((t) => isPicked(t) && !visibleRow.some((v) => v.id === t.id)));
 
   function needed(): number {
     if (card) return MAX_H;
@@ -534,6 +610,7 @@
   }
   async function fold() {
     shown = Infinity;
+    shownSel = Infinity;
     personCap = PERSON_MAX;
     await tick();
     const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
@@ -542,15 +619,22 @@
       personCap--;
       await tick();
     }
-    let n = row.length;
+    let n = row.filter((t) => !isPicked(t)).length;
     while (over() && n > 0) {
       n--;
       shown = n;
       await tick();
     }
+    // No room even for the selected ones: the last of them fold into "+N", which lights up.
+    let s = row.filter((t) => isPicked(t)).length;
+    while (over() && s > 0) {
+      s--;
+      shownSel = s;
+      await tick();
+    }
   }
   $effect(() => {
-    void [width, row.length, loose.length, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
+    void [width, row.length, activeTags.length, activePersons.length, viewing, loose.length, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
     fold().then(() => tick()).then(() => fit(true));
   });
   $effect(() => {
@@ -561,17 +645,17 @@
 
 <!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" class:on={inbox} class:once={typedInbox && !inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
   </button>
-  <button type="button" class="chip smart" class:on={priv} class:once={typedPrivate && !priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
-  <button type="button" class="chip smart" class:on={important} class:once={typedImportant && !important} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { important = !important; input?.focus(); }}>
+  <button type="button" class="chip smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
-  <button type="button" class="chip smart duechip" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{effDue ? dueText(effDue) : "Due"}
+  <button type="button" class="chip smart duechip" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{shownDue ? dueText(shownDue) : "Due"}
   </button>
   {#if typedEvery}
     <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
@@ -591,7 +675,7 @@
     {#if asking}
       <BriefPrompt onclose={closeCard} />
     {:else}
-      <TagPicker activeIds={picked.map((p) => p.id)} persons={personChips} activePersonIds={pickedPersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
+      <TagPicker activeIds={activeTags.map((p) => p.id)} persons={personChips} activePersonIds={activePersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
         {@render smartChips()}
       </TagPicker>
     {/if}
@@ -639,11 +723,11 @@
       <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl}>
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
-        {#each row.slice(0, shown) as t (t.id)}
+        {#each visibleRow as t (t.id)}
           <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if shown < row.length}
-          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - shown}</button>
+        {#if visibleRow.length < row.length}
+          <button type="button" class="chip more" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
