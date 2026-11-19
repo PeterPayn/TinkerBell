@@ -439,7 +439,7 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 /* Scan from phone: the camera view keeps its size in every state, nothing moves while codes are read. */
 .modal.scan { width: min(560px, 92vw); }
 .scan-view { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); overflow: hidden; }
-.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); } /* selfie view: preview only, decoding reads the raw frame */
 .scan-fail { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; text-align: center; color: var(--fg); background: var(--sunken); font-size: 13px; }
 .scan-bar { height: 6px; margin-top: 10px; background: var(--panel); border-radius: 3px; overflow: hidden; }
 .scan-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.15s; }

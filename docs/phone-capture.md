@@ -53,6 +53,7 @@ nothing extra installed on the laptop.
   (Spark stays small; the camera needs room).
 - The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
   The view keeps its size in every state.
+- The preview is mirrored (selfie view) so moving the phone feels natural. Only the display is mirrored; decoding reads the raw frame.
 - Camera turns off as soon as the batch is complete or the pane is closed.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
   so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in the Inbox and carries the tag `PhoneDrop` (created on first import), whatever tags it has. Removing the tag and the Inbox flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
