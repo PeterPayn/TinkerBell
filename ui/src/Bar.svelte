@@ -9,6 +9,7 @@
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
   import { repeatLabel } from "./lib/repeat";
+  import { smartOf, stripTokens, tokenNames, type Pending } from "./lib/spark";
 
   let line = $state("");
   let info = $state("");
@@ -71,7 +72,6 @@
 
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
-  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "important" | "due" | "every"; date?: string; rule?: Rule };
   let pending = $state<Pending[]>([]);
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
@@ -221,38 +221,12 @@
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
-  // A `#word` that is a smart tag (`#inbox`, `#private`, `#important`, `#due:fri`, `#every:mon`), or null.
-  async function smartOf(name: string): Promise<Pending | null> {
-    const low = name.toLowerCase();
-    if (low === "inbox" || low === "private" || low === "important") return { name, tag: null, smart: low };
-    if (low.startsWith("due:")) {
-      const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
-      if (date) return { name, tag: null, smart: "due", date };
-    }
-    if (low.startsWith("every:")) {
-      const rule = await api.parseRepeat(low.slice(6), dayKey(await api.now()));
-      if (rule) return { name, tag: null, smart: "every", rule };
-    }
-    return null;
-  }
   function toggle(t: Tag) {
     const on = isPicked(t);
     if (onEntry((id) => (on ? api.detachTag(id, t.id) : api.attachTag(id, t.id)))) return;
     picked = picked.some((p) => p.id === t.id) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
   }
-  // Names of the `#word` tokens in a line. Without `last`, a token still being
-  // typed (no space after it yet) is left out.
-  function tokenNames(text: string, last: boolean): string[] {
-    const names: string[] = [];
-    for (const m of text.matchAll(/(?<=^|\s)#([^\s#]+)/g)) {
-      if (!last && m.index + m[0].length === text.length) continue;
-      if (!names.some((n) => n.toLowerCase() === m[1].toLowerCase())) names.push(m[1]);
-    }
-    return names;
-  }
-  const stripTokens = (text: string) => text.replace(/(?<=^|\s)#[^\s#]+\s?/g, "").trim();
-
   function clearPending() {
     resolveRun++; // a lookup still running must not bring the chips back
     pending = [];
@@ -521,6 +495,15 @@
         if (at >= 0) void showEntry();
       }
       info = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function scanFromPhone() {
+    try {
+      await api.gotoSet("scan");
+      await api.openMain();
+    } catch {
+      flash("Could not open TinkerBell.");
     }
   }
 
@@ -831,6 +814,9 @@
       </div>
     {/if}
     <div class="flags">
+      <button type="button" class="chip phonebtn" data-help="phone" title="Scan from phone: opens TinkerBell with the camera" aria-label="Scan from phone" onmousedown={(e) => e.preventDefault()} onclick={scanFromPhone}>
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12.5h2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
       {#if dueCount > 0}
         <span class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}

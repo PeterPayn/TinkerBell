@@ -60,6 +60,7 @@ The exe finds its own folder at start and creates missing folders.
 - `person`: id, name, use_count, deleted_at. Unique name (any case) among live persons. `entry_person`: entry_id, person_id (migration 005).
 - `history`: id, entry_id, at, field, old, new.
 - `import_item`: source, source_key (unique pair), raw, imported_at, entry_id.
+- `phone_import`: phone_id (unique), entry_id, imported_at: lines already imported from Pocket Spark (migration 008).
 - `meta`: schema_version and app keys.
 - Full-text search via SQLite FTS5 on text and description.
 - Migrations: numbered SQL files in `crates/tinkerbell-core/migrations/`, embedded in the exe, run at start, backup taken before each migration. Version lives in `meta.schema_version`.

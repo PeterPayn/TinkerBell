@@ -1,0 +1,34 @@
+name: pocket-spark-pages
+
+# Manual only: Actions minutes are metered. Publishes phone/ to GitHub Pages.
+# The page holds code only, never data.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the frame format
+        run: node --test tools/frames.test.mjs
+      - name: Stamp the commit into the service worker cache name
+        run: sed -i "s/const VERSION = \"dev\"/const VERSION = \"${GITHUB_SHA::8}\"/" phone/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: phone
+      - id: deploy
+        uses: actions/deploy-pages@v4
