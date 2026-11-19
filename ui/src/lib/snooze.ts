@@ -1,4 +1,4 @@
-// Snooze choices (requirements §7). Pure helpers, local time. Used by the due walk-through ("Push back") and the detail panel.
+// Snooze choices (requirements §7). Pure helpers, local time. Used by the detail panel.
 
 export type SnoozeChoice = "later_today" | "tomorrow" | "in_3_days" | "next_monday" | "never";
 

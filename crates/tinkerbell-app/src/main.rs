@@ -732,6 +732,7 @@ fn close_one(app: &AppHandle, which: &str) {
 
 /// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
 fn hide_spark(app: &AppHandle) {
+    SPARK_WAS_HIDDEN.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(SPARK) {
         let _ = window.hide();
     }
