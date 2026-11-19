@@ -1,4 +1,6 @@
 <script lang="ts">
+  // Rarely needed fields (handed to, repeat, dates, history) sit behind "More". The choice stays when another entry opens.
+  let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
   import { SNOOZE_CHOICES, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
@@ -100,7 +102,7 @@
     if (!d || locked || description === d.description) return;
     run(() => api.updateEntry(id, { description }));
   };
-  const flag = (patch: { private?: boolean; inbox?: boolean }) => run(() => api.updateEntry(id, patch));
+  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => run(() => api.updateEntry(id, patch));
 
   const handOff = () => {
     if (!handedTo.trim()) return;
@@ -245,26 +247,26 @@
       <span class="d-label">Tags</span>
       <div class="chips">
         {#each d.tags as t (t.id)}
-          <button type="button" class="chip" title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
         {/each}
         <input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />
       </div>
       {#if suggest.length}
         <div class="chips">
-          {#each suggest as t (t.id)}<button type="button" class="chip flag" onclick={() => addTag(t)}>{t.name}</button>{/each}
+          {#each suggest as t (t.id)}<button type="button" class="chip tagchip" style:--tag-color={t.color ?? undefined} onclick={() => addTag(t)}>{t.name}</button>{/each}
         </div>
       {/if}
 
       <span class="d-label">Persons</span>
       <div class="chips">
         {#each d.persons as p (p.id)}
-          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>+{p.name} ×</button>
+          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
         {/each}
         <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
       </div>
       {#if personSuggest.length}
         <div class="chips">
-          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>+{p.name}</button>{/each}
+          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>{p.name}</button>{/each}
         </div>
       {/if}
 
@@ -278,6 +280,58 @@
         {/if}
       </div>
 
+      <span class="d-label">
+        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
+      </span>
+      <div class="chips">
+        {#each SNOOZE_CHOICES as c (c.id)}
+          <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
+        {/each}
+        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
+        {#if d.snooze_until || d.snooze_never}
+          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+        {/if}
+      </div>
+      {#if holiday}
+        <div class="chips">
+          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
+        </div>
+      {/if}
+
+      <span class="d-label">Calendar</span>
+      <div class="chips">
+        <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
+        {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
+        {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
+      </div>
+      {#if showCal}
+        <div class="chips">
+          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
+          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
+          <select class="d-date" bind:value={calMinutes} aria-label="Length">
+            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
+          </select>
+          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
+          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
+        </div>
+      {/if}
+
+      <div class="chips">
+        <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
+        <label class="d-check"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
+        <label class="d-check"><input type="checkbox" checked={d.important} onchange={(e) => flag({ important: e.currentTarget.checked })} /> Important</label>
+      </div>
+
+      {#if !deleted}
+        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
+      {/if}
+    </fieldset>
+
+    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
+    {#if showMore}
+    <fieldset class="d-body" disabled={deleted}>
       <span class="d-label">Handed to</span>
       <div class="chips">
         <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
@@ -306,60 +360,13 @@
         {/if}
       </div>
 
-      <span class="d-label">Calendar</span>
-      <div class="chips">
-        <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
-        {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
-        {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
-      </div>
-      {#if showCal}
-        <div class="chips">
-          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
-          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
-          <select class="d-date" bind:value={calMinutes} aria-label="Length">
-            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
-          </select>
-          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
-          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
-        </div>
-      {/if}
-
-      <span class="d-label">
-        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
-      </span>
-      <div class="chips">
-        {#each SNOOZE_CHOICES as c (c.id)}
-          <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
-        {/each}
-        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
-        {#if d.snooze_until || d.snooze_never}
-          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
-        {/if}
-      </div>
-      {#if holiday}
-        <div class="chips">
-          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
-          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
-          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
-        </div>
-      {/if}
-
-      <div class="chips">
-        <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
-        <label class="d-check"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
-      </div>
-
       <dl class="d-dates">
         <dt>Created</dt><dd>{dateTime(d.created_at)}</dd>
         <dt>Modified</dt><dd>{dateTime(d.modified_at)}</dd>
         <dt>Closed</dt><dd>{dateTime(d.closed_at)}</dd>
       </dl>
 
-      {#if !deleted}
-        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
-      {/if}
     </fieldset>
-
     <span class="d-label">History</span>
     <ul class="d-hist">
       {#each [...hist].reverse() as h, i (i)}
@@ -371,5 +378,6 @@
         <li class="when">No changes yet.</li>
       {/each}
     </ul>
+    {/if}
   {/if}
 </aside>

@@ -4,7 +4,6 @@
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
-  import DueCard from "./DueCard.svelte";
   import TagPicker from "./TagPicker.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS } from "./lib/snooze";
@@ -24,6 +23,8 @@
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
   let inbox = $state(false);
+  // Important is for the next entry only, like Due: a flag that sticks to every later thought would be a trap.
+  let important = $state(false);
   // Due date for the next entry only ("YYYY-MM-DD"). Unlike Inbox and Private it
   // does not stay on: a date that sticks to every later thought would be a trap.
   let due = $state<string | null>(null);
@@ -44,19 +45,18 @@
   let pItems = $derived.by(() => {
     const items: PItem[] = [];
     const seen = new Set<string>();
-    const add = (name: string, person: Person | null, active: boolean, once: boolean) => {
+    const typed = new Set(typedPersons.map((t) => (t.person?.name ?? t.name).toLowerCase()));
+    const add = (name: string, person: Person | null, active: boolean) => {
       const key = name.toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
-      items.push({ key, name, person, active, once, off: active && offNames.includes(key) });
+      items.push({ key, name, person, active, once: typed.has(key) && !active, off: active && offNames.includes(key) });
     };
-    for (const p of pickedPersons) add(p.name, p, true, false);
-    for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false, true);
-    const must = items.length;
-    for (const p of personChips) {
-      if (items.length >= Math.max(expanded ? PERSON_MAX : personCap, must)) break;
-      add(p.name, p, false, false);
-    }
+    // Stable order (ui-ux.md): the recency ranking, so a click never moves a chip.
+    // Active or typed names that do not fit the slots follow at the end.
+    for (const p of personChips.slice(0, personCap)) add(p.name, p, pickedPersons.some((x) => x.id === p.id));
+    for (const p of pickedPersons) add(p.name, p, true);
+    for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false);
     return items;
   });
   // Persons that do not fit in the slots: they fold into "+N".
@@ -68,7 +68,7 @@
 
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
-  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due" | "every"; date?: string; rule?: Rule };
+  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "important" | "due" | "every"; date?: string; rule?: Rule };
   let pending = $state<Pending[]>([]);
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
@@ -76,6 +76,7 @@
   let loose = $derived(pending.filter((p) => !p.smart && (!p.tag || !row.some((c) => c.id === p.tag!.id))));
   let typedInbox = $derived(pending.some((p) => p.smart === "inbox"));
   let typedPrivate = $derived(pending.some((p) => p.smart === "private"));
+  let typedImportant = $derived(pending.some((p) => p.smart === "important"));
   let typedEvery = $derived(pending.find((p) => p.smart === "every")?.rule ?? null);
   let typedDue = $derived(pending.find((p) => p.smart === "due")?.date ?? null);
   let effDue = $derived(typedDue ?? due);
@@ -89,10 +90,9 @@
   let sel = $state(0);
   let lookup = 0;
 
-  // Due counter and the cards that replace the line: the due walk-through and
-  // the morning brief prompt. Rechecked every minute and whenever Spark gets focus.
+  // Due counter (a label only) and the cards that replace the line: the morning brief prompt
+  // and the all-tags list. Rechecked every minute and whenever Spark gets focus.
   let dueCount = $state(0);
-  let walking = $state(false);
   let asking = $state(false);
 
   async function refreshDue() {
@@ -107,7 +107,6 @@
         const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
         if (b.due.length + b.soon.length + b.untouched.length > 0) {
           asking = true;
-          walking = false;
         }
       }
     } catch {
@@ -118,7 +117,6 @@
   setInterval(refreshDue, 60_000);
 
   function closeCard() {
-    walking = false;
     asking = false;
     refreshDue();
     input?.focus();
@@ -150,6 +148,11 @@
     layout();
     closePicker();
   }
+  // From the all-tags list: switch the person on for the next entries.
+  function activatePerson(p: Person) {
+    if (!pickedPersons.some((x) => x.id === p.id)) pickedPersons = [...pickedPersons, p];
+    closePicker();
+  }
   function closePicker() {
     picking = false;
     input?.focus();
@@ -168,10 +171,10 @@
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
-  // A `#word` that is a smart tag (`#inbox`, `#private`, `#due:fri`, `#every:mon`), or null.
+  // A `#word` that is a smart tag (`#inbox`, `#private`, `#important`, `#due:fri`, `#every:mon`), or null.
   async function smartOf(name: string): Promise<Pending | null> {
     const low = name.toLowerCase();
-    if (low === "inbox" || low === "private") return { name, tag: null, smart: low };
+    if (low === "inbox" || low === "private" || low === "important") return { name, tag: null, smart: low };
     if (low.startsWith("due:")) {
       const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
       if (date) return { name, tag: null, smart: "due", date };
@@ -271,7 +274,7 @@
   }
 
   // Up-arrow walk through the newest entries. `at` -1 means not walking.
-  let recent: Entry[] = [];
+  let recent = $state<Entry[]>([]);
   let at = $state(-1);
   let draft = "";
   let walk: Promise<void> = Promise.resolve();
@@ -286,7 +289,9 @@
 
   api.status().then((s) => {
     hotkey = s.hotkey;
-    const parts = [`Hotkey ${s.hotkey}: ${s.hotkey_ok ? "ok" : "NOT registered"}`];
+    // Only a problem is worth a line under the field: Spark stays snug when all is well.
+    const parts: string[] = [];
+    if (!s.hotkey_ok) parts.push(`Hotkey ${s.hotkey}: NOT registered`);
     if (s.note) parts.push(s.note);
     info = parts.join(" · ");
   });
@@ -350,12 +355,14 @@
         const ids = picked.map((t) => t.id);
         let asPrivate = priv;
         let asInbox = inbox;
+        let asImportant = important;
         let dueDate = due;
         let repeat: Rule | null = null;
         for (const name of names) {
           const smart = await smartOf(name);
           if (smart?.smart === "inbox") asInbox = true;
           else if (smart?.smart === "private") asPrivate = true;
+          else if (smart?.smart === "important") asImportant = true;
           else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
           else if (smart?.smart === "every") repeat = smart.rule ?? null;
           else {
@@ -368,9 +375,10 @@
           const person = await api.findOrCreatePerson(name);
           if (!personIds.includes(person.id)) personIds.push(person.id);
         }
-        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds);
+        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
         if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
         due = null;
+        important = false;
         refreshChips();
       }
       show(text);
@@ -410,7 +418,27 @@
     }
   }
 
+  // A private entry reached with Up or Down stays blurred until Enter, Backspace or
+  // Space is pressed. That one key press only unblurs; it is not used as input.
+  let revealed = $state(false);
+  let blurred = $derived(editing && !!recent[at]?.private && !revealed);
+  $effect(() => {
+    void at;
+    revealed = false;
+  });
+
   function onkeydown(event: KeyboardEvent) {
+    if (blurred) {
+      if (event.key === "Enter" || event.key === "Backspace" || event.key === " ") {
+        event.preventDefault();
+        revealed = true;
+        return;
+      }
+      if (!["ArrowUp", "ArrowDown", "Escape", "Tab"].includes(event.key)) {
+        event.preventDefault();
+        return;
+      }
+    }
     const listOpen = hint !== null && suggestions.length > 0;
     // Tab completes the name in the line. Enter completes it only when the typed
     // part is not already a whole tag name; otherwise Enter saves the entry.
@@ -448,17 +476,49 @@
     }
   }
 
+  // Completed `#tag` and `+person` words are drawn as coloured tags behind the text; the line
+  // itself stays plain text. A word counts once a space follows it, so Backspace on that space
+  // turns it back into normal text.
+  type Seg = { text: string; kind?: "tag" | "smart" | "person"; color?: string; fresh?: boolean };
+  let segments = $derived.by((): Seg[] => {
+    if (editing) return [{ text: line }];
+    const re = /(?<=^|\s)(?:#([^\s#]+)|\+(?:"([^"]+)"|(\p{L}[\p{L}\p{N}_'’-]*)))(?=\s)/gu;
+    const out: Seg[] = [];
+    let last = 0;
+    for (const m of line.matchAll(re)) {
+      if (m.index > last) out.push({ text: line.slice(last, m.index) });
+      if (m[1] !== undefined) {
+        const found = pending.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
+        out.push(
+          found?.smart
+            ? { text: m[0], kind: "smart" }
+            : { text: m[0], kind: "tag", color: found?.tag?.color ?? undefined, fresh: !!found && !found.tag },
+        );
+      } else {
+        const name = (m[2] ?? m[3]).toLowerCase();
+        const found = typedPersons.find((x) => (x.person?.name ?? x.name).toLowerCase() === name);
+        out.push({ text: m[0], kind: "person", fresh: !!found && !found.person });
+      }
+      last = m.index + m[0].length;
+    }
+    if (last < line.length) out.push({ text: line.slice(last) });
+    return out;
+  });
+  let mirror: HTMLDivElement | undefined = $state();
+  const syncMirror = () => {
+    if (mirror && input) mirror.scrollLeft = input.scrollLeft;
+  };
+
   // Layout (N13): one layout at every width. Thin grip row, then the top line
   // (chips left, buttons right), then the field. Height comes first, width
   // second: when the top line is too narrow, tag chips fold into "+N".
   const MIN_H = 56;
   let width = $state(window.innerWidth);
   const MAX_H = 220;
-  let card = $derived(asking || walking || picking);
+  let card = $derived(asking || picking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
   let shown = $state(Infinity); // sticky chips shown before "+N"
-  let expanded = $state(false); // "+N" pressed: chips wrap and the window grows
 
   function needed(): number {
     if (card) return MAX_H;
@@ -475,7 +535,6 @@
   async function fold() {
     shown = Infinity;
     personCap = PERSON_MAX;
-    if (expanded) return;
     await tick();
     const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
     // Spare width shows more persons; when short, persons shrink to their minimum first, then tags fold.
@@ -491,11 +550,11 @@
     }
   }
   $effect(() => {
-    void [width, row.length, loose.length, personChips.length, pickedPersons.length, typedPersons.length, expanded, effDue, info];
-    fold().then(() => tick()).then(() => fit(false));
+    void [width, row.length, loose.length, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
+    fold().then(() => tick()).then(() => fit(true));
   });
   $effect(() => {
-    void [card, expanded];
+    void [card];
     tick().then(() => fit(true));
   });
 </script>
@@ -508,7 +567,10 @@
   <button type="button" class="chip smart" class:on={priv} class:once={typedPrivate && !priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
-  <button type="button" class="chip smart" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
+  <button type="button" class="chip smart" class:on={important} class:once={typedImportant && !important} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { important = !important; input?.focus(); }}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
+  </button>
+  <button type="button" class="chip smart duechip" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{effDue ? dueText(effDue) : "Due"}
   </button>
   {#if typedEvery}
@@ -528,19 +590,20 @@
   <div class="card-area">
     {#if asking}
       <BriefPrompt onclose={closeCard} />
-    {:else if picking}
-      <TagPicker activeIds={picked.map((p) => p.id)} onpick={activate} onclose={closePicker}>
+    {:else}
+      <TagPicker activeIds={picked.map((p) => p.id)} persons={personChips} activePersonIds={pickedPersons.map((p) => p.id)} onpick={activate} onpickperson={activatePerson} onclose={closePicker}>
         {@render smartChips()}
       </TagPicker>
-    {:else}
-      <DueCard onclose={closeCard} onchange={refreshDue} />
     {/if}
   </div>
 {:else}
   <div class="line-wrap">
+    <div class="line-mirror" aria-hidden="true" bind:this={mirror}>{#each segments as seg}{#if seg.kind}<span class="tok {seg.kind}" class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
     <!-- svelte-ignore a11y_autofocus -->
     <input
       id="line"
+      class:blurred
+      readonly={blurred}
       class:editing
       class:saving={ghost !== ""}
       type="text"
@@ -550,7 +613,8 @@
       autofocus
       bind:this={input}
       bind:value={line}
-      {oninput}
+      oninput={() => { oninput(); syncMirror(); }}
+      onscroll={syncMirror}
       {onkeydown}
     />
     {#key saves}
@@ -561,7 +625,7 @@
     {#if hint !== null}
       <div class="chips suggest" role="listbox">
         {#each suggestions as t, i (t.id)}
-          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>{sigil(hintKind)}{t.name}</button>
+          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>{hintKind === "tag" ? "#" : ""}{t.name}</button>
         {:else}
           <span class="info">
             {#if hintKind === "tag"}{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}
@@ -572,40 +636,37 @@
       </div>
     {:else}
       <!-- Mouse down on a chip must not take focus from the line. -->
-      <div class="chips" class:wrap={expanded} role="group" aria-label="Tags" bind:this={chipsEl}>
+      <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl}>
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
         {#each row.slice(0, shown) as t (t.id)}
-          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
+          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
         {#if shown < row.length}
-          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>
+          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - shown}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
           {#each pItems as it (it.key)}
             {#if it.person}
-              <button type="button" class="chip personchip" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}>{#if it.active && !it.off}✓ {/if}<span class="nm">+{it.name}</span></button>
+              <button type="button" class="chip personchip" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
             {:else}
-              <span class="chip personchip once fresh" title="Only for the entry you are typing">+{it.name} · new</span>
+              <span class="chip personchip once fresh" title="Only for the entry you are typing">{it.name} · new</span>
             {/if}
           {/each}
         {/if}
-        {#if !expanded && pHidden > 0}
-          <button type="button" class="chip more" title="Show more persons" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{pHidden}</button>
+        {#if pHidden > 0}
+          <button type="button" class="chip more" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{pHidden}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
         <button type="button" class="chip more" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
-        {#if expanded}
-          <button type="button" class="chip more" title="Fold the chips again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
-        {/if}
       </div>
     {/if}
     <div class="flags">
       {#if dueCount > 0}
-        <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
+        <span class="dueinfo" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}
     </div>
   </div>

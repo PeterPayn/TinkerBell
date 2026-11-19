@@ -52,6 +52,8 @@ struct SeedEntry {
     #[serde(default = "yes")]
     inbox: bool,
     #[serde(default)]
+    important: bool,
+    #[serde(default)]
     age_days: i64,
 }
 
@@ -102,6 +104,7 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
                 follow_up_at: e.follow_up_days.map(|d| Some(now + d * DAY)),
                 private: Some(e.private),
                 inbox: Some(e.inbox),
+                important: Some(e.important),
                 ..Default::default()
             },
         )?;

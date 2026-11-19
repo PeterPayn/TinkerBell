@@ -52,7 +52,7 @@
         <li>
           <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}>
             <button type="button" class="f-name" onclick={() => ontoggle(p.id)}>
-              <span class="f-text">+{p.name}</span>
+              <span class="f-text">{p.name}</span>
               <span class="count">{p.count || ""}</span>
             </button>
             <button type="button" class="f-edit" aria-label="Edit person {p.name}" onclick={() => (editId = editId === p.id ? null : p.id)}>✎</button>

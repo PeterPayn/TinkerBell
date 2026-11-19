@@ -53,7 +53,7 @@ The exe finds its own folder at start and creates missing folders.
 
 ## 5. Data model
 
-- `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
+- `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, important (migration 006), snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
 - `tag`: id, name, parent_id, color, pinned, use_count, deleted_at. Unique name per parent.
 - `entry_tag`: entry_id, tag_id.
 - `person`: id, name, use_count, deleted_at. Unique name (any case) among live persons. `entry_person`: entry_id, person_id (migration 005).
@@ -136,7 +136,7 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **I1 Icons and taskbar**: exe icon from `icons/icon.ico` (TinkerBell; `tauri-build` embeds it on Windows), main window and tray use it. Spark is hidden from the taskbar (`skip_taskbar`), so TinkerBell is the only taskbar button. Spark lives behind the hotkey and the tray; the tray icon (TinkerBell) opens the main window. `spark.ico` and `spark.png` stay as art for later use.
 - **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.
 - **C6 Tag management and tree**: parents, colors and inheritance, pinning, folder tree navigation, filter chips.
-- **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, due walk-through (Done / Push back / Do now), Review list, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
+- **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, Review list, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
 - **C8 Privacy**: blur and reveal, auto re-blur, private in search. The hide-from-capture setting itself was built in S0.
 - **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
 - **C10 Robustness**: single instance (second start opens TinkerBell), daily backup (first start of a UTC day, checked every minute, keep 14, SQLite online backup), tray icon (TinkerBell icon), `autostart` setting (HKCU Run entry, off by default, chip in TinkerBell), settings file (broken file kept as `tinkerbell.toml.broken`), error and panic log to `data\tinkerbell.log`, startup failures shown in a message box. Startup notes (broken settings, read-only database) show as a banner in TinkerBell.

@@ -610,3 +610,33 @@ fn due_and_follow_up_come_in_with_the_entry() {
     );
     assert_eq!(d, Value::Null);
 }
+
+#[test]
+fn important_and_due_entries_go_to_the_top() {
+    let db = db();
+    let plain = call(&db, "create_entry", json!({"text": "plain"}));
+    let important = call(
+        &db,
+        "create_entry",
+        json!({"text": "important", "important": true}),
+    );
+    let urgent = call(
+        &db,
+        "create_entry",
+        json!({"text": "urgent", "important": true, "follow_up_at": 1}),
+    );
+    assert_eq!(important["important"], true);
+    assert_eq!(plain["important"], false);
+    // Newest first would give [important, plain]; the due important one leads.
+    let rows = call(&db, "browse", json!({"list": "all"}));
+    let texts: Vec<&str> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts[0], "urgent");
+    assert_eq!(urgent["important"], true);
+    // Important without a due date does not jump the queue.
+    assert_eq!(texts[1], "important");
+}
