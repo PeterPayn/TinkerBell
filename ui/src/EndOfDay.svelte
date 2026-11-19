@@ -68,10 +68,12 @@
         shown = total;
         return;
       }
-      // About 3.5 seconds in total, however many there are; never slower than one per 160 ms.
-      const step = Math.min(160, Math.max(30, Math.floor(3500 / total)));
+      // About 3.5 seconds in total, however many there are: a long backlog reveals several items per tick.
+      const ticks = Math.min(total, 116);
+      const per = Math.ceil(total / ticks);
+      const step = Math.min(160, Math.floor(3500 / ticks));
       timer = setInterval(() => {
-        shown += 1;
+        shown = Math.min(total, shown + per);
         if (shown >= total) {
           stop();
           burst += 1;
