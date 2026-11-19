@@ -3,7 +3,7 @@
   let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
-  import { SNOOZE_CHOICES, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { SNOOZE_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
   let {
@@ -108,6 +108,14 @@
     if (!handedTo.trim()) return;
     run(() => api.handOff(id, handedTo, fromInputDate(followUp)));
   };
+
+  // The snooze option closest to the saved time is lit; "now" is refreshed whenever the time changes.
+  let nowSecs = $state(Math.floor(Date.now() / 1000));
+  $effect(() => {
+    void d?.snooze_until;
+    api.now().then((n) => (nowSecs = n)).catch(() => {});
+  });
+  const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
   async function snooze(choice: SnoozeChoice) {
     const until = snoozeUntil(choice, await api.now());
@@ -285,7 +293,7 @@
       </span>
       <div class="chips" data-help="reminders">
         {#each SNOOZE_CHOICES as c (c.id)}
-          <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
+          <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
         {/each}
         <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
         {#if d.snooze_until || d.snooze_never}
