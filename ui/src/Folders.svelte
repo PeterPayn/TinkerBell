@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, type TagNode } from "./lib/api";
+  import { droppable } from "./lib/dnd";
 
   let {
     tags,
@@ -7,12 +8,14 @@
     ontoggle,
     onchange,
     onundo,
+    ondropto,
   }: {
     tags: TagNode[];
     filters: number[];
     ontoggle: (id: number) => void;
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
+    ondropto?: (ids: number[], tagId: number) => void;
   } = $props();
 
   let closed = $state<Set<number>>(new Set());
@@ -84,7 +87,7 @@
 {#snippet node(t: TagNode, depth: number)}
   {@const sub = kids.get(t.id) ?? []}
   <li>
-    <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px">
+    <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px" use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}>
       {#if sub.length}
         <button type="button" class="f-open" aria-label={closed.has(t.id) ? "Expand" : "Collapse"} onclick={() => toggleOpen(t.id)}>{closed.has(t.id) ? "▸" : "▾"}</button>
       {:else}
@@ -105,8 +108,7 @@
   </li>
 {/snippet}
 
-<section class="folders" aria-label="Folders">
-  <h2>Folders</h2>
+<div class="folders">
   <ul class="f-tree">
     {#each kids.get(null) ?? [] as t (t.id)}{@render node(t, 0)}{/each}
   </ul>
@@ -157,4 +159,4 @@
     {/key}
   {/if}
   {#if error}<p class="info">{error}</p>{/if}
-</section>
+</div>

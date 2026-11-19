@@ -180,8 +180,8 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
             "hotkey": "Win+Y", "hotkey_ok": true,
             "hide_spark": false, "hide_main": false, "capture_supported": true, "theme": "dark", "autostart": false, "note": null
         })),
-        "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window"
-        | "set_spark_height" => Some(Value::Null),
+        "release_focus" | "open_main" | "hand_over" | "minimize_window" | "toggle_maximize"
+        | "close_window" | "set_spark_height" => Some(Value::Null),
         "set_autostart" => Some(json!(false)),
         "set_theme" => Some(args.get("theme").cloned().unwrap_or(json!("dark"))),
         "set_hotkey" => Some(args.get("hotkey").cloned().unwrap_or(json!("Win+Y"))),

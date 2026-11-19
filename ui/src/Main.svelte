@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -12,8 +12,11 @@
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import Settings from "./Settings.svelte";
+  import Section from "./Section.svelte";
+  import bell from "./assets/tinkerbell.png";
+  import { droppable, MIME } from "./lib/dnd";
   import { dayKey } from "./lib/snooze";
-  import { api, onFolderImport, type ShellStatus, type List, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -140,6 +143,167 @@
       stopFolder();
     };
   });
+
+  // Selection, new entries, and drag and drop (N15). All status moves are legal.
+  let checked = $state<Set<number>>(new Set());
+  let lastChecked = -1;
+  let adding = $state(false);
+  let newText = $state("");
+  let newInput: HTMLInputElement | undefined = $state();
+  const allChecked = $derived(rows.length > 0 && rows.every((r) => checked.has(r.id)));
+  const someChecked = $derived(checked.size > 0 && !allChecked);
+  const statusDrop: Partial<Record<List, { status: Status; label: string }>> = {
+    open: { status: "open", label: "Open" },
+    waiting: { status: "waiting", label: "Waiting" },
+    done: { status: "done", label: "Done" },
+  };
+  const plural = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
+
+  // Entries that left the list (filter, search, status change) lose their check mark.
+  $effect(() => {
+    const here = new Set(rows.map((r) => r.id));
+    if ([...checked].some((id) => !here.has(id))) checked = new Set([...checked].filter((id) => here.has(id)));
+  });
+
+  function view(v: "brief" | "help" | "settings" | "list") {
+    showBrief = v === "brief";
+    showHelp = v === "help";
+    showSettings = v === "settings";
+    selected = null;
+  }
+
+  function toggleCheck(e: MouseEvent, i: number) {
+    const next = new Set(checked);
+    const on = !next.has(rows[i].id);
+    const [from, to] = e.shiftKey && lastChecked >= 0 ? [Math.min(lastChecked, i), Math.max(lastChecked, i)] : [i, i];
+    for (let k = from; k <= to; k++) {
+      if (on) next.add(rows[k].id);
+      else next.delete(rows[k].id);
+    }
+    lastChecked = i;
+    checked = next;
+  }
+  const checkAll = () => (checked = allChecked ? new Set() : new Set(rows.map((r) => r.id)));
+
+  function dragStart(e: DragEvent, r: Row) {
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const ids = checked.has(r.id) ? rows.filter((x) => checked.has(x.id)).map((x) => x.id) : [r.id];
+    dt.setData(MIME, JSON.stringify(ids));
+    dt.effectAllowed = "move";
+    if (ids.length > 1) {
+      const ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.textContent = plural(ids.length);
+      document.body.appendChild(ghost);
+      dt.setDragImage(ghost, 12, 12);
+      setTimeout(() => ghost.remove());
+    }
+  }
+
+  function moved(label: string, back: () => Promise<void>) {
+    checked = new Set();
+    refresh();
+    offerUndo(label, back);
+  }
+  const rowsById = () => new Map(rows.map((r) => [r.id, r]));
+
+  async function dropStatus(ids: number[], status: Status, label: string) {
+    const by = rowsById();
+    const prev = ids.flatMap((id) => {
+      const r = by.get(id);
+      return r && r.status !== status ? [[id, r.status as Status] as const] : [];
+    });
+    if (prev.length === 0) return;
+    try {
+      for (const [id] of prev) await api.setStatus(id, status);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(prev.length)} set to ${label}.`, async () => {
+      for (const [id, old] of prev) await api.setStatus(id, old);
+    });
+  }
+
+  /** Moves into a folder: the entry gets the tag and leaves the folder(s) shown in the filter. */
+  async function dropTag(ids: number[], tagId: number) {
+    const target = tags.find((t) => t.id === tagId);
+    if (!target) return;
+    const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
+    const viewing = (t: number | null): boolean => {
+      while (t !== null) {
+        if (filters.includes(t)) return true;
+        t = parentOf.get(t) ?? null;
+      }
+      return false;
+    };
+    // Tag names repeat under different parents, so read the real tag ids of each entry.
+    const plan: { id: number; add: number[]; drop: number[] }[] = [];
+    try {
+      for (const id of ids) {
+        const have = (await api.detail(id)).tags.map((t) => t.id);
+        const add = have.includes(tagId) ? [] : [tagId];
+        const drop = have.filter((t) => t !== tagId && viewing(t));
+        if (add.length > 0 || drop.length > 0) plan.push({ id, add, drop });
+      }
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    if (plan.length === 0) return;
+    try {
+      for (const p of plan) {
+        for (const t of p.add) await api.attachTag(p.id, t);
+        for (const t of p.drop) await api.detachTag(p.id, t);
+      }
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(plan.length)} moved to ${target.name}.`, async () => {
+      for (const p of plan) {
+        for (const t of p.add) await api.detachTag(p.id, t);
+        for (const t of p.drop) await api.attachTag(p.id, t);
+      }
+    });
+  }
+
+  async function dropPerson(ids: number[], personId: number) {
+    const target = persons.find((p) => p.id === personId);
+    if (!target) return;
+    const by = rowsById();
+    const todo = ids.filter((id) => !(by.get(id)?.persons ?? []).includes(target.name));
+    if (todo.length === 0) return;
+    try {
+      for (const id of todo) await api.attachPerson(id, personId);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`+${target.name} added to ${plural(todo.length)}.`, async () => {
+      for (const id of todo) await api.detachPerson(id, personId);
+    });
+  }
+
+  async function startNew() {
+    adding = true;
+    await tick();
+    newInput?.focus();
+  }
+  /** Enter saves and stays open for the next one. The open filters become the new entry's folders and persons. */
+  async function saveNew() {
+    const text = newText.trim();
+    if (text === "") return;
+    try {
+      await api.createEntry(text, filters, false, false, null, personFilters);
+      newText = "";
+      say("Entry added.");
+      refresh();
+    } catch (e) {
+      alert = String(e);
+    }
+  }
 
   function say(message: string) {
     notice = message;
@@ -280,29 +444,45 @@
 <svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
-<header class="titlebar" data-tauri-drag-region>
-  <button type="button" class="chip menu-btn" aria-label="Open lists" onclick={() => (drawer = !drawer)}>☰</button>
-  <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
-  <WindowButtons kind="main" />
+<header class="titlebar">
+  <div class="grip" data-tauri-drag-region aria-hidden="true"></div>
+  <div class="tb-row" data-tauri-drag-region>
+    <button type="button" class="chip menu-btn" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
+    <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
+    <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
+    <nav class="tb-menu" aria-label="App">
+      <button type="button" class="tb-btn" class:on={showHelp} onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showSettings} onclick={() => view("settings")}>Settings</button>
+      <button type="button" class="tb-btn" onclick={() => (showDatabase = true)}>Database</button>
+      <button type="button" class="tb-btn" onclick={() => (showAbout = true)}>About</button>
+    </nav>
+    <span class="tb-spacer" data-tauri-drag-region></span>
+    <WindowButtons kind="main" />
+  </div>
 </header>
 <div class="main-body" class:has-detail={selected !== null}>
-  <nav class="lists" class:open={drawer} aria-label="Lists">
-    <h1>TinkerBell</h1>
-    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (showSettings = false), (selected = null))}>
-      <span>Morning brief</span>
-    </button>
-    <button type="button" class="list" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}><span>End of day</span></button>
-    {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (showSettings = false), (selected = null))}>
-        <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
-      </button>
-    {/each}
-    <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (showSettings = false), (selected = null))}><span>Help ( ? )</span></button>
-    <button type="button" class="list" class:on={showSettings} onclick={() => ((showSettings = true), (showBrief = false), (showHelp = false), (selected = null))}><span>Settings</span></button>
-    <button type="button" class="list" onclick={() => (showDatabase = true)}><span>Database…</span></button>
-    <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
-    <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
-    <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} />
+  <nav class="lists" class:open={drawer} aria-label="Sidebar">
+    <div class="specials">
+      <button type="button" class="special" class:on={showBrief} onclick={() => view("brief")}>Morning brief</button>
+      <button type="button" class="special" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
+    </div>
+    <Section id="status" title="Status">
+      {#each lists as l (l.id)}
+        {@const target = statusDrop[l.id]}
+        <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), view("list"))}
+          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : undefined }}>
+          <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
+        </button>
+      {/each}
+    </Section>
+    <Section id="folders" title="Folders">
+      <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+    </Section>
+    {#if persons.length > 0}
+      <Section id="persons" title="Persons">
+        <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+      </Section>
+    {/if}
   </nav>
 
   {#if showBrief}
@@ -312,10 +492,11 @@
   {:else if showSettings}
     <Settings ondatabase={() => (showDatabase = true)} />
   {:else}
-  <section class="content">
+  <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
     <header class="tools">
       <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <button type="button" class="chip accent" title="Add an entry here" onclick={startNew}>+ New entry</button>
       <span class="sorts" role="group" aria-label="Sort by">
         {#each sorts as s (s.id)}
           <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
@@ -351,14 +532,36 @@
 
     {#if list === "review"}<PileUps onchange={refresh} />{/if}
 
+    {#if adding}
+      <div class="newrow">
+        <input bind:this={newInput} bind:value={newText} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
+          onkeydown={(e) => {
+            if (e.key === "Enter") saveNew();
+            else if (e.key === "Escape") {
+              e.stopPropagation();
+              adding = false;
+            }
+          }} />
+      </div>
+    {/if}
+
+    {#if rows.length > 0}
+      <div class="selbar">
+        <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
+        <span>{checked.size > 0 ? `${checked.size} selected: drag onto a folder, person or status` : "Select entries to move them together"}</span>
+        {#if checked.size > 0}<button type="button" class="chip" onclick={() => (checked = new Set())}>Clear</button>{/if}
+      </div>
+    {/if}
+
     {#if error}
       <p class="info">{error}</p>
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
       <ul class="rows">
-        {#each rows as r (r.id)}
-          <li class="row" class:sel={selected === r.id}>
+        {#each rows as r, i (r.id)}
+          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}>
+            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} onclick={(e) => toggleCheck(e, i)} />
             <button type="button" class="row-hit" onclick={() => open(r)}>
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
