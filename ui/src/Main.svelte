@@ -499,13 +499,19 @@
     loadPersons();
   }
 
-  function togglePersonFilter(id: number) {
-    personFilters = personFilters.includes(id) ? personFilters.filter((f) => f !== id) : [...personFilters, id];
+  // A plain click in the sidebar selects just that one (a second click on the only one clears it);
+  // Ctrl+click adds it to or removes it from the selection. The ✕ chips above the list always remove.
+  function pickFilter(list: number[], id: number, additive: boolean): number[] {
+    if (additive) return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
+    return list.length === 1 && list[0] === id ? [] : [id];
+  }
+  function togglePersonFilter(id: number, additive = true) {
+    personFilters = pickFilter(personFilters, id, additive);
     selected = null;
   }
 
-  function toggleFilter(id: number) {
-    filters = filters.includes(id) ? filters.filter((f) => f !== id) : [...filters, id];
+  function toggleFilter(id: number, additive = true) {
+    filters = pickFilter(filters, id, additive);
     selected = null;
   }
 
