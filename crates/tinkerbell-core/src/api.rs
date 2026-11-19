@@ -312,6 +312,8 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "schema_version" => out(db.schema_version()?),
         "settings_view" => out(db.settings_view()?),
+        "welcome_pending" => out(db.welcome_pending()?),
+        "welcome_done" => out(db.finish_welcome()?),
         "set_setting" => {
             let a: SetSetting = args(name, value)?;
             db.apply_setting(&a.key, &a.value)?;

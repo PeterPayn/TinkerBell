@@ -9,7 +9,7 @@ use crate::db::{Db, DbError, Result};
 use crate::settings::Settings;
 use crate::window_state::WindowState;
 
-const FLAGS: [&str; 3] = ["hide_spark", "hide_main", "autostart"];
+const FLAGS: [&str; 4] = ["hide_spark", "hide_main", "autostart", "welcome_done"];
 const NUMBERS: [&str; 5] = [
     "review_open_days",
     "review_waiting_days",
@@ -146,6 +146,24 @@ impl Db {
         Ok(())
     }
 
+    /// True when the welcome popup is due: it was never confirmed and the
+    /// database holds no entry at all (a fresh start). Anyone with entries
+    /// already knows the app, so an upgrade never shows it.
+    pub fn welcome_pending(&self) -> Result<bool> {
+        if self.setting_text("welcome_done")?.as_deref() == Some("1") {
+            return Ok(false);
+        }
+        let entries: i64 = self
+            .conn
+            .query_row("SELECT COUNT(*) FROM entry", [], |r| r.get(0))?;
+        Ok(entries == 0)
+    }
+
+    /// The welcome popup was confirmed: never show it again.
+    pub fn finish_welcome(&self) -> Result<()> {
+        self.set_flag("welcome_done", true)
+    }
+
     /// Save a yes/no setting.
     pub fn set_flag(&self, key: &str, value: bool) -> Result<()> {
         self.set_setting(key, if value { "1" } else { "0" })
@@ -230,6 +248,21 @@ mod tests {
         db.set_setting("brief_hour", "23").unwrap();
         db.set_setting("review_open_days", "365").unwrap();
         assert_eq!(db.settings().unwrap().brief_hour, 23);
+    }
+
+    #[test]
+    fn welcome_shows_on_a_fresh_database_until_confirmed() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(db.welcome_pending().unwrap());
+        db.finish_welcome().unwrap();
+        assert!(!db.welcome_pending().unwrap());
+    }
+
+    #[test]
+    fn welcome_never_shows_when_entries_exist() {
+        let db = Db::open_in_memory().unwrap();
+        db.create_entry("first thing", "test").unwrap();
+        assert!(!db.welcome_pending().unwrap());
     }
 
     #[test]
