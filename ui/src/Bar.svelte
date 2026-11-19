@@ -375,6 +375,8 @@
   // Help mode: the help itself is in TinkerBell, so a click here sends it the topic and brings it up.
   onMount(() =>
     installHelpMode(async (topic, e) => {
+      // While the line takes the note, a click in it is just a click in the field.
+      if (helpNote && (e.target as HTMLElement).closest(".line-wrap")) return;
       if (!topic) {
         // No help text: the normal line becomes the note field (Enter saves it for the developer).
         helpNote = { what: describeClick(e.target as HTMLElement) };
