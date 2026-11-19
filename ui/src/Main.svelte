@@ -71,7 +71,7 @@
   let persons = $state<PersonCount[]>([]);
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
-  let search: HTMLInputElement;
+  let search = $state<HTMLInputElement>();
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
