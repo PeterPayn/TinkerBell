@@ -108,6 +108,13 @@ export interface ShellStatus {
   note: string | null;
 }
 
+export interface Celebrated {
+  id: number;
+  text: string;
+  private: boolean;
+  closed_at: number;
+}
+
 export interface DbInfo {
   path: string;
   /** The standard file next to the exe. */
@@ -171,6 +178,8 @@ export const api = {
   databaseOpen: () => call<DbChange>("database_open"),
   databaseCreate: () => call<DbChange>("database_create"),
   databaseMove: () => call<DbChange>("database_move"),
+  /** Done entries not celebrated yet, newest first. Marks them celebrated. */
+  endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
   review: () => call<ReviewRow[]>("review"),
   reviewCount: () => call<number>("review_count"),
   brief: (todayEnd: number, soonEnd: number) =>

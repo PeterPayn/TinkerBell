@@ -16,6 +16,7 @@ use thiserror::Error;
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_init.sql"),
     include_str!("../migrations/002_settings.sql"),
+    include_str!("../migrations/003_celebrated.sql"),
 ];
 
 /// Schema version this exe writes.

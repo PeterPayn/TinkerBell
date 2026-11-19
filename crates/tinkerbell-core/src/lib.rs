@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod browse;
+pub mod celebrate;
 pub mod db;
 pub mod dbfile;
 pub mod detail;

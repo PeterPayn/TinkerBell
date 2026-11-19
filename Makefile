@@ -8,6 +8,7 @@ check: ui-build
 	cargo test --workspace
 	npm run check --prefix ui
 	node tools/contrast.mjs
+	node --experimental-strip-types --test tools/snooze.test.mjs
 
 ui-build:
 	@test -d ui/node_modules || npm ci --prefix ui
