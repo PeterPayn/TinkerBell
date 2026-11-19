@@ -27,9 +27,9 @@ const SPARK: &str = "bar";
 /// Window label of the main window.
 const MAIN: &str = "main";
 /// Spark's size in logical pixels.
-const SPARK_WIDTH: f64 = 1280.0;
-const SPARK_HEIGHT: f64 = 92.0;
-const SPARK_MIN_WIDTH: f64 = 1100.0;
+const SPARK_WIDTH: f64 = 960.0;
+const SPARK_HEIGHT: f64 = 84.0;
+const SPARK_MIN_WIDTH: f64 = 760.0;
 const SPARK_MIN_HEIGHT: f64 = 56.0;
 const SPARK_MAX_HEIGHT: f64 = 220.0;
 
