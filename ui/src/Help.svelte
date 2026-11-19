@@ -3,6 +3,9 @@
   import { onMount } from "svelte";
   import { api } from "./lib/api";
 
+  // `topic`: the help id the help mode was pointed at ("" = no topic). `onclear` shows everything again.
+  let { topic = "", onclear }: { topic?: string; onclear?: () => void } = $props();
+
   let hotkey = $state("Win+Y");
   onMount(() => {
     api.status().then((s) => (hotkey = s.hotkey)).catch(() => {});
@@ -10,6 +13,8 @@
 
   const workflows = $derived([
     {
+      id: "move",
+      cat: "Entries and lists",
       title: "Move entries together",
       steps: [
         "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
@@ -19,6 +24,8 @@
       ],
     },
     {
+      id: "settings",
+      cat: "App and data",
       title: "Change a setting",
       steps: [
         "Click Settings in the sidebar. Every change applies at once; there is no Save button.",
@@ -28,6 +35,8 @@
       ],
     },
     {
+      id: "capture",
+      cat: "Capture on Spark",
       title: "Capture a thought",
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
@@ -39,6 +48,8 @@
       ],
     },
     {
+      id: "smart",
+      cat: "Capture on Spark",
       title: "Tag, Private, Important and Inbox on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
@@ -49,6 +60,8 @@
       ],
     },
     {
+      id: "persons",
+      cat: "Tags and persons",
       title: "Persons on Spark",
       steps: [
         "Type +Name in the line to link a person to this one entry. A name with spaces goes in quotes: +\"Anna Meier\". Prediction starts at the +, Tab fills the top match, Enter saves. A new name creates a new person on the spot. The name stays in the text, without the +.",
@@ -57,29 +70,37 @@
       ],
     },
     {
+      id: "sort",
+      cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
         "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Pick tags in the tag tree to filter. Several tags narrow the list.",
-        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the tag treer tree. The pencil ✎ renames or deletes a person; delete has an Undo. On a private entry the list does not show the person.",
+        "Persons on the left list everyone you have used. Click one to filter; it combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
         "In the detail panel the Persons row adds and removes persons: type a name, Tab fills the top match, Enter saves.",
       ],
     },
     {
+      id: "tags",
+      cat: "Tags and persons",
       title: "Tags",
       steps: [
-        "Tags on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
-        "Click the pencil ✎ next to a tag to rename it, move it (Inside), pin it, give it a color, or add a child tag. Children inherit the color until you set their own; Inherit takes it back.",
+        "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
+        "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
       ],
     },
     {
+      id: "autostart",
+      cat: "App and data",
       title: "Start with Windows",
-      steps: ["Autostart in the main window starts TinkerBell with Windows. Only Spark opens, in the tray."],
+      steps: ["Autostart in Settings starts TinkerBell with Windows. Only Spark opens, in the tray."],
     },
     {
+      id: "handoff",
+      cat: "Reminders and dates",
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
@@ -88,6 +109,8 @@
       ],
     },
     {
+      id: "reminders",
+      cat: "Reminders and dates",
       title: "Reminders and Review",
       steps: [
         "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
@@ -96,6 +119,8 @@
       ],
     },
     {
+      id: "repeat",
+      cat: "Reminders and dates",
       title: "Repeating entries",
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
@@ -105,6 +130,8 @@
       ],
     },
     {
+      id: "calendar",
+      cat: "Reminders and dates",
       title: "Add to calendar",
       steps: [
         "In the detail panel, click Add to calendar, pick date, time and length, then Open in calendar.",
@@ -112,6 +139,8 @@
       ],
     },
     {
+      id: "eod",
+      cat: "Reminders and dates",
       title: "End of day",
       steps: [
         "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one.",
@@ -120,6 +149,8 @@
       ],
     },
     {
+      id: "brief",
+      cat: "Reminders and dates",
       title: "Morning brief",
       steps: [
         "The first time you open Spark after 5:00, it asks: Morning brief now? Nothing to show: no question.",
@@ -128,6 +159,8 @@
       ],
     },
     {
+      id: "private",
+      cat: "Entries and lists",
       title: "Private entries",
       steps: [
         "A private entry is blurred in lists and search results.",
@@ -135,24 +168,41 @@
       ],
     },
     {
+      id: "database",
+      cat: "App and data",
       title: "Database file",
       steps: [
-        "Database… in the list on the left shows where your data lives, and lets you pick another file.",
+        "Database in the top row opens a full screen that shows where your data lives, and lets you pick another file.",
         "Open another uses an existing TinkerBell database. Create new starts an empty one.",
         "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
         "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
       ],
     },
     {
+      id: "about",
+      cat: "App and data",
       title: "About",
-      steps: ["About in the list on the left shows the version, who made TinkerBell, the database file and the open source licences."],
+      steps: ["About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences."],
     },
     {
+      id: "importexport",
+      cat: "App and data",
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
-        "Importing the same file twice makes no duplicates.",
+        "The Import and Export CSV buttons are on the Database screen (top row). Importing the same file twice makes no duplicates.",
         "Export saves all entries as CSV in the export folder next to the exe. Private text is included.",
+      ],
+    },
+    {
+      id: "help",
+      cat: "App and data",
+      title: "Find help",
+      steps: [
+        "Help is sorted into groups that start closed. Click a group to open it.",
+        "Type in the filter box on top: groups with a match open by themselves and show only what matches.",
+        "The yellow ? in the top right of TinkerBell and of Spark starts help mode. The cursor becomes a question mark and things that have help glow when you point at them. Click one to see only its help; from Spark this opens TinkerBell on that help. Esc or the ? again ends the mode.",
+        "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Inbox, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
       ],
     },
   ]);
@@ -174,24 +224,68 @@
     ["Esc", "Clear the search, then close the panel"],
     ["?", "Open this help"],
   ];
+
+  type Item = { id: string; cat: string; title: string; steps?: string[]; keys?: string[][] };
+  const items = $derived<Item[]>([
+    { id: "keys-spark", cat: "Shortcuts", title: "Shortcuts: Spark", keys: spark },
+    { id: "keys-main", cat: "Shortcuts", title: "Shortcuts: main window", keys: main },
+    ...workflows,
+  ]);
+  const CATS = ["Shortcuts", "Capture on Spark", "Entries and lists", "Tags and persons", "Reminders and dates", "App and data"];
+
+  let query = $state("");
+  let openCats = $state<Set<string>>(new Set());
+  const needle = $derived(query.trim().toLowerCase());
+  const textOf = (i: Item) => [i.cat, i.title, ...(i.steps ?? []), ...(i.keys ?? []).flat()].join(" ").toLowerCase();
+  const topicHit = $derived(topic !== "" && items.some((i) => i.id === topic));
+  // Filtering (a typed word or a help-mode topic) opens every group that has a match.
+  const filtering = $derived(needle !== "" || topicHit);
+  const groups = $derived(
+    CATS.map((c) => ({
+      cat: c,
+      list: items.filter((i) => i.cat === c && (!topicHit || i.id === topic) && (needle === "" || textOf(i).includes(needle))),
+    })).filter((g) => g.list.length > 0),
+  );
+
+  function toggle(cat: string) {
+    const next = new Set(openCats);
+    if (next.has(cat)) next.delete(cat);
+    else next.add(cat);
+    openCats = next;
+  }
 </script>
 
-<section class="content help">
+<section class="content help" data-help="help">
   <h1 class="brief-title">Help</h1>
+  <input class="d-input help-filter" type="search" bind:value={query} placeholder="Filter help" aria-label="Filter help" />
+  {#if topicHit}
+    <p class="help-topic">Help for what you clicked. <button type="button" class="chip" onclick={() => onclear?.()}>Show all</button></p>
+  {:else if topic}
+    <p class="help-topic">There is no help text for that yet. <button type="button" class="chip" onclick={() => onclear?.()}>OK</button></p>
+  {/if}
 
-  <h2 class="brief-h">Shortcuts: Spark</h2>
-  <dl class="keys">
-    {#each spark as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
-  </dl>
-  <h2 class="brief-h">Shortcuts: main window</h2>
-  <dl class="keys">
-    {#each main as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
-  </dl>
-
-  {#each workflows as w (w.title)}
-    <h2 class="brief-h">{w.title}</h2>
-    <ul class="help-steps">
-      {#each w.steps as s (s)}<li>{s}</li>{/each}
-    </ul>
+  {#each groups as g (g.cat)}
+    {@const open = filtering || openCats.has(g.cat)}
+    <button type="button" class="help-cat" aria-expanded={open} onclick={() => toggle(g.cat)}>
+      <span class="caret">{open ? "▾" : "▸"}</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
+    </button>
+    {#if open}
+      <div class="help-cat-body">
+        {#each g.list as w (w.id)}
+          <h2 class="brief-h">{w.title}</h2>
+          {#if w.keys}
+            <dl class="keys">
+              {#each w.keys as [k, d] (k + d)}<dt>{k}</dt><dd>{d}</dd>{/each}
+            </dl>
+          {:else}
+            <ul class="help-steps">
+              {#each w.steps ?? [] as step (step)}<li>{step}</li>{/each}
+            </ul>
+          {/if}
+        {/each}
+      </div>
+    {/if}
+  {:else}
+    <p class="empty">Nothing found.</p>
   {/each}
 </section>

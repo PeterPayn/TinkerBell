@@ -24,6 +24,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
+- (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
 ## Mass actions (owner rule, 2026-11-19)
@@ -34,6 +35,23 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - They are called tags, never folders.
 - Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
+
+- (owner rule, 2026-11-19) No nesting for now: there is no "Inside" or child-tag control. Adding is a "+" at the right end of the section header (Tags, Persons); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
+- (owner rule, 2026-11-19) The pencil turns that one row into an edit row, same height: name field, delete and close in the line (tags also color and pin). A click outside the row closes it and saves a changed name; Esc drops the change.
+
+## List header (owner rule, 2026-11-19)
+
+- The sort control says "Sort by" and the active chip shows an arrow. Every chip keeps a hidden arrow slot, so choosing one moves nothing.
+- Import and Export CSV live on the Database screen; Autostart lives in Settings. The list header holds only search, New entry and sorting.
+
+## Screens and help (owner rule, 2026-11-19)
+
+- Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
+- Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
+- Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
+- The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).
+- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
+- The hand-over button in TinkerBell uses the Spark icon.
 
 ## Filters
 

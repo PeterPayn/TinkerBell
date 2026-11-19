@@ -2,8 +2,9 @@
   import type { Snippet } from "svelte";
 
   // A sidebar section with a header that folds it. The state is remembered in the
-  // webview storage, which lives next to the exe.
-  let { id, title, children }: { id: string; title: string; children: Snippet } = $props();
+  // webview storage, which lives next to the exe. An optional action (such as a "+")
+  // sits at the right end of the header.
+  let { id, title, children, action, help }: { id: string; title: string; children: Snippet; action?: Snippet; help?: string } = $props();
 
   const key = () => `tinkerbell.section.${id}`;
   let closed = $state(false);
@@ -22,9 +23,12 @@
   }
 </script>
 
-<section class="side-section" aria-label={title}>
-  <button type="button" class="sec-head" aria-expanded={!closed} onclick={toggle}>
-    <span class="caret">{closed ? "▸" : "▾"}</span><span>{title}</span>
-  </button>
+<section class="side-section" aria-label={title} data-help={help}>
+  <div class="sec-bar">
+    <button type="button" class="sec-head" aria-expanded={!closed} onclick={toggle}>
+      <span class="caret">{closed ? "▸" : "▾"}</span><span>{title}</span>
+    </button>
+    {#if action}{@render action()}{/if}
+  </div>
   {#if !closed}<div class="sec-body">{@render children()}</div>{/if}
 </section>

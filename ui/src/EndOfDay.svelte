@@ -87,7 +87,7 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), onclose())} />
 
 <div class="modal-back" role="presentation" onclick={onclose}>
-  <div class="modal eod" role="dialog" aria-modal="true" aria-label="End of day" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+  <div class="modal eod" data-help="eod" role="dialog" aria-modal="true" aria-label="End of day" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
     {#key burst}
       {#if burst > 0}
         <div class="eod-confetti" aria-hidden="true">

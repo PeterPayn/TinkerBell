@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, type TagNode } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
+  import { clickOutside, focusSelect } from "./lib/outside";
 
   let {
     tags,
@@ -20,9 +21,8 @@
 
   let closed = $state<Set<number>>(new Set());
   let editId = $state<number | null>(null);
+  let draft = $state("");
   let error = $state("");
-  let newTop = $state("");
-  let newChild = $state("");
 
   const kids = $derived.by(() => {
     const m = new Map<number | null, TagNode[]>();
@@ -32,19 +32,6 @@
       m.set(t.parent_id, list);
     }
     return m;
-  });
-  const editing = $derived(tags.find((t) => t.id === editId) ?? null);
-
-  /** The tag and everything below it: none of these may become its parent. */
-  function below(id: number): Set<number> {
-    const out = new Set<number>([id]);
-    for (const t of kids.get(id) ?? []) for (const x of below(t.id)) out.add(x);
-    return out;
-  }
-  const parentChoices = $derived.by(() => {
-    if (!editing) return [];
-    const banned = below(editing.id);
-    return tags.filter((t) => !banned.has(t.id));
   });
 
   function toggleOpen(id: number) {
@@ -72,10 +59,17 @@
   const sibling = (of: TagNode) => (dragId: number) => byId.get(dragId)?.parent_id === of.parent_id;
   const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderTag(dragId, targetId, after));
 
-  const create = (name: string, parent: number | null) =>
-    run(async () => {
-      if (name.trim()) await api.createTag(name, parent);
-    });
+  function startEdit(t: TagNode) {
+    draft = t.name;
+    editId = t.id;
+  }
+
+  /** Close the edit row and save a changed name. Used by Enter, Close and a click outside. */
+  function finish(t: TagNode) {
+    const name = draft.trim();
+    editId = null;
+    if (name && name !== t.name) run(() => api.renameTag(t.id, name));
+  }
 
   async function remove(t: TagNode) {
     const children = (kids.get(t.id) ?? []).map((c) => c.id);
@@ -92,20 +86,36 @@
 {#snippet node(t: TagNode, depth: number)}
   {@const sub = kids.get(t.id) ?? []}
   <li>
-    <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px" use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}
-      use:reorderable={{ kind: "tag", id: t.id, accept: sibling(t), onreorder: reorder }}>
-      {#if sub.length}
-        <button type="button" class="f-open" aria-label={closed.has(t.id) ? "Expand" : "Collapse"} onclick={() => toggleOpen(t.id)}>{closed.has(t.id) ? "▸" : "▾"}</button>
-      {:else}
-        <span class="f-open"></span>
-      {/if}
-      <button type="button" class="f-name" onclick={() => ontoggle(t.id)}>
-        <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
-        <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
-        <span class="count">{t.count || ""}</span>
-      </button>
-      <button type="button" class="f-edit" aria-label="Edit tag {t.name}" onclick={() => (editId = editId === t.id ? null : t.id)}>✎</button>
-    </div>
+    {#if editId === t.id}
+      <div class="f-row f-editing" style="padding-left: {depth * 14}px" use:clickOutside={() => finish(t)}>
+        <input class="d-input f-rename" bind:value={draft} aria-label="Tag name" use:focusSelect
+          onkeydown={(e) => {
+            if (e.key === "Enter") finish(t);
+            else if (e.key === "Escape") editId = null;
+          }} />
+        <input type="color" class="f-color" aria-label="Color" value={t.color_effective ?? "#888888"}
+          onchange={(e) => run(() => api.setTagColor(t.id, e.currentTarget.value))} />
+        <button type="button" class="f-icon" class:on={t.pinned} aria-pressed={t.pinned} aria-label="Pin tag" title="Pin"
+          onclick={() => run(() => api.setTagPinned(t.id, !t.pinned))}>★</button>
+        <button type="button" class="f-icon danger" aria-label="Delete tag {t.name}" title="Delete" onclick={() => remove(t)}>🗑</button>
+        <button type="button" class="f-icon" aria-label="Close" title="Close" onclick={() => finish(t)}>✕</button>
+      </div>
+    {:else}
+      <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px" use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}
+        use:reorderable={{ kind: "tag", id: t.id, accept: sibling(t), onreorder: reorder }}>
+        {#if sub.length}
+          <button type="button" class="f-open" aria-label={closed.has(t.id) ? "Expand" : "Collapse"} onclick={() => toggleOpen(t.id)}>{closed.has(t.id) ? "▸" : "▾"}</button>
+        {:else}
+          <span class="f-open"></span>
+        {/if}
+        <button type="button" class="f-name" onclick={() => ontoggle(t.id)}>
+          <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
+          <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
+          <span class="count">{t.count || ""}</span>
+        </button>
+        <button type="button" class="f-edit" aria-label="Edit tag {t.name}" onclick={() => startEdit(t)}>✎</button>
+      </div>
+    {/if}
     {#if sub.length && !closed.has(t.id)}
       <ul class="f-tree">
         {#each sub as c (c.id)}{@render node(c, depth + 1)}{/each}
@@ -114,55 +124,9 @@
   </li>
 {/snippet}
 
-<div class="folders">
+<div class="folders" data-help="tags">
   <ul class="f-tree">
     {#each kids.get(null) ?? [] as t (t.id)}{@render node(t, 0)}{/each}
   </ul>
-  <input class="d-input f-new" bind:value={newTop} placeholder="New tag  (Enter)" aria-label="New top-level tag"
-    onkeydown={(e) => {
-      if (e.key === "Enter") {
-        create(newTop, null);
-        newTop = "";
-      }
-    }} />
-
-  {#if editing}
-    {#key editing.id}
-      <div class="f-editor">
-        <label class="d-label" for="tag-name">Name</label>
-        <input id="tag-name" class="d-input" value={editing.name}
-          onchange={(e) => run(() => api.renameTag(editing.id, e.currentTarget.value))} />
-
-        <label class="d-label" for="tag-parent">Inside</label>
-        <select id="tag-parent" class="d-input" value={editing.parent_id ?? ""}
-          onchange={(e) => run(() => api.moveTag(editing.id, e.currentTarget.value === "" ? null : Number(e.currentTarget.value)))}>
-          <option value="">Top level</option>
-          {#each parentChoices as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-        </select>
-
-        <div class="f-line">
-          <label class="d-check"><input type="checkbox" checked={editing.pinned}
-            onchange={(e) => run(() => api.setTagPinned(editing.id, e.currentTarget.checked))} /> Pinned</label>
-          <input type="color" aria-label="Color" value={editing.color_effective ?? "#888888"}
-            onchange={(e) => run(() => api.setTagColor(editing.id, e.currentTarget.value))} />
-          {#if editing.parent_id !== null}
-            <button type="button" class="chip" disabled={editing.color === null} onclick={() => run(() => api.setTagColor(editing.id, null))}>Inherit</button>
-          {/if}
-        </div>
-
-        <input class="d-input" bind:value={newChild} placeholder="New child tag  (Enter)" aria-label="New child tag"
-          onkeydown={(e) => {
-            if (e.key === "Enter") {
-              create(newChild, editing.id);
-              newChild = "";
-            }
-          }} />
-        <div class="f-line">
-          <button type="button" class="chip danger" onclick={() => remove(editing)}>Delete tag</button>
-          <button type="button" class="chip" onclick={() => (editId = null)}>Close</button>
-        </div>
-      </div>
-    {/key}
-  {/if}
   {#if error}<p class="info">{error}</p>{/if}
 </div>

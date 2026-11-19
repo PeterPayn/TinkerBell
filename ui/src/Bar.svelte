@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
   import { api, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
@@ -133,8 +134,13 @@
     const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
     row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
   }
-  function refreshChips() {
-    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(() => {});
+  // At startup the database may not be ready yet; a failed read is retried until it works,
+  // so the tags are there when Spark first shows instead of after the first click.
+  function refreshChips(retries = 20) {
+    const retry = () => {
+      if (retries > 0) setTimeout(() => refreshChips(retries - 1), 250);
+    };
+    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(retry);
     api.chipPersons(500).then((c) => {
       personChips = c;
       // A person deleted elsewhere must not stay switched on here.
@@ -342,6 +348,53 @@
     info = parts.join(" · ");
   });
 
+  // Set when something without a help text was clicked in help mode: the line then takes the note.
+  let helpNote = $state<{ what: string } | null>(null);
+  $effect(() => {
+    if (!helpMode.on && helpNote) {
+      helpNote = null;
+      line = "";
+    }
+  });
+  async function saveHelpNote() {
+    const n = helpNote;
+    const text = line.trim();
+    if (!n || !text) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: Spark). I wrote: ${text}`, [tag.id], false, true);
+      flash("Noted in your Inbox (help-request).");
+    } catch (e) {
+      flash(`Could not save the note: ${e}`);
+    }
+    helpNote = null;
+    line = "";
+    syncMirror();
+  }
+
+  // Help mode: the help itself is in TinkerBell, so a click here sends it the topic and brings it up.
+  onMount(() =>
+    installHelpMode(async (topic, e) => {
+      // While the line takes the note, a click in it is just a click in the field.
+      if (helpNote && (e.target as HTMLElement).closest(".line-wrap")) return;
+      if (!topic) {
+        // No help text: the normal line becomes the note field (Enter saves it for the developer).
+        helpNote = { what: describeClick(e.target as HTMLElement) };
+        line = "";
+        input?.focus();
+        return;
+      }
+      helpNote = null;
+      setHelp(false);
+      try {
+        await api.gotoSet(`help:${topic}`);
+        await api.openMain();
+      } catch {
+        flash("Could not open TinkerBell.");
+      }
+    }),
+  );
+
   // Files dropped on Spark go to the Inbox; the result shows on the info line.
   let infoTimer: ReturnType<typeof setTimeout>;
   onMount(() =>
@@ -377,6 +430,10 @@
   }
 
   async function save() {
+    if (helpNote) {
+      await saveHelpNote();
+      return;
+    }
     const raw = line;
     const names = editing ? [] : tokenNames(raw, true);
     const activeNames = pickedPersons.map((p) => p.name);
@@ -645,16 +702,16 @@
 
 <!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
+  <button type="button" class="chip smart" data-help="smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
   </button>
-  <button type="button" class="chip smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
+  <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
-  <button type="button" class="chip smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
+  <button type="button" class="chip smart" data-help="smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
-  <button type="button" class="chip smart duechip" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
+  <button type="button" class="chip smart duechip" data-help="smart" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{shownDue ? dueText(shownDue) : "Due"}
   </button>
   {#if typedEvery}
@@ -667,7 +724,7 @@
 
 <div class="spark-root" class:card>
 <div class="grid" bind:this={grid}>
-<div class="grip" data-tauri-drag-region></div>
+<div class="grip" data-help="capture" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
 <WindowButtons kind="spark" {hotkey} />
 {#if card}
@@ -681,7 +738,7 @@
     {/if}
   </div>
 {:else}
-  <div class="line-wrap">
+  <div class="line-wrap" data-help="capture">
     <div class="line-mirror" aria-hidden="true" bind:this={mirror}>{#each segments as seg}{#if seg.kind}<span class="tok {seg.kind}" class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
     <!-- svelte-ignore a11y_autofocus -->
     <input
@@ -693,7 +750,7 @@
       type="text"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Type a thought, press Enter"
+      placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, press Enter"}
       autofocus
       bind:this={input}
       bind:value={line}
@@ -724,37 +781,37 @@
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
         {#each visibleRow as t (t.id)}
-          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+          <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
         {#if visibleRow.length < row.length}
-          <button type="button" class="chip more" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - visibleRow.length}</button>
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{row.length - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
           {#each pItems as it (it.key)}
             {#if it.person}
-              <button type="button" class="chip personchip" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
+              <button type="button" class="chip personchip" data-help="persons" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
             {:else}
               <span class="chip personchip once fresh" title="Only for the entry you are typing">{it.name} · new</span>
             {/if}
           {/each}
         {/if}
         {#if pHidden > 0}
-          <button type="button" class="chip more" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{pHidden}</button>
+          <button type="button" class="chip more" data-help="capture" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>+{pHidden}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
-        <button type="button" class="chip more" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
+        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
       </div>
     {/if}
     <div class="flags">
       {#if dueCount > 0}
-        <span class="dueinfo" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
+        <span class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}
     </div>
   </div>
-  <p id="info" class="hint">{info}</p>
+  <p id="info" class="hint" data-help="capture">{info}</p>
 {/if}
 </div>
 </div>

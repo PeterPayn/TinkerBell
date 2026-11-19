@@ -7,19 +7,22 @@
   import Persons from "./Persons.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
-  import DatabaseDialog from "./DatabaseDialog.svelte";
+  import Database from "./Database.svelte";
+  import { helpMode, setHelp, installHelpMode, describeClick } from "./lib/helpmode.svelte";
+  import HelpNote from "./HelpNote.svelte";
   import EndOfDay from "./EndOfDay.svelte";
   import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
+  import AddPopover from "./AddPopover.svelte";
   import Confirm from "./Confirm.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
-  import { describe, importFiles, listenForDrops } from "./lib/drop";
+  import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
@@ -47,7 +50,7 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings];
+    void [list, showBrief, showHelp, showSettings, showDatabase, showAbout];
     drawer = false;
   });
   let showBrief = $state(false);
@@ -67,25 +70,14 @@
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
-  let picker: HTMLInputElement;
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
   let alert = $state("");
-  let autostart = $state(false);
 
   api.status().then((s: ShellStatus) => {
-    autostart = s.autostart;
     alert = s.note ?? "";
   });
-
-  async function toggleAutostart() {
-    try {
-      autostart = await api.setAutostart(!autostart);
-    } catch (e) {
-      say(`Autostart failed: ${e}`);
-    }
-  }
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
@@ -169,11 +161,50 @@
     if ([...checked].some((id) => !here.has(id))) checked = new Set([...checked].filter((id) => here.has(id)));
   });
 
-  function view(v: "brief" | "help" | "settings" | "list") {
+  // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
+  let helpTopic = $state("");
+  const inView = $derived(showBrief || showHelp || showSettings || showDatabase || showAbout);
+
+  function view(v: "brief" | "help" | "settings" | "database" | "about" | "list") {
     showBrief = v === "brief";
     showHelp = v === "help";
     showSettings = v === "settings";
+    showDatabase = v === "database";
+    showAbout = v === "about";
+    if (v !== "help") helpTopic = "";
     selected = null;
+  }
+
+  // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
+  // something without one offers a small note box; saving it adds an Inbox entry for the developer.
+  let note = $state<{ x: number; y: number; what: string } | null>(null);
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showDatabase ? "Database" : showAbout ? "About" : "Entry list");
+  onMount(() =>
+    installHelpMode((topic, e) => {
+      if (!topic) {
+        note = { x: e.clientX, y: e.clientY, what: describeClick(e.target as HTMLElement) };
+        return;
+      }
+      note = null;
+      setHelp(false);
+      helpTopic = topic;
+      view("help");
+    }),
+  );
+  $effect(() => {
+    if (!helpMode.on) note = null;
+  });
+
+  async function saveNote(text: string) {
+    const n = note;
+    if (!n) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: ${screenName}). I wrote: ${text}`, [tag.id], false, true);
+      refresh();
+    } catch (e) {
+      say(`Could not save the note: ${e}`);
+    }
   }
 
   function toggleCheck(e: MouseEvent, i: number) {
@@ -432,26 +463,15 @@
     refresh();
   }
 
-  async function pickFiles() {
-    const files = [...(picker.files ?? [])];
-    picker.value = "";
-    if (files.length) imported(await importFiles(files));
-  }
-
-  async function exportAll() {
-    try {
-      say(`Exported to ${await api.exportCsv()}`);
-    } catch (e) {
-      say(`Export failed: ${e}`);
-    }
-  }
-
   // Spark can send this window to an entry ("Do now") or to the brief.
   async function goto() {
     const target = await api.gotoTake();
     if (target === "brief") {
       showBrief = true;
       selected = null;
+    } else if (target?.startsWith("help:")) {
+      helpTopic = target.slice(5);
+      view("help");
     } else if (target?.startsWith("entry:")) {
       showBrief = false;
       selected = Number(target.slice(6));
@@ -487,6 +507,24 @@
   function toggleFilter(id: number) {
     filters = filters.includes(id) ? filters.filter((f) => f !== id) : [...filters, id];
     selected = null;
+  }
+
+  async function addTag(name: string) {
+    try {
+      await api.createTag(name, null);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
+  async function addPerson(name: string) {
+    try {
+      await api.findOrCreatePerson(name);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
   }
 
   function offerUndo(label: string, run: () => Promise<void>) {
@@ -528,7 +566,7 @@
     (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 
   async function focusSearch() {
-    if (showBrief || showHelp || showSettings) {
+    if (inView) {
       view("list");
       await tick();
     }
@@ -537,17 +575,14 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (showAbout || ask !== null) return;
+    if (ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
-      showHelp = true;
-      showBrief = false;
-      showSettings = false;
-      selected = null;
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && !showSettings && rows.length > 0) {
+      view("help");
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !inView && rows.length > 0) {
       e.preventDefault();
       const at = rows.findIndex((r) => r.id === selected);
       const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
@@ -574,14 +609,14 @@
 <header class="titlebar">
   <div class="grip" data-tauri-drag-region aria-hidden="true"></div>
   <div class="tb-row" data-tauri-drag-region>
-    <button type="button" class="chip menu-btn" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
+    <button type="button" class="chip menu-btn" data-help="sort" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
-    <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
+    <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={showSettings} onclick={() => view("settings")}>Settings</button>
-      <button type="button" class="tb-btn" class:on={showHelp} onclick={() => view("help")}>Help</button>
-      <button type="button" class="tb-btn" onclick={() => (showDatabase = true)}>Database</button>
-      <button type="button" class="tb-btn" onclick={() => (showAbout = true)}>About</button>
+      <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
+      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
     <WindowButtons kind="main" />
@@ -590,55 +625,56 @@
 <div class="main-body" class:has-detail={selected !== null}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
-      <button type="button" class="special" class:on={showBrief} onclick={() => view("brief")}>Morning brief</button>
-      <button type="button" class="special" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
+      <button type="button" class="special" class:on={showBrief} data-help="brief" onclick={() => view("brief")}>Morning brief</button>
+      <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
     </div>
-    <Section id="status" title="Status">
+    <Section id="status" title="Status" help="sort">
       {#each lists as l (l.id)}
         {@const target = statusDrop[l.id]}
-        <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), view("list"))}
+        <button type="button" class="list" class:on={!inView && list === l.id} onclick={() => ((list = l.id), view("list"))}
           use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : l.id === "deleted" ? dropDelete : undefined }}>
           <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
         </button>
       {/each}
     </Section>
-    <Section id="folders" title="Tags">
+    <Section id="folders" title="Tags" help="tags">
+      {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
       <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
-    {#if persons.length > 0}
-      <Section id="persons" title="Persons">
-        <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
-      </Section>
-    {/if}
+    <Section id="persons" title="Persons" help="persons">
+      {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
   </nav>
 
   {#if showBrief}
     <Brief onopen={(id) => (selected = id)} />
   {:else if showHelp}
-    <Help />
+    <Help topic={helpTopic} onclear={() => (helpTopic = "")} />
   {:else if showSettings}
-    <Settings ondatabase={() => (showDatabase = true)} />
+    <Settings ondatabase={() => view("database")} />
+  {:else if showDatabase}
+    <Database onimported={imported} />
+  {:else if showAbout}
+    <About />
   {:else}
   <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
-    <header class="tools">
-      <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
-      <button type="button" class="chip accent" title="Add an entry here" onclick={startNew}>+ New entry</button>
-      <span class="sorts" role="group" aria-label="Sort by">
+    <header class="tools" data-help="sort">
+      <input bind:this={search} bind:value={query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
+      <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
+        <span class="sort-label">Sort by</span>
         {#each sorts as s (s.id)}
-          <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
+          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => (sort = s.id)}>
+            <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
+          </button>
         {/each}
       </span>
-      <span class="sorts" role="group" aria-label="Import and export">
-        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
-        <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
-      </span>
-      <button type="button" class="chip" class:on={autostart} title="Start TinkerBell when Windows starts" onclick={toggleAutostart}>Autostart</button>
-      <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
-    <div class="filters" role="group" aria-label="Filters">
+    <div class="filters" role="group" aria-label="Filters" data-help="tags">
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
       {/if}
@@ -675,8 +711,8 @@
     {/if}
 
     {#if rows.length > 0}
-      <div class="selbar">
-        <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
+      <div class="selbar" data-help="move">
+        <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
         <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
         <span class="selact" role="group" aria-label="Act on selected entries">
@@ -699,7 +735,7 @@
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
-      <ul class="rows">
+      <ul class="rows" data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
@@ -709,11 +745,11 @@
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
-              {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person">{p}</span>{/each}
-              {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
-              <span class="date">{day(r.created_at)}</span>
+              {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="date" data-help="sort">{day(r.created_at)}</span>
             </span>
             </button>
           </li>
@@ -725,12 +761,15 @@
 
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
-  {:else if !showBrief && !showHelp && !showSettings}
+  {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
 </div>
 </div>
 
+{#if note}
+  <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
     oncancel={() => (ask = null)}
@@ -742,12 +781,6 @@
 {/if}
 {#if showEndOfDay}
   <EndOfDay onclose={() => (showEndOfDay = false)} />
-{/if}
-{#if showDatabase}
-  <DatabaseDialog onclose={() => (showDatabase = false)} />
-{/if}
-{#if showAbout}
-  <About onclose={() => (showAbout = false)} />
 {/if}
 
 {#if undo !== null}
