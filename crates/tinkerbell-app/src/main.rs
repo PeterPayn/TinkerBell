@@ -31,7 +31,7 @@ const SPARK_WIDTH: f64 = 960.0;
 const SPARK_HEIGHT: f64 = 90.0;
 const SPARK_MIN_WIDTH: f64 = 760.0;
 const SPARK_MIN_HEIGHT: f64 = 56.0;
-const SPARK_MAX_HEIGHT: f64 = 220.0;
+const SPARK_MAX_HEIGHT: f64 = 380.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).

@@ -58,7 +58,10 @@
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
 /* Spark layout (N13): grip row, top line (chips, flags, buttons), field. One layout at every width. */
-.spark-root { height: 100%; overflow: hidden; box-sizing: border-box; }
+.spark-root { position: relative; height: 100%; overflow: hidden; box-sizing: border-box; }
+.spark-root .popzone { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-end; padding-bottom: 4px; box-sizing: border-box; pointer-events: none; }
+.popover { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; width: 180px; max-height: 100%; overflow-y: auto; padding: 6px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35); }
+.popover .chip { width: 100%; justify-content: center; flex: none; }
 .spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 4px; padding: 2px 12px 3px; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "grip grip grip" "chips flags ctrl" "field field field" "hint hint hint"; box-sizing: border-box; }
 .spark-root .grip { grid-area: grip; height: 10px; cursor: grab; display: flex; align-items: center; justify-content: center; --dot: var(--line); }
 .grip::after { content: ""; width: 24px; height: 4px; background: radial-gradient(circle, var(--dot) 1.6px, transparent 2px) 0 0 / 8px 4px repeat-x; pointer-events: none; }
@@ -303,13 +306,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.smart.once:not(.on) { color: var(--smart); border-color: var(--smart); border-style: dashed; }
 .chips .sep { flex: none; width: 1px; height: 16px; background: var(--line); }
 /* All-tags list: replaces the line, like the due card. */
-.picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.picker-head { display: flex; gap: 6px; align-items: center; }
-.picker-head input { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 10px; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
-.picker-head input:focus { border-color: var(--accent); }
-.picker-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.picker-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; max-height: 84px; overflow-y: auto; }
-.picker-list .chip.fresh { border-style: dashed; color: var(--accent); border-color: var(--accent); }
 
 /* End of day (celebration) */
 .eod { position: relative; overflow: hidden; }

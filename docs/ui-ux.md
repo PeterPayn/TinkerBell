@@ -7,6 +7,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
+- A list of "all of them" (all tags, all persons) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. Spark has no room below, so it opens upward and the window grows up, which keeps the line where it is on screen (owner rule, 2026-11-19).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
 ## Tags (all kinds, everywhere)
@@ -22,6 +23,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
+- (owner rule, 2026-11-19) "+N" on tags and "+N" on persons each open their own vertical list upward (tags A-Z, persons most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
