@@ -4,6 +4,7 @@
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
+  import Persons from "./Persons.svelte";
   import About from "./About.svelte";
   import DatabaseDialog from "./DatabaseDialog.svelte";
   import EndOfDay from "./EndOfDay.svelte";
@@ -11,7 +12,7 @@
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
   import { dayKey } from "./lib/snooze";
-  import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -52,6 +53,9 @@
   let tags = $state<TagNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
+  // Persons are a flat list with their own filter. It combines with the tag filter (AND).
+  let persons = $state<PersonCount[]>([]);
+  let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
   let picker: HTMLInputElement;
@@ -79,7 +83,7 @@
   async function load() {
     const mine = ++seq;
     try {
-      const found = await api.browse(list, query, sort, filters);
+      const found = await api.browse(list, query, sort, filters, personFilters);
       if (mine === seq) {
         rows = found;
         error = "";
@@ -91,19 +95,19 @@
 
   async function loadCounts() {
     for (const l of lists) {
-      counts[l.id] = (await api.browse(l.id, "", "created", filters)).length;
+      counts[l.id] = (await api.browse(l.id, "", "created", filters, personFilters)).length;
     }
   }
 
   $effect(() => {
     // Re-run when any of the choices change.
-    void [list, sort, query, filters];
+    void [list, sort, query, filters, personFilters];
     load();
   });
 
   $effect(() => {
     // The list counts only follow the tag filter, not each keystroke.
-    void filters;
+    void [filters, personFilters];
     loadCounts();
   });
 
@@ -114,7 +118,7 @@
     } catch {
       // A failed run only means the copies come at the next try.
     }
-    await Promise.all([loadCounts(), loadTags()]);
+    await Promise.all([loadCounts(), loadTags(), loadPersons()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
     search?.focus();
@@ -179,10 +183,23 @@
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
   }
 
+  async function loadPersons() {
+    persons = await api.personCounts();
+    // A filter on a deleted person drops out.
+    const live = new Set(persons.map((p) => p.id));
+    if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
+  }
+
   function refresh() {
     load();
     loadCounts();
     loadTags();
+    loadPersons();
+  }
+
+  function togglePersonFilter(id: number) {
+    personFilters = personFilters.includes(id) ? personFilters.filter((f) => f !== id) : [...personFilters, id];
+    selected = null;
   }
 
   function toggleFilter(id: number) {
@@ -281,6 +298,7 @@
     <button type="button" class="list" onclick={() => (showDatabase = true)}><span>Database…</span></button>
     <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
+    <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} />
   </nav>
 
   {#if showBrief}
@@ -305,8 +323,8 @@
       <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
-    {#if filters.length}
-      <div class="filters" role="group" aria-label="Tag filters">
+    {#if filters.length || personFilters.length}
+      <div class="filters" role="group" aria-label="Filters">
         {#each filters as id (id)}
           {@const t = tags.find((x) => x.id === id)}
           {#if t}
@@ -315,7 +333,13 @@
             </button>
           {/if}
         {/each}
-        <button type="button" class="chip" onclick={() => (filters = [])}>Clear</button>
+        {#each personFilters as id (id)}
+          {@const p = persons.find((x) => x.id === id)}
+          {#if p}
+            <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>+{p.name} ✕</button>
+          {/if}
+        {/each}
+        <button type="button" class="chip" onclick={() => ((filters = []), (personFilters = []))}>Clear</button>
       </div>
     {/if}
 
@@ -335,6 +359,7 @@
             <span class="meta">
               {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
               {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person">+{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
               <span class="date">{day(r.created_at)}</span>
             </span>

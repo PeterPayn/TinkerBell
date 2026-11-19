@@ -100,6 +100,8 @@ struct CreateEntry {
     #[serde(default)]
     tag_ids: Vec<i64>,
     #[serde(default)]
+    person_ids: Vec<i64>,
+    #[serde(default)]
     private: bool,
     #[serde(default)]
     inbox: bool,
@@ -162,6 +164,8 @@ struct Browse {
     sort: Sort,
     #[serde(default)]
     tag_ids: Vec<i64>,
+    #[serde(default)]
+    person_ids: Vec<i64>,
 }
 
 #[derive(Deserialize)]
@@ -230,6 +234,12 @@ struct Attach {
 }
 
 #[derive(Deserialize)]
+struct AttachPerson {
+    entry_id: i64,
+    person_id: i64,
+}
+
+#[derive(Deserialize)]
 struct WithTag {
     tag_id: i64,
     #[serde(default)]
@@ -266,6 +276,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
+            // Fail on a bad person before anything is written.
+            for person_id in &a.person_ids {
+                db.get_person(*person_id)?;
+            }
             let id = db.create_entry_tagged(
                 &a.text,
                 &a.source,
@@ -274,6 +288,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                 a.inbox,
                 a.follow_up_at,
             )?;
+            for person_id in &a.person_ids {
+                db.attach_person(id, *person_id)?;
+            }
             out(db.get_entry(id)?)
         }
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
@@ -315,7 +332,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
-            out(db.browse(a.list, &a.query, a.sort, &a.tag_ids)?)
+            out(db.browse_with(a.list, &a.query, a.sort, &a.tag_ids, &a.person_ids)?)
         }
         "import_file" => {
             let a: ImportFile = args(name, value)?;
@@ -366,6 +383,39 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.get_tag(id)?)
         }
         "tag_tree" => out(db.tag_tree()?),
+        "list_persons" => out(db.list_persons()?),
+        "person_counts" => out(db.person_counts()?),
+        "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
+        "find_persons" => {
+            let a: FindTags = args(name, value)?;
+            out(db.find_persons(&a.text, a.limit)?)
+        }
+        "find_or_create_person" => out(db.find_or_create_person(&args::<Name>(name, value)?.name)?),
+        "rename_person" => {
+            let a: RenameTag = args(name, value)?;
+            db.rename_person(a.id, &a.name)?;
+            out(db.get_person(a.id)?)
+        }
+        "delete_person" => {
+            db.delete_person(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "restore_person" => {
+            let id = args::<Id>(name, value)?.id;
+            db.restore_person(id)?;
+            out(db.get_person(id)?)
+        }
+        "attach_person" => {
+            let a: AttachPerson = args(name, value)?;
+            db.attach_person(a.entry_id, a.person_id)?;
+            Ok(Value::Null)
+        }
+        "detach_person" => {
+            let a: AttachPerson = args(name, value)?;
+            db.detach_person(a.entry_id, a.person_id)?;
+            Ok(Value::Null)
+        }
+        "persons_of_entry" => out(db.persons_of_entry(args::<EntryId>(name, value)?.entry_id)?),
         "attach_tag" => {
             let a: Attach = args(name, value)?;
             db.attach_tag(a.entry_id, a.tag_id)?;

@@ -47,6 +47,7 @@
   --on-accent: var(--on-gold);
   --due: var(--status-overdue);
   --smart: #5fd0c8;
+  --person: #e0a96d;
   --danger: var(--error);
   --waiting: var(--status-waiting);
   --done: var(--status-done);
@@ -292,3 +293,16 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 /* Repeating entries: the pause question */
 .pileup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .pileup-text { flex: 1 1 200px; }
+/* Person chips (N12): like tag chips, in their own color; typed `+Name` is a one-shot, `-Name` strikes an active person for one entry. */
+.chip.personchip { color: var(--person); border-color: color-mix(in srgb, var(--person) 55%, var(--line)); }
+.chip.personchip.on { color: var(--on-accent); background: var(--person); border-color: var(--person); font-weight: 600; }
+.chip.personchip.once:not(.on) { color: var(--person); border-color: var(--person); border-style: dashed; }
+.chip.personchip.off { opacity: 0.75; }
+.chip.personchip.off .nm { text-decoration: line-through; }
+.chip.personchip.off::after { content: " off 1×"; }
+.row .tag.person { color: var(--person); background: none; border: 1px solid color-mix(in srgb, var(--person) 55%, var(--line)); font-weight: 400; }
+/* Narrow list (detail panel open): the text keeps a minimum, long tag and person names shorten with an ellipsis, the date stays. */
+.row .text { min-width: 9em; }
+.row .meta { flex: 0 1 auto; min-width: 0; }
+.row .meta .tag { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .meta > :not(.tag) { flex: none; white-space: nowrap; }
