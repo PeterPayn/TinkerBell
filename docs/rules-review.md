@@ -37,3 +37,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | Spark: Up shows the earlier entry's tags, persons and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Hand-offs for other tools (ChatGPT prompt etc.) are delivered first, unless the dev work blocks them | CLAUDE.md | Unconfirmed |
 | 2026-11-19 | Sidebar tags and persons: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sort control labelled with an arrow on the active chip; Import/Export CSV in Database, Autostart in Settings; Spark field has space above it | ui-ux.md | Unconfirmed |

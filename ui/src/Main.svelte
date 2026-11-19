@@ -20,7 +20,7 @@
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
-  import { describe, importFiles, listenForDrops } from "./lib/drop";
+  import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
@@ -68,25 +68,14 @@
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search: HTMLInputElement;
-  let picker: HTMLInputElement;
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
   let alert = $state("");
-  let autostart = $state(false);
 
   api.status().then((s: ShellStatus) => {
-    autostart = s.autostart;
     alert = s.note ?? "";
   });
-
-  async function toggleAutostart() {
-    try {
-      autostart = await api.setAutostart(!autostart);
-    } catch (e) {
-      say(`Autostart failed: ${e}`);
-    }
-  }
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
@@ -433,20 +422,6 @@
     refresh();
   }
 
-  async function pickFiles() {
-    const files = [...(picker.files ?? [])];
-    picker.value = "";
-    if (files.length) imported(await importFiles(files));
-  }
-
-  async function exportAll() {
-    try {
-      say(`Exported to ${await api.exportCsv()}`);
-    } catch (e) {
-      say(`Export failed: ${e}`);
-    }
-  }
-
   // Spark can send this window to an entry ("Do now") or to the brief.
   async function goto() {
     const target = await api.gotoTake();
@@ -644,16 +619,13 @@
       <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" title="Add an entry here" onclick={startNew}>+ New entry</button>
       <span class="sorts" role="group" aria-label="Sort by">
+        <span class="sort-label">Sort by</span>
         {#each sorts as s (s.id)}
-          <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
+          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => (sort = s.id)}>
+            <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
+          </button>
         {/each}
       </span>
-      <span class="sorts" role="group" aria-label="Import and export">
-        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import</button>
-        <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
-      </span>
-      <button type="button" class="chip" class:on={autostart} title="Start TinkerBell when Windows starts" onclick={toggleAutostart}>Autostart</button>
-      <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
@@ -763,7 +735,7 @@
   <EndOfDay onclose={() => (showEndOfDay = false)} />
 {/if}
 {#if showDatabase}
-  <DatabaseDialog onclose={() => (showDatabase = false)} />
+  <DatabaseDialog onclose={() => (showDatabase = false)} onimported={imported} />
 {/if}
 {#if showAbout}
   <About onclose={() => (showAbout = false)} />

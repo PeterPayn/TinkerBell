@@ -64,7 +64,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .grip::after { content: ""; width: 24px; height: 4px; background: radial-gradient(circle, var(--dot) 1.6px, transparent 2px) 0 0 / 8px 4px repeat-x; pointer-events: none; }
 .grip:hover { --dot: var(--muted); }
 .spark-root .winbtns { grid-area: ctrl; display: flex; gap: 2px; justify-self: end; align-self: center; }
-.spark-root .line-wrap { grid-area: field; min-width: 0; }
+.spark-root .line-wrap { grid-area: field; min-width: 0; margin-top: 6px; }
 .spark-root .tags { display: contents; }
 .spark-root .chips { grid-area: chips; display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; min-width: 0; overflow: hidden; align-items: center; }
 .spark-root .chips .chip { flex: none; }
@@ -400,3 +400,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .f-icon:hover { color: var(--fg); background: var(--hover); }
 .f-icon.on { color: var(--accent); }
 .f-icon.danger:hover { color: var(--danger, #e5484d); }
+
+/* Sort control: a label, and an arrow slot on every chip (hidden when off) so the chips keep their width. */
+.sort-label { align-self: center; font-size: 12px; color: var(--muted); padding-right: 2px; }
+.sort-arrow { display: inline-block; width: 1em; visibility: hidden; }
+.sorts .chip.on .sort-arrow { visibility: visible; }

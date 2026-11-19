@@ -216,7 +216,7 @@ If action rows overflow, wrap with an 8px gap. Do not shrink labels or clip fiel
 
 A separate compact, horizontal native window using the same neutral surfaces and branding. The approved concept places the **input above the suggestions/utilities**. Spark is independently positioned by the user; it is not permanently attached to TinkerBell.
 
-Sizes and rows: see `next-iteration.md` N3 and N13 (default 960 × 84, one two-row layout at every width, resizable).
+Sizes and rows: see `next-iteration.md` N3 and N13 (default 960 × 90, one two-row layout at every width, resizable).
 
 Structure:
 - Header/grip region, approximately 36px: gold Spark mark and name at left, drag grip, Open TinkerBell / Minimize / Close at right.
