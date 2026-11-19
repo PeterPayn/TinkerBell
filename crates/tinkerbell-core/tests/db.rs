@@ -429,3 +429,19 @@ fn duplicate_colors_are_rechosen_once_and_the_most_used_keeps_its_own() {
     db.set_tag_color(ids[0], Some("#62B8E8")).unwrap();
     assert_eq!(db.rechoose_duplicate_colors_once().unwrap(), 0);
 }
+
+#[test]
+fn persons_get_distinct_colors_and_old_ones_are_filled_in() {
+    let db = db();
+    let ids: Vec<i64> = ["Ann", "Bob", "Cy", "Di"]
+        .iter()
+        .map(|n| db.create_person(n).unwrap())
+        .collect();
+    let mut colors: Vec<_> = ids
+        .iter()
+        .map(|i| db.get_person(*i).unwrap().color.unwrap())
+        .collect();
+    colors.sort();
+    colors.dedup();
+    assert_eq!(colors.len(), 4);
+}

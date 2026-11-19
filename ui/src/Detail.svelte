@@ -296,13 +296,13 @@
       <span class="d-label" data-help="persons">Persons</span>
       <div class="chips" data-help="persons">
         {#each d.persons as p (p.id)}
-          <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
+          <button type="button" class="chip personchip on" style:--tag-color={p.color ?? undefined} title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
         {/each}
         <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
       </div>
       {#if personSuggest.length}
         <div class="chips">
-          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" onclick={() => addPerson(p)}>{p.name}</button>{/each}
+          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" style:--tag-color={p.color ?? undefined} onclick={() => addPerson(p)}>{p.name}</button>{/each}
         </div>
       {/if}
 

@@ -329,12 +329,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .pileup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .pileup-text { flex: 1 1 200px; }
 /* Person chips (N12): like tag chips, in their own color; typed `+Name` is a one-shot, `-Name` strikes an active person for one entry. */
-.chip.personchip { color: var(--person); border-color: color-mix(in srgb, var(--person) 55%, var(--line)); }
-.chip.personchip.on { color: var(--on-accent); background: var(--person); border-color: var(--person); }
-.chip.personchip.once:not(.on) { color: var(--person); border-color: var(--person); border-style: dashed; }
+.chip.personchip { --person-color: var(--tag-color, var(--person)); color: var(--person-color); border-color: color-mix(in srgb, var(--person-color) 55%, var(--line)); }
+.chip.personchip.on { color: var(--tag-ink); background: var(--person-color); border-color: var(--person-color); }
+.chip.personchip.once:not(.on) { color: var(--person-color); border-color: var(--person-color); border-style: dashed; }
 .chip.personchip.off { opacity: 0.75; }
 .chip.personchip.off .nm { text-decoration: line-through; }
-.row .tag.person { color: var(--person); background: none; border: 1px solid color-mix(in srgb, var(--person) 55%, var(--line)); font-weight: 400; }
+.row .tag.person { --person-color: var(--tag-color, var(--person)); color: var(--person-color); background: none; border: 1px solid color-mix(in srgb, var(--person-color) 55%, var(--line)); font-weight: 400; }
 /* Narrow list (detail panel open): the text keeps a minimum, long tag and person names shorten with an ellipsis, the date stays. */
 .row .text { min-width: 9em; }
 .row .meta { flex: 0 1 auto; min-width: 0; }
@@ -359,7 +359,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.tagchip, .chip.smart, .chip.personchip { background: color-mix(in srgb, var(--chip-color) 10%, var(--bg-app)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--chip-color) 45%, var(--bg-app)); }
 .chip.tagchip { --chip-color: var(--tag-color, var(--border-control)); }
 .chip.smart { --chip-color: var(--smart); }
-.chip.personchip { --chip-color: var(--person); }
+.chip.personchip { --chip-color: var(--person-color); }
 .chip.tagchip.on { background: var(--chip-color); border-color: var(--chip-color); color: var(--tag-ink); }
 .chip.smart.on, .chip.personchip.on { background: var(--chip-color); border-color: var(--chip-color); color: var(--on-accent); }
 .chip.smart:hover:not(.on), .chip.tagchip:hover:not(.on), .chip.personchip:hover:not(.on) { color: var(--text-primary); }
