@@ -4,7 +4,7 @@
 
 mod focus;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -18,6 +18,7 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
+use tinkerbell_core::dbfile::{self, FileKind};
 use tinkerbell_core::settings::Settings;
 use tinkerbell_core::window_state::{self, Area, Frame, Pos, Size, WindowState, reachable};
 
@@ -27,15 +28,18 @@ const SPARK: &str = "bar";
 const MAIN: &str = "main";
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 960.0;
-const SPARK_HEIGHT: f64 = 96.0;
-const SPARK_MIN_WIDTH: f64 = 480.0;
+const SPARK_HEIGHT: f64 = 90.0;
+const SPARK_MIN_WIDTH: f64 = 760.0;
 const SPARK_MIN_HEIGHT: f64 = 56.0;
-const SPARK_MAX_HEIGHT: f64 = 220.0;
+const SPARK_MAX_HEIGHT: f64 = 380.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
 static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
 static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
+/// Spark was hidden or minimized when the hotkey or tray summoned it. Esc on an
+/// empty line then puts it away again instead of only returning focus.
+static SPARK_WAS_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Clone)]
 struct Status {
@@ -53,6 +57,8 @@ struct Status {
 struct AppState {
     status: Mutex<Status>,
     db: Mutex<Db>,
+    /// The file `db` was opened from (N6: the user can move or switch it).
+    db_path: Mutex<PathBuf>,
     /// The exe's folder: exports and the drop folder live next to it.
     dir: PathBuf,
 }
@@ -89,6 +95,315 @@ fn export_csv(state: State<AppState>) -> Result<String, String> {
     db.export_csv_file(&state.dir.join("export"))
         .map(|p| p.display().to_string())
         .map_err(|e| e.to_string())
+}
+
+/// "Add to calendar": writes the event file into `calendar` next to the exe
+/// and opens it with the default app (Outlook shows a new appointment).
+#[tauri::command]
+fn add_to_calendar(
+    state: State<AppState>,
+    id: i64,
+    date: String,
+    time: String,
+    minutes: i64,
+) -> Result<(), String> {
+    let path = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| "database lock poisoned".to_string())?;
+        db.calendar_file(id, &date, &time, minutes, &state.dir.join("calendar"))
+            .map_err(|e| e.to_string())?
+    };
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(&path)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Where the database is, for the Database dialog.
+#[derive(Serialize, Clone)]
+struct DbInfo {
+    path: String,
+    /// True for `data\tinkerbell.db` next to the exe.
+    default: bool,
+    read_only: bool,
+}
+
+/// Answer of the open, create and move commands. `changed` is false when the
+/// user cancelled the file dialog.
+#[derive(Serialize)]
+struct DbChange {
+    changed: bool,
+    info: DbInfo,
+}
+
+fn db_info(state: &AppState) -> Result<DbInfo, String> {
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    let read_only = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned")?
+        .is_read_only();
+    Ok(DbInfo {
+        default: path == dbfile::resolve(&state.dir, ""),
+        path: path.display().to_string(),
+        read_only,
+    })
+}
+
+#[tauri::command]
+fn database_info(state: State<AppState>) -> Result<DbInfo, String> {
+    db_info(&state)
+}
+
+/// Show the database file in the file explorer.
+#[tauri::command]
+fn database_show_folder(state: State<AppState>) -> Result<(), String> {
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        let folder = path.parent().unwrap_or(&path);
+        std::process::Command::new("xdg-open")
+            .arg(folder)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// The folder a file dialog should start in: the database's own folder.
+fn db_folder(app: &AppHandle) -> PathBuf {
+    let state = app.state::<AppState>();
+    let path = state.db_path.lock().map(|p| p.clone()).unwrap_or_default();
+    path.parent()
+        .map(Path::to_path_buf)
+        .unwrap_or(state.dir.clone())
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
+/// Switch the app to `dest`. `make` builds the new `Db` (open, create or move)
+/// while the old one is still in place; on any error nothing changes. The
+/// choice is written to `tinkerbell.toml`, both windows are told to reload.
+fn switch_database(
+    app: &AppHandle,
+    dest: PathBuf,
+    make: impl FnOnce(&Db) -> tinkerbell_core::db::Result<Db>,
+) -> Result<DbChange, String> {
+    let state = app.state::<AppState>();
+    let settings = {
+        let mut current = state.db.lock().map_err(|_| "database lock poisoned")?;
+        let mut path = state.db_path.lock().map_err(|_| "path lock poisoned")?;
+        if same_file(&dest, &path) {
+            return Err("That is the database already in use.".into());
+        }
+        let new = make(&current).map_err(|e| e.to_string())?;
+        // The new file brings its own settings.
+        let settings = new.settings().unwrap_or_default();
+        new.set_rules(settings.rules());
+        dbfile::save_choice(&state.dir, &dest).map_err(|e| e.to_string())?;
+        if let Ok(mut status) = state.status.lock() {
+            let can_hide = capture_supported();
+            status.hide_spark = settings.hide_spark && can_hide;
+            status.hide_main = settings.hide_main && can_hide;
+            status.theme = settings.theme_name().to_string();
+            status.autostart = settings.autostart;
+        }
+        // The old connection closes here, so the old file is free again.
+        *current = new;
+        *path = dest.clone();
+        settings
+    };
+    // Outside the locks: a window call waits for the main thread, which may be
+    // waiting for the database lock.
+    for (label, hidden) in [(SPARK, settings.hide_spark), (MAIN, settings.hide_main)] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.set_content_protected(hidden && capture_supported());
+        }
+    }
+    log(&state.dir, &format!("database: now {}", dest.display()));
+    backup_today(&state);
+    let _ = app.emit("tinkerbell-database-changed", ());
+    Ok(DbChange {
+        changed: true,
+        info: db_info(&state)?,
+    })
+}
+
+fn unchanged(app: &AppHandle) -> Result<DbChange, String> {
+    Ok(DbChange {
+        changed: false,
+        info: db_info(&app.state::<AppState>())?,
+    })
+}
+
+/// Use another existing database. Older files are backed up and upgraded.
+#[tauri::command]
+async fn database_open(app: AppHandle, window: WebviewWindow) -> Result<DbChange, String> {
+    let picked = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title("Open a TinkerBell database")
+        .set_directory(db_folder(&app))
+        .add_filter("TinkerBell database", &["db"])
+        .add_filter("All files", &["*"])
+        .pick_file()
+        .await;
+    let Some(file) = picked else {
+        return unchanged(&app);
+    };
+    switch_database(&app, file.path().to_path_buf(), |_| {
+        dbfile::open_existing(file.path())
+    })
+}
+
+/// Start a new, empty database.
+#[tauri::command]
+async fn database_create(app: AppHandle, window: WebviewWindow) -> Result<DbChange, String> {
+    let picked = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title("Create a new TinkerBell database")
+        .set_directory(db_folder(&app))
+        .set_file_name("tinkerbell.db")
+        .add_filter("TinkerBell database", &["db"])
+        .save_file()
+        .await;
+    let Some(file) = picked else {
+        return unchanged(&app);
+    };
+    switch_database(&app, file.path().to_path_buf(), |_| {
+        dbfile::create_new(file.path())
+    })
+}
+
+/// Copy the database to a new place, check the copy, switch to it. The old
+/// file stays where it was.
+#[tauri::command]
+async fn database_move(app: AppHandle, window: WebviewWindow) -> Result<DbChange, String> {
+    let picked = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title("Move the database to")
+        .set_directory(db_folder(&app))
+        .set_file_name("tinkerbell.db")
+        .add_filter("TinkerBell database", &["db"])
+        .save_file()
+        .await;
+    let Some(file) = picked else {
+        return unchanged(&app);
+    };
+    switch_database(&app, file.path().to_path_buf(), |current| {
+        dbfile::move_to(current, file.path())
+    })
+}
+
+/// The configured database is missing or unusable (a USB stick that is not
+/// plugged in, a file that was moved). Never fall back to a new empty file in
+/// silence: the user picks. `None` means quit. The `bool` is true when the
+/// user chose to create a new file.
+fn ask_for_database(path: &Path, problem: &str) -> Option<(PathBuf, bool)> {
+    use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
+    let answer = MessageDialog::new()
+        .set_title("TinkerBell")
+        .set_level(MessageLevel::Warning)
+        .set_buttons(MessageButtons::YesNoCancel)
+        .set_description(format!(
+            "TinkerBell cannot use its database:\n{}\n\n{problem}\nIs the drive plugged in?\n\n\
+             Yes: choose a database file\nNo: create a new, empty database\nCancel: quit",
+            path.display()
+        ))
+        .show();
+    let folder = path.parent().filter(|p| p.exists());
+    match answer {
+        MessageDialogResult::Yes => {
+            let mut dialog = FileDialog::new()
+                .set_title("Choose your TinkerBell database")
+                .add_filter("TinkerBell database", &["db"])
+                .add_filter("All files", &["*"]);
+            if let Some(folder) = folder {
+                dialog = dialog.set_directory(folder);
+            }
+            Some((
+                dialog.pick_file().unwrap_or_else(|| path.to_path_buf()),
+                false,
+            ))
+        }
+        MessageDialogResult::No => {
+            let mut dialog = FileDialog::new()
+                .set_title("Create a new TinkerBell database")
+                .set_file_name("tinkerbell.db")
+                .add_filter("TinkerBell database", &["db"]);
+            if let Some(folder) = folder {
+                dialog = dialog.set_directory(folder);
+            }
+            match dialog.save_file() {
+                Some(file) => Some((file, true)),
+                None => Some((path.to_path_buf(), false)),
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Open the database at start: the file named in the settings, or the default.
+/// A first start creates the default file. Any other problem asks the user.
+fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<(Db, PathBuf)> {
+    let default = dbfile::resolve(dir, "");
+    let mut path = dbfile::resolve(dir, &settings.database);
+    let mut may_create = path == default;
+    loop {
+        let missing = matches!(dbfile::inspect(&path), Ok(FileKind::Missing));
+        let result = if missing && may_create {
+            dbfile::create_new(&path)
+        } else if missing {
+            Err(tinkerbell_core::DbError::File(
+                "The file was not found.".into(),
+            ))
+        } else {
+            dbfile::open_existing(&path)
+        };
+        match result {
+            Ok(db) => return Ok((db, path)),
+            // The default file failing is a real fault: say so and stop.
+            Err(e) if path == default => return Err(e.into()),
+            Err(e) => {
+                log(dir, &format!("database {}: {e}", path.display()));
+                match ask_for_database(&path, &e.to_string()) {
+                    Some((next, create)) => {
+                        path = next;
+                        may_create = create;
+                    }
+                    None => std::process::exit(0),
+                }
+            }
+        }
+    }
 }
 
 /// Daily backup; the first call of a day makes the file, later calls only
@@ -146,6 +461,51 @@ fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> 
         .map_err(|e| e.to_string())?;
     state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
     Ok(enabled)
+}
+
+/// Settings view: switch the skin and remember it, so a reload keeps it.
+#[tauri::command]
+fn set_theme(state: State<AppState>, theme: String) -> Result<String, String> {
+    let db = state.db.lock().map_err(|_| "db lock")?;
+    db.set_setting("theme", &theme).map_err(|e| e.to_string())?;
+    let name = db.settings().map_err(|e| e.to_string())?.theme_name();
+    state.status.lock().map_err(|_| "status lock")?.theme = name.to_string();
+    Ok(name.to_string())
+}
+
+/// Settings view: use a new global hotkey. When Windows refuses it (taken by
+/// another program), the old one stays registered and the error says why.
+#[tauri::command]
+fn set_hotkey(app: AppHandle, state: State<AppState>, hotkey: String) -> Result<String, String> {
+    let hotkey = hotkey.trim().to_string();
+    let old = {
+        let db = state.db.lock().map_err(|_| "db lock")?;
+        db.settings().map_err(|e| e.to_string())?.hotkey
+    };
+    if hotkey != old {
+        let shortcuts = app.global_shortcut();
+        let _ = shortcuts.unregister(old.as_str());
+        if let Err(e) = shortcuts.register(hotkey.as_str()) {
+            let _ = shortcuts.register(old.as_str());
+            return Err(format!("Windows did not accept {hotkey}: {e}"));
+        }
+    }
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_setting("hotkey", &hotkey)
+        .map_err(|e| e.to_string())?;
+    let mut status = state.status.lock().map_err(|_| "status lock")?;
+    status.hotkey = hotkey.replace("Super", "Win");
+    status.hotkey_ok = true;
+    Ok(status.hotkey.clone())
+}
+
+/// Settings view: date of the newest daily backup, if any.
+#[tauri::command]
+fn last_backup(state: State<AppState>) -> Option<String> {
+    tinkerbell_core::safety::latest_backup(&state.dir.join("data").join("backups"))
 }
 
 /// Windows 10 2004 (build 19041) is the first with "exclude from capture".
@@ -241,10 +601,27 @@ fn watch_drop_folder(app: AppHandle) {
     });
 }
 
-/// Give focus back to the window that was in front before Spark.
+/// Esc on an empty Spark line. Spark that was summoned from hidden or
+/// minimized goes back to the tray; one that was already open stays and only
+/// gives focus back to the window that was in front before.
 #[tauri::command]
-fn release_focus() {
-    focus::restore();
+fn release_focus(app: AppHandle) {
+    if SPARK_WAS_HIDDEN.swap(false, Ordering::SeqCst) {
+        hide_spark(&app);
+    } else {
+        focus::restore();
+    }
+}
+
+/// Close both windows for real (the webviews shut down), then end the process,
+/// so no file in the exe's folder stays in use and the folder can be moved.
+fn shutdown(app: &AppHandle) {
+    for label in [SPARK, MAIN] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.destroy();
+        }
+    }
+    app.exit(0);
 }
 
 /// Show the main window and give it keyboard focus.
@@ -313,8 +690,20 @@ fn minimize_window(app: AppHandle, which: String) {
     }
 }
 
+/// Maximize button of TinkerBell: maximizes, or restores when already maximized.
+#[tauri::command]
+fn toggle_maximize(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        if window.is_maximized().unwrap_or(false) {
+            let _ = window.unmaximize();
+        } else {
+            let _ = window.maximize();
+        }
+    }
+}
+
 /// Close button: closes only its own window. Spark also drops its tray icon.
-/// When both windows are closed, the app exits. The tray menu's Quit exits at once.
+/// When both windows are closed, the app shuts down. The tray menu's Quit does so at once.
 #[tauri::command]
 fn close_window(app: AppHandle, which: String) {
     close_one(&app, &which);
@@ -337,12 +726,13 @@ fn close_one(app: &AppHandle, which: &str) {
         }
     }
     if SPARK_CLOSED.load(Ordering::SeqCst) && MAIN_CLOSED.load(Ordering::SeqCst) {
-        app.exit(0);
+        shutdown(app);
     }
 }
 
 /// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
 fn hide_spark(app: &AppHandle) {
+    SPARK_WAS_HIDDEN.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(SPARK) {
         let _ = window.hide();
     }
@@ -362,7 +752,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main(app),
             "spark" => hide_spark(app),
-            "quit" => app.exit(0),
+            "quit" => shutdown(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -389,6 +779,9 @@ fn summon(app: &AppHandle) {
         let _ = tray.set_visible(true);
     }
     if let Some(window) = app.get_webview_window(SPARK) {
+        if !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false) {
+            SPARK_WAS_HIDDEN.store(true, Ordering::SeqCst);
+        }
         focus::remember();
         let _ = window.unminimize();
         let _ = window.show();
@@ -561,8 +954,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let mut db = match Db::open(&data_dir.join("tinkerbell.db")) {
-        Ok(db) => db,
+    let (db, db_path) = match open_at_start(&dir, &old_settings) {
+        Ok(opened) => opened,
         Err(e) => {
             fatal(
                 &dir,
@@ -571,6 +964,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             return Err(e.into());
         }
     };
+    // A file picked at start replaces the one in tinkerbell.toml.
+    if dbfile::to_setting(&dir, &db_path) != old_settings.database.trim() {
+        let _ = dbfile::save_choice(&dir, &db_path);
+    }
     if db.is_read_only() {
         let n = "This database is newer than this TinkerBell. Read-only: please update TinkerBell.";
         log(&dir, n);
@@ -693,6 +1090,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),
+        db_path: Mutex::new(db_path),
         dir,
     });
     backup_today(&app.state::<AppState>());
@@ -723,11 +1121,21 @@ fn main() {
             release_focus,
             api,
             export_csv,
+            add_to_calendar,
             set_autostart,
+            set_theme,
+            set_hotkey,
+            last_backup,
+            database_info,
+            database_show_folder,
+            database_open,
+            database_create,
+            database_move,
             set_hide_from_capture,
             open_main,
             hand_over,
             minimize_window,
+            toggle_maximize,
             close_window,
             set_spark_height
         ])

@@ -82,17 +82,17 @@ const KEY_SNOOZE_UNTIL: &str = "brief_snooze_until";
 
 impl Db {
     pub fn rules(&self) -> Rules {
-        self.rules
+        self.rules.get()
     }
 
-    pub fn set_rules(&mut self, rules: Rules) {
-        self.rules = rules;
+    pub fn set_rules(&self, rules: Rules) {
+        self.rules.set(rules);
     }
 
     /// The reason an entry needs attention now, or `None`.
     pub(crate) fn review_reason(&self, e: &Entry) -> Option<Reason> {
         let now = self.now();
-        let r = self.rules;
+        let r = self.rules.get();
         if e.deleted_at.is_some() || e.status.is_closed() || e.snooze_never {
             return None;
         }
@@ -132,7 +132,14 @@ impl Db {
                 reason,
             });
         }
-        out.sort_by_key(|r| (r.reason as u8, r.row.entry.modified_at, r.row.entry.id));
+        out.sort_by_key(|r| {
+            (
+                !(r.row.entry.important && r.reason == Reason::FollowUp),
+                r.reason as u8,
+                r.row.entry.modified_at,
+                r.row.entry.id,
+            )
+        });
         Ok(out)
     }
 
@@ -148,7 +155,7 @@ impl Db {
     /// today ends and where the look-ahead ends (Unix seconds).
     pub fn brief(&self, today_end: i64, soon_end: i64) -> Result<Brief> {
         let now = self.now();
-        let stale_before = now - self.rules.open_days * DAY;
+        let stale_before = now - self.rules.get().open_days * DAY;
         let (mut due, mut soon, mut untouched) = (Vec::new(), Vec::new(), Vec::new());
         for e in self.list_entries(None)? {
             if e.status.is_closed() {
@@ -180,7 +187,7 @@ impl Db {
     /// Whether to ask "Morning brief now?". `today` is the local date text,
     /// `hour` the local hour. Asked once a day, from `brief_hour` on.
     pub fn brief_due(&self, today: &str, hour: u32) -> Result<bool> {
-        if hour < self.rules.brief_hour {
+        if hour < self.rules.get().brief_hour {
             return Ok(false);
         }
         if self.meta_get(KEY_DONE_DAY)?.as_deref() == Some(today) {
@@ -197,7 +204,7 @@ impl Db {
         match answer {
             BriefAnswer::Yes | BriefAnswer::NotToday => self.meta_set(KEY_DONE_DAY, today),
             BriefAnswer::Snooze => {
-                let until = self.now() + self.rules.brief_snooze_minutes * 60;
+                let until = self.now() + self.rules.get().brief_snooze_minutes * 60;
                 self.meta_set(KEY_SNOOZE_UNTIL, &until.to_string())
             }
         }
@@ -223,8 +230,20 @@ impl Db {
             .into_iter()
             .map(|t| t.name)
             .collect();
+        let persons = if entry.private {
+            Vec::new()
+        } else {
+            self.persons_of_entry(entry.id)?
+                .into_iter()
+                .map(|p| p.name)
+                .collect()
+        };
         mask_private(&mut entry);
-        Ok(Row { entry, tags })
+        Ok(Row {
+            entry,
+            tags,
+            persons,
+        })
     }
 }
 
@@ -373,7 +392,7 @@ mod tests {
 
     #[test]
     fn thresholds_are_settings() {
-        let (mut db, clock) = db();
+        let (db, clock) = db();
         db.set_rules(Rules {
             open_days: 2,
             ..Rules::default()
@@ -415,21 +434,20 @@ mod tests {
     }
 
     #[test]
-    fn old_closed_entries_leave_all_but_stay_searchable() {
+    fn all_open_hides_closed_entries_but_search_finds_them() {
         let (db, clock) = db();
         let id = mk(&db, "finished", "t");
+        mk(&db, "still open", "t");
         db.set_status(id, Status::Done).unwrap();
-        clock.store(T0 + 30 * DAY, Ordering::SeqCst);
+        let all = db.browse(List::All, "", Sort::Created, &[]).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].entry.text, "still open");
+        // The Done list still shows it for 30 days, then it only stays searchable.
         assert_eq!(
-            db.browse(List::All, "", Sort::Created, &[]).unwrap().len(),
+            db.browse(List::Done, "", Sort::Created, &[]).unwrap().len(),
             1
         );
         clock.store(T0 + 30 * DAY + 1, Ordering::SeqCst);
-        assert!(
-            db.browse(List::All, "", Sort::Created, &[])
-                .unwrap()
-                .is_empty()
-        );
         assert!(
             db.browse(List::Done, "", Sort::Created, &[])
                 .unwrap()

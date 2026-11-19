@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
+use crate::review::Reason;
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
@@ -50,18 +51,62 @@ pub(crate) fn mask_private(entry: &mut Entry) {
     }
 }
 
-/// One list row: the entry plus its tag names. Private text is withheld.
+/// One list row: the entry plus its tag and person names. Private text is
+/// withheld, and so are the person names (the filter still counts them).
 #[derive(Debug, Clone, Serialize)]
 pub struct Row {
     #[serde(flatten)]
     pub entry: Entry,
     pub tags: Vec<String>,
+    pub persons: Vec<String>,
 }
 
 impl Db {
+    /// Whether `entry` belongs to `list`. `searching` lets closed entries into All open.
+    fn in_list(&self, list: List, entry: &Entry, cutoff: i64, searching: bool) -> bool {
+        match list {
+            List::Inbox => entry.inbox && !entry.status.is_closed(),
+            List::Open => entry.status == Status::Open,
+            List::Waiting => entry.status == Status::Waiting,
+            List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
+            // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
+            List::All => searching || !entry.status.is_closed(),
+            List::Review => self.review_reason(entry).is_some(),
+            List::Deleted => true,
+        }
+    }
+
+    /// Ids of the entries in `list`, no search. The sidebar counts follow the selected status.
+    pub fn list_entry_ids(&self, list: List) -> Result<HashSet<i64>> {
+        let found = if list == List::Deleted {
+            self.deleted_entries()?
+        } else {
+            self.list_entries(None)?
+        };
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
+        Ok(found
+            .iter()
+            .filter(|e| self.in_list(list, e, cutoff, false))
+            .map(|e| e.id)
+            .collect())
+    }
+
     /// Entries for the main window. A blank `query` means no search. With
     /// `tag_ids`, an entry must sit in every one of those tags or below it.
     pub fn browse(&self, list: List, query: &str, sort: Sort, tag_ids: &[i64]) -> Result<Vec<Row>> {
+        self.browse_with(list, query, sort, tag_ids, &[])
+    }
+
+    /// Like `browse`, and an entry must also carry every one of `person_ids`.
+    /// Persons are a flat list: no children, no inheritance.
+    pub fn browse_with(
+        &self,
+        list: List,
+        query: &str,
+        sort: Sort,
+        tag_ids: &[i64],
+        person_ids: &[i64],
+    ) -> Result<Vec<Row>> {
         let wanted: Vec<HashSet<i64>> = tag_ids
             .iter()
             .map(|&id| Ok(self.tag_subtree(id)?.into_iter().collect()))
@@ -73,22 +118,13 @@ impl Db {
         } else {
             self.search(query)?
         };
-        let cutoff = self.now() - self.rules.closed_hide_days * 24 * 3600;
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
         let searching = !query.trim().is_empty();
         let mut rows = Vec::new();
+        // Important entries that are due go to the top, whatever the sort.
+        let mut top: HashSet<i64> = HashSet::new();
         for entry in found {
-            let keep = match list {
-                List::Inbox => entry.inbox && !entry.status.is_closed(),
-                List::Open => entry.status == Status::Open,
-                List::Waiting => entry.status == Status::Waiting,
-                List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-                // Old closed entries leave the default list but stay searchable.
-                List::All => {
-                    searching || !entry.status.is_closed() || entry.closed_at.unwrap_or(0) >= cutoff
-                }
-                List::Review => self.review_reason(&entry).is_some(),
-                List::Deleted => true,
-            };
+            let keep = self.in_list(list, &entry, cutoff, searching);
             if !keep {
                 continue;
             }
@@ -99,12 +135,33 @@ impl Db {
             {
                 continue;
             }
+            let persons = self.persons_of_entry(entry.id)?;
+            if !person_ids
+                .iter()
+                .all(|id| persons.iter().any(|p| p.id == *id))
+            {
+                continue;
+            }
+            if entry.important && self.review_reason(&entry) == Some(Reason::FollowUp) {
+                top.insert(entry.id);
+            }
             let tags = of_entry.into_iter().map(|t| t.name).collect();
+            let persons = if entry.private {
+                Vec::new()
+            } else {
+                persons.into_iter().map(|p| p.name).collect()
+            };
             let mut entry = entry;
             mask_private(&mut entry);
-            rows.push(Row { entry, tags });
+            rows.push(Row {
+                entry,
+                tags,
+                persons,
+            });
         }
         sort_rows(&mut rows, sort, searching);
+        // Stable: inside each group the chosen sort stays.
+        rows.sort_by_key(|r| !top.contains(&r.entry.id));
         Ok(rows)
     }
 }

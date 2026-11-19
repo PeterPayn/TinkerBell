@@ -1,22 +1,37 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
+  import Persons from "./Persons.svelte";
+  import Today from "./Today.svelte";
   import About from "./About.svelte";
+  import Database from "./Database.svelte";
+  import { helpMode, setHelp, installHelpMode, describeClick } from "./lib/helpmode.svelte";
+  import HelpNote from "./HelpNote.svelte";
+  import EndOfDay from "./EndOfDay.svelte";
+  import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
-  import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
-  import { describe, importFiles, listenForDrops } from "./lib/drop";
+  import Settings from "./Settings.svelte";
+  import Section from "./Section.svelte";
+  import AddPopover from "./AddPopover.svelte";
+  import Confirm from "./Confirm.svelte";
+  import Scan from "./Scan.svelte";
+  import bell from "./assets/tinkerbell.png";
+  import { droppable, MIME } from "./lib/dnd";
+  import { dayKey, dueLabel } from "./lib/snooze";
+  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
+  import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
+    { id: "all", label: "All open" },
     { id: "inbox", label: "Inbox" },
     { id: "review", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
-    { id: "all", label: "All" },
     { id: "deleted", label: "Deleted" },
   ];
   const sorts: { id: Sort; label: string }[] = [
@@ -36,44 +51,42 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp];
+    void [list, showBrief, showHelp, showSettings, showDatabase, showAbout];
     drawer = false;
   });
   let showBrief = $state(false);
   let showAbout = $state(false);
+  let showDatabase = $state(false);
+  let showScan = $state(false);
+  let showEndOfDay = $state(false);
   let showHelp = $state(false);
+  let showSettings = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
+  // A mass action waits here for the person's OK (more than one entry at once).
+  let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
+  // Persons are a flat list with their own filter. It combines with the tag filter (AND).
+  let persons = $state<PersonCount[]>([]);
+  let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search = $state<HTMLInputElement>();
-  let picker = $state<HTMLInputElement>();
   let notice = $state("");
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
   let alert = $state("");
-  let autostart = $state(false);
 
   api.status().then((s: ShellStatus) => {
-    autostart = s.autostart;
     alert = s.note ?? "";
   });
-
-  async function toggleAutostart() {
-    try {
-      autostart = await api.setAutostart(!autostart);
-    } catch (e) {
-      say(`Autostart failed: ${e}`);
-    }
-  }
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
   async function load() {
     const mine = ++seq;
     try {
-      const found = await api.browse(list, query, sort, filters);
+      const found = await api.browse(list, query, sort, filters, personFilters);
       if (mine === seq) {
         rows = found;
         error = "";
@@ -85,24 +98,37 @@
 
   async function loadCounts() {
     for (const l of lists) {
-      counts[l.id] = (await api.browse(l.id, "", "created", filters)).length;
+      counts[l.id] = (await api.browse(l.id, "", "created", filters, personFilters)).length;
     }
   }
 
   $effect(() => {
     // Re-run when any of the choices change.
-    void [list, sort, query, filters];
+    void [list, sort, query, filters, personFilters];
     load();
   });
 
   $effect(() => {
     // The list counts only follow the tag filter, not each keystroke.
-    void filters;
+    void [filters, personFilters];
     loadCounts();
   });
 
+  $effect(() => {
+    // Tag and person numbers follow the selected status.
+    void list;
+    loadTags();
+    loadPersons();
+  });
+
   onMount(async () => {
-    await Promise.all([loadCounts(), loadTags()]);
+    // Repeating entries that came due while the app was closed.
+    try {
+      await api.runRecurrences(dayKey(await api.now()));
+    } catch {
+      // A failed run only means the copies come at the next try.
+    }
+    await Promise.all([loadCounts(), loadTags(), loadPersons()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
     search?.focus();
@@ -123,6 +149,318 @@
     };
   });
 
+  // Selection, new entries, and drag and drop (N15). All status moves are legal.
+  let checked = $state<Set<number>>(new Set());
+  let lastChecked = -1;
+  let adding = $state(false);
+  let newText = $state("");
+  let newInput: HTMLInputElement | undefined = $state();
+  const allChecked = $derived(rows.length > 0 && rows.every((r) => checked.has(r.id)));
+  const someChecked = $derived(checked.size > 0 && !allChecked);
+  const statusDrop: Partial<Record<List, { status: Status; label: string }>> = {
+    open: { status: "open", label: "Open" },
+    waiting: { status: "waiting", label: "Waiting" },
+    done: { status: "done", label: "Done" },
+  };
+  const plural = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
+
+  // Entries that left the list (filter, search, status change) lose their check mark.
+  $effect(() => {
+    const here = new Set(rows.map((r) => r.id));
+    if ([...checked].some((id) => !here.has(id))) checked = new Set([...checked].filter((id) => here.has(id)));
+  });
+
+  // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
+  let helpTopic = $state("");
+  const inView = $derived(showBrief || showHelp || showSettings || showDatabase || showAbout);
+
+  function view(v: "brief" | "help" | "settings" | "database" | "about" | "list") {
+    showBrief = v === "brief";
+    showHelp = v === "help";
+    showSettings = v === "settings";
+    showDatabase = v === "database";
+    showAbout = v === "about";
+    if (v !== "help") helpTopic = "";
+    selected = null;
+  }
+
+  // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
+  // something without one offers a small note box; saving it adds an Inbox entry for the developer.
+  let note = $state<{ x: number; y: number; what: string } | null>(null);
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showDatabase ? "Database" : showAbout ? "About" : "Entry list");
+  onMount(() =>
+    installHelpMode((topic, e) => {
+      if (!topic) {
+        note = { x: e.clientX, y: e.clientY, what: describeClick(e.target as HTMLElement) };
+        return;
+      }
+      note = null;
+      setHelp(false);
+      helpTopic = topic;
+      view("help");
+    }),
+  );
+  $effect(() => {
+    if (!helpMode.on) note = null;
+  });
+
+  async function saveNote(text: string) {
+    const n = note;
+    if (!n) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: ${screenName}). I wrote: ${text}`, [tag.id], false, true);
+      refresh();
+    } catch (e) {
+      say(`Could not save the note: ${e}`);
+    }
+  }
+
+  function toggleCheck(e: MouseEvent, i: number) {
+    const next = new Set(checked);
+    const on = !next.has(rows[i].id);
+    const [from, to] = e.shiftKey && lastChecked >= 0 ? [Math.min(lastChecked, i), Math.max(lastChecked, i)] : [i, i];
+    for (let k = from; k <= to; k++) {
+      if (on) next.add(rows[k].id);
+      else next.delete(rows[k].id);
+    }
+    lastChecked = i;
+    checked = next;
+  }
+  // With something already ticked, a click anywhere on a row ticks or unticks it. Otherwise it opens the entry.
+  function rowClick(e: MouseEvent, r: Row, i: number) {
+    if (checked.size > 0 || e.target instanceof HTMLInputElement) toggleCheck(e, i);
+    else void open(r);
+  }
+  const checkAll = () => (checked = allChecked ? new Set() : new Set(rows.map((r) => r.id)));
+
+  function dragStart(e: DragEvent, r: Row) {
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const ids = checked.has(r.id) ? rows.filter((x) => checked.has(x.id)).map((x) => x.id) : [r.id];
+    dt.setData(MIME, JSON.stringify(ids));
+    dt.effectAllowed = "move";
+    if (ids.length > 1) {
+      const ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.textContent = plural(ids.length);
+      document.body.appendChild(ghost);
+      dt.setDragImage(ghost, 12, 12);
+      setTimeout(() => ghost.remove());
+    }
+  }
+
+  function moved(label: string, back: () => Promise<void>) {
+    checked = new Set();
+    refresh();
+    offerUndo(label, back);
+  }
+  const rowsById = () => new Map(rows.map((r) => [r.id, r]));
+
+  async function dropStatus(ids: number[], status: Status, label: string) {
+    const by = rowsById();
+    const prev = ids.flatMap((id) => {
+      const r = by.get(id);
+      return r && r.status !== status ? [[id, r.status as Status] as const] : [];
+    });
+    if (prev.length === 0) return;
+    if (prev.length > 1) {
+      ask = {
+        title: status === "dropped" ? `Drop ${plural(prev.length)}?` : `Set ${plural(prev.length)} to ${label}?`,
+        text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
+        action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
+        danger: status === "dropped",
+        run: () => applyStatus(prev, status, label),
+      };
+      return;
+    }
+    await applyStatus(prev, status, label);
+  }
+
+  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string) {
+    try {
+      for (const [id] of prev) await api.setStatus(id, status);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(prev.length)} set to ${label}.`, async () => {
+      for (const [id, old] of prev) await api.setStatus(id, old);
+    });
+  }
+
+  /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
+  async function dropDelete(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Delete ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will move to Deleted. You can restore them there. Undo stays for 8 seconds.`,
+        action: `Delete ${todo.length}`,
+        danger: true,
+        run: () => applyDelete(todo),
+      };
+      return;
+    }
+    await applyDelete(todo);
+  }
+
+  async function applyDelete(todo: number[]) {
+    try {
+      for (const id of todo) await api.deleteEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    if (selected !== null && todo.includes(selected)) selected = null;
+    moved(`${plural(todo.length)} deleted.`, async () => {
+      for (const id of todo) await api.restoreEntry(id);
+    });
+  }
+
+  /** Brings entries back from Deleted (the Restore button in the Deleted list). */
+  async function dropRestore(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Restore ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will come back from Deleted into their lists.`,
+        action: `Restore ${todo.length}`,
+        danger: false,
+        run: () => applyRestore(todo),
+      };
+      return;
+    }
+    await applyRestore(todo);
+  }
+
+  async function applyRestore(todo: number[]) {
+    try {
+      for (const id of todo) await api.restoreEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(todo.length)} restored.`, async () => {
+      for (const id of todo) await api.deleteEntry(id);
+    });
+  }
+
+  const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
+
+  /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
+  async function dropTag(ids: number[], tagId: number) {
+    const target = tags.find((t) => t.id === tagId);
+    if (!target) return;
+    if (ids.length > 1) {
+      ask = {
+        title: `Move ${plural(ids.length)} to ${target.name}?`,
+        text: `${plural(ids.length)} will get the tag ${target.name} and leave the tag you are viewing. Undo stays for 8 seconds.`,
+        action: `Move ${ids.length}`,
+        danger: false,
+        run: () => applyDropTag(ids, tagId),
+      };
+      return;
+    }
+    await applyDropTag(ids, tagId);
+  }
+
+  async function applyDropTag(ids: number[], tagId: number) {
+    const target = tags.find((t) => t.id === tagId);
+    if (!target) return;
+    const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
+    const viewing = (t: number | null): boolean => {
+      while (t !== null) {
+        if (filters.includes(t)) return true;
+        t = parentOf.get(t) ?? null;
+      }
+      return false;
+    };
+    // Tag names repeat under different parents, so read the real tag ids of each entry.
+    const plan: { id: number; add: number[]; drop: number[] }[] = [];
+    try {
+      for (const id of ids) {
+        const have = (await api.detail(id)).tags.map((t) => t.id);
+        const add = have.includes(tagId) ? [] : [tagId];
+        const drop = have.filter((t) => t !== tagId && viewing(t));
+        if (add.length > 0 || drop.length > 0) plan.push({ id, add, drop });
+      }
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    if (plan.length === 0) return;
+    try {
+      for (const p of plan) {
+        for (const t of p.add) await api.attachTag(p.id, t);
+        for (const t of p.drop) await api.detachTag(p.id, t);
+      }
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(plan.length)} moved to ${target.name}.`, async () => {
+      for (const p of plan) {
+        for (const t of p.add) await api.detachTag(p.id, t);
+        for (const t of p.drop) await api.attachTag(p.id, t);
+      }
+    });
+  }
+
+  async function dropPerson(ids: number[], personId: number) {
+    const target = persons.find((p) => p.id === personId);
+    if (!target) return;
+    const by = rowsById();
+    const todo = ids.filter((id) => !(by.get(id)?.persons ?? []).includes(target.name));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Add ${target.name} to ${plural(todo.length)}?`,
+        text: `${target.name} will be added to ${plural(todo.length)}. Undo stays for 8 seconds.`,
+        action: `Add to ${todo.length}`,
+        danger: false,
+        run: () => applyPerson(todo, personId, target.name),
+      };
+      return;
+    }
+    await applyPerson(todo, personId, target.name);
+  }
+
+  async function applyPerson(todo: number[], personId: number, name: string) {
+    try {
+      for (const id of todo) await api.attachPerson(id, personId);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${name} added to ${plural(todo.length)}.`, async () => {
+      for (const id of todo) await api.detachPerson(id, personId);
+    });
+  }
+
+  async function startNew() {
+    adding = true;
+    await tick();
+    newInput?.focus();
+  }
+  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and persons. */
+  async function saveNew() {
+    const text = newText.trim();
+    if (text === "") return;
+    try {
+      await api.createEntry(text, filters, false, false, null, personFilters);
+      newText = "";
+      say("Entry added.");
+      refresh();
+    } catch (e) {
+      alert = String(e);
+    }
+  }
+
   function say(message: string) {
     notice = message;
     clearTimeout(noticeTimer);
@@ -134,26 +472,15 @@
     refresh();
   }
 
-  async function pickFiles() {
-    const files = [...(picker?.files ?? [])];
-    if (picker) picker.value = "";
-    if (files.length) imported(await importFiles(files));
-  }
-
-  async function exportAll() {
-    try {
-      say(`Exported to ${await api.exportCsv()}`);
-    } catch (e) {
-      say(`Export failed: ${e}`);
-    }
-  }
-
   // Spark can send this window to an entry ("Do now") or to the brief.
   async function goto() {
     const target = await api.gotoTake();
     if (target === "brief") {
       showBrief = true;
       selected = null;
+    } else if (target?.startsWith("help:")) {
+      helpTopic = target.slice(5);
+      view("help");
     } else if (target?.startsWith("entry:")) {
       showBrief = false;
       selected = Number(target.slice(6));
@@ -161,21 +488,62 @@
   }
 
   async function loadTags() {
-    tags = await api.tagTree();
+    tags = await api.tagTree(list);
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
+  }
+
+  async function loadPersons() {
+    persons = await api.personCounts(list);
+    // A filter on a deleted person drops out.
+    const live = new Set(persons.map((p) => p.id));
+    if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
   }
 
   function refresh() {
     load();
     loadCounts();
     loadTags();
+    loadPersons();
   }
 
-  function toggleFilter(id: number) {
-    filters = filters.includes(id) ? filters.filter((f) => f !== id) : [...filters, id];
+  // A plain click in the sidebar selects just that one (a second click on the only one clears it);
+  // Ctrl+click adds it to or removes it from the selection. The ✕ chips above the list always remove.
+  function pickFilter(list: number[], id: number): number[] {
+    return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
+  }
+  // A plain click keeps only that one, tag or person alike; the status stays.
+  function togglePersonFilter(id: number, additive = true) {
+    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0;
+    if (!additive) filters = [];
+    personFilters = additive ? pickFilter(personFilters, id) : only ? [] : [id];
     selected = null;
+  }
+
+  function toggleFilter(id: number, additive = true) {
+    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0;
+    if (!additive) personFilters = [];
+    filters = additive ? pickFilter(filters, id) : only ? [] : [id];
+    selected = null;
+  }
+
+  async function addTag(name: string) {
+    try {
+      await api.createTag(name, null);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
+  async function addPerson(name: string) {
+    try {
+      await api.findOrCreatePerson(name);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
   }
 
   function offerUndo(label: string, run: () => Promise<void>) {
@@ -211,20 +579,29 @@
     refresh();
   }
 
+  // A focused check box, button or file field is not typing: "/" and the arrow keys still work there.
+  const NOT_TEXT = new Set(["checkbox", "radio", "button", "submit", "file", "range", "color"]);
   const typing = (target: EventTarget | null) =>
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+
+  async function focusSearch() {
+    if (inView) {
+      view("list");
+      await tick();
+    }
+    search?.focus();
+    search?.select();
+  }
 
   function onKey(e: KeyboardEvent) {
-    if (showAbout) return;
+    if (ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
-      search?.focus();
+      void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
-      showHelp = true;
-      showBrief = false;
-      selected = null;
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && rows.length > 0) {
+      view("help");
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !inView && rows.length > 0) {
       e.preventDefault();
       const at = rows.findIndex((r) => r.id === selected);
       const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
@@ -240,68 +617,148 @@
     }
   }
 
-  function day(secs: number): string {
-    return new Date(secs * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  }
+  // The list shows when an entry is due ("in 2 hours", "tomorrow"); `nowSecs` ticks along.
+  let nowSecs = $state(Math.floor(Date.now() / 1000));
+  api.now().then((n) => (nowSecs = n)).catch(() => {});
+  onMount(() => {
+    const t = setInterval(() => api.now().then((n) => (nowSecs = n)).catch(() => {}), 60_000);
+    return () => clearInterval(t);
+  });
+  // Closed or deleted entries have nothing coming up; "never remind" has no snooze time to show.
+  const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(r.follow_up_at ?? (r.snooze_never ? null : r.snooze_until), nowSecs));
+
 </script>
 
 <svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
-<header class="titlebar" data-tauri-drag-region>
-  <button type="button" class="chip menu-btn" aria-label="Open lists" onclick={() => (drawer = !drawer)}>☰</button>
-  <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
-  <WindowButtons kind="main" />
+<header class="titlebar">
+  <div class="grip" data-tauri-drag-region aria-hidden="true"></div>
+  <div class="tb-row" data-tauri-drag-region>
+    <button type="button" class="chip menu-btn" data-help="sort" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
+    <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
+    <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
+    <nav class="tb-menu" aria-label="App">
+      <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
+      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
+      <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
+    </nav>
+    <span class="tb-spacer" data-tauri-drag-region></span>
+    <WindowButtons kind="main" />
+  </div>
 </header>
 <div class="main-body" class:has-detail={selected !== null}>
-  <nav class="lists" class:open={drawer} aria-label="Lists">
-    <h1>TinkerBell</h1>
-    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
-      <span>Morning brief</span>
-    </button>
-    {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={!showBrief && !showHelp && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (selected = null))}>
-        <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
+  <nav class="lists" class:open={drawer} aria-label="Sidebar">
+    <div class="specials">
+      <button type="button" class="special" class:on={showBrief} data-help="brief" onclick={() => view("brief")}>Morning brief</button>
+      <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
+    </div>
+    <Section id="status" title="Status" help="sort">
+      {#each lists as l (l.id)}
+        {@const target = statusDrop[l.id]}
+        <button type="button" class="list" class:on={!inView && list === l.id} onclick={() => ((list = l.id), view("list"))}
+          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : l.id === "deleted" ? dropDelete : undefined }}>
+          <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
+        </button>
+      {/each}
+    </Section>
+    <Section id="folders" title="Tags" help="tags">
+      {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+    </Section>
+    <Section id="persons" title="Persons" help="persons">
+      {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
+    <Section id="phone" title="Phone" help="phone">
+      <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
+        <span>Scan phone entries</span>
       </button>
-    {/each}
-    <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (selected = null))}><span>Help ( ? )</span></button>
-    <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
-    <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
+    </Section>
   </nav>
 
   {#if showBrief}
     <Brief onopen={(id) => (selected = id)} />
   {:else if showHelp}
-    <Help />
+    <Help topic={helpTopic} onclear={() => (helpTopic = "")} />
+  {:else if showSettings}
+    <Settings ondatabase={() => view("database")} />
+  {:else if showDatabase}
+    <Database onimported={imported} />
+  {:else if showAbout}
+    <About />
   {:else}
-  <section class="content">
+  <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
-    <header class="tools">
-      <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
-      <span class="sorts" role="group" aria-label="Sort by">
+    <header class="tools" data-help="sort">
+      <input bind:this={search} bind:value={query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
+      <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
+        <span class="sort-label">Sort by</span>
         {#each sorts as s (s.id)}
-          <button type="button" class="chip" class:on={sort === s.id} onclick={() => (sort = s.id)}>{s.label}</button>
+          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => (sort = s.id)}>
+            <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
+          </button>
         {/each}
       </span>
-      <span class="sorts" role="group" aria-label="Import and export">
-        <button type="button" class="chip" title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker?.click()}>Import</button>
-        <button type="button" class="chip" title="Save all entries as CSV next to the exe" onclick={exportAll}>Export</button>
-      </span>
-      <button type="button" class="chip" class:on={autostart} title="Start TinkerBell when Windows starts" onclick={toggleAutostart}>Autostart</button>
-      <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
-    {#if filters.length}
-      <div class="filters" role="group" aria-label="Tag filters">
-        {#each filters as id (id)}
-          {@const t = tags.find((x) => x.id === id)}
-          {#if t}
-            <button type="button" class="chip on" onclick={() => toggleFilter(id)}>
-              <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>{t.name} ✕
-            </button>
+    <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
+    <div class="filters" role="group" aria-label="Filters" data-help="tags">
+      {#if list !== "all"}
+        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
+      {/if}
+      {#each filters as id (id)}
+        {@const t = tags.find((x) => x.id === id)}
+        {#if t}
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color_effective ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
+        {/if}
+      {/each}
+      {#each personFilters as id (id)}
+        {@const p = persons.find((x) => x.id === id)}
+        {#if p}
+          <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+        {/if}
+      {/each}
+      {#if list !== "all" || filters.length || personFilters.length}
+        <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []))}>Clear</button>
+      {/if}
+    </div>
+
+    {#if list === "review"}<PileUps onchange={refresh} />{/if}
+
+    {#if adding}
+      <div class="newrow">
+        <input bind:this={newInput} bind:value={newText} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
+          onkeydown={(e) => {
+            if (e.key === "Enter") saveNew();
+            else if (e.key === "Escape") {
+              e.stopPropagation();
+              adding = false;
+            }
+          }} />
+      </div>
+    {/if}
+
+    {#if rows.length > 0}
+      <div class="selbar" data-help="move">
+        <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
+        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
+        <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
+        <span class="selact" role="group" aria-label="Act on selected entries">
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
+          {#if list === "deleted"}
+            <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
+          {:else}
+            <button type="button" class="chip danger" disabled={checked.size === 0} onclick={() => dropDelete(ticked())}>Delete</button>
           {/if}
-        {/each}
-        <button type="button" class="chip" onclick={() => (filters = [])}>Clear</button>
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
+        </span>
       </div>
     {/if}
 
@@ -310,17 +767,21 @@
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
-      <ul class="rows">
-        {#each rows as r (r.id)}
-          <li class="row" class:sel={selected === r.id}>
-            <button type="button" class="row-hit" onclick={() => open(r)}>
+      <ul class="rows" data-help="move">
+        {#each rows as r, i (r.id)}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
+          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+            onclick={(e) => rowClick(e, r, i)}>
+            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
+            <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
-              {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
-              <span class="date">{day(r.created_at)}</span>
+              {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
             </button>
           </li>
@@ -332,12 +793,29 @@
 
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
+  {:else if !inView}
+    <Today onopen={(id) => (selected = id)} />
   {/if}
 </div>
 </div>
 
-{#if showAbout}
-  <About onclose={() => (showAbout = false)} />
+{#if note}
+  <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
+{#if showScan}
+  <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
+{/if}
+{#if ask !== null}
+  <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
+    oncancel={() => (ask = null)}
+    onconfirm={() => {
+      const job = ask?.run;
+      ask = null;
+      void job?.();
+    }} />
+{/if}
+{#if showEndOfDay}
+  <EndOfDay onclose={() => (showEndOfDay = false)} />
 {/if}
 
 {#if undo !== null}

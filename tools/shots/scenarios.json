@@ -12,7 +12,20 @@
         640,
         144
       ],
-      "steps": []
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ]
+      ]
     },
     {
       "name": "bar-typed",
@@ -22,6 +35,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -37,6 +62,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -60,6 +97,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -101,8 +150,16 @@
       ],
       "steps": [
         [
-          "click",
+          "wait",
+          500
+        ],
+        [
+          "click-if",
           "text=Not today"
+        ],
+        [
+          "wait",
+          200
         ],
         [
           "wait",
@@ -127,6 +184,18 @@
         96
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -154,6 +223,18 @@
         96
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -192,6 +273,355 @@
         [
           "wait",
           500
+        ]
+      ]
+    },
+    {
+      "name": "bar-every-typed",
+      "path": "/bar.html",
+      "viewport": [
+        960,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "type",
+          "#line",
+          "Team sync notes #every:mon "
+        ],
+        [
+          "wait",
+          600
+        ]
+      ]
+    },
+    {
+      "name": "main-end-of-day",
+      "path": "/main.html",
+      "steps": [
+        [
+          "click",
+          "button.list:has-text('End of day')"
+        ],
+        [
+          "wait",
+          4500
+        ]
+      ]
+    },
+    {
+      "name": "main-about",
+      "path": "/main.html",
+      "steps": [
+        [
+          "click",
+          "button.list:has-text('About')"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "bar-person-hint",
+      "path": "/bar.html",
+      "viewport": [
+        1280,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "type",
+          "#line",
+          "Call +Chr"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "bar-person-typed",
+      "path": "/bar.html",
+      "viewport": [
+        1280,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "type",
+          "#line",
+          "Ping +Eva and +\"Anna Meier\" about the plan "
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "bar-person-off",
+      "path": "/bar.html",
+      "viewport": [
+        1280,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          ".personchip >> nth=0"
+        ],
+        [
+          "type",
+          "#line",
+          "Next thing for -Christian "
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "bar-person-saved",
+      "path": "/bar.html",
+      "viewport": [
+        1280,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          ".personchip >> nth=0"
+        ],
+        [
+          "type",
+          "#line",
+          "Review with +Eva"
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "main-persons-filter",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "click",
+          ".persons .f-name >> nth=0"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "main-persons-detail",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "click",
+          ".row-hit >> nth=2"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "settings-dark",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "settings-light",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "button.chip:has-text('Light')"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "main-light",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "button.chip:has-text('Light')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "text=All open"
+        ],
+        [
+          "wait",
+          300
         ]
       ]
     }

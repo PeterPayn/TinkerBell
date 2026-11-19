@@ -40,6 +40,8 @@ struct SeedEntry {
     text: String,
     #[serde(default)]
     tags: Vec<String>,
+    #[serde(default)]
+    persons: Vec<String>,
     status: Option<Status>,
     handed_to: Option<String>,
     #[serde(default)]
@@ -49,6 +51,8 @@ struct SeedEntry {
     private: bool,
     #[serde(default = "yes")]
     inbox: bool,
+    #[serde(default)]
+    important: bool,
     #[serde(default)]
     age_days: i64,
 }
@@ -88,6 +92,10 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
                 .with_context(|| format!("unknown tag {name}"))?;
             db.attach_tag(id, tag)?;
         }
+        for name in &e.persons {
+            let person = db.find_or_create_person(name)?;
+            db.attach_person(id, person.id)?;
+        }
         db.update_entry(
             id,
             &EntryPatch {
@@ -96,6 +104,7 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
                 follow_up_at: e.follow_up_days.map(|d| Some(now + d * DAY)),
                 private: Some(e.private),
                 inbox: Some(e.inbox),
+                important: Some(e.important),
                 ..Default::default()
             },
         )?;
@@ -112,6 +121,7 @@ struct Options {
     dist: PathBuf,
     now: i64,
     data: PathBuf,
+    seed: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Options> {
@@ -120,6 +130,7 @@ fn parse_args() -> Result<Options> {
         dist: PathBuf::from("ui/dist"),
         now: OffsetDateTime::now_utc().unix_timestamp(),
         data: std::env::temp_dir().join(format!("tinkerbell-dev-{}", std::process::id())),
+        seed: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -128,13 +139,14 @@ fn parse_args() -> Result<Options> {
             "--port" => o.port = value()?.parse().context("--port")?,
             "--dist" => o.dist = PathBuf::from(value()?),
             "--data" => o.data = PathBuf::from(value()?),
+            "--seed" => o.seed = Some(PathBuf::from(value()?)),
             "--now" => {
                 o.now = OffsetDateTime::parse(&value()?, &Rfc3339)
                     .context("--now needs a time like 2026-01-15T09:00:00Z")?
                     .unix_timestamp()
             }
             other => bail!(
-                "unknown option {other}\nusage: tinkerbell-devserver [--port N] [--dist DIR] [--now RFC3339] [--data DIR]"
+                "unknown option {other}\nusage: tinkerbell-devserver [--port N] [--dist DIR] [--now RFC3339] [--data DIR] [--seed FILE]"
             ),
         }
     }
@@ -171,9 +183,21 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
             "hotkey": "Win+Y", "hotkey_ok": true,
             "hide_spark": false, "hide_main": false, "capture_supported": true, "theme": "dark", "autostart": false, "note": null
         })),
-        "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window"
-        | "set_spark_height" => Some(Value::Null),
+        "release_focus" | "open_main" | "hand_over" | "minimize_window" | "toggle_maximize"
+        | "close_window" | "set_spark_height" => Some(Value::Null),
         "set_autostart" => Some(json!(false)),
+        "set_theme" => Some(args.get("theme").cloned().unwrap_or(json!("dark"))),
+        "set_hotkey" => Some(args.get("hotkey").cloned().unwrap_or(json!("Win+Y"))),
+        "last_backup" => Some(Value::Null),
+        "database_info" | "database_open" | "database_create" | "database_move" => {
+            let info = json!({"path": "data/tinkerbell.db (dev server)", "default": true, "read_only": false});
+            Some(if name == "database_info" {
+                info
+            } else {
+                json!({"changed": false, "info": info})
+            })
+        }
+        "database_show_folder" | "add_to_calendar" => Some(Value::Null),
         "set_hide_from_capture" => Some(args.get("hidden").cloned().unwrap_or(json!(false))),
         _ => None,
     }
@@ -232,7 +256,14 @@ fn main() -> Result<()> {
     let _ = fs::remove_dir_all(&o.data);
     fs::create_dir_all(&o.data)?;
     let mut db = Db::open(&o.data.join("tinkerbell.db"))?;
-    seed(&mut db, SEED, o.now)?;
+    match &o.seed {
+        Some(file) => seed(
+            &mut db,
+            &fs::read_to_string(file).context("--seed file")?,
+            o.now,
+        )?,
+        None => seed(&mut db, SEED, o.now)?,
+    }
 
     let server = Server::http(("127.0.0.1", o.port))
         .map_err(|e| anyhow::anyhow!("cannot listen on port {}: {e}", o.port))?;

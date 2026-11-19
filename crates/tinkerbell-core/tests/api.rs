@@ -610,3 +610,101 @@ fn due_and_follow_up_come_in_with_the_entry() {
     );
     assert_eq!(d, Value::Null);
 }
+
+#[test]
+fn important_and_due_entries_go_to_the_top() {
+    let db = db();
+    let plain = call(&db, "create_entry", json!({"text": "plain"}));
+    let important = call(
+        &db,
+        "create_entry",
+        json!({"text": "important", "important": true}),
+    );
+    let urgent = call(
+        &db,
+        "create_entry",
+        json!({"text": "urgent", "important": true, "follow_up_at": 1}),
+    );
+    assert_eq!(important["important"], true);
+    assert_eq!(plain["important"], false);
+    // Newest first would give [important, plain]; the due important one leads.
+    let rows = call(&db, "browse", json!({"list": "all"}));
+    let texts: Vec<&str> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts[0], "urgent");
+    assert_eq!(urgent["important"], true);
+    // Important without a due date does not jump the queue.
+    assert_eq!(texts[1], "important");
+}
+
+#[test]
+fn sidebar_counts_follow_the_selected_status() {
+    let db = db();
+    let tag = call(&db, "create_tag", json!({"name": "Work"}));
+    let t = tag["id"].clone();
+    let person = call(&db, "find_or_create_person", json!({"name": "Anna"}));
+    let p = person["id"].clone();
+    let open = call(&db, "create_entry", json!({"text": "a", "tag_ids": [t]}));
+    let done = call(&db, "create_entry", json!({"text": "b", "tag_ids": [t]}));
+    let gone = call(&db, "create_entry", json!({"text": "c", "tag_ids": [t]}));
+    for e in [&open, &done, &gone] {
+        call(
+            &db,
+            "attach_person",
+            json!({"entry_id": e["id"], "person_id": p}),
+        );
+    }
+    call(
+        &db,
+        "set_status",
+        json!({"id": done["id"], "status": "done"}),
+    );
+    call(&db, "delete_entry", json!({"id": gone["id"]}));
+    let tag_count = |list: Value| call(&db, "tag_tree", list)[0]["count"].as_i64().unwrap();
+    let person_count = |list: Value| {
+        call(&db, "person_counts", list)[0]["count"]
+            .as_i64()
+            .unwrap()
+    };
+    assert_eq!(tag_count(json!({"list": "all"})), 1);
+    assert_eq!(person_count(json!({"list": "all"})), 1);
+    assert_eq!(tag_count(json!({"list": "done"})), 1);
+    assert_eq!(person_count(json!({"list": "deleted"})), 1);
+    assert_eq!(tag_count(json!({"list": "waiting"})), 0);
+}
+
+#[test]
+fn phone_lines_are_imported_once_and_keep_their_time() {
+    let db = db();
+    let first = call(
+        &db,
+        "create_entry",
+        json!({"text": "call Frank", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+    );
+    assert_eq!(first["created_at"], 1000);
+    assert_eq!(first["source"], "phone");
+    let seen = call(&db, "phone_seen", json!({"ids": ["abcd1234", "other000"]}));
+    assert_eq!(seen, json!(["abcd1234"]));
+    // The same phone id cannot be imported a second time, and nothing is left behind.
+    let before = call(&db, "list_entries", json!({}))
+        .as_array()
+        .map(Vec::len);
+    assert!(
+        dispatch(
+            &db,
+            "create_entry",
+            json!({"text": "again", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+        )
+        .is_err()
+    );
+    assert_eq!(
+        call(&db, "list_entries", json!({}))
+            .as_array()
+            .map(Vec::len),
+        before
+    );
+}

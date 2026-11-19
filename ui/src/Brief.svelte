@@ -1,11 +1,10 @@
 <script lang="ts">
   // The morning brief view in the main window.
   import { api, type Brief, type Row } from "./lib/api";
-  import { endOfDay } from "./lib/snooze";
+  import { endOfDay, SOON_DAYS } from "./lib/snooze";
 
   let { onopen }: { onopen: (id: number) => void } = $props();
 
-  const SOON_DAYS = 7;
   let brief = $state<Brief | null>(null);
   let error = $state("");
 
@@ -35,7 +34,7 @@
 
 <svelte:window onfocus={load} />
 
-<section class="content brief">
+<section class="content brief" data-help="brief">
   <h2 class="brief-title">Morning brief</h2>
   {#if error}
     <p class="info">{error}</p>

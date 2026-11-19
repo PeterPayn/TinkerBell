@@ -1,12 +1,15 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type Entry, type Tag } from "./lib/api";
+  import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
+  import { api, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
+  import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
-  import DueCard from "./DueCard.svelte";
-  import TagPicker from "./TagPicker.svelte";
+  import TagPopover from "./TagPopover.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-  import { dayKey, fromInputDate, hourOf } from "./lib/snooze";
+  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
+  import { repeatLabel } from "./lib/repeat";
+  import { smartOf, stripTokens, tokenNames, type Pending } from "./lib/spark";
 
   let line = $state("");
   let info = $state("");
@@ -22,14 +25,57 @@
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
   let inbox = $state(false);
+  // Important is for the next entry only, like Due: a flag that sticks to every later thought would be a trap.
+  let important = $state(false);
   // Due date for the next entry only ("YYYY-MM-DD"). Unlike Inbox and Private it
   // does not stay on: a date that sticks to every later thought would be a trap.
   let due = $state<string | null>(null);
-  let picking = $state(false); // the all-tags list replaces the line
+  // The full tag or person list opens upward from its "+N" button. The window grows up by POP_H,
+  // so the line stays where it is on screen (owner rule, 2026-11-19).
+  const POP_H = 156;
+  let popup = $state<{ kind: "tags" | "persons"; left: number } | null>(null);
+  let allTags = $state<Tag[]>([]);
+
+  // Persons work like tags, with a flat list. Chips switched on stay on for the
+  // next entry. A typed `+Name` counts for this entry only and never turns a chip
+  // on. A typed `-Name` switches an active person off for this entry only.
+  // The row shows the active ones, then the typed ones, then the most recent.
+  // At least two slots after the tags (N13), up to as many as fit (fold() trims them first); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
+  const PERSON_ROW = 2;
+  const PERSON_MAX = 8;
+  let personCap = $state(PERSON_MAX); // person slots that fit in the top line right now
+  let personChips = $state<Person[]>([]); // every live person, most recent first
+  let pickedPersons = $state<Person[]>([]);
+  let typedPersons = $state<{ name: string; person: Person | null }[]>([]);
+  type PItem = { key: string; name: string; person: Person | null; active: boolean; once: boolean; off: boolean };
+  let pItems = $derived.by(() => {
+    const items: PItem[] = [];
+    const seen = new Set<string>();
+    const typed = new Set(typedPersons.map((t) => (t.person?.name ?? t.name).toLowerCase()));
+    const add = (name: string, person: Person | null, active: boolean) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({ key, name, person, active, once: typed.has(key) && !active, off: active && offNames.includes(key) });
+    };
+    // Stable order (ui-ux.md): the recency ranking, so a click never moves a chip.
+    // Active or typed names that do not fit the slots follow at the end.
+    for (const p of personChips.slice(0, personCap)) add(p.name, p, activePersons.some((x) => x.id === p.id));
+    for (const p of activePersons) add(p.name, p, true);
+    for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false);
+    return items;
+  });
+  // Persons that do not fit in the slots: they fold into "+N".
+  let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
+  function togglePerson(p: Person) {
+    const on = activePersons.some((x) => x.id === p.id);
+    if (onEntry((id) => (on ? api.detachPerson(id, p.id) : api.attachPerson(id, p.id)))) return;
+    pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
+    input?.focus();
+  }
 
   // `#word` tokens in the line. They stay in the line and only become tags of
   // this one entry when Enter is pressed. The sticky chips are never touched.
-  type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "due"; date?: string };
   let pending = $state<Pending[]>([]);
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
@@ -37,28 +83,38 @@
   let loose = $derived(pending.filter((p) => !p.smart && (!p.tag || !row.some((c) => c.id === p.tag!.id))));
   let typedInbox = $derived(pending.some((p) => p.smart === "inbox"));
   let typedPrivate = $derived(pending.some((p) => p.smart === "private"));
+  let typedImportant = $derived(pending.some((p) => p.smart === "important"));
+  let typedEvery = $derived(pending.find((p) => p.smart === "every")?.rule ?? null);
   let typedDue = $derived(pending.find((p) => p.smart === "due")?.date ?? null);
   let effDue = $derived(typedDue ?? due);
 
   // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
+  // `hintKind`: `#` tags, `+` persons, `-` an active person to switch off.
   let hint = $state<string | null>(null);
-  let suggestions = $state<Tag[]>([]);
+  let hintKind = $state<"tag" | "plus" | "minus">("tag");
+  let suggestions = $state<(Tag | Person)[]>([]);
+  const sigil = (k: "tag" | "plus" | "minus") => (k === "tag" ? "#" : k === "plus" ? "+" : "-");
   let sel = $state(0);
   let lookup = 0;
 
-  // Due counter and the cards that replace the line: the due walk-through and
-  // the morning brief prompt. Rechecked every minute and whenever Spark gets focus.
+  // Due counter (a label only) and the cards that replace the line: the morning brief prompt
+  // and the all-tags list. Rechecked every minute and whenever Spark gets focus.
   let dueCount = $state(0);
-  let walking = $state(false);
   let asking = $state(false);
 
   async function refreshDue() {
     try {
-      dueCount = await api.reviewCount();
       const now = await api.now();
+      // Copies of repeating entries; a read-only database must not stop the counter.
+      await api.runRecurrences(dayKey(now)).catch(() => 0);
+      dueCount = await api.reviewCount();
       if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
-        asking = true;
-        walking = false;
+        // An empty brief is not worth asking about. It is checked again every minute,
+        // so it still shows up once something becomes due.
+        const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
+        if (b.due.length + b.soon.length + b.untouched.length > 0) {
+          asking = true;
+        }
       }
     } catch {
       // The counter is a convenience: a failed refresh shows the old number.
@@ -68,7 +124,6 @@
   setInterval(refreshDue, 60_000);
 
   function closeCard() {
-    walking = false;
     asking = false;
     refreshDue();
     input?.focus();
@@ -77,26 +132,66 @@
   // Rebuild the row. Tags that stay keep their place, so chips never jump
   // under the mouse; new ones go on the end.
   function layout() {
-    const ids = new Set(picked.map((p) => p.id));
-    const active = [...chips.filter((c) => ids.has(c.id)), ...picked.filter((p) => !chips.some((c) => c.id === p.id))];
+    const ids = new Set(activeTags.map((p) => p.id));
+    const active = [...chips.filter((c) => ids.has(c.id)), ...activeTags.filter((p) => !chips.some((c) => c.id === p.id))];
     const target = [...active, ...chips.filter((c) => !ids.has(c.id))].slice(0, Math.max(ROW_MAX, active.length));
     const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
     row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
   }
-  function refreshChips() {
-    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(() => {});
+  // At startup the database may not be ready yet; a failed read is retried until it works,
+  // so the tags are there when Spark first shows instead of after the first click.
+  function refreshChips(retries = 20) {
+    const retry = () => {
+      if (retries > 0) setTimeout(() => refreshChips(retries - 1), 250);
+    };
+    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(retry);
+    api.chipPersons(500).then((c) => {
+      personChips = c;
+      // A person deleted elsewhere must not stay switched on here.
+      pickedPersons = pickedPersons.flatMap((p) => c.filter((x) => x.id === p.id));
+    }).catch(() => {});
   }
   refreshChips();
 
-  const isPicked = (t: Tag) => picked.some((p) => p.id === t.id);
-  // From the all-tags list: switch it on and make sure its chip is in the row.
-  function activate(t: Tag) {
-    if (!isPicked(t)) picked = [...picked, t];
-    layout();
-    closePicker();
+  // Walking back with Up shows the chips of that earlier entry, and a click changes that entry. Otherwise the sticky state for the next entry.
+  let entryView = $state<Detail | null>(null);
+  const viewing = $derived(entryView !== null);
+  const activeTags = $derived(viewing ? entryView!.tags : picked);
+  const activePersons = $derived(viewing ? entryView!.persons : pickedPersons);
+  const onInbox = $derived(viewing ? entryView!.inbox : inbox);
+  const onPrivate = $derived(viewing ? entryView!.private : priv);
+  const onImportant = $derived(viewing ? entryView!.important : important);
+  const shownDue = $derived(viewing ? (entryView!.follow_up_at !== null ? toInputDate(entryView!.follow_up_at) : null) : effDue);
+  /** While an earlier entry is on the line, a chip click changes that entry. Returns true when it did. */
+  function onEntry(job: (id: number) => Promise<unknown>): boolean {
+    if (!viewing) return false;
+    const id = entryView!.id;
+    void (async () => {
+      try {
+        await job(id);
+        await showEntry();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : String(e));
+      }
+      input?.focus();
+    })();
+    return true;
   }
-  function closePicker() {
-    picking = false;
+  const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
+  async function openPopup(kind: "tags" | "persons", event: MouseEvent) {
+    if (popup?.kind === kind) {
+      closePopup();
+      return;
+    }
+    const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
+    if (kind === "tags") api.listTags().then((t) => (allTags = t)).catch(() => {});
+    if (!popup) await api.setSparkHeight(window.innerHeight + POP_H).catch(() => {});
+    popup = { kind, left };
+  }
+  function closePopup() {
+    if (!popup) return;
+    popup = null;
+    api.setSparkHeight(window.innerHeight - POP_H).catch(() => {});
     input?.focus();
   }
 
@@ -106,6 +201,13 @@
     input?.focus();
     const today = dayKey(await api.now());
     const steps = await Promise.all(DUE_STEPS.map((w) => api.parseDue(w, today)));
+    if (viewing) {
+      const cur = shownDue;
+      const k = cur === null ? -1 : steps.indexOf(cur);
+      const next = cur === null ? steps[0] : k >= 0 && k < steps.length - 1 ? steps[k + 1] : null;
+      onEntry((id) => api.updateEntry(id, { follow_up_at: next === null ? null : fromInputDate(next) }));
+      return;
+    }
     const at = due === null ? -1 : steps.indexOf(due);
     due = due === null ? steps[0] : at >= 0 && at < steps.length - 1 ? steps[at + 1] : null;
   }
@@ -113,35 +215,16 @@
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
-  // A `#word` that is a smart tag (`#inbox`, `#private`, `#due:fri`), or null.
-  async function smartOf(name: string): Promise<Pending | null> {
-    const low = name.toLowerCase();
-    if (low === "inbox" || low === "private") return { name, tag: null, smart: low };
-    if (low.startsWith("due:")) {
-      const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
-      if (date) return { name, tag: null, smart: "due", date };
-    }
-    return null;
-  }
   function toggle(t: Tag) {
-    picked = isPicked(t) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
+    const on = isPicked(t);
+    if (onEntry((id) => (on ? api.detachTag(id, t.id) : api.attachTag(id, t.id)))) return;
+    picked = picked.some((p) => p.id === t.id) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
     input?.focus();
   }
-  // Names of the `#word` tokens in a line. Without `last`, a token still being
-  // typed (no space after it yet) is left out.
-  function tokenNames(text: string, last: boolean): string[] {
-    const names: string[] = [];
-    for (const m of text.matchAll(/(?<=^|\s)#([^\s#]+)/g)) {
-      if (!last && m.index + m[0].length === text.length) continue;
-      if (!names.some((n) => n.toLowerCase() === m[1].toLowerCase())) names.push(m[1]);
-    }
-    return names;
-  }
-  const stripTokens = (text: string) => text.replace(/(?<=^|\s)#[^\s#]+\s?/g, "").trim();
-
   function clearPending() {
     resolveRun++; // a lookup still running must not bring the chips back
     pending = [];
+    typedPersons = [];
   }
 
   async function resolvePending() {
@@ -156,21 +239,63 @@
       const found = await api.findTags(name, 50);
       out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
-    if (mine === resolveRun) pending = out;
+    const people: { name: string; person: Person | null }[] = [];
+    for (const name of editing ? [] : plusNames(line, false)) {
+      const found = await api.findPersons(name, 50);
+      people.push({ name, person: found.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null });
+    }
+    if (mine === resolveRun) {
+      pending = out;
+      typedPersons = people;
+      await autocase();
+    }
+  }
+
+  // A finished word (a space follows it) takes the casing of the tag or person it names:
+  // #imPORTant becomes #important, #proj1 becomes #Proj1, +ivan becomes +Ivan. New names stay as typed.
+  const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  async function autocase() {
+    if (editing) return;
+    let next = line;
+    for (const p of pending) {
+      const name = p.smart ? p.name.toLowerCase() : p.tag?.name;
+      if (!name || name === p.name) continue;
+      next = next.replace(new RegExp(String.raw`(?<=^|\s)#${reEsc(p.name)}(?=\s)`, "giu"), () => `#${name}`);
+    }
+    const swapPerson = (sign: string, typed: string, name: string) => {
+      next = next.replace(new RegExp(String.raw`(?<=^|\s)${reEsc(sign)}("?)${reEsc(typed)}\1(?=\s)`, "giu"), (_m, q) => `${sign}${q}${name}${q}`);
+    };
+    for (const t of typedPersons) if (t.person) swapPerson("+", t.name, t.person.name);
+    for (const p of pickedPersons) swapPerson("-", p.name, p.name);
+    if (next === line) return;
+    const at = input?.selectionStart ?? null;
+    line = next;
+    await tick();
+    if (at !== null) input?.setSelectionRange(at, at);
+    syncMirror();
   }
 
   async function oninput() {
     resolvePending();
-    const m = /(^|\s)#([^\s#]*)$/.exec(editing ? "" : line);
-    hint = m ? m[2] : null;
+    const text = editing ? "" : line;
+    const m = /(^|\s)#([^\s#]*)$/.exec(text);
+    const p = m ? null : personHint(text, pickedPersons.length > 0);
+    hintKind = m ? "tag" : (p?.kind ?? "tag");
+    hint = m ? m[2] : p ? p.text : null;
     sel = 0;
     const mine = ++lookup;
     if (hint !== null) {
-      const found = await api.findTags(hint);
+      const low = hint.toLowerCase();
+      const found: (Tag | Person)[] =
+        hintKind === "tag"
+          ? await api.findTags(hint)
+          : hintKind === "plus"
+            ? await api.findPersons(hint)
+            : pickedPersons.filter((x) => x.name.toLowerCase().includes(low)).sort((a, b) => Number(b.name.toLowerCase().startsWith(low)) - Number(a.name.toLowerCase().startsWith(low)));
       if (mine === lookup) {
         suggestions = found;
         // A name typed in full picks that tag, not a longer one that starts with it.
-        sel = Math.max(0, found.findIndex((t) => t.name.toLowerCase() === hint!.toLowerCase()));
+        sel = Math.max(0, found.findIndex((t) => t.name.toLowerCase() === low));
       }
     } else {
       suggestions = [];
@@ -178,23 +303,29 @@
   }
 
   function closeHint() {
+    lookup++; // a lookup still running must not bring the list back
     hint = null;
     suggestions = [];
   }
 
-  function pick(t: Tag) {
-    line = line.replace(/(?<=^|\s)#[^\s#]*$/, `#${t.name} `);
+  function pick(t: Tag | Person) {
+    line =
+      hintKind === "tag"
+        ? line.replace(/(?<=^|\s)#[^\s#]*$/, `#${t.name} `)
+        : line.replace(TRAILING(hintKind === "plus" ? "+" : "-"), `${sigil(hintKind)}${quoteName(t.name)} `);
     closeHint();
     resolvePending();
     input?.focus();
   }
 
   // Up-arrow walk through the newest entries. `at` -1 means not walking.
-  let recent: Entry[] = [];
+  let recent = $state<Entry[]>([]);
   let at = $state(-1);
   let draft = "";
   let walk: Promise<void> = Promise.resolve();
   let editing = $derived(at >= 0);
+  // Active persons switched off for this entry by a typed `-Name`.
+  let offNames = $derived(minusNames(editing ? "" : line, false, pickedPersons.map((p) => p.name)).map((n) => n.toLowerCase()));
 
   // The saved-text ghost that fades out above the line. `saves` restarts it.
   let ghost = $state("");
@@ -203,10 +334,59 @@
 
   api.status().then((s) => {
     hotkey = s.hotkey;
-    const parts = [`Hotkey ${s.hotkey}: ${s.hotkey_ok ? "ok" : "NOT registered"}`];
+    // Only a problem is worth a line under the field: Spark stays snug when all is well.
+    const parts: string[] = [];
+    if (!s.hotkey_ok) parts.push(`Hotkey ${s.hotkey}: NOT registered`);
     if (s.note) parts.push(s.note);
     info = parts.join(" · ");
   });
+
+  // Set when something without a help text was clicked in help mode: the line then takes the note.
+  let helpNote = $state<{ what: string } | null>(null);
+  $effect(() => {
+    if (!helpMode.on && helpNote) {
+      helpNote = null;
+      line = "";
+    }
+  });
+  async function saveHelpNote() {
+    const n = helpNote;
+    const text = line.trim();
+    if (!n || !text) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: Spark). I wrote: ${text}`, [tag.id], false, true);
+      flash("Noted in your Inbox (help-request).");
+    } catch (e) {
+      flash(`Could not save the note: ${e}`);
+    }
+    helpNote = null;
+    line = "";
+    syncMirror();
+  }
+
+  // Help mode: the help itself is in TinkerBell, so a click here sends it the topic and brings it up.
+  onMount(() =>
+    installHelpMode(async (topic, e) => {
+      // While the line takes the note, a click in it is just a click in the field.
+      if (helpNote && (e.target as HTMLElement).closest(".line-wrap")) return;
+      if (!topic) {
+        // No help text: the normal line becomes the note field (Enter saves it for the developer).
+        helpNote = { what: describeClick(e.target as HTMLElement) };
+        line = "";
+        input?.focus();
+        return;
+      }
+      helpNote = null;
+      setHelp(false);
+      try {
+        await api.gotoSet(`help:${topic}`);
+        await api.openMain();
+      } catch {
+        flash("Could not open TinkerBell.");
+      }
+    }),
+  );
 
   // Files dropped on Spark go to the Inbox; the result shows on the info line.
   let infoTimer: ReturnType<typeof setTimeout>;
@@ -238,16 +418,25 @@
     at = -1;
     recent = [];
     draft = "";
+    entryView = null;
+    layout();
   }
 
   async function save() {
+    if (helpNote) {
+      await saveHelpNote();
+      return;
+    }
     const raw = line;
     const names = editing ? [] : tokenNames(raw, true);
-    const text = (editing ? raw : stripTokens(raw)).trim();
+    const activeNames = pickedPersons.map((p) => p.name);
+    const plus = editing ? [] : plusNames(raw, true);
+    const off = editing ? [] : minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
+    const text = (editing ? raw : composeText(stripTokens(raw), activeNames)).trim();
     closeHint();
     if (!text) {
       // Tags apply to the entry being saved, so a line of only tags saves nothing.
-      if (names.length > 0) flash("Tags go with an entry: add some text first");
+      if (names.length > 0 || off.length > 0) flash("Tags and persons go with an entry: add some text first");
       else line = "";
       return;
     }
@@ -264,19 +453,30 @@
         const ids = picked.map((t) => t.id);
         let asPrivate = priv;
         let asInbox = inbox;
+        let asImportant = important;
         let dueDate = due;
+        let repeat: Rule | null = null;
         for (const name of names) {
           const smart = await smartOf(name);
           if (smart?.smart === "inbox") asInbox = true;
           else if (smart?.smart === "private") asPrivate = true;
+          else if (smart?.smart === "important") asImportant = true;
           else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
+          else if (smart?.smart === "every") repeat = smart.rule ?? null;
           else {
             const tag = await api.findOrCreateTag(name);
             if (!ids.includes(tag.id)) ids.push(tag.id);
           }
         }
-        await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null);
+        const personIds = pickedPersons.filter((p) => !off.includes(p.name.toLowerCase())).map((p) => p.id);
+        for (const name of plus) {
+          const person = await api.findOrCreatePerson(name);
+          if (!personIds.includes(person.id)) personIds.push(person.id);
+        }
+        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
+        if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
         due = null;
+        important = false;
         refreshChips();
       }
       show(text);
@@ -286,6 +486,7 @@
         line = raw;
         ({ recent, at, draft } = walkState);
         resolvePending();
+        if (at >= 0) void showEntry();
       }
       info = e instanceof Error ? e.message : String(e);
     }
@@ -303,24 +504,69 @@
       return;
     }
     line = recent[at].text; // unsaved changes to the previous one are dropped
+    await showEntry();
   }
 
-  function newer() {
+  // The chips follow the entry that is on the line.
+  async function showEntry() {
+    const id = recent[at]?.id;
+    if (id === undefined) return;
+    try {
+      const d = await api.detail(id);
+      if (recent[at]?.id === id) {
+        entryView = d;
+        recent[at].private = d.private; // the blur follows the Private chip
+      }
+    } catch {
+      entryView = null;
+    }
+    layout();
+  }
+
+  async function newer() {
     if (!editing) return;
     if (at > 0) {
       at -= 1;
       line = recent[at].text;
+      await showEntry();
     } else {
       line = draft;
       stopWalking();
     }
   }
 
+  // A private entry reached with Up or Down stays blurred until Enter, Backspace or
+  // Space is pressed. That one key press only unblurs; it is not used as input.
+  let revealed = $state(false);
+  let blurred = $derived(editing && !!recent[at]?.private && !revealed);
+  $effect(() => {
+    void at;
+    revealed = false;
+  });
+
   function onkeydown(event: KeyboardEvent) {
+    if (popup && event.key === "Escape") {
+      event.preventDefault();
+      closePopup();
+      return;
+    }
+    if (blurred) {
+      if (event.key === "Enter" || event.key === "Backspace" || event.key === " ") {
+        event.preventDefault();
+        revealed = true;
+        return;
+      }
+      if (!["ArrowUp", "ArrowDown", "Escape", "Tab"].includes(event.key)) {
+        event.preventDefault();
+        return;
+      }
+    }
     const listOpen = hint !== null && suggestions.length > 0;
     // Tab completes the name in the line. Enter completes it only when the typed
     // part is not already a whole tag name; otherwise Enter saves the entry.
-    const partial = listOpen && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
+    // Persons: Enter always saves (an unknown name is created), except in `-`,
+    // where a partial name has nothing to create and is completed first.
+    const partial = listOpen && hintKind !== "plus" && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
     if (listOpen && (event.key === "Tab" || (event.key === "Enter" && partial))) {
       event.preventDefault();
       pick(suggestions[sel]);
@@ -352,24 +598,62 @@
     }
   }
 
-  // Responsive layout (N3): the fewest rows that fit, decided by width.
-  // 1 row from 1400 px, 2 rows from 760 px, else 3. Give-way order when tight:
-  // the hint hides, then tag chips fold into "+N", then the next layout.
-  const ROW_FLOOR: Record<number, number> = { 1: 56, 2: 96, 3: 140 };
-  const MAX_H = 220;
+  // Completed `#tag` and `+person` words are drawn as coloured tags behind the text; the line
+  // itself stays plain text. A word counts once a space follows it, so Backspace on that space
+  // turns it back into normal text.
+  type Seg = { text: string; kind?: "tag" | "smart" | "person"; color?: string; fresh?: boolean };
+  let segments = $derived.by((): Seg[] => {
+    if (editing) return [{ text: line }];
+    const re = /(?<=^|\s)(?:#([^\s#]+)|\+(?:"([^"]+)"|(\p{L}[\p{L}\p{N}_'’-]*)))(?=\s)/gu;
+    const out: Seg[] = [];
+    let last = 0;
+    for (const m of line.matchAll(re)) {
+      if (m.index > last) out.push({ text: line.slice(last, m.index) });
+      if (m[1] !== undefined) {
+        const found = pending.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
+        out.push(
+          found?.smart
+            ? { text: m[0], kind: "smart" }
+            : { text: m[0], kind: "tag", color: found?.tag?.color ?? undefined, fresh: !!found && !found.tag },
+        );
+      } else {
+        const name = (m[2] ?? m[3]).toLowerCase();
+        const found = typedPersons.find((x) => (x.person?.name ?? x.name).toLowerCase() === name);
+        out.push({ text: m[0], kind: "person", fresh: !!found && !found.person });
+      }
+      last = m.index + m[0].length;
+    }
+    if (last < line.length) out.push({ text: line.slice(last) });
+    return out;
+  });
+  let mirror: HTMLDivElement | undefined = $state();
+  const syncMirror = () => {
+    if (mirror && input) mirror.scrollLeft = input.scrollLeft;
+  };
+
+  // Layout (N13): one layout at every width. Thin grip row, then the top line
+  // (chips left, buttons right), then the field. Height comes first, width
+  // second: when the top line is too narrow, tag chips fold into "+N".
+  const MIN_H = 56;
   let width = $state(window.innerWidth);
-  let rows = $derived(width >= 1400 ? 1 : width >= 760 ? 2 : 3);
-  let card = $derived(asking || walking || picking);
+  const MAX_H = 220;
+  let card = $derived(asking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
-  let hintOn = $state(true);
-  let shown = $state(Infinity); // sticky chips shown before "+N"
-  let expanded = $state(false); // "+N" pressed: chips wrap and the window grows
-  let ready = false;
+  let shown = $state(Infinity); // unselected tag chips shown before "+N"
+  let shownSel = $state(Infinity); // selected tag chips shown (they only fold when even they do not fit)
+  // Selected tags always stay in the visible row, in row order. Only unselected ones fold into "+N" first.
+  let visibleRow = $derived.by(() => {
+    let free = shown;
+    let sel = shownSel;
+    return row.filter((t) => (isPicked(t) ? sel-- > 0 : free-- > 0));
+  });
+  // "+N" lights up when a selected tag is hidden in it.
+  let hiddenSelected = $derived(row.some((t) => isPicked(t) && !visibleRow.some((v) => v.id === t.id)));
 
   function needed(): number {
     if (card) return MAX_H;
-    return Math.min(MAX_H, Math.max(ROW_FLOOR[rows], grid ? grid.offsetHeight : 0));
+    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)) + (popup ? POP_H : 0);
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
@@ -380,82 +664,102 @@
     }
   }
   async function fold() {
-    hintOn = rows === 2;
     shown = Infinity;
-    if (rows === 3 || expanded) return;
+    shownSel = Infinity;
+    personCap = PERSON_MAX;
     await tick();
-    if (hintOn && chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth) {
-      hintOn = false;
+    const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
+    // Spare width shows more persons; when short, persons shrink to their minimum first, then tags fold.
+    while (over() && personCap > PERSON_ROW) {
+      personCap--;
       await tick();
     }
-    let n = row.length;
-    while (chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && n > 0) {
+    let n = row.filter((t) => !isPicked(t)).length;
+    while (over() && n > 0) {
       n--;
       shown = n;
       await tick();
     }
+    // No room even for the selected ones: the last of them fold into "+N", which lights up.
+    let s = row.filter((t) => isPicked(t)).length;
+    while (over() && s > 0) {
+      s--;
+      shownSel = s;
+      await tick();
+    }
   }
   $effect(() => {
-    void [width, rows, row.length, loose.length, expanded, effDue];
-    fold().then(() => tick()).then(() => fit(false));
+    void [width, row.length, activeTags.length, activePersons.length, viewing, loose.length, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
+    fold().then(() => tick()).then(() => fit(true));
   });
   $effect(() => {
-    void [rows, card, expanded];
-    tick().then(() => {
-      fit(ready);
-      ready = true;
-    });
+    void [card];
+    tick().then(() => fit(true));
   });
 </script>
 
 <!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" class:on={inbox} class:once={typedInbox && !inbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { inbox = !inbox; input?.focus(); }}>
+  <button type="button" class="chip smart" data-help="smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
   </button>
-  <button type="button" class="chip smart" class:on={priv} class:once={typedPrivate && !priv} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { priv = !priv; input?.focus(); }}>
+  <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
-  <button type="button" class="chip smart" class:on={due !== null} class:once={typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{effDue ? dueText(effDue) : "Due"}
+  <button type="button" class="chip smart" data-help="smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
+  <button type="button" class="chip smart duechip" data-help="smart" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{shownDue ? dueText(shownDue) : "Due"}
+  </button>
+  {#if typedEvery}
+    <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
+  {/if}
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
 
-<div class="spark-root r{rows}" class:card>
+<div class="spark-root" class:card style:padding-top={popup ? `${POP_H}px` : undefined}>
+{#if popup}
+  <div class="popzone" style:height="{POP_H}px">
+    <TagPopover
+      left={popup.left}
+      kind={popup.kind}
+      items={popup.kind === "tags" ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t), ref: t })) : personChips.map((p) => ({ id: p.id, name: p.name, color: null, on: activePersons.some((x) => x.id === p.id), ref: p }))}
+      onpick={(ref) => (popup?.kind === "tags" ? toggle(ref as Tag) : togglePerson(ref as Person))}
+    />
+  </div>
+{/if}
 <div class="grid" bind:this={grid}>
-<div class="grip" data-tauri-drag-region></div>
+<div class="grip" data-help="capture" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
 <WindowButtons kind="spark" {hotkey} />
 {#if card}
   <div class="card-area">
     {#if asking}
       <BriefPrompt onclose={closeCard} />
-    {:else if picking}
-      <TagPicker activeIds={picked.map((p) => p.id)} onpick={activate} onclose={closePicker}>
-        {@render smartChips()}
-      </TagPicker>
-    {:else}
-      <DueCard onclose={closeCard} onchange={refreshDue} />
     {/if}
   </div>
 {:else}
-  <div class="line-wrap">
+  <div class="line-wrap" data-help="capture">
+    <div class="line-mirror" aria-hidden="true" bind:this={mirror}>{#each segments as seg}{#if seg.kind}<span class="tok {seg.kind}" class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
     <!-- svelte-ignore a11y_autofocus -->
     <input
       id="line"
+      class:blurred
+      readonly={blurred}
       class:editing
       class:saving={ghost !== ""}
       type="text"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Type a thought, press Enter"
+      placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, press Enter"}
       autofocus
       bind:this={input}
       bind:value={line}
-      {oninput}
+      oninput={() => { oninput(); syncMirror(); }}
+      onscroll={syncMirror}
       {onkeydown}
     />
     {#key saves}
@@ -466,38 +770,52 @@
     {#if hint !== null}
       <div class="chips suggest" role="listbox">
         {#each suggestions as t, i (t.id)}
-          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>#{t.name}</button>
+          <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>{hintKind === "tag" ? "#" : ""}{t.name}</button>
         {:else}
-          <span class="info">{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}</span>
+          <span class="info">
+            {#if hintKind === "tag"}{hint === "" ? "No tags yet" : `New tag "${hint}": press Enter`}
+            {:else if hintKind === "plus"}{hint === "" ? "Type a name: Enter creates a new person" : `New person "${hint}": press Enter`}
+            {:else}No active person matches{/if}
+          </span>
         {/each}
       </div>
     {:else}
       <!-- Mouse down on a chip must not take focus from the line. -->
-      <div class="chips" class:wrap={expanded} role="group" aria-label="Tags" bind:this={chipsEl}>
+      <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl}>
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
-        {#each row.slice(0, shown) as t (t.id)}
-          <button type="button" class="chip tagchip" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{#if isPicked(t)}✓ {/if}{t.name}</button>
+        {#each visibleRow as t (t.id)}
+          <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if shown < row.length}
-          <button type="button" class="chip more" title="Show all tags" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{row.length - shown}</button>
+        {#if visibleRow.length < row.length}
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{row.length - visibleRow.length}</button>
+        {/if}
+        {#if pItems.length > 0}
+          <span class="sep" aria-hidden="true"></span>
+          {#each pItems as it (it.key)}
+            {#if it.person}
+              <button type="button" class="chip personchip" data-help="persons" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
+            {:else}
+              <span class="chip personchip once fresh" title="Only for the entry you are typing">{it.name} · new</span>
+            {/if}
+          {/each}
+        {/if}
+        {#if pHidden > 0}
+          <button type="button" class="chip more" data-help="capture" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
-        <button type="button" class="chip more" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
-        {#if expanded}
-          <button type="button" class="chip more" title="Fold the tags again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
-        {/if}
+        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>▾</button>
       </div>
     {/if}
     <div class="flags">
       {#if dueCount > 0}
-        <button type="button" class="chip due" title="Walk through what is due" onmousedown={(e) => e.preventDefault()} onclick={() => { walking = !walking; asking = false; if (!walking) input?.focus(); }}>Due {dueCount}</button>
+        <span class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}
     </div>
   </div>
-  <p id="info" class="hint">{info || (hintOn && rows === 2 ? "Enter save · ↑↓ recent" : "")}</p>
+  <p id="info" class="hint" data-help="capture">{info}</p>
 {/if}
 </div>
 </div>
