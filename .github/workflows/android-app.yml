@@ -5,6 +5,9 @@ name: android-app
 # Always: a debug APK (sideload test). With the four upload-key secrets: also the signed bundle for Play.
 on:
   workflow_dispatch:
+  push: # TEMP: one test run from this branch, removed in the next commit
+    branches: [claude/bigger-handover-button]
+    paths: [android-app/**]
 
 jobs:
   build:
