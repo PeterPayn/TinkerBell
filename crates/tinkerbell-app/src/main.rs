@@ -37,6 +37,9 @@ const SPARK_MAX_HEIGHT: f64 = 220.0;
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
 static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
 static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
+/// Spark was hidden or minimized when the hotkey or tray summoned it. Esc on an
+/// empty line then puts it away again instead of only returning focus.
+static SPARK_WAS_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Clone)]
 struct Status {
@@ -598,10 +601,27 @@ fn watch_drop_folder(app: AppHandle) {
     });
 }
 
-/// Give focus back to the window that was in front before Spark.
+/// Esc on an empty Spark line. Spark that was summoned from hidden or
+/// minimized goes back to the tray; one that was already open stays and only
+/// gives focus back to the window that was in front before.
 #[tauri::command]
-fn release_focus() {
-    focus::restore();
+fn release_focus(app: AppHandle) {
+    if SPARK_WAS_HIDDEN.swap(false, Ordering::SeqCst) {
+        hide_spark(&app);
+    } else {
+        focus::restore();
+    }
+}
+
+/// Close both windows for real (the webviews shut down), then end the process,
+/// so no file in the exe's folder stays in use and the folder can be moved.
+fn shutdown(app: &AppHandle) {
+    for label in [SPARK, MAIN] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.destroy();
+        }
+    }
+    app.exit(0);
 }
 
 /// Show the main window and give it keyboard focus.
@@ -683,7 +703,7 @@ fn toggle_maximize(app: AppHandle) {
 }
 
 /// Close button: closes only its own window. Spark also drops its tray icon.
-/// When both windows are closed, the app exits. The tray menu's Quit exits at once.
+/// When both windows are closed, the app shuts down. The tray menu's Quit does so at once.
 #[tauri::command]
 fn close_window(app: AppHandle, which: String) {
     close_one(&app, &which);
@@ -706,7 +726,7 @@ fn close_one(app: &AppHandle, which: &str) {
         }
     }
     if SPARK_CLOSED.load(Ordering::SeqCst) && MAIN_CLOSED.load(Ordering::SeqCst) {
-        app.exit(0);
+        shutdown(app);
     }
 }
 
@@ -731,7 +751,7 @@ fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main(app),
             "spark" => hide_spark(app),
-            "quit" => app.exit(0),
+            "quit" => shutdown(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -758,6 +778,9 @@ fn summon(app: &AppHandle) {
         let _ = tray.set_visible(true);
     }
     if let Some(window) = app.get_webview_window(SPARK) {
+        if !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false) {
+            SPARK_WAS_HIDDEN.store(true, Ordering::SeqCst);
+        }
         focus::remember();
         let _ = window.unminimize();
         let _ = window.show();
