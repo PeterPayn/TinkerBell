@@ -5,6 +5,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import Persons from "./Persons.svelte";
+  import Today from "./Today.svelte";
   import About from "./About.svelte";
   import DatabaseDialog from "./DatabaseDialog.svelte";
   import EndOfDay from "./EndOfDay.svelte";
@@ -20,12 +21,12 @@
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
+    { id: "all", label: "All" },
     { id: "inbox", label: "Inbox" },
     { id: "review", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
-    { id: "all", label: "All" },
     { id: "deleted", label: "Deleted" },
   ];
   const sorts: { id: Sort; label: string }[] = [
@@ -451,8 +452,8 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={showHelp} onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showSettings} onclick={() => view("settings")}>Settings</button>
+      <button type="button" class="tb-btn" class:on={showHelp} onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" onclick={() => (showDatabase = true)}>Database</button>
       <button type="button" class="tb-btn" onclick={() => (showAbout = true)}>About</button>
     </nav>
@@ -510,25 +511,27 @@
       <input bind:this={picker} type="file" accept=".txt,.csv,.md" multiple hidden onchange={pickFiles} />
     </header>
 
-    {#if filters.length || personFilters.length}
-      <div class="filters" role="group" aria-label="Filters">
-        {#each filters as id (id)}
-          {@const t = tags.find((x) => x.id === id)}
-          {#if t}
-            <button type="button" class="chip on" onclick={() => toggleFilter(id)}>
-              <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>{t.name} ✕
-            </button>
-          {/if}
-        {/each}
-        {#each personFilters as id (id)}
-          {@const p = persons.find((x) => x.id === id)}
-          {#if p}
-            <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>+{p.name} ✕</button>
-          {/if}
-        {/each}
-        <button type="button" class="chip" onclick={() => ((filters = []), (personFilters = []))}>Clear</button>
-      </div>
-    {/if}
+    <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
+    <div class="filters" role="group" aria-label="Filters">
+      {#if list !== "all"}
+        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
+      {/if}
+      {#each filters as id (id)}
+        {@const t = tags.find((x) => x.id === id)}
+        {#if t}
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color_effective ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
+        {/if}
+      {/each}
+      {#each personFilters as id (id)}
+        {@const p = persons.find((x) => x.id === id)}
+        {#if p}
+          <button type="button" class="chip on personchip" onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+        {/if}
+      {/each}
+      {#if list !== "all" || filters.length || personFilters.length}
+        <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []))}>Clear</button>
+      {/if}
+    </div>
 
     {#if list === "review"}<PileUps onchange={refresh} />{/if}
 
@@ -568,7 +571,7 @@
             <span class="meta">
               {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
               {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person">+{p}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person">{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
               <span class="date">{day(r.created_at)}</span>
             </span>
@@ -582,6 +585,8 @@
 
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
+  {:else if !showBrief && !showHelp && !showSettings}
+    <Today onopen={(id) => (selected = id)} />
   {/if}
 </div>
 </div>

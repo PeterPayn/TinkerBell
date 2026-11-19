@@ -32,19 +32,19 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it. Tags that do not fit fold into +N; click it to see them all. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. The app ends when both are closed; tray menu Quit ends it at once.",
+        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it. Tags and persons that do not fit fold into +N; click it to open the list of all of them. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
         "In a narrow TinkerBell window an open entry fills the window: Close brings the list back with your search and filters intact. When it is very narrow, the ☰ button opens the sidebar.",
-        "Esc clears the line. Esc on an empty line hands focus back to the app you came from.",
-        "Up and Down walk through your newest entries. Change the text and press Enter to save the fix.",
+        "Esc clears the line. Esc on an empty line hands focus back to the app you came from. If Spark was hidden or minimized when you pressed the hotkey, Esc puts it away again.",
+        "Up and Down walk through your newest entries. Change the text and press Enter to save the fix. A private entry stays blurred until you press Enter, Backspace or Space; that key press only unblurs.",
       ],
     },
     {
-      title: "Tag, Private and Inbox on Spark",
+      title: "Tag, Private, Important and Inbox on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
         "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag.",
-        "Inbox, Private and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off.",
-        "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox and #private work in the line too, for that one entry.",
+        "Inbox, Private, Important and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists.",
+        "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
         "An entry without any tag goes to the Inbox by itself.",
       ],
     },
@@ -90,8 +90,7 @@
     {
       title: "Reminders and Review",
       steps: [
-        "The counter on Spark shows what is due. Click it to walk through the items one by one.",
-        "Each item offers Done, Push back (snooze) or Do now (opens it).",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
         "Snooze: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
         "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
       ],
@@ -101,7 +100,7 @@
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
         "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
-        "When two copies are open, Review and the due walk-through ask: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
         "Choosing Does not repeat ends the schedule. Existing copies stay.",
       ],
     },
@@ -163,6 +162,7 @@
     ["Enter", "Save the entry"],
     ["Up / Down", "Walk through recent entries"],
     ["#name", "Add a tag. Tab picks the top match"],
+    ["#important", "Important: goes to the top of the lists once due"],
     ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
     ["#every:mon", "Repeat this entry (day, weekdays, a weekday, month)"],
     ["Esc", "Clear the line, then hand focus back"],

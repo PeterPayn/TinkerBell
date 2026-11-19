@@ -56,7 +56,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
   - tags
   - status, owner (me / handed off)
   - "handed to" free-text field and optional follow-up date
-  - private flag, inbox flag
+  - private flag, inbox flag, important flag (smart tag `#important`; an important entry that is due goes to the top of the lists and of Review)
   - created, modified, closed dates (read-only)
   - snooze
   - change history
