@@ -13,7 +13,7 @@
   }: {
     tags: TagNode[];
     filters: number[];
-    ontoggle: (id: number) => void;
+    ontoggle: (id: number, additive: boolean) => void;
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
     ondropto?: (ids: number[], tagId: number) => void;
@@ -108,7 +108,7 @@
         {:else}
           <span class="f-open"></span>
         {/if}
-        <button type="button" class="f-name" onclick={() => ontoggle(t.id)}>
+        <button type="button" class="f-name" onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
           <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
           <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
           <span class="count">{t.count || ""}</span>

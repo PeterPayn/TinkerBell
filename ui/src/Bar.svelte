@@ -279,7 +279,32 @@
     if (mine === resolveRun) {
       pending = out;
       typedPersons = people;
+      await autocase();
     }
+  }
+
+  // A finished word (a space follows it) takes the casing of the tag or person it names:
+  // #imPORTant becomes #important, #proj1 becomes #Proj1, +ivan becomes +Ivan. New names stay as typed.
+  const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  async function autocase() {
+    if (editing) return;
+    let next = line;
+    for (const p of pending) {
+      const name = p.smart ? p.name.toLowerCase() : p.tag?.name;
+      if (!name || name === p.name) continue;
+      next = next.replace(new RegExp(String.raw`(?<=^|\s)#${reEsc(p.name)}(?=\s)`, "giu"), () => `#${name}`);
+    }
+    const swapPerson = (sign: string, typed: string, name: string) => {
+      next = next.replace(new RegExp(String.raw`(?<=^|\s)${reEsc(sign)}("?)${reEsc(typed)}\1(?=\s)`, "giu"), (_m, q) => `${sign}${q}${name}${q}`);
+    };
+    for (const t of typedPersons) if (t.person) swapPerson("+", t.name, t.person.name);
+    for (const p of pickedPersons) swapPerson("-", p.name, p.name);
+    if (next === line) return;
+    const at = input?.selectionStart ?? null;
+    line = next;
+    await tick();
+    if (at !== null) input?.setSelectionRange(at, at);
+    syncMirror();
   }
 
   async function oninput() {
