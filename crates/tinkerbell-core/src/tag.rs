@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{ErrorCode, Row, params};
 use serde::Serialize;
 
+use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, entry_cols, map_entry};
 
@@ -238,15 +239,23 @@ impl Db {
     /// Every live tag with its effective color and entry count (the tag and
     /// everything below it), in the hand-made order. The UI builds the tree from `parent_id`.
     pub fn tag_tree(&self) -> Result<Vec<TagNode>> {
+        self.tag_tree_for(List::All)
+    }
+
+    /// Like `tag_tree`, but the counts only cover the entries of `list` (the selected status).
+    pub fn tag_tree_for(&self, list: List) -> Result<Vec<TagNode>> {
+        let in_list = self.list_entry_ids(list)?;
         let tags = self.list_tags()?;
         let by_id: HashMap<i64, &Tag> = tags.iter().map(|t| (t.id, t)).collect();
-        let mut stmt = self.conn.prepare(
-            "SELECT et.tag_id, et.entry_id FROM entry_tag et
-             JOIN entry e ON e.id = et.entry_id WHERE e.deleted_at IS NULL",
-        )?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT tag_id, entry_id FROM entry_tag")?;
         let links: Vec<(i64, i64)> = stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .filter(|(_, e)| in_list.contains(e))
+            .collect();
         let mut below: HashMap<i64, HashSet<i64>> = HashMap::new();
         for (tag_id, entry_id) in links {
             let mut cur = Some(tag_id);

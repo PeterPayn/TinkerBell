@@ -416,8 +416,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .help-cat-body { padding: 0 6px 8px 14px; }
 
 /* Help mode: the yellow ? in the title bar. Cursor is a question mark; things with help shine under the pointer. */
-.help-q { flex: none; width: 22px; height: 22px; margin-right: 6px; padding: 0; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; color: #2b2100; background: #ffc94d; border: 0; border-radius: 50%; cursor: pointer; }
-.help-q:hover, .help-q.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
+.help-q { position: relative; isolation: isolate; flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; margin-right: 6px; padding: 0; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; color: #2b2100; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.help-q::before { content: ""; position: absolute; z-index: -1; width: 20px; height: 20px; border-radius: 50%; background: #ffc94d; }
+.titlebar .help-q { width: 36px; height: 28px; }
+.titlebar .help-q::before { width: 22px; height: 22px; }
+.help-q:hover::before, .help-q.on::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
 body.help-mode, body.help-mode * { cursor: help !important; }
 body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px solid var(--gold); outline-offset: 1px; border-radius: 6px; animation: help-shine 1.4s ease-in-out infinite; }
 @keyframes help-shine { 0%, 100% { box-shadow: 0 0 4px color-mix(in srgb, var(--gold) 40%, transparent); } 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 75%, transparent); } }
