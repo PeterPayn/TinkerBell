@@ -230,7 +230,6 @@
   async function dropTag(ids: number[], tagId: number) {
     const target = tags.find((t) => t.id === tagId);
     if (!target) return;
-    const idOf = new Map(tags.map((t) => [t.name, t.id]));
     const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
     const viewing = (t: number | null): boolean => {
       while (t !== null) {
@@ -239,13 +238,19 @@
       }
       return false;
     };
-    const by = rowsById();
-    const plan = ids.flatMap((id) => {
-      const have = (by.get(id)?.tags ?? []).flatMap((n) => idOf.get(n) ?? []);
-      const add = have.includes(tagId) ? [] : [tagId];
-      const drop = have.filter((t) => t !== tagId && viewing(t));
-      return add.length > 0 || drop.length > 0 ? [{ id, add, drop }] : [];
-    });
+    // Tag names repeat under different parents, so read the real tag ids of each entry.
+    const plan: { id: number; add: number[]; drop: number[] }[] = [];
+    try {
+      for (const id of ids) {
+        const have = (await api.detail(id)).tags.map((t) => t.id);
+        const add = have.includes(tagId) ? [] : [tagId];
+        const drop = have.filter((t) => t !== tagId && viewing(t));
+        if (add.length > 0 || drop.length > 0) plan.push({ id, add, drop });
+      }
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
     if (plan.length === 0) return;
     try {
       for (const p of plan) {
