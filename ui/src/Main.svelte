@@ -630,7 +630,6 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
@@ -662,6 +661,11 @@
     <Section id="persons" title="Persons" help="persons">
       {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
       <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
+    <Section id="phone" title="Phone" help="phone">
+      <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
+        <span>Scan phone entries</span>
+      </button>
     </Section>
   </nav>
 
