@@ -70,7 +70,7 @@ export interface PersonCount extends Person {
   count: number;
 }
 
-/** A tag in the folder tree: effective color and entries in it and below. */
+/** A tag in the tag tree: effective color and entries in it and below. */
 export interface TagNode extends Tag {
   color_effective: string | null;
   count: number;
@@ -298,6 +298,7 @@ export const api = {
   renameTag: (id: number, name: string) => call<Tag>("rename_tag", { id, name }),
   moveTag: (id: number, parentId: number | null) =>
     call<Tag>("move_tag", { id, parent_id: parentId }),
+  reorderTag: (id: number, targetId: number, after: boolean) => call<null>("reorder_tag", { id, target_id: targetId, after }),
   setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
   setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),
   deleteTag: (id: number) => call<null>("delete_tag", { id }),
@@ -306,6 +307,7 @@ export const api = {
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
+  reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
   personCounts: () => call<PersonCount[]>("person_counts"),
   chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
   findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),

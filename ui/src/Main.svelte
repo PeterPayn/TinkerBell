@@ -14,6 +14,7 @@
   import Help from "./Help.svelte";
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
+  import Confirm from "./Confirm.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey } from "./lib/snooze";
@@ -21,7 +22,7 @@
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
-    { id: "all", label: "All" },
+    { id: "all", label: "All open" },
     { id: "inbox", label: "Inbox" },
     { id: "review", label: "Review" },
     { id: "open", label: "Open" },
@@ -56,6 +57,8 @@
   let showHelp = $state(false);
   let showSettings = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
+  // A mass action waits here for the person's OK (more than one entry at once).
+  let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
@@ -184,6 +187,11 @@
     lastChecked = i;
     checked = next;
   }
+  // With something already ticked, a click anywhere on a row ticks or unticks it. Otherwise it opens the entry.
+  function rowClick(e: MouseEvent, r: Row, i: number) {
+    if (checked.size > 0 || e.target instanceof HTMLInputElement) toggleCheck(e, i);
+    else void open(r);
+  }
   const checkAll = () => (checked = allChecked ? new Set() : new Set(rows.map((r) => r.id)));
 
   function dragStart(e: DragEvent, r: Row) {
@@ -216,6 +224,20 @@
       return r && r.status !== status ? [[id, r.status as Status] as const] : [];
     });
     if (prev.length === 0) return;
+    if (prev.length > 1) {
+      ask = {
+        title: status === "dropped" ? `Drop ${plural(prev.length)}?` : `Set ${plural(prev.length)} to ${label}?`,
+        text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
+        action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
+        danger: status === "dropped",
+        run: () => applyStatus(prev, status, label),
+      };
+      return;
+    }
+    await applyStatus(prev, status, label);
+  }
+
+  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string) {
     try {
       for (const [id] of prev) await api.setStatus(id, status);
     } catch (e) {
@@ -227,8 +249,87 @@
     });
   }
 
-  /** Moves into a folder: the entry gets the tag and leaves the folder(s) shown in the filter. */
+  /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
+  async function dropDelete(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Delete ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will move to Deleted. You can restore them there. Undo stays for 8 seconds.`,
+        action: `Delete ${todo.length}`,
+        danger: true,
+        run: () => applyDelete(todo),
+      };
+      return;
+    }
+    await applyDelete(todo);
+  }
+
+  async function applyDelete(todo: number[]) {
+    try {
+      for (const id of todo) await api.deleteEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    if (selected !== null && todo.includes(selected)) selected = null;
+    moved(`${plural(todo.length)} deleted.`, async () => {
+      for (const id of todo) await api.restoreEntry(id);
+    });
+  }
+
+  /** Brings entries back from Deleted (the Restore button in the Deleted list). */
+  async function dropRestore(ids: number[]) {
+    const here = new Set(rows.map((r) => r.id));
+    const todo = ids.filter((id) => here.has(id));
+    if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Restore ${plural(todo.length)}?`,
+        text: `${plural(todo.length)} will come back from Deleted into their lists.`,
+        action: `Restore ${todo.length}`,
+        danger: false,
+        run: () => applyRestore(todo),
+      };
+      return;
+    }
+    await applyRestore(todo);
+  }
+
+  async function applyRestore(todo: number[]) {
+    try {
+      for (const id of todo) await api.restoreEntry(id);
+    } catch (e) {
+      alert = String(e);
+      return;
+    }
+    moved(`${plural(todo.length)} restored.`, async () => {
+      for (const id of todo) await api.deleteEntry(id);
+    });
+  }
+
+  const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
+
+  /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
+    const target = tags.find((t) => t.id === tagId);
+    if (!target) return;
+    if (ids.length > 1) {
+      ask = {
+        title: `Move ${plural(ids.length)} to ${target.name}?`,
+        text: `${plural(ids.length)} will get the tag ${target.name} and leave the tag you are viewing. Undo stays for 8 seconds.`,
+        action: `Move ${ids.length}`,
+        danger: false,
+        run: () => applyDropTag(ids, tagId),
+      };
+      return;
+    }
+    await applyDropTag(ids, tagId);
+  }
+
+  async function applyDropTag(ids: number[], tagId: number) {
     const target = tags.find((t) => t.id === tagId);
     if (!target) return;
     const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
@@ -276,13 +377,27 @@
     const by = rowsById();
     const todo = ids.filter((id) => !(by.get(id)?.persons ?? []).includes(target.name));
     if (todo.length === 0) return;
+    if (todo.length > 1) {
+      ask = {
+        title: `Add ${target.name} to ${plural(todo.length)}?`,
+        text: `${target.name} will be added to ${plural(todo.length)}. Undo stays for 8 seconds.`,
+        action: `Add to ${todo.length}`,
+        danger: false,
+        run: () => applyPerson(todo, personId, target.name),
+      };
+      return;
+    }
+    await applyPerson(todo, personId, target.name);
+  }
+
+  async function applyPerson(todo: number[], personId: number, name: string) {
     try {
       for (const id of todo) await api.attachPerson(id, personId);
     } catch (e) {
       alert = String(e);
       return;
     }
-    moved(`+${target.name} added to ${plural(todo.length)}.`, async () => {
+    moved(`${name} added to ${plural(todo.length)}.`, async () => {
       for (const id of todo) await api.detachPerson(id, personId);
     });
   }
@@ -292,7 +407,7 @@
     await tick();
     newInput?.focus();
   }
-  /** Enter saves and stays open for the next one. The open filters become the new entry's folders and persons. */
+  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and persons. */
   async function saveNew() {
     const text = newText.trim();
     if (text === "") return;
@@ -407,14 +522,25 @@
     refresh();
   }
 
+  // A focused check box, button or file field is not typing: "/" and the arrow keys still work there.
+  const NOT_TEXT = new Set(["checkbox", "radio", "button", "submit", "file", "range", "color"]);
   const typing = (target: EventTarget | null) =>
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+
+  async function focusSearch() {
+    if (showBrief || showHelp || showSettings) {
+      view("list");
+      await tick();
+    }
+    search?.focus();
+    search?.select();
+  }
 
   function onKey(e: KeyboardEvent) {
-    if (showAbout) return;
+    if (showAbout || ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
-      search?.focus();
+      void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
       showHelp = true;
@@ -471,12 +597,12 @@
       {#each lists as l (l.id)}
         {@const target = statusDrop[l.id]}
         <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), view("list"))}
-          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : undefined }}>
+          use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : l.id === "deleted" ? dropDelete : undefined }}>
           <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
         </button>
       {/each}
     </Section>
-    <Section id="folders" title="Folders">
+    <Section id="folders" title="Tags">
       <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     {#if persons.length > 0}
@@ -551,8 +677,20 @@
     {#if rows.length > 0}
       <div class="selbar">
         <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span>{checked.size > 0 ? `${checked.size} selected: drag onto a folder, person or status` : "Select entries to move them together"}</span>
-        {#if checked.size > 0}<button type="button" class="chip" onclick={() => (checked = new Set())}>Clear</button>{/if}
+        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
+        <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
+        <span class="selact" role="group" aria-label="Act on selected entries">
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
+          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
+          {#if list === "deleted"}
+            <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
+          {:else}
+            <button type="button" class="chip danger" disabled={checked.size === 0} onclick={() => dropDelete(ticked())}>Delete</button>
+          {/if}
+          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
+        </span>
       </div>
     {/if}
 
@@ -563,9 +701,11 @@
     {:else}
       <ul class="rows">
         {#each rows as r, i (r.id)}
-          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}>
-            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} onclick={(e) => toggleCheck(e, i)} />
-            <button type="button" class="row-hit" onclick={() => open(r)}>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
+          <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+            onclick={(e) => rowClick(e, r, i)}>
+            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
+            <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
@@ -591,6 +731,15 @@
 </div>
 </div>
 
+{#if ask !== null}
+  <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
+    oncancel={() => (ask = null)}
+    onconfirm={() => {
+      const job = ask?.run;
+      ask = null;
+      void job?.();
+    }} />
+{/if}
 {#if showEndOfDay}
   <EndOfDay onclose={() => (showEndOfDay = false)} />
 {/if}

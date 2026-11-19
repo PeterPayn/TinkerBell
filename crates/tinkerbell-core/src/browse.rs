@@ -100,10 +100,8 @@ impl Db {
                 List::Open => entry.status == Status::Open,
                 List::Waiting => entry.status == Status::Waiting,
                 List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-                // Old closed entries leave the default list but stay searchable.
-                List::All => {
-                    searching || !entry.status.is_closed() || entry.closed_at.unwrap_or(0) >= cutoff
-                }
+                // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
+                List::All => searching || !entry.status.is_closed(),
                 List::Review => self.review_reason(&entry).is_some(),
                 List::Deleted => true,
             };
