@@ -88,7 +88,7 @@ impl Db {
         } else {
             self.search(query)?
         };
-        let cutoff = self.now() - self.rules.closed_hide_days * 24 * 3600;
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
         let searching = !query.trim().is_empty();
         let mut rows = Vec::new();
         for entry in found {

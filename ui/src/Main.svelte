@@ -11,6 +11,7 @@
   import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
+  import Settings from "./Settings.svelte";
   import { dayKey } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
@@ -41,7 +42,7 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp];
+    void [list, showBrief, showHelp, showSettings];
     drawer = false;
   });
   let showBrief = $state(false);
@@ -49,6 +50,7 @@
   let showDatabase = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
+  let showSettings = $state(false);
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
@@ -252,8 +254,9 @@
       e.preventDefault();
       showHelp = true;
       showBrief = false;
+      showSettings = false;
       selected = null;
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && rows.length > 0) {
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && !showSettings && rows.length > 0) {
       e.preventDefault();
       const at = rows.findIndex((r) => r.id === selected);
       const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
@@ -285,16 +288,17 @@
 <div class="main-body" class:has-detail={selected !== null}>
   <nav class="lists" class:open={drawer} aria-label="Lists">
     <h1>TinkerBell</h1>
-    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (selected = null))}>
+    <button type="button" class="list" class:on={showBrief} onclick={() => ((showBrief = true), (showHelp = false), (showSettings = false), (selected = null))}>
       <span>Morning brief</span>
     </button>
     <button type="button" class="list" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}><span>End of day</span></button>
     {#each lists as l (l.id)}
-      <button type="button" class="list" class:on={!showBrief && !showHelp && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (selected = null))}>
+      <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), (showBrief = false), (showHelp = false), (showSettings = false), (selected = null))}>
         <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
       </button>
     {/each}
-    <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (selected = null))}><span>Help ( ? )</span></button>
+    <button type="button" class="list" class:on={showHelp} onclick={() => ((showHelp = true), (showBrief = false), (showSettings = false), (selected = null))}><span>Help ( ? )</span></button>
+    <button type="button" class="list" class:on={showSettings} onclick={() => ((showSettings = true), (showBrief = false), (showHelp = false), (selected = null))}><span>Settings</span></button>
     <button type="button" class="list" onclick={() => (showDatabase = true)}><span>Database…</span></button>
     <button type="button" class="list" onclick={() => (showAbout = true)}><span>About</span></button>
     <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} />
@@ -305,6 +309,8 @@
     <Brief onopen={(id) => (selected = id)} />
   {:else if showHelp}
     <Help />
+  {:else if showSettings}
+    <Settings ondatabase={() => (showDatabase = true)} />
   {:else}
   <section class="content">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}

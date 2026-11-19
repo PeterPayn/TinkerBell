@@ -37,3 +37,17 @@ export async function initTheme() {
     // Keep what we have.
   }
 }
+
+/** Settings view: switch now. The other window follows through the storage event. */
+export function setThemeChoice(value: Choice) {
+  choice = value;
+  remember(value);
+  apply();
+}
+
+window.addEventListener("storage", (e) => {
+  if (e.key === KEY && (e.newValue === "light" || e.newValue === "dark" || e.newValue === "system")) {
+    choice = e.newValue;
+    apply();
+  }
+});
