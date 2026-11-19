@@ -57,6 +57,22 @@
       ],
     },
     {
+      title: "Repeating entries",
+      steps: [
+        "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
+        "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
+        "When two copies are open, Review and the due walk-through ask: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "Choosing Does not repeat ends the schedule. Existing copies stay.",
+      ],
+    },
+    {
+      title: "Add to calendar",
+      steps: [
+        "In the detail panel, click Add to calendar, pick date, time and length, then Open in calendar.",
+        "Your calendar app opens the event (in Outlook: Save & Close). Private entries are not sent.",
+      ],
+    },
+    {
       title: "End of day",
       steps: [
         "Click End of day in the main window. Everything you finished since the last time is celebrated, one by one.",
@@ -104,6 +120,7 @@
     ["Up / Down", "Walk through recent entries"],
     ["#name", "Add a tag. Tab picks the top match"],
     ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
+    ["#every:mon", "Repeat this entry (day, weekdays, a weekday, month)"],
     ["Esc", "Clear the line, then hand focus back"],
   ]);
   const main = [

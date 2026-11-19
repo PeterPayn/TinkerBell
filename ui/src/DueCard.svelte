@@ -1,6 +1,7 @@
 <script lang="ts">
   // The due walk-through on the bar: one item at a time, three actions.
   import { api, type ReviewRow } from "./lib/api";
+  import PileUps from "./PileUps.svelte";
   import { SNOOZE_CHOICES, fromInputDate, snoozeUntil, type SnoozeChoice } from "./lib/snooze";
 
   let { onclose, onchange }: { onclose: () => void; onchange: () => void } = $props();
@@ -59,6 +60,7 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), onclose())} />
 
 <div class="due-card" role="region" aria-label="Due items">
+  <PileUps {onchange} />
   {#if error}
     <p class="info">{error}</p>
   {:else if item}

@@ -7,8 +7,10 @@
   import About from "./About.svelte";
   import DatabaseDialog from "./DatabaseDialog.svelte";
   import EndOfDay from "./EndOfDay.svelte";
+  import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import Help from "./Help.svelte";
+  import { dayKey } from "./lib/snooze";
   import { api, onFolderImport, type ShellStatus, type List, type Row, type Sort, type TagNode } from "./lib/api";
   import { describe, importFiles, listenForDrops } from "./lib/drop";
 
@@ -106,6 +108,12 @@
   });
 
   onMount(async () => {
+    // Repeating entries that came due while the app was closed.
+    try {
+      await api.runRecurrences(dayKey(await api.now()));
+    } catch {
+      // A failed run only means the copies come at the next try.
+    }
     await Promise.all([loadCounts(), loadTags()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
@@ -310,6 +318,8 @@
         <button type="button" class="chip" onclick={() => (filters = [])}>Clear</button>
       </div>
     {/if}
+
+    {#if list === "review"}<PileUps onchange={refresh} />{/if}
 
     {#if error}
       <p class="info">{error}</p>

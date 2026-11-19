@@ -94,6 +94,36 @@ fn export_csv(state: State<AppState>) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
+/// "Add to calendar": writes the event file into `calendar` next to the exe
+/// and opens it with the default app (Outlook shows a new appointment).
+#[tauri::command]
+fn add_to_calendar(
+    state: State<AppState>,
+    id: i64,
+    date: String,
+    time: String,
+    minutes: i64,
+) -> Result<(), String> {
+    let path = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| "database lock poisoned".to_string())?;
+        db.calendar_file(id, &date, &time, minutes, &state.dir.join("calendar"))
+            .map_err(|e| e.to_string())?
+    };
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(&path)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Where the database is, for the Database dialog.
 #[derive(Serialize, Clone)]
 struct DbInfo {
@@ -1010,6 +1040,7 @@ fn main() {
             release_focus,
             api,
             export_csv,
+            add_to_calendar,
             set_autostart,
             database_info,
             database_show_folder,
