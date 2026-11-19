@@ -1,205 +1,288 @@
 {
-  "tags": [
-    {
-      "name": "work"
-    },
-    {
-      "name": "validation",
-      "parent": "work",
-      "pinned": true
-    },
-    {
-      "name": "customer-acme",
-      "parent": "work"
-    },
-    {
-      "name": "crew-prep",
-      "parent": "work"
-    },
-    {
-      "name": "home",
-      "pinned": true
-    },
-    {
-      "name": "errands",
-      "parent": "home"
-    },
-    {
-      "name": "ideas"
-    },
-    {
-      "name": "learning"
-    }
-  ],
-  "entries": [
-    {
-      "text": "Call Christian about the interface plan",
-      "tags": [
-        "validation"
-      ],
-      "status": "waiting",
-      "handed_to": "Christian",
-      "description": "Asked him to confirm the scope of the ERP interface.",
-      "follow_up_days": -14,
-      "age_days": 15,
-      "inbox": false
-    },
-    {
-      "text": "Waiting for Eva's sign-off on the launch plan",
-      "tags": [
-        "validation"
-      ],
-      "status": "waiting",
-      "handed_to": "Eva",
-      "description": "Draft v3 sent. She wants to check the risk section.",
-      "follow_up_days": -3,
-      "age_days": 9,
-      "inbox": false
-    },
-    {
-      "text": "Send Marcus the updated supply list",
-      "tags": [
-        "work"
-      ],
-      "status": "waiting",
-      "handed_to": "Marcus",
-      "follow_up_days": 0,
-      "age_days": 6,
-      "inbox": false
-    },
-    {
-      "text": "Review the flight checklist before the team meeting",
-      "tags": [
-        "customer-acme",
-        "validation"
-      ],
-      "follow_up_days": 2,
-      "age_days": 4,
-      "inbox": false
-    },
-    {
-      "text": "Prepare the press answers for Expo: budget and schedule",
-      "tags": [
-        "customer-acme"
-      ],
-      "description": "Section 4 and 7 still open. Reuse the text from the last RFI.",
-      "follow_up_days": 5,
-      "age_days": 3,
-      "inbox": false
-    },
-    {
-      "text": "Collect receipts for the expense folder",
-      "tags": [
-        "crew-prep"
-      ],
-      "follow_up_days": 9,
-      "age_days": 12,
-      "inbox": false
-    },
-    {
-      "text": "Update the packing list template",
-      "tags": [
-        "work"
-      ],
-      "age_days": 2,
-      "inbox": false
-    },
-    {
-      "text": "Estimate the reactor rollout for site 2",
-      "tags": [
-        "work",
-        "ideas"
-      ],
-      "description": "Story points, rough. Re-estimate after the spec phase.",
-      "age_days": 5,
-      "inbox": false
-    },
-    {
-      "text": "Salary talk notes",
-      "tags": [
-        "work"
-      ],
-      "private": true,
-      "age_days": 8,
-      "inbox": false
-    },
-    {
-      "text": "Idea: weekly review reminder on Friday afternoon, only when something is overdue and the list has more than ten items",
-      "tags": [
-        "ideas"
-      ],
-      "age_days": 20,
-      "inbox": false
-    },
-    {
-      "text": "Read the new chapter on agile flying",
-      "tags": [
-        "learning"
-      ],
-      "age_days": 14,
-      "inbox": false
-    },
-    {
-      "text": "Buy coffee beans",
-      "tags": [
-        "errands"
-      ],
-      "age_days": 1,
-      "inbox": false
-    },
-    {
-      "text": "Pick up the parcel from the post office",
-      "tags": [
-        "errands"
-      ],
-      "follow_up_days": 1,
-      "age_days": 2,
-      "inbox": false
-    },
-    {
-      "text": "Book train tickets for the conference",
-      "tags": [
-        "home"
-      ],
-      "status": "done",
-      "age_days": 9,
-      "inbox": false
-    },
-    {
-      "text": "Send the flight test list to Christian",
-      "tags": [
-        "validation"
-      ],
-      "status": "done",
-      "age_days": 7,
-      "inbox": false
-    },
-    {
-      "text": "Old plan that got dropped",
-      "tags": [
-        "ideas"
-      ],
-      "status": "dropped",
-      "age_days": 40,
-      "inbox": false
-    },
-    {
-      "text": "Check the arc reactor wiring notes",
-      "tags": [],
-      "age_days": 0,
-      "inbox": true
-    },
-    {
-      "text": "Ask Eva about the training schedule",
-      "tags": [],
-      "age_days": 0,
-      "inbox": true
-    },
-    {
-      "text": "Renew parking permit",
-      "tags": [],
-      "age_days": 1,
-      "inbox": true
-    }
-  ]
+ "tags": [
+  {
+   "name": "work"
+  },
+  {
+   "name": "helicarrier-refit",
+   "parent": "work",
+   "pinned": true
+  },
+  {
+   "name": "arc-reactor-rollout",
+   "parent": "work",
+   "pinned": true
+  },
+  {
+   "name": "avengers-tower",
+   "parent": "work",
+   "pinned": true
+  },
+  {
+   "name": "quinjet-fleet",
+   "parent": "work",
+   "pinned": true
+  },
+  {
+   "name": "stark-expo",
+   "parent": "work",
+   "pinned": true
+  },
+  {
+   "name": "budget",
+   "parent": "work"
+  },
+  {
+   "name": "home",
+   "pinned": false
+  },
+  {
+   "name": "errands",
+   "parent": "home"
+  },
+  {
+   "name": "ideas"
+  },
+  {
+   "name": "learning"
+  }
+ ],
+ "entries": [
+  {
+   "text": "Waiting for Tony's sign-off on the reactor rollout plan",
+   "tags": [
+    "arc-reactor-rollout"
+   ],
+   "persons": [
+    "tony"
+   ],
+   "inbox": false,
+   "age_days": 9,
+   "status": "waiting",
+   "handed_to": "Tony",
+   "description": "Plan v3 sent. He wants to rework the risk section, again.",
+   "follow_up_days": -3,
+   "important": true
+  },
+  {
+   "text": "Ask Steve for the final crew list for the Helicarrier refit",
+   "tags": [
+    "helicarrier-refit"
+   ],
+   "persons": [
+    "steve"
+   ],
+   "inbox": false,
+   "age_days": 8,
+   "status": "waiting",
+   "handed_to": "Steve",
+   "follow_up_days": -1
+  },
+  {
+   "text": "Send Natasha the updated supply list",
+   "tags": [
+    "quinjet-fleet"
+   ],
+   "persons": [
+    "natasha"
+   ],
+   "inbox": false,
+   "age_days": 6,
+   "status": "waiting",
+   "handed_to": "Natasha",
+   "follow_up_days": 0
+  },
+  {
+   "text": "Review the Avengers Tower fit-out schedule with Bruce",
+   "tags": [
+    "avengers-tower"
+   ],
+   "persons": [
+    "bruce"
+   ],
+   "inbox": false,
+   "age_days": 4,
+   "follow_up_days": 0,
+   "important": true
+  },
+  {
+   "text": "Prepare the Stark Expo demo budget for Pepper",
+   "tags": [
+    "stark-expo",
+    "budget"
+   ],
+   "persons": [
+    "pepper"
+   ],
+   "inbox": false,
+   "age_days": 3,
+   "description": "Sections 4 and 7 still open. Reuse the numbers from last year.",
+   "follow_up_days": 2
+  },
+  {
+   "text": "Book Thor's hammer-handling safety briefing",
+   "tags": [
+    "avengers-tower"
+   ],
+   "persons": [
+    "thor"
+   ],
+   "inbox": false,
+   "age_days": 5,
+   "follow_up_days": 4
+  },
+  {
+   "text": "Clarify Clint's quinjet maintenance window",
+   "tags": [
+    "quinjet-fleet"
+   ],
+   "persons": [
+    "clint"
+   ],
+   "inbox": false,
+   "age_days": 7,
+   "follow_up_days": 6
+  },
+  {
+   "text": "Collect supplier quotes for the Helicarrier engines",
+   "tags": [
+    "helicarrier-refit",
+    "budget"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 12,
+   "follow_up_days": 9
+  },
+  {
+   "text": "Update the weekly checklist template",
+   "tags": [
+    "work"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 2
+  },
+  {
+   "text": "Estimate the Quinjet fleet upgrade, phase 2",
+   "tags": [
+    "quinjet-fleet",
+    "ideas"
+   ],
+   "persons": [
+    "natasha",
+    "clint"
+   ],
+   "inbox": false,
+   "age_days": 5,
+   "description": "Rough numbers. Re-estimate once the spec is in."
+  },
+  {
+   "text": "Budget talk notes with Fury",
+   "tags": [
+    "work",
+    "budget"
+   ],
+   "persons": [
+    "fury"
+   ],
+   "inbox": false,
+   "age_days": 8,
+   "private": true
+  },
+  {
+   "text": "Idea: weekly review reminder on Friday, only when something is overdue",
+   "tags": [
+    "ideas"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 20
+  },
+  {
+   "text": "Read the chapter on training in agile flying",
+   "tags": [
+    "learning"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 14
+  },
+  {
+   "text": "Buy coffee beans for the team kitchen",
+   "tags": [
+    "errands"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 1
+  },
+  {
+   "text": "Pick up the parcel from the post office",
+   "tags": [
+    "errands"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 2,
+   "follow_up_days": 1
+  },
+  {
+   "text": "Book the conference room for the Stark Expo kickoff",
+   "tags": [
+    "stark-expo"
+   ],
+   "persons": [
+    "pepper"
+   ],
+   "inbox": false,
+   "age_days": 9,
+   "status": "done"
+  },
+  {
+   "text": "Send the Helicarrier risk list to Steve",
+   "tags": [
+    "helicarrier-refit"
+   ],
+   "persons": [
+    "steve"
+   ],
+   "inbox": false,
+   "age_days": 7,
+   "status": "done"
+  },
+  {
+   "text": "Old plan that got dropped",
+   "tags": [
+    "ideas"
+   ],
+   "persons": [],
+   "inbox": false,
+   "age_days": 40,
+   "status": "dropped"
+  },
+  {
+   "text": "Check the lease wording on the penalty clause",
+   "tags": [],
+   "persons": [],
+   "inbox": true,
+   "age_days": 0
+  },
+  {
+   "text": "Ask Bruce about the lab safety training records",
+   "tags": [],
+   "persons": [
+    "bruce"
+   ],
+   "inbox": true,
+   "age_days": 0
+  },
+  {
+   "text": "Renew parking permit",
+   "tags": [],
+   "persons": [],
+   "inbox": true,
+   "age_days": 1
+  }
+ ]
 }
