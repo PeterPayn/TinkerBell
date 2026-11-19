@@ -25,3 +25,8 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Unconfirmed |
 | 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Unconfirmed |
 | 2026-11-18 | Help view must be updated whenever a workflow or shortcut changes | CLAUDE.md (workflow 6), architecture.md | Unconfirmed |
+| 2026-11-19 | Layout stays put: interaction must not move other things | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Tags of every kind: unselected dark and muted, selected opaque and lighter | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | People are named without + (+ and - are typing commands) | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | X closes for real (app ends when both are closed), _ minimizes, hotkey reopens Spark from TinkerBell | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Filters are additive; status counts as a filter and Clear jumps to All | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
