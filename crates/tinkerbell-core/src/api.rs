@@ -128,6 +128,11 @@ struct CreateEntry {
     important: bool,
     #[serde(default)]
     follow_up_at: Option<i64>,
+    /// A line from the phone: its id (for the duplicate check) and the second it was typed.
+    #[serde(default)]
+    phone_id: Option<String>,
+    #[serde(default)]
+    phone_created: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -217,6 +222,11 @@ struct FindTags {
 
 fn find_default() -> u32 {
     8
+}
+
+#[derive(Deserialize)]
+struct PhoneIds {
+    ids: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -310,6 +320,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
+            // A phone line that came in before writes nothing.
+            if let Some(phone_id) = &a.phone_id
+                && !db.phone_seen(std::slice::from_ref(phone_id))?.is_empty()
+            {
+                return Err(DbError::AlreadyImported.into());
+            }
             // Fail on a bad person before anything is written.
             for person_id in &a.person_ids {
                 db.get_person(*person_id)?;
@@ -322,6 +338,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                 a.inbox,
                 a.follow_up_at,
             )?;
+            if let Some(phone_id) = &a.phone_id {
+                db.phone_mark(phone_id, id, a.phone_created.unwrap_or(0))?;
+            }
             for person_id in &a.person_ids {
                 db.attach_person(id, *person_id)?;
             }
@@ -336,6 +355,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             }
             out(db.get_entry(id)?)
         }
+        "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
         "update_entry" => {
             let a: UpdateEntry = args(name, value)?;
