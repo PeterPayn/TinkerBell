@@ -106,18 +106,18 @@
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
-        "Set a follow-up date. When it comes, the entry shows up in Review.",
+        "Set a follow-up date. When it comes, the entry shows up in the Inbox.",
         "Take back returns it to Open.",
       ],
     },
     {
       id: "reminders",
       cat: "Reminders and dates",
-      title: "Reminders and Review",
+      title: "Reminders and the Inbox",
       steps: [
-        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, the Inbox).",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
-        "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
+        "The Inbox lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
       ],
     },
     {
@@ -127,7 +127,7 @@
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
         "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
-        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "When two copies are open, the Inbox asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
         "Choosing Does not repeat ends the schedule. Existing copies stay.",
       ],
     },
