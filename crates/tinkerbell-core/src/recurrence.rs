@@ -302,12 +302,13 @@ impl Db {
     /// Schedules with two or more open copies that nobody answered yet. The
     /// question comes back only after the open count has dropped below two.
     pub fn pile_ups(&self) -> Result<Vec<PileUp>> {
-        self.conn.execute(
+        // Re-arming is a write; a read-only database just keeps the old state.
+        let _ = self.conn.execute(
             "UPDATE recurrence SET asked = 0 WHERE asked = 1 AND
              (SELECT count(*) FROM entry WHERE recurrence_id = recurrence.id
               AND deleted_at IS NULL AND status IN ('open', 'waiting')) < ?1",
             [PILE_UP_AT],
-        )?;
+        );
         let ids: Vec<i64> = {
             let mut st = self
                 .conn
