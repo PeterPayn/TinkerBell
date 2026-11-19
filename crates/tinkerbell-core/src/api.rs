@@ -246,6 +246,11 @@ struct WithTag {
     with_children: bool,
 }
 
+#[derive(Deserialize)]
+struct HolidayArgs {
+    date: String,
+}
+
 /// Run one command. `args` is a JSON object (or `null` when a command takes none).
 pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
     // A missing body means "no arguments".
@@ -259,6 +264,13 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "parse_due" => {
             let a: ParseDue = args(name, value)?;
             out(crate::smart::parse_due(&a.spec, &a.today))
+        }
+        "holiday_hint" => {
+            let a: HolidayArgs = args(name, value)?;
+            out(crate::holidays::hint(
+                &db.settings()?.holiday_state,
+                &a.date,
+            ))
         }
         "schema_version" => out(db.schema_version()?),
 

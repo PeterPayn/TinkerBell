@@ -44,6 +44,8 @@ pub struct Settings {
     /// A relative path is relative to the exe's folder, so the portable copy
     /// keeps working when the folder moves.
     pub database: String,
+    /// State whose public holidays the snooze hint uses (two-letter code, e.g. "SN").
+    pub holiday_state: String,
 }
 
 impl Default for Settings {
@@ -61,6 +63,7 @@ impl Default for Settings {
             brief_snooze_minutes: 60,
             autostart: false,
             database: String::new(),
+            holiday_state: "SN".to_string(),
         }
     }
 }

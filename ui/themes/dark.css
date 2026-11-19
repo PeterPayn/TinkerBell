@@ -57,37 +57,32 @@
   color-scheme: dark;
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
-/* Spark layout (N3): width decides rows. 1 row ≥ 1400 px, 2 rows ≥ 760 px, else 3. */
+/* Spark layout (N13): grip row, top line (chips, flags, buttons), field. One layout at every width. */
 .spark-root { height: 100%; overflow: hidden; box-sizing: border-box; }
-.spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 6px; padding: 8px 12px; box-sizing: border-box; }
-.spark-root .grip { grid-area: mark; align-self: stretch; min-height: 28px; cursor: grab; display: flex; align-items: center; justify-content: center; min-width: 36px; }
-.grip::after { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--line); pointer-events: none; }
-.grip:hover::after { background: var(--muted); }
-.spark-root .winbtns { grid-area: ctrl; display: flex; gap: 2px; justify-self: end; }
+.spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 4px; padding: 2px 12px 8px; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "grip grip grip" "chips flags ctrl" "field field field" "hint hint hint"; box-sizing: border-box; }
+.spark-root .grip { grid-area: grip; height: 10px; cursor: grab; display: flex; align-items: center; justify-content: center; --dot: var(--line); }
+.grip::after { content: ""; width: 24px; height: 4px; background: radial-gradient(circle, var(--dot) 1.6px, transparent 2px) 0 0 / 8px 4px repeat-x; pointer-events: none; }
+.grip:hover { --dot: var(--muted); }
+.spark-root .winbtns { grid-area: ctrl; display: flex; gap: 2px; justify-self: end; align-self: start; }
 .spark-root .line-wrap { grid-area: field; min-width: 0; }
 .spark-root .tags { display: contents; }
 .spark-root .chips { grid-area: chips; display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; min-width: 0; overflow: hidden; align-items: center; }
 .spark-root .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .spark-root .chips .chip { flex: none; }
-.spark-root .flags { grid-area: flags; display: flex; gap: 6px; align-items: center; }
+.spark-root .flags { grid-area: flags; display: flex; gap: 6px; align-items: center; align-self: start; }
+.spark-root .chips .tagchip { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spark-root .hint { grid-area: hint; margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .spark-root .hint:empty { display: none; }
 .spark-root .card-area { grid-area: card; min-width: 0; }
-.spark-root.r1 .grid { grid-template-columns: auto minmax(180px, 1fr) auto auto auto auto; grid-template-areas: "mark field chips flags hint ctrl"; }
-.spark-root.r2 .grid { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "mark field field ctrl" "chips chips flags hint"; }
-.spark-root.r3 .grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mark ctrl" "field field" "tags tags" "hint hint"; }
-.spark-root.r3 .tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.spark-root.r3 .chips, .spark-root.r3 .flags { display: contents; }
-.spark-root.card .grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mark ctrl" "card card"; }
-.spark-root.r3 #line { padding: 10px 14px; height: 44px; }
+.spark-root.card .grid { grid-template-areas: "grip grip grip" "card card ctrl"; }
 .chip.more { color: var(--accent); border-style: dashed; }
-#line { width: 100%; height: 40px; box-sizing: border-box; padding: 0 14px; font-size: 18px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
+#line { width: 100%; height: 36px; box-sizing: border-box; padding: 0 14px; font-size: 18px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
 #line:focus { border-color: var(--accent); }
 #line.editing { border-style: dashed; border-color: var(--accent); }
 #line.saving::placeholder { color: transparent; }
 .line-wrap { position: relative; }
 /* Save feedback: the saved text turns into a mono accent line and floats away. No sound, no pop-up. */
-.ghost { position: absolute; left: 15px; right: 15px; top: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out 450ms ease-out forwards; }
+.ghost { position: absolute; left: 15px; right: 15px; top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out 450ms ease-out forwards; }
 @keyframes ghost-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .ghost { animation-duration: 1ms; } }
 .info { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
@@ -105,6 +100,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .wbtn.on { color: var(--accent, var(--fg)); }
 .wbtn.disabled { opacity: .4; }
 .winnote { position: fixed; top: 30px; right: 8px; z-index: 50; max-width: 260px; padding: 6px 8px; font-size: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border, var(--muted)); border-radius: 6px; }
+.wbtn .bellicon { display: block; border-radius: 50%; opacity: .9; }
+.wbtn:hover .bellicon { opacity: 1; }
 .wbtn.close:hover { color: #fff; background: var(--danger); }
 
 /* Main window */

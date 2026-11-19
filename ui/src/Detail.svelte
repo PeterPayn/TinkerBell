@@ -32,6 +32,7 @@
   let suggest = $state<Tag[]>([]);
   let personText = $state("");
   let personSuggest = $state<Person[]>([]);
+  let holiday = $state<{ name: string; before: string; after: string } | null>(null);
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
   const deleted = $derived(d?.deleted_at != null);
@@ -59,6 +60,15 @@
   $effect(() => {
     void id;
     load();
+  });
+
+  // Quiet hint when the snooze date is a public holiday. The date stays unless the owner moves it.
+  $effect(() => {
+    const date = toInputDate(d?.snooze_until ?? null);
+    let stale = false;
+    if (!date) holiday = null;
+    else api.holidayHint(date).then((h) => { if (!stale) holiday = h; }).catch(() => { if (!stale) holiday = null; });
+    return () => { stale = true; };
   });
 
   // When the reveal times out or the window loses focus, drop the real text.
@@ -325,6 +335,13 @@
           <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
         {/if}
       </div>
+      {#if holiday}
+        <div class="chips">
+          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
+        </div>
+      {/if}
 
       <div class="chips">
         <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>

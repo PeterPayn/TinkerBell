@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from "./lib/api";
+  import bell from "./assets/tinkerbell.png";
 
   // The same three buttons in both windows: hand-over, minimize, close.
   let { kind, hotkey = "" }: { kind: "spark" | "main"; hotkey?: string } = $props();
@@ -45,7 +46,7 @@
   </button>
   <button type="button" class="wbtn" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
     {#if spark}
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2H2.5A.5.5 0 0 0 2 2.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V7"/><path d="M7 2h3v3M10 2 5.5 6.5"/></svg>
+      <img class="bellicon" src={bell} width="18" height="18" alt="" draggable="false" />
     {:else}
       <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 1.5 3 6.5h2.7L5.2 10.5 9 5.5H6.3z"/></svg>
     {/if}

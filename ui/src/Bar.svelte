@@ -33,7 +33,9 @@
   // next entry. A typed `+Name` counts for this entry only and never turns a chip
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
-  const PERSON_ROW = 4;
+  // Two slots after the tags (N13); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
+  const PERSON_ROW = 2;
+  const PERSON_MAX = 8;
   let personChips = $state<Person[]>([]); // every live person, most recent first
   let pickedPersons = $state<Person[]>([]);
   let typedPersons = $state<{ name: string; person: Person | null }[]>([]);
@@ -51,11 +53,13 @@
     for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false, true);
     const must = items.length;
     for (const p of personChips) {
-      if (items.length >= Math.max(PERSON_ROW, must)) break;
+      if (items.length >= Math.max(expanded ? PERSON_MAX : PERSON_ROW, must)) break;
       add(p.name, p, false, false);
     }
     return items;
   });
+  // Persons that do not fit in the slots: they fold into "+N".
+  let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
   function togglePerson(p: Person) {
     pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
     input?.focus();
@@ -438,24 +442,22 @@
     }
   }
 
-  // Responsive layout (N3): the fewest rows that fit, decided by width.
-  // 1 row from 1400 px, 2 rows from 760 px, else 3. Give-way order when tight:
-  // the hint hides, then tag chips fold into "+N", then the next layout.
-  const ROW_FLOOR: Record<number, number> = { 1: 56, 2: 96, 3: 140 };
-  const MAX_H = 220;
+  // Layout (N13): one layout at every width. Thin grip row, then the top line
+  // (chips left, buttons right), then the field. Height comes first, width
+  // second: when the top line is too narrow, tag chips fold into "+N".
+  const MIN_H = 88;
   let width = $state(window.innerWidth);
-  let rows = $derived(width >= 1400 ? 1 : width >= 760 ? 2 : 3);
+  const MAX_H = 220;
   let card = $derived(asking || walking || picking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
-  let hintOn = $state(true);
   let shown = $state(Infinity); // sticky chips shown before "+N"
   let expanded = $state(false); // "+N" pressed: chips wrap and the window grows
   let ready = false;
 
   function needed(): number {
     if (card) return MAX_H;
-    return Math.min(MAX_H, Math.max(ROW_FLOOR[rows], grid ? grid.offsetHeight : 0));
+    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
@@ -466,14 +468,9 @@
     }
   }
   async function fold() {
-    hintOn = rows === 2;
     shown = Infinity;
-    if (rows === 3 || expanded) return;
+    if (expanded) return;
     await tick();
-    if (hintOn && chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth) {
-      hintOn = false;
-      await tick();
-    }
     let n = row.length;
     while (chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && n > 0) {
       n--;
@@ -482,11 +479,11 @@
     }
   }
   $effect(() => {
-    void [width, rows, row.length, loose.length, pItems.length, expanded, effDue];
+    void [width, row.length, loose.length, pItems.length, expanded, effDue, info];
     fold().then(() => tick()).then(() => fit(false));
   });
   $effect(() => {
-    void [rows, card, expanded];
+    void [card, expanded];
     tick().then(() => {
       fit(ready);
       ready = true;
@@ -513,7 +510,7 @@
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
 <svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} />
 
-<div class="spark-root r{rows}" class:card>
+<div class="spark-root" class:card>
 <div class="grid" bind:this={grid}>
 <div class="grip" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
@@ -585,12 +582,15 @@
             {/if}
           {/each}
         {/if}
+        {#if !expanded && pHidden > 0}
+          <button type="button" class="chip more" title="Show more persons" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = true; input?.focus(); }}>+{pHidden}</button>
+        {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
         <button type="button" class="chip more" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={() => (picking = true)}>▾</button>
         {#if expanded}
-          <button type="button" class="chip more" title="Fold the tags again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
+          <button type="button" class="chip more" title="Fold the chips again" onmousedown={(e) => e.preventDefault()} onclick={() => { expanded = false; input?.focus(); }}>Fewer</button>
         {/if}
       </div>
     {/if}
@@ -600,7 +600,7 @@
       {/if}
     </div>
   </div>
-  <p id="info" class="hint">{info || (hintOn && rows === 2 ? "Enter save · ↑↓ recent" : "")}</p>
+  <p id="info" class="hint">{info}</p>
 {/if}
 </div>
 </div>
