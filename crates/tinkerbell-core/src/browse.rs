@@ -14,7 +14,8 @@ pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum List {
-    /// Entries flagged inbox that are still open or waiting.
+    /// Entries flagged inbox that are still open or waiting, and everything that needs
+    /// attention (due, snooze ended, untouched for too long; see `review`).
     Inbox,
     Open,
     Waiting,
@@ -23,8 +24,6 @@ pub enum List {
     /// Everything that is not deleted.
     #[default]
     All,
-    /// Everything that needs attention (see `review`).
-    Review,
     /// Soft-deleted entries, kept for restore.
     Deleted,
 }
@@ -65,13 +64,14 @@ impl Db {
     /// Whether `entry` belongs to `list`. `searching` lets closed entries into All open.
     fn in_list(&self, list: List, entry: &Entry, cutoff: i64, searching: bool) -> bool {
         match list {
-            List::Inbox => entry.inbox && !entry.status.is_closed(),
+            List::Inbox => {
+                (entry.inbox && !entry.status.is_closed()) || self.review_reason(entry).is_some()
+            }
             List::Open => entry.status == Status::Open,
             List::Waiting => entry.status == Status::Waiting,
             List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
             // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
             List::All => searching || !entry.status.is_closed(),
-            List::Review => self.review_reason(entry).is_some(),
             List::Deleted => true,
         }
     }

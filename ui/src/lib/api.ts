@@ -25,7 +25,7 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "review" | "open" | "waiting" | "done" | "all" | "deleted";
+export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */

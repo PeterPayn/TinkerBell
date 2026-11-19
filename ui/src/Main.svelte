@@ -30,7 +30,6 @@
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
     { id: "inbox", label: "Inbox" },
-    { id: "review", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
@@ -761,7 +760,7 @@
       {/if}
     </div>
 
-    {#if list === "review"}<PileUps onchange={refresh} />{/if}
+    {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
 
     {#if adding}
       <div class="newrow">
