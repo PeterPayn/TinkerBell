@@ -33,9 +33,10 @@
   // next entry. A typed `+Name` counts for this entry only and never turns a chip
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
-  // Two slots after the tags (N13); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
+  // At least two slots after the tags (N13), up to as many as fit (fold() trims them first); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
   const PERSON_ROW = 2;
   const PERSON_MAX = 8;
+  let personCap = $state(PERSON_MAX); // person slots that fit in the top line right now
   let personChips = $state<Person[]>([]); // every live person, most recent first
   let pickedPersons = $state<Person[]>([]);
   let typedPersons = $state<{ name: string; person: Person | null }[]>([]);
@@ -53,7 +54,7 @@
     for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false, true);
     const must = items.length;
     for (const p of personChips) {
-      if (items.length >= Math.max(expanded ? PERSON_MAX : PERSON_ROW, must)) break;
+      if (items.length >= Math.max(expanded ? PERSON_MAX : personCap, must)) break;
       add(p.name, p, false, false);
     }
     return items;
@@ -445,7 +446,7 @@
   // Layout (N13): one layout at every width. Thin grip row, then the top line
   // (chips left, buttons right), then the field. Height comes first, width
   // second: when the top line is too narrow, tag chips fold into "+N".
-  const MIN_H = 88;
+  const MIN_H = 56;
   let width = $state(window.innerWidth);
   const MAX_H = 220;
   let card = $derived(asking || walking || picking);
@@ -453,7 +454,6 @@
   let chipsEl: HTMLDivElement | undefined = $state();
   let shown = $state(Infinity); // sticky chips shown before "+N"
   let expanded = $state(false); // "+N" pressed: chips wrap and the window grows
-  let ready = false;
 
   function needed(): number {
     if (card) return MAX_H;
@@ -469,25 +469,29 @@
   }
   async function fold() {
     shown = Infinity;
+    personCap = PERSON_MAX;
     if (expanded) return;
     await tick();
+    const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
+    // Spare width shows more persons; when short, persons shrink to their minimum first, then tags fold.
+    while (over() && personCap > PERSON_ROW) {
+      personCap--;
+      await tick();
+    }
     let n = row.length;
-    while (chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && n > 0) {
+    while (over() && n > 0) {
       n--;
       shown = n;
       await tick();
     }
   }
   $effect(() => {
-    void [width, row.length, loose.length, pItems.length, expanded, effDue, info];
+    void [width, row.length, loose.length, personChips.length, pickedPersons.length, typedPersons.length, expanded, effDue, info];
     fold().then(() => tick()).then(() => fit(false));
   });
   $effect(() => {
     void [card, expanded];
-    tick().then(() => {
-      fit(ready);
-      ready = true;
-    });
+    tick().then(() => fit(true));
   });
 </script>
 
