@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { installHelpMode, setHelp } from "./lib/helpmode.svelte";
+  import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
   import { api, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
@@ -348,13 +348,41 @@
     info = parts.join(" · ");
   });
 
+  // Set when something without a help text was clicked in help mode: the line then takes the note.
+  let helpNote = $state<{ what: string } | null>(null);
+  $effect(() => {
+    if (!helpMode.on && helpNote) {
+      helpNote = null;
+      line = "";
+    }
+  });
+  async function saveHelpNote() {
+    const n = helpNote;
+    const text = line.trim();
+    if (!n || !text) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: Spark). I wrote: ${text}`, [tag.id], false, true);
+      flash("Noted in your Inbox (help-request).");
+    } catch (e) {
+      flash(`Could not save the note: ${e}`);
+    }
+    helpNote = null;
+    line = "";
+    syncMirror();
+  }
+
   // Help mode: the help itself is in TinkerBell, so a click here sends it the topic and brings it up.
   onMount(() =>
-    installHelpMode(async (topic) => {
+    installHelpMode(async (topic, e) => {
       if (!topic) {
-        flash("No help text for that yet.");
+        // No help text: the normal line becomes the note field (Enter saves it for the developer).
+        helpNote = { what: describeClick(e.target as HTMLElement) };
+        line = "";
+        input?.focus();
         return;
       }
+      helpNote = null;
       setHelp(false);
       try {
         await api.gotoSet(`help:${topic}`);
@@ -400,6 +428,10 @@
   }
 
   async function save() {
+    if (helpNote) {
+      await saveHelpNote();
+      return;
+    }
     const raw = line;
     const names = editing ? [] : tokenNames(raw, true);
     const activeNames = pickedPersons.map((p) => p.name);
@@ -716,7 +748,7 @@
       type="text"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Type a thought, press Enter"
+      placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, press Enter"}
       autofocus
       bind:this={input}
       bind:value={line}

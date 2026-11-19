@@ -202,7 +202,7 @@
         "Help is sorted into groups that start closed. Click a group to open it.",
         "Type in the filter box on top: groups with a match open by themselves and show only what matches.",
         "The yellow ? in the top right of TinkerBell and of Spark starts help mode. The cursor becomes a question mark and things that have help glow when you point at them. Click one to see only its help; from Spark this opens TinkerBell on that help. Esc or the ? again ends the mode.",
-        "If what you click has no help yet, a small box asks what it should explain. Saving it adds an entry to your Inbox, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
+        "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Inbox, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
       ],
     },
   ]);
