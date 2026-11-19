@@ -6,6 +6,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import Persons from "./Persons.svelte";
+  import EyeButton from "./EyeButton.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
   import Database from "./Database.svelte";
@@ -70,6 +71,9 @@
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
+  // The eye in a section header lists the hidden tags (or persons) again, muted.
+  let showHiddenTags = $state(false);
+  let showHiddenPersons = $state(false);
   const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
   let personFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
@@ -695,12 +699,12 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
-      <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      <Folders showHidden={showHiddenTags} {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
-      <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons showHidden={showHiddenPersons} {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
     <Section id="phone" title="Phone" help="phone">
       <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>

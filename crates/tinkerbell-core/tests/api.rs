@@ -708,3 +708,72 @@ fn phone_lines_are_imported_once_and_keep_their_time() {
         before
     );
 }
+
+#[test]
+fn hidden_tags_and_persons_leave_the_chips_but_stay_typeable() {
+    let db = db();
+    let keep = call(&db, "create_tag", json!({"name": "keep"}));
+    let gone = call(&db, "create_tag", json!({"name": "gone"}));
+    let gone_id = gone["id"].as_i64().unwrap();
+    assert_eq!(gone["hidden"], json!(false));
+
+    let hidden = call(
+        &db,
+        "set_tag_hidden",
+        json!({"id": gone_id, "hidden": true}),
+    );
+    assert_eq!(hidden["hidden"], json!(true));
+    let chips = call(&db, "chip_tags", Value::Null);
+    let names: Vec<&str> = chips
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, [keep["name"].as_str().unwrap()]);
+    // Typing still finds it.
+    let found = call(&db, "find_tags", json!({"text": "gon"}));
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    // The tag tree still lists it, flagged, with its count.
+    let tree = call(&db, "tag_tree", Value::Null);
+    assert!(
+        tree.as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["hidden"] == json!(true))
+    );
+
+    let shown = call(
+        &db,
+        "set_tag_hidden",
+        json!({"id": gone_id, "hidden": false}),
+    );
+    assert_eq!(shown["hidden"], json!(false));
+    assert_eq!(
+        call(&db, "chip_tags", Value::Null)
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let p = call(&db, "find_or_create_person", json!({"name": "Ann"}));
+    let pid = p["id"].as_i64().unwrap();
+    let hp = call(&db, "set_person_hidden", json!({"id": pid, "hidden": true}));
+    assert_eq!(hp["hidden"], json!(true));
+    let persons = call(&db, "list_persons", Value::Null);
+    assert_eq!(persons[0]["hidden"], json!(true));
+    assert!(
+        call(&db, "chip_persons", Value::Null)
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        call(&db, "find_persons", json!({"text": "An"}))
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}

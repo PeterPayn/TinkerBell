@@ -67,8 +67,11 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Scan phone entries (Phone section of TinkerBell's sidebar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
 
+- (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and Persons headers lists the hidden ones again, muted. Hidden tags and persons are not offered on Spark (chips, +N), but typing them works as always.
+
 ## List rows (owner rule, 2026-11-19)
 
+- (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting, Done and Dropped keep theirs. The same holds for any other state that is the default.
 - A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.

@@ -184,7 +184,7 @@
       return;
     }
     const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
-    if (kind === "tags") api.listTags().then((t) => (allTags = t)).catch(() => {});
+    if (kind === "tags") api.listTags().then((t) => (allTags = t.filter((x) => !x.hidden))).catch(() => {});
     if (!popup) await api.setSparkHeight(window.innerHeight + POP_H).catch(() => {});
     popup = { kind, left };
   }
