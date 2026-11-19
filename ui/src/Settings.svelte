@@ -185,7 +185,7 @@
     </div>
     <div class="set-row">
       <span class="set-label">Start with Windows</span>
-      <span class="set-field"><input type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
+      <span class="set-field" data-help="autostart"><input type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
       {@render resetLink("autostart")}
     </div>
 

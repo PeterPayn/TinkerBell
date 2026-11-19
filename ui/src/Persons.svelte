@@ -61,7 +61,7 @@
 </script>
 
 {#if persons.length > 0}
-  <div class="folders persons">
+  <div class="folders persons" data-help="persons">
     <ul class="f-tree">
       {#each persons as p (p.id)}
         <li>

@@ -47,7 +47,7 @@
   {#each sections as [title, rows, dated] (title)}
     {#if rows.length}
       <h3 class="brief-h">{title}</h3>
-      <ul class="rows brief-rows">
+      <ul class="rows brief-rows" data-help="reminders">
         {#each rows.slice(0, 8) as r (r.id)}
           <li class="row">
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>

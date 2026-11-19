@@ -244,8 +244,8 @@
         </div>
       {/if}
 
-      <span class="d-label">Tags</span>
-      <div class="chips">
+      <span class="d-label" data-help="tags">Tags</span>
+      <div class="chips" data-help="tags">
         {#each d.tags as t (t.id)}
           <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
         {/each}
@@ -257,8 +257,8 @@
         </div>
       {/if}
 
-      <span class="d-label">Persons</span>
-      <div class="chips">
+      <span class="d-label" data-help="persons">Persons</span>
+      <div class="chips" data-help="persons">
         {#each d.persons as p (p.id)}
           <button type="button" class="chip personchip on" title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
         {/each}
@@ -270,8 +270,8 @@
         </div>
       {/if}
 
-      <span class="d-label">Status: {d.status}</span>
-      <div class="chips">
+      <span class="d-label" data-help="sort">Status: {d.status}</span>
+      <div class="chips" data-help="sort">
         {#if d.status === "done" || d.status === "dropped"}
           <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
         {:else}
@@ -280,10 +280,10 @@
         {/if}
       </div>
 
-      <span class="d-label">
+      <span class="d-label" data-help="reminders">
         Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
       </span>
-      <div class="chips">
+      <div class="chips" data-help="reminders">
         {#each SNOOZE_CHOICES as c (c.id)}
           <button type="button" class="chip" onclick={() => snooze(c.id)}>{c.label}</button>
         {/each}
@@ -300,8 +300,8 @@
         </div>
       {/if}
 
-      <span class="d-label">Calendar</span>
-      <div class="chips">
+      <span class="d-label" data-help="calendar">Calendar</span>
+      <div class="chips" data-help="calendar">
         <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
         {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
         {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
@@ -319,9 +319,9 @@
       {/if}
 
       <div class="chips">
-        <label class="d-check"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
-        <label class="d-check"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
-        <label class="d-check"><input type="checkbox" checked={d.important} onchange={(e) => flag({ important: e.currentTarget.checked })} /> Important</label>
+        <label class="d-check" data-help="private"><input type="checkbox" checked={d.private} onchange={(e) => flag({ private: e.currentTarget.checked })} /> Private</label>
+        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.inbox} onchange={(e) => flag({ inbox: e.currentTarget.checked })} /> Inbox</label>
+        <label class="d-check" data-help="smart"><input type="checkbox" checked={d.important} onchange={(e) => flag({ important: e.currentTarget.checked })} /> Important</label>
       </div>
 
       {#if !deleted}
@@ -332,8 +332,8 @@
     <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
     {#if showMore}
     <fieldset class="d-body" disabled={deleted}>
-      <span class="d-label">Handed to</span>
-      <div class="chips">
+      <span class="d-label" data-help="handoff">Handed to</span>
+      <div class="chips" data-help="handoff">
         <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
         <input class="d-date" type="date" bind:value={followUp} aria-label="Follow-up date" />
         <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
@@ -342,10 +342,10 @@
         {#if d.handed_to}<button type="button" class="chip" onclick={() => run(() => api.takeBack(id))}>Take back</button>{/if}
       </div>
 
-      <span class="d-label">
+      <span class="d-label" data-help="repeat">
         Repeat: {d.schedule ? `${repeatLabel(d.schedule.rule)}${d.schedule.paused ? " (paused)" : `, next ${d.schedule.next_date}`}` : "off"}
       </span>
-      <div class="chips">
+      <div class="chips" data-help="repeat">
         <select class="d-date" aria-label="Repeat" value={repeatSpec(d.schedule?.rule)} onchange={(e) => setRepeat(e.currentTarget.value)}>
           <option value="">Does not repeat</option>
           <option value="day">Every day</option>
