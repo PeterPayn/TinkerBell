@@ -24,10 +24,16 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
+## Tags and persons in the sidebar
+
+- They are called tags, never folders.
+- Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
+
 ## Filters
 
 - Tag and person filters are additive (AND).
-- Status counts as a filter. "Clear" resets everything and jumps to All. All is first in the status list.
+- Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
+- With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
 ## Windows and hotkey
 

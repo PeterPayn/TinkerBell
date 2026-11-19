@@ -224,6 +224,13 @@ struct RenameTag {
 }
 
 #[derive(Deserialize)]
+struct Reorder {
+    id: i64,
+    target_id: i64,
+    after: bool,
+}
+
+#[derive(Deserialize)]
 struct MoveTag {
     id: i64,
     parent_id: Option<i64>,
@@ -380,6 +387,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: RenameTag = args(name, value)?;
             db.rename_tag(a.id, &a.name)?;
             out(db.get_tag(a.id)?)
+        }
+        "reorder_tag" => {
+            let a: Reorder = args(name, value)?;
+            db.reorder_tag(a.id, a.target_id, a.after)?;
+            Ok(Value::Null)
+        }
+        "reorder_person" => {
+            let a: Reorder = args(name, value)?;
+            db.reorder_person(a.id, a.target_id, a.after)?;
+            Ok(Value::Null)
         }
         "move_tag" => {
             let a: MoveTag = args(name, value)?;

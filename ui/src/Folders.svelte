@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api, type TagNode } from "./lib/api";
-  import { droppable } from "./lib/dnd";
+  import { droppable, reorderable } from "./lib/dnd";
 
   let {
     tags,
@@ -67,6 +67,11 @@
     return ok;
   }
 
+  const byId = $derived(new Map(tags.map((t) => [t.id, t])));
+  // Tags change places only among their siblings (same parent).
+  const sibling = (of: TagNode) => (dragId: number) => byId.get(dragId)?.parent_id === of.parent_id;
+  const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderTag(dragId, targetId, after));
+
   const create = (name: string, parent: number | null) =>
     run(async () => {
       if (name.trim()) await api.createTag(name, parent);
@@ -87,7 +92,8 @@
 {#snippet node(t: TagNode, depth: number)}
   {@const sub = kids.get(t.id) ?? []}
   <li>
-    <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px" use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}>
+    <div class="f-row" class:on={filters.includes(t.id)} style="padding-left: {depth * 14}px" use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}
+      use:reorderable={{ kind: "tag", id: t.id, accept: sibling(t), onreorder: reorder }}>
       {#if sub.length}
         <button type="button" class="f-open" aria-label={closed.has(t.id) ? "Expand" : "Collapse"} onclick={() => toggleOpen(t.id)}>{closed.has(t.id) ? "▸" : "▾"}</button>
       {:else}
