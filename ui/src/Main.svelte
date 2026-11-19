@@ -641,10 +641,10 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
-      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
       <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
