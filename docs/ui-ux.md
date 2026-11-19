@@ -64,7 +64,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
-- Scan phone (top row of TinkerBell) opens a camera pane over the main window. It closes itself when the import is done. Spark's phone icon opens TinkerBell with this pane; Spark itself never grows for it.
+- Scan phone entries (Phone section of TinkerBell's sidebar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
 
 ## List rows (owner rule, 2026-11-19)
 
