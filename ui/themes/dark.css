@@ -306,3 +306,14 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row .meta { flex: 0 1 auto; min-width: 0; }
 .row .meta .tag { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .meta > :not(.tag) { flex: none; white-space: nowrap; }
+
+/* Settings view */
+.settings .set-row { display: grid; grid-template-columns: minmax(160px, 1fr) 1.4fr auto; gap: 8px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.settings .set-label small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.settings .set-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+.settings input[type="number"], .settings select { font: inherit; padding: 3px 8px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.settings input[type="number"] { width: 5em; }
+.set-reset { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.set-reset:hover { text-decoration: underline; }
+.settings .set-msg { min-height: 1.4em; }
+@media (max-width: 560px) { .settings .set-row { grid-template-columns: 1fr; } }

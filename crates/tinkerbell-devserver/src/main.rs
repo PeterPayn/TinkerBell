@@ -183,6 +183,9 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
         "release_focus" | "open_main" | "hand_over" | "minimize_window" | "close_window"
         | "set_spark_height" => Some(Value::Null),
         "set_autostart" => Some(json!(false)),
+        "set_theme" => Some(args.get("theme").cloned().unwrap_or(json!("dark"))),
+        "set_hotkey" => Some(args.get("hotkey").cloned().unwrap_or(json!("Win+Y"))),
+        "last_backup" => Some(Value::Null),
         "database_info" | "database_open" | "database_create" | "database_move" => {
             let info = json!({"path": "data/tinkerbell.db (dev server)", "default": true, "read_only": false});
             Some(if name == "database_info" {
