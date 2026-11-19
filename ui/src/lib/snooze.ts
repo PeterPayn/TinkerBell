@@ -20,7 +20,7 @@ function morning(base: Date, addDays: number): number {
   return Math.floor(d.getTime() / 1000);
 }
 
-/** Calendar days from `base`'s day to the `n`-th working day (Mon-Fri) after it. No holidays. */
+/** Calendar days from `base`'s day to the `n`-th working day (Mon-Fri) after it. Holidays are not skipped; the detail panel only hints (core `holidays`). */
 export function workingDaysAhead(base: Date, n: number): number {
   let days = 0;
   let left = n;
