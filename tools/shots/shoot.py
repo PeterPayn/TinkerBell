@@ -7,7 +7,7 @@ SCENARIOS.json:
   {"viewport": [w, h], "scale": 1,
    "shots": [{"name": "bar-empty", "path": "/bar.html", "viewport": [640, 120],
               "steps": [["type", "#line", "buy milk #home"], ["press", "Enter"]]}]}
-Steps: click SEL | type SEL TEXT | press KEY | hover SEL | wait MS | shot (extra frame, saved as NAME-N).
+Steps: click SEL | click-if SEL | type SEL TEXT | press KEY | hover SEL | wait MS | shot (extra frame, saved as NAME-N).
 Exit code 1 if any page error was raised, so a broken UI is not a silent screenshot.
 """
 import json, os, shutil, sys
@@ -26,6 +26,9 @@ def step(page, s, out, name, n):
     op, *a = s
     if op == "click":
         page.click(a[0])
+    elif op == "click-if":  # click only when the element is there (e.g. the brief prompt)
+        if page.locator(a[0]).count():
+            page.click(a[0])
     elif op == "type":
         page.locator(a[0]).press_sequentially(a[1])  # real key events (type-ahead works)
     elif op == "press":

@@ -40,6 +40,18 @@
       ],
     },
     {
+      title: "Tags and folders",
+      steps: [
+        "Folders on the left is your tag tree. Type a name under it and press Enter to add a top-level tag.",
+        "Click the pencil ✎ next to a tag to rename it, move it (Inside), pin it, give it a color, or add a child tag. Children inherit the color until you set their own; Inherit takes it back.",
+        "Delete tag has an Undo. Pinned tags come first on Spark.",
+      ],
+    },
+    {
+      title: "Start with Windows",
+      steps: ["Autostart in the main window starts TinkerBell with Windows. Only Spark opens, in the tray."],
+    },
+    {
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
@@ -75,7 +87,7 @@
     {
       title: "End of day",
       steps: [
-        "Click End of day in the main window. Everything you finished since the last time is celebrated, one by one.",
+        "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one.",
         "Each finished entry is celebrated once. Private entries show as Private item. Dropped entries are not celebrated.",
         "Click the list to show everything at once. Esc closes.",
       ],
@@ -103,6 +115,10 @@
         "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
         "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
       ],
+    },
+    {
+      title: "About",
+      steps: ["About in the list on the left shows the version, who made TinkerBell, the database file and the open source licences."],
     },
     {
       title: "Import and export",

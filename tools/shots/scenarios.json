@@ -12,7 +12,20 @@
         640,
         144
       ],
-      "steps": []
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ]
+      ]
     },
     {
       "name": "bar-typed",
@@ -22,6 +35,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -37,6 +62,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -60,6 +97,18 @@
         144
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -101,8 +150,16 @@
       ],
       "steps": [
         [
-          "click",
+          "wait",
+          500
+        ],
+        [
+          "click-if",
           "text=Not today"
+        ],
+        [
+          "wait",
+          200
         ],
         [
           "wait",
@@ -127,6 +184,18 @@
         96
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -154,6 +223,18 @@
         96
       ],
       "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
         [
           "type",
           "#line",
@@ -188,6 +269,65 @@
         [
           "click",
           ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "bar-every-typed",
+      "path": "/bar.html",
+      "viewport": [
+        960,
+        110
+      ],
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "type",
+          "#line",
+          "Team sync notes #every:mon "
+        ],
+        [
+          "wait",
+          600
+        ]
+      ]
+    },
+    {
+      "name": "main-end-of-day",
+      "path": "/main.html",
+      "steps": [
+        [
+          "click",
+          "button.list:has-text('End of day')"
+        ],
+        [
+          "wait",
+          4500
+        ]
+      ]
+    },
+    {
+      "name": "main-about",
+      "path": "/main.html",
+      "steps": [
+        [
+          "click",
+          "button.list:has-text('About')"
         ],
         [
           "wait",
