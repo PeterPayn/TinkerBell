@@ -27,16 +27,25 @@ nothing extra installed on the laptop.
 - Each line gets a unique ID and a timestamp when it is typed.
 - List of pending lines: swipe to delete, tap to edit.
 - Dark look, matching Spark.
-- Hosting: a static page (for example GitHub Pages). The page holds code only, never data.
+- Hosting: GitHub Pages from this repo, folder `phone/`, published by the manual workflow
+  `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
+  The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
+- Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
+  **Clear sent (N)** sits in the header; it clears only the lines that were in the last QR batch.
+- Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
+- Deleting by swipe shows a 6 s Undo.
 
 ## Transfer format
 
-- Payload: the pending lines as a small JSON list (`id`, `text`, `created`).
-- Compressed, then split into frames.
-- Each frame carries: batch ID, frame number, frame count, data.
+- Payload text: first line `v1`, then one line per entry: `id TAB seconds(base36) TAB text`.
+  `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
+- Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
+- Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
+  `batch` = first 8 chars of base64url(SHA-256 of the compressed bytes); the decoder recomputes it and rejects a mismatch.
+  `n` is 1-based. Reference code: `phone/frames.js`, tests: `tools/frames.test.mjs`.
 - The phone cycles the frames about 3 to 5 times per second until the user stops it.
 - The laptop collects frames in any order and finishes when it has all of them.
-- Size target: a typical batch (up to ~30 short lines) fits in 1 to 3 frames.
+- Size: 30 short lines fit in 2 frames (about 73x73 modules per code at error correction M).
 
 ## Laptop side
 
@@ -59,11 +68,10 @@ P1–P5 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the
 
 ## Open questions (numbered, with defaults)
 
-1. **Where to host the phone page?** Default: GitHub Pages from the TinkerBell repo (needs the repo or a small separate repo to be public; the page has no data in it).
-2. **Pairing and encryption (P5) in the first version?** Default: no, add later. Without it, any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
-3. **Tag/person autocomplete on the phone?** Default: comes with P5 pairing; until then the phone just accepts typed `#tag` / `+person`.
-4. **Scan button in both windows?** Default: yes, in Spark's top row and in TinkerBell's top row.
-5. **Phone page name?** Default: "Pocket Spark".
+1. **Pairing and encryption (P5) in the first version?** Default: no, add later. Without it, any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
+2. **Tag/person autocomplete on the phone?** Default: comes with P5 pairing; until then the phone just accepts typed `#tag` / `+person`.
+3. **Scan button in both windows?** Default: yes, in Spark's top row and in TinkerBell's top row.
+4. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms
 

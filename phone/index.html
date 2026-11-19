@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17181a">
+  <title>Pocket Spark</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Pocket Spark</h1>
+    <button id="clear-sent" type="button" class="chip" disabled></button>
+  </header>
+
+  <main>
+    <ul id="list" aria-label="Pending lines"></ul>
+    <p id="empty">Nothing waiting. Type a line below.</p>
+  </main>
+
+  <footer>
+    <div class="mode">
+      <span id="mode-label">New line</span>
+      <button id="cancel-edit" type="button" class="link" disabled>Cancel</button>
+    </div>
+    <form id="form" autocomplete="off">
+      <input id="field" type="text" enterkeyhint="done" autocapitalize="sentences"
+             placeholder="Line, #tag, +person, tomorrow" aria-label="New line">
+      <button id="save" type="submit">Add</button>
+    </form>
+    <button id="send" type="button" class="wide" disabled>Send to laptop</button>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Send to laptop" hidden>
+    <div class="card">
+      <h2>Hold up to the laptop camera</h2>
+      <div id="qr" aria-hidden="true"></div>
+      <p id="qr-info"></p>
+      <button id="done" type="button" class="wide">Done, clear sent</button>
+      <button id="close-sheet" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="ask" class="overlay" role="alertdialog" aria-modal="true" hidden>
+    <div class="card small">
+      <p id="ask-text"></p>
+      <button id="ask-yes" type="button" class="wide"></button>
+      <button id="ask-no" type="button" class="wide secondary">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
