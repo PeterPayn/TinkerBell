@@ -74,7 +74,8 @@
       cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
-        "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
+        "Inbox holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Remove from inbox and review next item\". The entry fades out and the next one opens, so you can work through the Inbox with few clicks.",
+        "Private, Inbox and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and persons count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list.",

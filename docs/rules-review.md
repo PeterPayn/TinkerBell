@@ -46,3 +46,6 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Lists of all tags or persons open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
 | 2026-11-19 | All show/hide and state transitions fade in and out, quick but smooth | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Entry panel: Private, Inbox, Important as smart tags on top; Inbox review button removes the flag, fades the row, opens the next entry | ui-ux.md | Unconfirmed |
+| 2026-11-19 | All checkboxes share one style (18 px, drawn tick, hover, focus ring, clickable label) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Every person has their own color, picked like a tag color | ui-ux.md | Unconfirmed |
