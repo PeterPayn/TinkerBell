@@ -478,8 +478,6 @@
     if (target === "brief") {
       showBrief = true;
       selected = null;
-    } else if (target === "scan") {
-      showScan = true;
     } else if (target?.startsWith("help:")) {
       helpTopic = target.slice(5);
       view("help");
@@ -673,6 +671,11 @@
     <Section id="persons" title="Persons" help="persons">
       {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
       <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+    </Section>
+    <Section id="phone" title="Phone" help="phone">
+      <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
+        <span>Scan phone entries</span>
+      </button>
     </Section>
   </nav>
 

@@ -492,15 +492,6 @@
     }
   }
 
-  async function scanFromPhone() {
-    try {
-      await api.gotoSet("scan");
-      await api.openMain();
-    } catch {
-      flash("Could not open TinkerBell.");
-    }
-  }
-
   async function older() {
     if (!editing) {
       recent = await api.recentEntries();
@@ -819,9 +810,6 @@
       </div>
     {/if}
     <div class="flags">
-      <button type="button" class="chip phonebtn" data-help="phone" title="Scan from phone: opens TinkerBell with the camera" aria-label="Scan from phone" onmousedown={(e) => e.preventDefault()} onclick={scanFromPhone}>
-        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12.5h2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
-      </button>
       {#if dueCount > 0}
         <span class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}
