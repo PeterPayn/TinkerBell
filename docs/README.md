@@ -14,6 +14,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `styling-spec.md` | 24 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
 | `phone-capture.md` | 5 | Plan for phone capture by QR hand-off (Pocket Spark), chunks P1–P7. |
+| `android-app.md` | 3 | Pocket Spark as an Android app: Capacitor shell, build workflow, tomorrow's key and Play Console steps (P8, P9). |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 5 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |

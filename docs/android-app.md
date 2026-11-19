@@ -1,0 +1,23 @@
+# Pocket Spark as an Android app (P8, P9)
+
+App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capacitor shell (`android-app/`) wraps `phone/`: the page ships inside the app, no hosting, data stays on each phone. Target API 36, min 24.
+
+## How it is built
+
+- Workflow `android-app` (manual, Actions tab; metered, ask first). It runs the frame test, syncs `phone/` into the shell and builds.
+- Always: debug APK (`pocket-spark-debug-apk`). Sideload it to test; it is not for Play.
+- With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
+- A change to `phone/` needs no shell change: the next run picks it up.
+
+## Tomorrow: Gunther (P9)
+
+1. Create the upload key once, on your PC (keep the file and passwords safe; losing it means a Play reset request):
+   `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+2. Base64 it (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore")) | Set-Clipboard`
+3. TinkerBell repo, Settings, Secrets and variables, Actions, four secrets: `ANDROID_KEYSTORE_BASE64` (the clipboard), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
+4. Play Console: create app "TinkerBell Pocket Spark" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone).
+5. Tell Claude "key is in". Claude runs the workflow once; you upload the `.aab` to open testing and share the opt-in link.
+
+## Not covered
+
+iPhone: the web page only. Icons come from `phone/icon-512.png`; a new icon means regenerating the launcher images in `android-app/android/app/src/main/res/mipmap-*`.
