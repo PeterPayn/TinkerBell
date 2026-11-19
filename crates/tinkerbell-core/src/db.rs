@@ -67,7 +67,7 @@ pub struct Db {
     pub(crate) conn: Connection,
     read_only: bool,
     clock: Box<dyn Fn() -> i64 + Send>,
-    pub(crate) rules: crate::review::Rules,
+    pub(crate) rules: std::cell::Cell<crate::review::Rules>,
 }
 
 fn system_now() -> i64 {

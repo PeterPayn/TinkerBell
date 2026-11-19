@@ -222,7 +222,7 @@ fn switch_database(
         if same_file(&dest, &path) {
             return Err("That is the database already in use.".into());
         }
-        let mut new = make(&current).map_err(|e| e.to_string())?;
+        let new = make(&current).map_err(|e| e.to_string())?;
         // The new file brings its own settings.
         let settings = new.settings().unwrap_or_default();
         new.set_rules(settings.rules());
@@ -458,6 +458,51 @@ fn set_autostart(state: State<AppState>, enabled: bool) -> Result<bool, String> 
         .map_err(|e| e.to_string())?;
     state.status.lock().map_err(|_| "status lock")?.autostart = enabled;
     Ok(enabled)
+}
+
+/// Settings view: switch the skin and remember it, so a reload keeps it.
+#[tauri::command]
+fn set_theme(state: State<AppState>, theme: String) -> Result<String, String> {
+    let db = state.db.lock().map_err(|_| "db lock")?;
+    db.set_setting("theme", &theme).map_err(|e| e.to_string())?;
+    let name = db.settings().map_err(|e| e.to_string())?.theme_name();
+    state.status.lock().map_err(|_| "status lock")?.theme = name.to_string();
+    Ok(name.to_string())
+}
+
+/// Settings view: use a new global hotkey. When Windows refuses it (taken by
+/// another program), the old one stays registered and the error says why.
+#[tauri::command]
+fn set_hotkey(app: AppHandle, state: State<AppState>, hotkey: String) -> Result<String, String> {
+    let hotkey = hotkey.trim().to_string();
+    let old = {
+        let db = state.db.lock().map_err(|_| "db lock")?;
+        db.settings().map_err(|e| e.to_string())?.hotkey
+    };
+    if hotkey != old {
+        let shortcuts = app.global_shortcut();
+        let _ = shortcuts.unregister(old.as_str());
+        if let Err(e) = shortcuts.register(hotkey.as_str()) {
+            let _ = shortcuts.register(old.as_str());
+            return Err(format!("Windows did not accept {hotkey}: {e}"));
+        }
+    }
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_setting("hotkey", &hotkey)
+        .map_err(|e| e.to_string())?;
+    let mut status = state.status.lock().map_err(|_| "status lock")?;
+    status.hotkey = hotkey.replace("Super", "Win");
+    status.hotkey_ok = true;
+    Ok(status.hotkey.clone())
+}
+
+/// Settings view: date of the newest daily backup, if any.
+#[tauri::command]
+fn last_backup(state: State<AppState>) -> Option<String> {
+    tinkerbell_core::safety::latest_backup(&state.dir.join("data").join("backups"))
 }
 
 /// Windows 10 2004 (build 19041) is the first with "exclude from capture".
@@ -873,7 +918,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let (mut db, db_path) = match open_at_start(&dir, &old_settings) {
+    let (db, db_path) = match open_at_start(&dir, &old_settings) {
         Ok(opened) => opened,
         Err(e) => {
             fatal(
@@ -1042,6 +1087,9 @@ fn main() {
             export_csv,
             add_to_calendar,
             set_autostart,
+            set_theme,
+            set_hotkey,
+            last_backup,
             database_info,
             database_show_folder,
             database_open,

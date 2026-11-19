@@ -52,6 +52,12 @@ struct ParseRepeat {
 }
 
 #[derive(Deserialize)]
+struct SetSetting {
+    key: String,
+    value: String,
+}
+
+#[derive(Deserialize)]
 struct Today {
     today: String,
 }
@@ -273,6 +279,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             ))
         }
         "schema_version" => out(db.schema_version()?),
+        "settings_view" => out(db.settings_view()?),
+        "set_setting" => {
+            let a: SetSetting = args(name, value)?;
+            db.apply_setting(&a.key, &a.value)?;
+            out(db.settings_view()?)
+        }
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
