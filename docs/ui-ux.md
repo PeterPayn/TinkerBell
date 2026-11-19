@@ -49,6 +49,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Screens and help (owner rule, 2026-11-19)
 
+- TinkerBell title bar menu order, left to right: Settings, Scan phone, Database, Help, About (owner rule, 2026-11-19).
 - Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
