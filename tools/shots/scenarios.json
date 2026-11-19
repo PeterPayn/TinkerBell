@@ -585,6 +585,48 @@
           300
         ]
       ]
+    },
+    {
+      "name": "main-light",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "button.chip:has-text('Light')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "text=All open"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
     }
   ]
 }
