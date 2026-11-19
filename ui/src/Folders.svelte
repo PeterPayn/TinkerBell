@@ -2,6 +2,8 @@
   import { api, type TagNode } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
+  import { createHider } from "./lib/hide.svelte";
+  import EyeButton from "./EyeButton.svelte";
 
   let {
     tags,
@@ -10,6 +12,7 @@
     onchange,
     onundo,
     ondropto,
+    showHidden = false,
   }: {
     tags: TagNode[];
     filters: number[];
@@ -17,6 +20,8 @@
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
     ondropto?: (ids: number[], tagId: number) => void;
+    /** Hidden tags are listed (muted, with the struck eye) while this is on. */
+    showHidden?: boolean;
   } = $props();
 
   let closed = $state<Set<number>>(new Set());
@@ -24,12 +29,18 @@
   let draft = $state("");
   let error = $state("");
 
+  const hider = createHider((id, hidden) => api.setTagHidden(id, hidden), () => onchange());
+
+  // Hidden tags drop out of the list; a tag whose parent dropped out moves up to the top.
+  const shown = $derived(showHidden ? tags : tags.filter((t) => !t.hidden));
   const kids = $derived.by(() => {
     const m = new Map<number | null, TagNode[]>();
-    for (const t of tags) {
-      const list = m.get(t.parent_id) ?? [];
+    const ids = new Set(shown.map((t) => t.id));
+    for (const t of shown) {
+      const key = t.parent_id !== null && ids.has(t.parent_id) ? t.parent_id : null;
+      const list = m.get(key) ?? [];
       list.push(t);
-      m.set(t.parent_id, list);
+      m.set(key, list);
     }
     return m;
   });
@@ -85,7 +96,8 @@
 
 {#snippet node(t: TagNode, depth: number)}
   {@const sub = kids.get(t.id) ?? []}
-  <li>
+  <li class="f-item" class:fading={hider.isFading(t.id)} class:is-hidden={t.hidden}>
+<div class="f-collapse">
     {#if editId === t.id}
       <div class="f-row f-editing" style="padding-left: {depth * 14}px" use:clickOutside={() => finish(t)}>
         <input class="d-input f-rename" bind:value={draft} aria-label="Tag name" use:focusSelect
@@ -108,6 +120,7 @@
         {:else}
           <span class="f-open"></span>
         {/if}
+        <EyeButton off={t.hidden || hider.isPending(t.id)} label={t.hidden ? `Show tag ${t.name}` : hider.isPending(t.id) ? `Keep tag ${t.name}` : `Hide tag ${t.name}`} onclick={() => hider.press(t.id, t.hidden)} />
         <button type="button" class="f-name" onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
           <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
           <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
@@ -121,7 +134,8 @@
         {#each sub as c (c.id)}{@render node(c, depth + 1)}{/each}
       </ul>
     {/if}
-  </li>
+  </div>
+</li>
 {/snippet}
 
 <div class="folders" data-help="tags">

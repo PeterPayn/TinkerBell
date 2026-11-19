@@ -423,12 +423,12 @@ mod tests {
     }
 
     #[test]
-    fn review_list_in_browse_matches_the_query() {
+    fn inbox_list_in_browse_holds_what_needs_attention() {
         let (db, clock) = db();
         mk(&db, "a", "t");
         clock.store(T0 + 15 * DAY, Ordering::SeqCst);
         mk(&db, "fresh", "t");
-        let rows = db.browse(List::Review, "", Sort::Created, &[]).unwrap();
+        let rows = db.browse(List::Inbox, "", Sort::Created, &[]).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].entry.text, "a");
     }
