@@ -7,7 +7,8 @@
   import Persons from "./Persons.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
-  import DatabaseDialog from "./DatabaseDialog.svelte";
+  import Database from "./Database.svelte";
+  import { helpMode } from "./lib/helpmode.svelte";
   import EndOfDay from "./EndOfDay.svelte";
   import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
@@ -48,7 +49,7 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings];
+    void [list, showBrief, showHelp, showSettings, showDatabase, showAbout];
     drawer = false;
   });
   let showBrief = $state(false);
@@ -159,12 +160,41 @@
     if ([...checked].some((id) => !here.has(id))) checked = new Set([...checked].filter((id) => here.has(id)));
   });
 
-  function view(v: "brief" | "help" | "settings" | "list") {
+  // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
+  let helpTopic = $state("");
+  const inView = $derived(showBrief || showHelp || showSettings || showDatabase || showAbout);
+
+  function view(v: "brief" | "help" | "settings" | "database" | "about" | "list") {
     showBrief = v === "brief";
     showHelp = v === "help";
     showSettings = v === "settings";
+    showDatabase = v === "database";
+    showAbout = v === "about";
+    if (v !== "help") helpTopic = "";
     selected = null;
   }
+
+  // Help mode: the yellow ? in the title bar. While it is on, a click on anything with a help
+  // text opens the help for it instead of doing its normal job.
+  function askHelp(e: MouseEvent) {
+    if (!helpMode.on) return;
+    const target = e.target as HTMLElement;
+    if (target.closest(".help-q")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const topic = target.closest("[data-help]")?.getAttribute("data-help");
+    if (!topic) return;
+    helpMode.on = false;
+    helpTopic = topic;
+    view("help");
+  }
+  onMount(() => {
+    window.addEventListener("click", askHelp, true);
+    return () => window.removeEventListener("click", askHelp, true);
+  });
+  $effect(() => {
+    document.body.classList.toggle("help-mode", helpMode.on);
+  });
 
   function toggleCheck(e: MouseEvent, i: number) {
     const next = new Set(checked);
@@ -522,7 +552,7 @@
     (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 
   async function focusSearch() {
-    if (showBrief || showHelp || showSettings) {
+    if (inView) {
       view("list");
       await tick();
     }
@@ -531,17 +561,18 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (showAbout || ask !== null) return;
+    if (e.key === "Escape" && helpMode.on) {
+      helpMode.on = false;
+      return;
+    }
+    if (ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
       e.preventDefault();
-      showHelp = true;
-      showBrief = false;
-      showSettings = false;
-      selected = null;
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !showBrief && !showHelp && !showSettings && rows.length > 0) {
+      view("help");
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing(e.target) && !inView && rows.length > 0) {
       e.preventDefault();
       const at = rows.findIndex((r) => r.id === selected);
       const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
@@ -572,35 +603,37 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={showSettings} onclick={() => view("settings")}>Settings</button>
-      <button type="button" class="tb-btn" class:on={showHelp} onclick={() => view("help")}>Help</button>
-      <button type="button" class="tb-btn" onclick={() => (showDatabase = true)}>Database</button>
-      <button type="button" class="tb-btn" onclick={() => (showAbout = true)}>About</button>
+      <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
+      <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
+      <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
+    <button type="button" class="help-q" class:on={helpMode.on} aria-pressed={helpMode.on} aria-label="Help mode" title="Help mode: click this, then click anything to see its help (Esc ends it)"
+      onclick={() => (helpMode.on = !helpMode.on)}>?</button>
     <WindowButtons kind="main" />
   </div>
 </header>
 <div class="main-body" class:has-detail={selected !== null}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
-      <button type="button" class="special" class:on={showBrief} onclick={() => view("brief")}>Morning brief</button>
-      <button type="button" class="special" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
+      <button type="button" class="special" class:on={showBrief} data-help="brief" onclick={() => view("brief")}>Morning brief</button>
+      <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
     </div>
-    <Section id="status" title="Status">
+    <Section id="status" title="Status" help="sort">
       {#each lists as l (l.id)}
         {@const target = statusDrop[l.id]}
-        <button type="button" class="list" class:on={!showBrief && !showHelp && !showSettings && list === l.id} onclick={() => ((list = l.id), view("list"))}
+        <button type="button" class="list" class:on={!inView && list === l.id} onclick={() => ((list = l.id), view("list"))}
           use:droppable={{ ondrop: target ? (ids) => dropStatus(ids, target.status, target.label) : l.id === "deleted" ? dropDelete : undefined }}>
           <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
         </button>
       {/each}
     </Section>
-    <Section id="folders" title="Tags">
+    <Section id="folders" title="Tags" help="tags">
       {#snippet action()}<AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
       <Folders {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
-    <Section id="persons" title="Persons">
+    <Section id="persons" title="Persons" help="persons">
       {#snippet action()}<AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
       <Persons {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
@@ -609,16 +642,20 @@
   {#if showBrief}
     <Brief onopen={(id) => (selected = id)} />
   {:else if showHelp}
-    <Help />
+    <Help topic={helpTopic} onclear={() => (helpTopic = "")} />
   {:else if showSettings}
-    <Settings ondatabase={() => (showDatabase = true)} />
+    <Settings ondatabase={() => view("database")} />
+  {:else if showDatabase}
+    <Database onimported={imported} />
+  {:else if showAbout}
+    <About />
   {:else}
   <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
     <header class="tools">
-      <input bind:this={search} bind:value={query} class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
-      <button type="button" class="chip accent" title="Add an entry here" onclick={startNew}>+ New entry</button>
-      <span class="sorts" role="group" aria-label="Sort by">
+      <input bind:this={search} bind:value={query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
+      <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
         <span class="sort-label">Sort by</span>
         {#each sorts as s (s.id)}
           <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => (sort = s.id)}>
@@ -666,7 +703,7 @@
     {/if}
 
     {#if rows.length > 0}
-      <div class="selbar">
+      <div class="selbar" data-help="move">
         <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
         <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
@@ -690,7 +727,7 @@
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
-      <ul class="rows">
+      <ul class="rows" data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" class:sel={selected === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
@@ -716,7 +753,7 @@
 
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} />
-  {:else if !showBrief && !showHelp && !showSettings}
+  {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
 </div>
@@ -733,12 +770,6 @@
 {/if}
 {#if showEndOfDay}
   <EndOfDay onclose={() => (showEndOfDay = false)} />
-{/if}
-{#if showDatabase}
-  <DatabaseDialog onclose={() => (showDatabase = false)} onimported={imported} />
-{/if}
-{#if showAbout}
-  <About onclose={() => (showAbout = false)} />
 {/if}
 
 {#if undo !== null}

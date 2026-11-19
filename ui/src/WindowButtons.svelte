@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from "./lib/api";
   import bell from "./assets/tinkerbell.png";
+  import sparkIcon from "./assets/spark.png";
 
   // The same three buttons in both windows: hand-over, minimize, close.
   let { kind, hotkey = "" }: { kind: "spark" | "main"; hotkey?: string } = $props();
@@ -44,11 +45,11 @@
       <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
     {/if}
   </button>
-  <button type="button" class="wbtn" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
+  <button type="button" class="wbtn" data-help="capture" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
     {#if spark}
       <img class="bellicon" src={bell} width="18" height="18" alt="" draggable="false" />
     {:else}
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 1.5 3 6.5h2.7L5.2 10.5 9 5.5H6.3z"/></svg>
+      <img class="bellicon" src={sparkIcon} width="18" height="18" alt="" draggable="false" />
     {/if}
   </button>
   <button type="button" class="wbtn" title={minimizeText} aria-label={spark ? "Hide Spark" : "Minimize TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.minimizeWindow(kind)}>

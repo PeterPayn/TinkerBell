@@ -157,7 +157,7 @@
   {/if}
 {/snippet}
 
-<section class="content settings">
+<section class="content settings" data-help="settings">
   <h1 class="brief-title">Settings</h1>
   <p class="d-note set-msg" class:db-fail={failed} role="status">{message || "Changes apply at once."}</p>
 

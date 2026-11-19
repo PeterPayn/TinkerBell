@@ -42,7 +42,14 @@ Binding for every agent and every UI change, current and future. All are the own
 ## List header (owner rule, 2026-11-19)
 
 - The sort control says "Sort by" and the active chip shows an arrow. Every chip keeps a hidden arrow slot, so choosing one moves nothing.
-- Import and Export CSV live in the Database dialog; Autostart lives in Settings. The list header holds only search, New entry and sorting.
+- Import and Export CSV live on the Database screen; Autostart lives in Settings. The list header holds only search, New entry and sorting.
+
+## Screens and help (owner rule, 2026-11-19)
+
+- Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
+- Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
+- Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
+- The hand-over button in TinkerBell uses the Spark icon.
 
 ## Filters
 
