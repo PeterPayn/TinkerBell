@@ -10,6 +10,7 @@ check: ui-build
 	node tools/contrast.mjs
 	node --experimental-strip-types --test tools/snooze.test.mjs
 	node --test tools/frames.test.mjs
+	node --test tools/qr-roundtrip.test.mjs
 
 ui-build:
 	@test -d ui/node_modules || npm ci --prefix ui

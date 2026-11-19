@@ -21,6 +21,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/005_person.sql"),
     include_str!("../migrations/006_important.sql"),
     include_str!("../migrations/007_order.sql"),
+    include_str!("../migrations/008_phone_import.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -51,6 +52,8 @@ pub enum DbError {
     DuplicatePerson,
     #[error("a tag with this name already exists here")]
     DuplicateTag,
+    #[error("this phone line was already imported")]
+    AlreadyImported,
     #[error("a tag cannot move into itself or its own children")]
     TagCycle,
     #[error("a color looks like #1a2b3c")]

@@ -21,7 +21,7 @@ nothing extra installed on the laptop.
 ## Phone side
 
 - A single web page, installable to the home screen (PWA). Works offline after the first load.
-- Same typing syntax as Spark: `#tag`, `+person`, due words. The phone stores the raw line.
+- Same typing syntax as Spark: `#tag`, `+person`, `#due:fri`, `#every:mon`, `#important`. The phone stores the raw line.
   TinkerBell parses it with the Spark parser on import, so both behave the same.
 - Lines are stored only on the phone, in the page's local storage.
 - Each line gets a unique ID and a timestamp when it is typed.
@@ -49,13 +49,20 @@ nothing extra installed on the laptop.
 
 ## Laptop side
 
-- **Scan from phone** button in Spark and in TinkerBell.
-- Opens a small camera pane, decodes QR codes in the webview, shows progress.
+- **Scan phone** button in TinkerBell's top row. Spark has a small phone icon that opens TinkerBell with the scan pane
+  (Spark stays small; the camera needs room).
+- The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
+  The view keeps its size in every state.
 - Camera turns off as soon as the batch is complete or the pane is closed.
-- Import: each line goes through the Spark parser into the Inbox, keeping its phone timestamp.
+- Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
+  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Lines without a tag land in the Inbox.
+  The entry keeps its phone time as `created_at`, source `phone`.
 - Duplicate-safe: lines whose ID was already imported are skipped. Scanning the same batch twice does nothing harmful.
-- Import result shown as a short toast: "12 imported, 3 already there".
-- Imported phone IDs kept in the DB (small table), so the check survives restarts and updates.
+- Result toast in TinkerBell: "12 imported, 3 already there". A line that fails to save is not marked, so scanning again imports it.
+- Imported phone IDs live in table `phone_import` (migration 008), so the check survives restarts and updates.
+  Core: `Db::phone_seen`, `create_entry` with `phone_id` and `phone_created`; an id that is already there writes nothing.
+- A line of only tags has no text and is skipped.
+- Needs a webcam and Windows camera access for desktop apps (Settings, Privacy & security, Camera).
 
 ## Why "clear sent" is manual
 
@@ -70,8 +77,7 @@ P1–P5 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the
 
 1. **Pairing and encryption (P5) in the first version?** Default: no, add later. Without it, any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
 2. **Tag/person autocomplete on the phone?** Default: comes with P5 pairing; until then the phone just accepts typed `#tag` / `+person`.
-3. **Scan button in both windows?** Default: yes, in Spark's top row and in TinkerBell's top row.
-4. **Phone page name?** Default: "Pocket Spark".
+3. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms
 

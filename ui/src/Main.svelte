@@ -18,6 +18,7 @@
   import Section from "./Section.svelte";
   import AddPopover from "./AddPopover.svelte";
   import Confirm from "./Confirm.svelte";
+  import Scan from "./Scan.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
@@ -56,6 +57,7 @@
   let showBrief = $state(false);
   let showAbout = $state(false);
   let showDatabase = $state(false);
+  let showScan = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let showSettings = $state(false);
@@ -469,6 +471,8 @@
     if (target === "brief") {
       showBrief = true;
       selected = null;
+    } else if (target === "scan") {
+      showScan = true;
     } else if (target?.startsWith("help:")) {
       helpTopic = target.slice(5);
       view("help");
@@ -626,6 +630,7 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
+      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
@@ -782,6 +787,9 @@
 
 {#if note}
   <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
+{#if showScan}
+  <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
 {/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
