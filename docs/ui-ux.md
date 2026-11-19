@@ -49,6 +49,8 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
+- The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).
+- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). Spark only says "No help text for that yet."
 - The hand-over button in TinkerBell uses the Spark icon.
 
 ## Filters

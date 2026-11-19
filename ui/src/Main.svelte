@@ -8,7 +8,8 @@
   import Today from "./Today.svelte";
   import About from "./About.svelte";
   import Database from "./Database.svelte";
-  import { helpMode } from "./lib/helpmode.svelte";
+  import { helpMode, setHelp, installHelpMode, describeClick } from "./lib/helpmode.svelte";
+  import HelpNote from "./HelpNote.svelte";
   import EndOfDay from "./EndOfDay.svelte";
   import PileUps from "./PileUps.svelte";
   import WindowButtons from "./WindowButtons.svelte";
@@ -174,27 +175,37 @@
     selected = null;
   }
 
-  // Help mode: the yellow ? in the title bar. While it is on, a click on anything with a help
-  // text opens the help for it instead of doing its normal job.
-  function askHelp(e: MouseEvent) {
-    if (!helpMode.on) return;
-    const target = e.target as HTMLElement;
-    if (target.closest(".help-q")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const topic = target.closest("[data-help]")?.getAttribute("data-help");
-    if (!topic) return;
-    helpMode.on = false;
-    helpTopic = topic;
-    view("help");
-  }
-  onMount(() => {
-    window.addEventListener("click", askHelp, true);
-    return () => window.removeEventListener("click", askHelp, true);
-  });
+  // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
+  // something without one offers a small note box; saving it adds an Inbox entry for the developer.
+  let note = $state<{ x: number; y: number; what: string } | null>(null);
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showDatabase ? "Database" : showAbout ? "About" : "Entry list");
+  onMount(() =>
+    installHelpMode((topic, e) => {
+      if (!topic) {
+        note = { x: e.clientX, y: e.clientY, what: describeClick(e.target as HTMLElement) };
+        return;
+      }
+      note = null;
+      setHelp(false);
+      helpTopic = topic;
+      view("help");
+    }),
+  );
   $effect(() => {
-    document.body.classList.toggle("help-mode", helpMode.on);
+    if (!helpMode.on) note = null;
   });
+
+  async function saveNote(text: string) {
+    const n = note;
+    if (!n) return;
+    try {
+      const tag = await api.findOrCreateTag("help-request");
+      await api.createEntry(`Contact the developer: please explain ${n.what} (screen: ${screenName}). I wrote: ${text}`, [tag.id], false, true);
+      refresh();
+    } catch (e) {
+      say(`Could not save the note: ${e}`);
+    }
+  }
 
   function toggleCheck(e: MouseEvent, i: number) {
     const next = new Set(checked);
@@ -458,6 +469,9 @@
     if (target === "brief") {
       showBrief = true;
       selected = null;
+    } else if (target?.startsWith("help:")) {
+      helpTopic = target.slice(5);
+      view("help");
     } else if (target?.startsWith("entry:")) {
       showBrief = false;
       selected = Number(target.slice(6));
@@ -561,10 +575,6 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape" && helpMode.on) {
-      helpMode.on = false;
-      return;
-    }
     if (ask !== null) return;
     if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
@@ -599,9 +609,9 @@
 <header class="titlebar">
   <div class="grip" data-tauri-drag-region aria-hidden="true"></div>
   <div class="tb-row" data-tauri-drag-region>
-    <button type="button" class="chip menu-btn" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
+    <button type="button" class="chip menu-btn" data-help="sort" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
-    <span class="tb-name" data-tauri-drag-region>TinkerBell</span>
+    <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
@@ -609,8 +619,6 @@
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
-    <button type="button" class="help-q" class:on={helpMode.on} aria-pressed={helpMode.on} aria-label="Help mode" title="Help mode: click this, then click anything to see its help (Esc ends it)"
-      onclick={() => (helpMode.on = !helpMode.on)}>?</button>
     <WindowButtons kind="main" />
   </div>
 </header>
@@ -652,7 +660,7 @@
   {:else}
   <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
-    <header class="tools">
+    <header class="tools" data-help="sort">
       <input bind:this={search} bind:value={query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
       <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
@@ -666,7 +674,7 @@
     </header>
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
-    <div class="filters" role="group" aria-label="Filters">
+    <div class="filters" role="group" aria-label="Filters" data-help="tags">
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
       {/if}
@@ -704,7 +712,7 @@
 
     {#if rows.length > 0}
       <div class="selbar" data-help="move">
-        <input type="checkbox" class="row-check" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
+        <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
         <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
         <span class="selact" role="group" aria-label="Act on selected entries">
@@ -737,11 +745,11 @@
             <span class="dot {r.status}" title={r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
-              {#if r.private}<span class="lock" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person">{p}</span>{/each}
-              {#if r.handed_to}<span class="tag plain">→ {r.handed_to}</span>{/if}
-              <span class="date">{day(r.created_at)}</span>
+              {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person" data-help="persons">{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="date" data-help="sort">{day(r.created_at)}</span>
             </span>
             </button>
           </li>
@@ -759,6 +767,9 @@
 </div>
 </div>
 
+{#if note}
+  <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}
     oncancel={() => (ask = null)}

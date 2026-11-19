@@ -124,7 +124,7 @@
   </li>
 {/snippet}
 
-<div class="folders">
+<div class="folders" data-help="tags">
   <ul class="f-tree">
     {#each kids.get(null) ?? [] as t (t.id)}{@render node(t, 0)}{/each}
   </ul>
