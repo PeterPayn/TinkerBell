@@ -1,6 +1,6 @@
 # Phone capture via QR hand-off ("Pocket Spark")
 
-Status per chunk: `tracker.md` (P1–P5).
+Status per chunk: `tracker.md` (P1–P7).
 
 ## Goal
 
@@ -16,7 +16,7 @@ nothing extra installed on the laptop.
    If the lines don't fit in one code, it cycles through several codes on its own.
 4. In Spark or TinkerBell, click **Scan from phone**. A small camera pane opens.
 5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in the Inbox.
-6. TinkerBell shows "N items imported". On the phone, tap **Done, clear sent**.
+6. TinkerBell shows "N items imported". The phone asks "Did the laptop import them?". Yes drops the lines.
 
 ## Phone side
 
@@ -31,7 +31,9 @@ nothing extra installed on the laptop.
   `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
 - Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
-  **Clear sent (N)** sits in the header; it clears only the lines that were in the last QR batch.
+  One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
+  otherwise **Undo drop (N)** while dropped lines exist.
+- Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
 - Deleting by swipe shows a 6 s Undo.
 
@@ -49,7 +51,7 @@ nothing extra installed on the laptop.
 
 ## Laptop side
 
-- **Scan phone** button in TinkerBell's top row. Spark has a small phone icon that opens TinkerBell with the scan pane
+- **Scan phone entries** in the **Phone** section of TinkerBell's sidebar (its only item). Spark has a small phone icon that opens TinkerBell with the scan pane
   (Spark stays small; the camera needs room).
 - The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
   The view keeps its size in every state.
@@ -65,14 +67,14 @@ nothing extra installed on the laptop.
 - A line of only tags has no text and is skipped.
 - Needs a webcam and Windows camera access for desktop apps (Settings, Privacy & security, Camera).
 
-## Why "clear sent" is manual
+## Why dropping needs a confirmation
 
 The transfer is one way. The phone cannot know the laptop got the lines.
 So the phone keeps them until the user confirms. Thanks to the duplicate check, sending again is always safe.
 
 ## Chunks
 
-P1–P5 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P7 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
 
 ## Open questions (numbered, with defaults)
 
