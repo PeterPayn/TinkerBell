@@ -48,11 +48,11 @@
   </button>
   <button type="button" class="help-q" class:on={helpMode.on} aria-pressed={helpMode.on} aria-label="Help mode" title="Help mode: click this, then click anything to see its help (Esc ends it)"
     onmousedown={(e) => e.preventDefault()} onclick={() => setHelp(!helpMode.on)}>?</button>
-  <button type="button" class="wbtn" data-help="capture" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
+  <button type="button" class="wbtn handover" data-help="capture" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
     {#if spark}
-      <img class="bellicon" src={bell} width="18" height="18" alt="" draggable="false" />
+      <img class="bellicon" src={bell} width="24" height="24" alt="" draggable="false" />
     {:else}
-      <img class="bellicon" src={sparkIcon} width="18" height="18" alt="" draggable="false" />
+      <img class="bellicon" src={sparkIcon} width="24" height="24" alt="" draggable="false" />
     {/if}
   </button>
   <button type="button" class="wbtn" data-help="capture" title={minimizeText} aria-label={spark ? "Hide Spark" : "Minimize TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.minimizeWindow(kind)}>

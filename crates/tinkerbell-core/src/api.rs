@@ -33,6 +33,19 @@ fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T> {
     })
 }
 
+/// The selected status list for the sidebar counts; no argument means All open.
+fn list_arg(name: &str, value: Value) -> Result<List> {
+    #[derive(Deserialize, Default)]
+    struct ListArg {
+        #[serde(default)]
+        list: List,
+    }
+    if value.is_null() {
+        return Ok(List::All);
+    }
+    Ok(args::<ListArg>(name, value)?.list)
+}
+
 fn out<T: serde::Serialize>(value: T) -> Result<Value> {
     // Plain data types always serialize; the fallback only keeps this total.
     Ok(serde_json::to_value(value).unwrap_or(Value::Null))
@@ -115,6 +128,11 @@ struct CreateEntry {
     important: bool,
     #[serde(default)]
     follow_up_at: Option<i64>,
+    /// A line from the phone: its id (for the duplicate check) and the second it was typed.
+    #[serde(default)]
+    phone_id: Option<String>,
+    #[serde(default)]
+    phone_created: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -207,6 +225,11 @@ fn find_default() -> u32 {
 }
 
 #[derive(Deserialize)]
+struct PhoneIds {
+    ids: Vec<String>,
+}
+
+#[derive(Deserialize)]
 struct Name {
     name: String,
 }
@@ -234,6 +257,12 @@ struct Reorder {
 struct MoveTag {
     id: i64,
     parent_id: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct HideItem {
+    id: i64,
+    hidden: bool,
 }
 
 #[derive(Deserialize)]
@@ -289,6 +318,8 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "schema_version" => out(db.schema_version()?),
         "settings_view" => out(db.settings_view()?),
+        "welcome_pending" => out(db.welcome_pending()?),
+        "welcome_done" => out(db.finish_welcome()?),
         "set_setting" => {
             let a: SetSetting = args(name, value)?;
             db.apply_setting(&a.key, &a.value)?;
@@ -297,6 +328,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
 
         "create_entry" => {
             let a: CreateEntry = args(name, value)?;
+            // A phone line that came in before writes nothing.
+            if let Some(phone_id) = &a.phone_id
+                && !db.phone_seen(std::slice::from_ref(phone_id))?.is_empty()
+            {
+                return Err(DbError::AlreadyImported.into());
+            }
             // Fail on a bad person before anything is written.
             for person_id in &a.person_ids {
                 db.get_person(*person_id)?;
@@ -309,6 +346,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                 a.inbox,
                 a.follow_up_at,
             )?;
+            if let Some(phone_id) = &a.phone_id {
+                db.phone_mark(phone_id, id, a.phone_created.unwrap_or(0))?;
+            }
             for person_id in &a.person_ids {
                 db.attach_person(id, *person_id)?;
             }
@@ -323,6 +363,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             }
             out(db.get_entry(id)?)
         }
+        "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
         "update_entry" => {
             let a: UpdateEntry = args(name, value)?;
@@ -412,6 +453,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.set_tag_pinned(a.id, a.pinned)?;
             out(db.get_tag(a.id)?)
         }
+        "set_tag_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_tag_hidden(a.id, a.hidden)?;
+            out(db.get_tag(a.id)?)
+        }
+        "set_person_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_person_hidden(a.id, a.hidden)?;
+            out(db.get_person(a.id)?)
+        }
         "set_tag_color" => {
             let a: TagColor = args(name, value)?;
             db.set_tag_color(a.id, a.color.as_deref())?;
@@ -422,9 +473,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.restore_tag(id)?;
             out(db.get_tag(id)?)
         }
-        "tag_tree" => out(db.tag_tree()?),
+        "tag_tree" => out(db.tag_tree_for(list_arg(name, value)?)?),
         "list_persons" => out(db.list_persons()?),
-        "person_counts" => out(db.person_counts()?),
+        "person_counts" => out(db.person_counts_for(list_arg(name, value)?)?),
         "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
         "find_persons" => {
             let a: FindTags = args(name, value)?;

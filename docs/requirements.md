@@ -48,15 +48,16 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Full management view: list, filters, tree, detail editing, tag management, settings.
 - **Tag tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A tag in the tree shows entries of its tag and its child tags. No real folders exist.
 - **Filter chips** and text search.
-- **Lists**: Inbox, Open, Waiting, Due / Review, Done, All.
-- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Lists**: Inbox (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. There is no separate Review list or tag.
+- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
+- **Sidebar counts**: the numbers next to tags and persons count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
   - tags
   - status, owner (me / handed off)
   - "handed to" free-text field and optional follow-up date
-  - private flag, inbox flag, important flag (smart tag `#important`; an important entry that is due goes to the top of the lists and of Review)
+  - private flag, inbox flag, important flag (smart tag `#important`; an important entry that is due goes to the top of the lists)
   - created, modified, closed dates (read-only)
   - snooze
   - change history
@@ -70,10 +71,10 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 7. Reminders and cleanup
 
 - Snooze choices: Later today, Tomorrow morning, In 3 working days, Next Monday, Pick a date, Don't remind me. The timed choices land on Mon–Fri; a picked date is kept as picked. A snooze date on a public holiday (setting `holiday_state`, default `SN`) shows a quiet hint in the detail panel: "Move to the day before or after?" Day before/after are the nearest working days that are not holidays. Ignoring it keeps the date.
-- **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, the Review list and the due walk-through ask "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
+- **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, the Inbox and the due walk-through ask "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
 - **Add to calendar**: the detail panel writes an `.ics` event (date, time, length; default follow-up date or next working day, 09:00, 30 min) into `calendar` next to the exe and opens it with the default calendar app. Private entries are not sent.
 - **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; dropped and deleted ones are skipped.
-- Review list collects:
+- The Inbox also collects:
   - Open entries unchanged for 14 days
   - Waiting entries unchanged for 7 days, or past their follow-up date
   - snoozed entries whose date has passed

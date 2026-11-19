@@ -640,3 +640,140 @@ fn important_and_due_entries_go_to_the_top() {
     // Important without a due date does not jump the queue.
     assert_eq!(texts[1], "important");
 }
+
+#[test]
+fn sidebar_counts_follow_the_selected_status() {
+    let db = db();
+    let tag = call(&db, "create_tag", json!({"name": "Work"}));
+    let t = tag["id"].clone();
+    let person = call(&db, "find_or_create_person", json!({"name": "Anna"}));
+    let p = person["id"].clone();
+    let open = call(&db, "create_entry", json!({"text": "a", "tag_ids": [t]}));
+    let done = call(&db, "create_entry", json!({"text": "b", "tag_ids": [t]}));
+    let gone = call(&db, "create_entry", json!({"text": "c", "tag_ids": [t]}));
+    for e in [&open, &done, &gone] {
+        call(
+            &db,
+            "attach_person",
+            json!({"entry_id": e["id"], "person_id": p}),
+        );
+    }
+    call(
+        &db,
+        "set_status",
+        json!({"id": done["id"], "status": "done"}),
+    );
+    call(&db, "delete_entry", json!({"id": gone["id"]}));
+    let tag_count = |list: Value| call(&db, "tag_tree", list)[0]["count"].as_i64().unwrap();
+    let person_count = |list: Value| {
+        call(&db, "person_counts", list)[0]["count"]
+            .as_i64()
+            .unwrap()
+    };
+    assert_eq!(tag_count(json!({"list": "all"})), 1);
+    assert_eq!(person_count(json!({"list": "all"})), 1);
+    assert_eq!(tag_count(json!({"list": "done"})), 1);
+    assert_eq!(person_count(json!({"list": "deleted"})), 1);
+    assert_eq!(tag_count(json!({"list": "waiting"})), 0);
+}
+
+#[test]
+fn phone_lines_are_imported_once_and_keep_their_time() {
+    let db = db();
+    let first = call(
+        &db,
+        "create_entry",
+        json!({"text": "call Frank", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+    );
+    assert_eq!(first["created_at"], 1000);
+    assert_eq!(first["source"], "phone");
+    let seen = call(&db, "phone_seen", json!({"ids": ["abcd1234", "other000"]}));
+    assert_eq!(seen, json!(["abcd1234"]));
+    // The same phone id cannot be imported a second time, and nothing is left behind.
+    let before = call(&db, "list_entries", json!({}))
+        .as_array()
+        .map(Vec::len);
+    assert!(
+        dispatch(
+            &db,
+            "create_entry",
+            json!({"text": "again", "source": "phone", "phone_id": "abcd1234", "phone_created": 1000}),
+        )
+        .is_err()
+    );
+    assert_eq!(
+        call(&db, "list_entries", json!({}))
+            .as_array()
+            .map(Vec::len),
+        before
+    );
+}
+
+#[test]
+fn hidden_tags_and_persons_leave_the_chips_but_stay_typeable() {
+    let db = db();
+    let keep = call(&db, "create_tag", json!({"name": "keep"}));
+    let gone = call(&db, "create_tag", json!({"name": "gone"}));
+    let gone_id = gone["id"].as_i64().unwrap();
+    assert_eq!(gone["hidden"], json!(false));
+
+    let hidden = call(
+        &db,
+        "set_tag_hidden",
+        json!({"id": gone_id, "hidden": true}),
+    );
+    assert_eq!(hidden["hidden"], json!(true));
+    let chips = call(&db, "chip_tags", Value::Null);
+    let names: Vec<&str> = chips
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, [keep["name"].as_str().unwrap()]);
+    // Typing still finds it.
+    let found = call(&db, "find_tags", json!({"text": "gon"}));
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    // The tag tree still lists it, flagged, with its count.
+    let tree = call(&db, "tag_tree", Value::Null);
+    assert!(
+        tree.as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["hidden"] == json!(true))
+    );
+
+    let shown = call(
+        &db,
+        "set_tag_hidden",
+        json!({"id": gone_id, "hidden": false}),
+    );
+    assert_eq!(shown["hidden"], json!(false));
+    assert_eq!(
+        call(&db, "chip_tags", Value::Null)
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let p = call(&db, "find_or_create_person", json!({"name": "Ann"}));
+    let pid = p["id"].as_i64().unwrap();
+    let hp = call(&db, "set_person_hidden", json!({"id": pid, "hidden": true}));
+    assert_eq!(hp["hidden"], json!(true));
+    let persons = call(&db, "list_persons", Value::Null);
+    assert_eq!(persons[0]["hidden"], json!(true));
+    assert!(
+        call(&db, "chip_persons", Value::Null)
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        call(&db, "find_persons", json!({"text": "An"}))
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
