@@ -46,15 +46,15 @@ Both windows get the same three-button group, top right, same order and size:
 
 Spark should be wide and flat so it gets in the way less. It is resized like any window, and the layout adapts to the space (common name: responsive layout with breakpoints).
 
-- Parts: Spark mark (drag handle), entry field, window controls (eye, hand-over, minimize, close), tag chips, Due count, Inbox, Private, short "Enter save · ↑↓ recent" hint.
+- Parts: Spark mark (thin dotted drag grip), entry field, window controls (eye, hand-over as the TinkerBell icon, minimize, close), tag chips, Due count, Inbox, Private. No idle hint line (N13).
 - Rule: use the **fewest rows that fit everything**, unclipped. Width decides first.
   - **One row** (very wide, about ≥ 1400 px): mark · field · chips · Due/Inbox/Private · controls. Hint hidden.
   - **Two rows** (default, about ≥ 760 px): row 1 = mark · field · controls; row 2 = chips · Due/Inbox/Private · hint.
   - **Three rows** (narrow): row 1 = mark · controls; row 2 = field; row 3 = chips then Due/Inbox/Private (these wrap; utilities never go offscreen).
 - If space is tight, things give way in this order: hint hides, then chips fold into `+N`, then the next layout with more rows.
 - If the owner drags it taller than the layout needs, it may use the extra rows, but never more than it needs.
-- Sizes: default 960 × 96 px (two rows). Minimum 480 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
-- Entry field: 40 px high in one- and two-row layouts, 44 px in three rows. Enter saves and stays open (unchanged). No multiline for now.
+- Sizes: default 1280 × 92 px (grip row, top line, field; N13). Minimum 1100 × 56 px. Maximum height 220 px, maximum width the screen width. Size and position remembered across restarts.
+- Entry field: 36 px high. Enter saves and stays open (unchanged). No multiline for now.
 
 ### N4 — Tag row (Spark and TinkerBell capture field)
 

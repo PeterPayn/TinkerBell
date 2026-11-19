@@ -64,7 +64,7 @@
       steps: [
         "The counter on Spark shows what is due. Click it to walk through the items one by one.",
         "Each item offers Done, Push back (snooze) or Do now (opens it).",
-        "Snooze: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked.",
+        "Snooze: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
         "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
       ],
     },
