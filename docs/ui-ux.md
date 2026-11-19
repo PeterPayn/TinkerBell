@@ -10,6 +10,13 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - A list of "all of them" (all tags, all persons) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. Spark has no room below, so it opens upward and the window grows up, which keeps the line where it is on screen (owner rule, 2026-11-19).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
+## Transitions are always smooth (owner rule, 2026-11-19)
+
+- Anything that appears, disappears, swaps or changes state (icons, rows, popups, hover controls) fades in and fades out. Never a hard cut.
+- Quick but smooth: short, about 150 to 250 ms. A removal fades first, then the space closes smoothly, so the layout does not jump.
+- A delayed action (for example hide after 2 seconds) shows its pending state first and stays cancellable until it fades.
+- Timings live in `ui/themes/*.css`.
+
 ## Tags (all kinds, everywhere)
 
 - Not selected: dark background (dark mode), muted font.
