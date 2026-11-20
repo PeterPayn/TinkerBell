@@ -480,7 +480,7 @@ mod tests {
     #[test]
     fn copy_keeps_text_tags_and_private_flag() {
         let db = db();
-        let tag = db.create_tag("Admin", None).unwrap();
+        let tag = db.create_tag("Admin").unwrap();
         let id = db
             .create_entry_tagged("Timesheet", "t", &[tag], true, false, None)
             .unwrap();

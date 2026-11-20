@@ -177,7 +177,7 @@ impl Db {
         let mut entries = Vec::new();
         let mut private_skipped = 0;
         if let Some(tag) = self.to_phone_tag()? {
-            let mut found = self.entries_with_tag(tag, false)?;
+            let mut found = self.entries_with_tag(tag)?;
             found.reverse(); // oldest first
             for e in found.into_iter().filter(|e| !e.status.is_closed()) {
                 if e.private && !with_private {

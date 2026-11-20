@@ -282,7 +282,6 @@ struct Name {
 #[derive(Deserialize)]
 struct CreateTag {
     name: String,
-    parent_id: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -296,12 +295,6 @@ struct Reorder {
     id: i64,
     target_id: i64,
     after: bool,
-}
-
-#[derive(Deserialize)]
-struct MoveTag {
-    id: i64,
-    parent_id: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -364,8 +357,6 @@ struct AttachPerson {
 #[derive(Deserialize)]
 struct WithTag {
     tag_id: i64,
-    #[serde(default)]
-    with_children: bool,
 }
 
 #[derive(Deserialize)]
@@ -529,7 +520,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "find_or_create_tag" => out(db.find_or_create_tag(&args::<Name>(name, value)?.name)?),
         "create_tag" => {
             let a: CreateTag = args(name, value)?;
-            let id = db.create_tag(&a.name, a.parent_id)?;
+            let id = db.create_tag(&a.name)?;
             out(db.get_tag(id)?)
         }
         "rename_tag" => {
@@ -546,11 +537,6 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: Reorder = args(name, value)?;
             db.reorder_person(a.id, a.target_id, a.after)?;
             Ok(Value::Null)
-        }
-        "move_tag" => {
-            let a: MoveTag = args(name, value)?;
-            db.move_tag(a.id, a.parent_id)?;
-            out(db.get_tag(a.id)?)
         }
         "delete_tag" => {
             db.delete_tag(args::<Id>(name, value)?.id)?;
@@ -624,7 +610,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.set_person_folder(a.id, a.folder_id)?;
             out(db.get_person(a.id)?)
         }
-        "tag_tree" => out(db.tag_tree_for(list_arg(name, value)?)?),
+        "tag_counts" => out(db.tag_counts_for(list_arg(name, value)?)?),
         "list_persons" => out(db.list_persons()?),
         "person_counts" => out(db.person_counts_for(list_arg(name, value)?)?),
         "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
@@ -691,7 +677,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "tags_of_entry" => out(db.tags_of_entry(args::<EntryId>(name, value)?.entry_id)?),
         "entries_with_tag" => {
             let a: WithTag = args(name, value)?;
-            out(db.entries_with_tag(a.tag_id, a.with_children)?)
+            out(db.entries_with_tag(a.tag_id)?)
         }
 
         other => Err(ApiError::UnknownCommand(other.to_string())),
