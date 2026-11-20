@@ -8,12 +8,16 @@ import { dayKey, fromInputDate } from "./snooze";
 /** Every imported phone line gets this tag and the Inbox flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "PhoneDrop";
 
-export type PhoneLine = { id: string; text: string; created: number };
-export type ImportResult = { imported: number; already: number; failed: number; done: number };
+/** `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox). */
+export type PhoneLine = { id: string; text: string; created: number; done?: number | null };
+/** `importedDone`: how many of the imported lines arrived already done. */
+export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number };
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
-  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0)) parts.push(`${r.imported} imported`);
+  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0)) {
+    parts.push(`${r.imported} imported` + (r.importedDone > 0 ? ` (${r.importedDone} done)` : ""));
+  }
   if (r.already > 0) parts.push(`${r.already} already there`);
   if (r.done > 0) parts.push(`${r.done} marked done`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
@@ -26,7 +30,8 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   if (!text) return false; // a line of only tags has nothing to save
   const tagIds: number[] = [];
   let priv = false;
-  const inbox = true; // phone lines always stay in the Inbox, even with tags
+  const closed = !!l.done; // a line ticked off on the phone arrives done and skips the Inbox
+  const inbox = !closed; // other phone lines always stay in the Inbox, even with tags
   let important = false;
   let due: string | null = null;
   let repeat: Rule | null = null;
@@ -52,8 +57,9 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   const made = await api.createEntry(text, tagIds, priv, inbox, due ? fromInputDate(due) : null, personIds, important, {
     id: l.id,
     created: Math.floor(l.created / 1000),
+    doneAt: closed ? Math.floor((l.done as number) / 1000) : null,
   });
-  if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
+  if (repeat && !closed) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
   return true;
 }
 
@@ -61,14 +67,19 @@ async function importLine(l: PhoneLine): Promise<boolean> {
 export async function importPhoneLines(lines: PhoneLine[], done: number[] = []): Promise<ImportResult> {
   const unique = lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { imported: 0, already: 0, failed: 0, done: 0 };
+  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0 };
   for (const l of unique) {
     if (seen.has(l.id)) {
-      result.already += 1;
+      // Imported before. If it was ticked off since, the imported entry is closed now.
+      if (l.done && (await api.phoneCloseSeen(l.id, Math.floor(l.done / 1000)))) result.done += 1;
+      else result.already += 1;
       continue;
     }
     try {
-      if (await importLine(l)) result.imported += 1;
+      if (await importLine(l)) {
+        result.imported += 1;
+        if (l.done) result.importedDone += 1;
+      }
     } catch {
       result.failed += 1;
     }
