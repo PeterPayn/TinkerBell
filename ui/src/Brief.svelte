@@ -1,7 +1,7 @@
 <script lang="ts">
   // The morning brief view in the main window.
   import { api, type Brief, type Row } from "./lib/api";
-  import { endOfDay, SOON_DAYS } from "./lib/snooze";
+  import { dayKey, endOfDay, SOON_DAYS } from "./lib/snooze";
 
   let { onopen }: { onopen: (id: number) => void } = $props();
 
@@ -12,6 +12,8 @@
     try {
       const now = await api.now();
       brief = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
+      // Looking at the brief is doing it: Spark stops asking for today.
+      await api.briefAnswer(dayKey(now), "yes").catch(() => {});
     } catch (e) {
       error = String(e);
     }
