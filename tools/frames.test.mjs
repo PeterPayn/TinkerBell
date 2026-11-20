@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeBatch, parseFrame, FrameCollector } from "../phone/frames.js";
+import { encodeBatch, encodeOutbox, parseFrame, FrameCollector } from "../phone/frames.js";
 
 const mk = (n, len = 40) =>
   Array.from({ length: n }, (_, i) => ({
@@ -67,8 +67,56 @@ test("a new batch mid-scan restarts the collection", async () => {
 
 test("corrupt data is rejected, junk is ignored", async () => {
   const { frames } = await encodeBatch(mk(3));
-  const bad = frames[0].replace(/.$/, (ch) => (ch === "A" ? "B" : "A"));
+  // A character in the middle: the last one can hold unused bits, so changing it may not change the bytes.
+  const at = frames[0].lastIndexOf(":") + 11;
+  const bad = frames[0].slice(0, at) + (frames[0][at] === "A" ? "B" : "A") + frames[0].slice(at + 1);
   assert.equal((await run([bad])).status, "error");
   assert.equal((await new FrameCollector().add("https://example.com")).status, "ignored");
   assert.equal(parseFrame("TB1:abcdefgh:3/2:xx"), null);
+});
+
+const outbox = {
+  tags: [{ name: "Work", color: "#4c8bf5" }, { name: "Home", color: null }],
+  persons: [{ name: "Frank", color: "#e07a5f" }],
+  entries: [
+    { id: 12, text: "Buy milk\tand eggs 🎉", due: 1_800_000_000 },
+    { id: 40, text: "Call Müller", due: null },
+  ],
+};
+
+test("laptop outbox round-trips for the phone, and the laptop refuses it", async () => {
+  const { frames } = await encodeOutbox(outbox);
+  const phone = new FrameCollector(["L1"]);
+  let r;
+  for (const f of frames) r = await phone.add(f);
+  assert.equal(r.status, "done");
+  assert.deepEqual(r.outbox.tags, outbox.tags);
+  assert.deepEqual(r.outbox.persons, outbox.persons);
+  assert.deepEqual(r.outbox.entries, [
+    { id: 12, text: "Buy milk and eggs 🎉", due: 1_800_000_000 },
+    { id: 40, text: "Call Müller", due: null },
+  ]);
+  const laptop = new FrameCollector();
+  let bad;
+  for (const f of frames) bad = await laptop.add(f);
+  assert.equal(bad.status, "error");
+});
+
+test("done marks ride in v3 and a plain batch stays v1", async () => {
+  const lines = mk(2);
+  const withDone = await run((await encodeBatch(lines, undefined, [12, 40])).frames);
+  assert.deepEqual(withDone.lines, sec(lines));
+  assert.deepEqual(withDone.done, [12, 40]);
+  const onlyDone = await run((await encodeBatch([], undefined, [7])).frames);
+  assert.deepEqual(onlyDone.lines, []);
+  assert.deepEqual(onlyDone.done, [7]);
+  const plain = await run((await encodeBatch(lines)).frames);
+  assert.deepEqual(plain.done, []);
+});
+
+test("the phone does not take a phone batch", async () => {
+  const phone = new FrameCollector(["L1"]);
+  let r;
+  for (const f of (await encodeBatch(mk(1))).frames) r = await phone.add(f);
+  assert.equal(r.status, "error");
 });

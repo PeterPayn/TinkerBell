@@ -1,10 +1,11 @@
 # Phone capture via QR hand-off ("Pocket Spark")
 
-Status per chunk: `tracker.md` (P1–P7).
+Status per chunk: `tracker.md` (P1–P10).
 
 ## Goal
 
 Capture lines on the phone as easily as in Spark, then move them into TinkerBell.
+The other way, TinkerBell hands the phone its tag and person names and the entries tagged **ToPhone**.
 No server, no cloud, no network link between phone and laptop, no file copy,
 nothing extra installed on the laptop.
 
@@ -17,6 +18,18 @@ nothing extra installed on the laptop.
 4. In Spark or TinkerBell, click **Scan from phone**. A small camera pane opens.
 5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in the Inbox.
 6. TinkerBell shows "N items imported". The phone asks "Did the laptop import them?". Yes drops the lines.
+
+## Laptop to phone (P8–P10)
+
+1. Tag entries **ToPhone**. It is a normal tag, made at start, so it can be picked or typed (`#tophone` takes the stored casing).
+2. In TinkerBell: sidebar Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and PhoneDrop left out) and every open entry tagged ToPhone (text, due date).
+3. On the phone: **Get from laptop**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
+4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
+5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). Tab **From laptop** lists the entries; tap one to tick it off.
+6. Ticked entries ride in the next **Send to laptop** (payload `v3`, rows `D<TAB>id`). The laptop marks them done and takes the tag off; the phone asks "Did the laptop show ...?" and clears them on yes. Scanning twice does nothing, entries already closed or deleted are skipped.
+- Private entries are sent only when Settings, Privacy, **Send private entries to the phone** is on (default off). The Send view says how many were left out.
+- The phone keeps entries until they are ticked and confirmed, or the laptop listing changes them. Entries are stored unencrypted in the phone's browser storage (encryption is parked).
+- Core: `Db::phone_outbox`, `phone_confirm`, `phone_done`; setting `phone_private`. No migration.
 
 ## Phone side
 
@@ -39,7 +52,7 @@ nothing extra installed on the laptop.
 
 ## Transfer format
 
-- Payload text: first line `v1` (plain text). `v2` is reserved for an encrypted payload (parked, not built); a decoder rejects any version it does not know, so old laptops fail loudly instead of importing garbage. Then one line per entry: `id TAB seconds(base36) TAB text`.
+- Payload text: first line says the kind (plain text). `v1` phone to laptop: one line per entry, `id TAB seconds(base36) TAB text`. `v3` phone to laptop: the same plus rows `D TAB <laptop entry id>` for entries ticked off. `L1` laptop to phone: rows `T TAB name TAB color`, `P TAB name TAB color`, `E TAB id TAB due(seconds, base36 or empty) TAB text`. `v2` is reserved for an encrypted payload (parked, not built). A decoder rejects any head it does not know (the laptop takes `v1` and `v3`, the phone only `L1`), so mixed-up or old versions fail loudly instead of importing garbage.
   `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
 - Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
 - Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
@@ -74,12 +87,12 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## Chunks
 
-P1–P7 in `tracker.md`. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P10 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
 
 ## Open questions (numbered, with defaults)
 
 1. **Encryption?** Parked. The format reserves `v2` for it. Until then any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
-2. **Tag/person autocomplete on the phone?** Dropped (owner decision 2026-11-19): nothing is transferred from the laptop to the phone.
+2. **Tag/person autocomplete on the phone?** Built in P9 (owner decision 2026-11-20, replaces 2026-11-19): only tag and person names, and ToPhone entries, go from laptop to phone.
 3. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms

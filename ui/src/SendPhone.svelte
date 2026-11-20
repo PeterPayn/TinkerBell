@@ -1,0 +1,92 @@
+<script lang="ts">
+  import { onDestroy, onMount } from "svelte";
+  import qrcode from "../../phone/qr.js";
+  import { encodeOutbox } from "../../phone/frames.js";
+  import { api, type Outbox } from "./lib/api";
+
+  // Send to phone: shows the tag and person names and the entries tagged ToPhone as QR codes for
+  // Pocket Spark's camera. The transfer is one way, so TinkerBell asks afterwards whether the phone
+  // got the entries and what to do with them here (docs/phone-capture.md).
+  let { onclose, ondone }: { onclose: () => void; ondone: (message: string) => void } = $props();
+
+  let box = $state<Outbox | null>(null);
+  let svg = $state("");
+  let info = $state("");
+  let failure = $state("");
+  let step = $state<"qr" | "confirm">("qr");
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const entries = $derived(box?.entries ?? []);
+  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+  onMount(async () => {
+    try {
+      await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
+      box = await api.phoneOutbox();
+      const { frames } = await encodeOutbox(box);
+      let i = 0;
+      const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
+      const show = () => {
+        const q = qrcode(0, "M");
+        q.addData(frames[i], "Byte");
+        q.make();
+        svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        info = `${what} · ` + (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
+        i = (i + 1) % frames.length;
+      };
+      show();
+      if (frames.length > 1) timer = setInterval(show, 300);
+    } catch (e) {
+      failure = `Could not prepare the codes: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  });
+  onDestroy(() => clearInterval(timer));
+
+  function done() {
+    clearInterval(timer);
+    if (entries.length > 0) step = "confirm";
+    else onclose();
+  }
+
+  async function confirm(remove: boolean) {
+    const ids = entries.map((e) => e.id);
+    try {
+      const n = await api.phoneConfirm(ids, remove);
+      ondone(
+        remove
+          ? `${plural(n, "entry", "entries")} deleted here. They are in Deleted if you need them back.`
+          : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`,
+      );
+    } catch (e) {
+      ondone(`Could not update the entries: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    onclose();
+  }
+</script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), onclose())} />
+
+<div class="modal-back" role="presentation" onclick={onclose}>
+  <div class="modal sendphone" role="dialog" aria-modal="true" aria-label="Send to phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+    <header class="d-head"><span class="d-title">Send to phone</span></header>
+    {#if step === "qr"}
+      <div class="qr-view" aria-hidden="true">{@html svg}</div>
+      <p class="d-note qr-info">{failure || info}</p>
+      {#if box && box.private_skipped > 0}
+        <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
+      {/if}
+      <p class="d-note">On the phone: Pocket Spark, Get from laptop, then point the camera at these codes.</p>
+      <div class="confirm-btns">
+        <button type="button" class="chip" onclick={onclose}>Close</button>
+        <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>
+      </div>
+    {:else}
+      <p class="d-note">Did the phone get {plural(entries.length, "entry", "entries")}?</p>
+      <div class="confirm-btns">
+        <button type="button" class="chip" onclick={onclose}>Not yet</button>
+        <button type="button" class="chip" onclick={() => confirm(false)}>Yes, keep them here</button>
+        <button type="button" class="chip on" onclick={() => confirm(true)}>Yes, delete them here</button>
+      </div>
+    {/if}
+  </div>
+</div>

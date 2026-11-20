@@ -175,6 +175,15 @@ export interface SettingValues {
   brief_hour: number;
   brief_snooze_minutes: number;
   holiday_state: string;
+  /** Private entries tagged ToPhone go to the phone too. */
+  phone_private: boolean;
+}
+
+export interface Outbox {
+  tags: { name: string; color: string | null }[];
+  persons: { name: string; color: string | null }[];
+  entries: { id: number; text: string; due: number | null }[];
+  private_skipped: number;
 }
 
 export interface SettingsView {
@@ -283,6 +292,12 @@ export const api = {
     call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null }),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
+  /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
+  phoneOutbox: () => call<Outbox>("phone_outbox"),
+  /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. */
+  phoneConfirm: (ids: number[], remove: boolean) => call<number>("phone_confirm", { ids, delete: remove }),
+  /** Entries ticked off on the phone: marked done here. Returns how many changed. */
+  phoneDone: (ids: number[]) => call<number>("phone_done", { ids }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),

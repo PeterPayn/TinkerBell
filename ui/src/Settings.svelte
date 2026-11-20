@@ -114,6 +114,7 @@
     if (key === "theme") return setTheme(value as SettingValues["theme"]);
     if (key === "hotkey") return setHotkey(value as string);
     if (key === "autostart" || key === "hide_spark" || key === "hide_main") return setFlag(key, value as boolean);
+    if (key === "phone_private") return setPlain(key, value ? "1" : "0");
     return setPlain(key, String(value));
   }
 
@@ -220,6 +221,12 @@
       <label class="set-label" for="set-hide_main">Hide TinkerBell from screen capture</label>
       <span class="set-field"><input id="set-hide_main" type="checkbox" checked={v.hide_main} disabled={status ? !status.capture_supported : false} onchange={(e) => setFlag("hide_main", e.currentTarget.checked)} aria-label="Hide TinkerBell from screen capture" /></span>
       {@render resetLink("hide_main")}
+    </div>
+
+    <div class="set-row">
+      <label class="set-label" for="set-phone_private">Send private entries to the phone<small>Private entries tagged ToPhone. Off: they stay on the laptop.</small></label>
+      <span class="set-field"><input id="set-phone_private" type="checkbox" checked={v.phone_private} onchange={(e) => setPlain("phone_private", e.currentTarget.checked ? "1" : "0")} aria-label="Send private entries to the phone" /></span>
+      {@render resetLink("phone_private")}
     </div>
 
     <h2 class="brief-h">Calendar and data</h2>
