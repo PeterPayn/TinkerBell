@@ -27,7 +27,7 @@ header {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 56px;
 }
-h1 { margin: 0; font-size: 18px; color: var(--accent); flex: 1; }
+h1 { margin: 0; font-size: 18px; color: var(--accent); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; margin-top: 40px; }
 #empty { transition: opacity var(--fade) ease, max-height var(--fade) ease, margin var(--fade) ease, visibility var(--fade); max-height: 6em; overflow: hidden; }
@@ -66,8 +66,8 @@ button.secondary { background: var(--card); color: var(--text); }
 button.wide { width: 100%; margin-top: 8px; }
 button.link { background: none; color: var(--accent); padding: 4px 8px; min-height: 32px; }
 button.link:disabled { visibility: hidden; }
-button.chip { min-height: 36px; padding: 6px 12px; font-size: 14px; min-width: 120px; }
-button.chip:disabled { visibility: hidden; }
+button.chip { flex: none; min-height: 36px; padding: 6px 10px; font-size: 13px; }
+button.chip:disabled { display: none; }
 button { transition: background-color var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
@@ -172,7 +172,8 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 
 .overlay.side { justify-content: flex-start; align-items: stretch; padding: 0; }
 .drawer {
-  width: min(86vw, 340px); height: 100%; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+  width: min(86vw, 340px); height: 100%; background: var(--panel); border-right: 1px solid var(--line);
   padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   transition: transform var(--fade) ease;
 }
@@ -250,3 +251,11 @@ label.setting { display: flex; align-items: center; gap: 12px; color: var(--text
 label.setting.col { flex-direction: column; align-items: stretch; gap: 4px; }
 label.setting input[type="checkbox"] { flex: none; width: 24px; height: 24px; accent-color: var(--gold); }
 #st-dropped-info { color: var(--muted); margin: 0; }
+
+.drawer-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.drawer-foot { border-top: 1px solid var(--line); padding-top: 4px; }
+.drawer .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.drawer .grid button.item { margin-top: 0; }
+.drawer button.item { min-height: 42px; padding: 8px 14px; margin-top: 4px; }
+.drawer-foot button.item { margin-top: 4px; }
+button.danger:not(:disabled) { color: var(--orange); }
