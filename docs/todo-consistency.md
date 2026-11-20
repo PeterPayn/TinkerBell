@@ -52,7 +52,7 @@ Decided: **Review** is the list's name everywhere. One pass per file; `grep -n '
 8. Architecture §2 layout: `tinkerbell.toml` still holds the database path; add `export\`, `calendar\`, `inbox-drop\done`, `inbox-drop\failed`, `data\backups\pre-upgrade-vN.db`; remove `skins\` (not built). Pre-upgrade backup goes to `backups\` next to the database file (`db.rs` grep `backup_before_upgrade`): fix §6b. §6b "broken settings file renamed aside": settings are in the DB now.
 9. Tag nesting leftovers after N34: requirements §5 "tree", §11 "tags and tree"; architecture "reorder_tag (siblings only)", "Children show the parent's color" (§7b); ui-ux "Tags change places only among their siblings"; `styling-spec.md` (grep `parent\|child\|inherit`).
 10. Tag chips: requirements §4 "8 chips, pinned first, most-used" and architecture §6 "max 8" vs N13 (fit to width, rest in "+N"). Describe the N13/N16/N18 behaviour.
-11. N29 (Planned) "natural-language dates": `fri` and `tomorrow` already work (`smart.rs` `parse_due`, Help says so). Narrow the row to what is new (`in 2w`, `next mon`).
+11. N29 (done) "natural-language dates": `fri` and `tomorrow` already work (`smart.rs` `parse_due`, Help says so). Narrow the row to what is new (`in 2w`, `next mon`).
 12. ui-ux contradictions (keep the newest dated rule, delete the other):
     - checkboxes: "switches everywhere" (2026-11-20) vs "18 px box, drawn tick" (2026-11-19);
     - bulk actions: "bar above the list" vs "two tall gutter buttons in the filter row, not a bar" (newer);

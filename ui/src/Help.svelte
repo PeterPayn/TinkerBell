@@ -57,7 +57,7 @@
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
         "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag. When you press space after a word, it takes the casing of the tag or person it names (#PROJ1 becomes #Proj1, +ivan becomes +Ivan, #IMPORTANT becomes #important); a new name stays as typed.",
         "Private and Important are smart tags, on the left of the row. Private blurs the entry in every list and stays on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists. The ▾ button next to them opens Review (keeps an entry in Review until clicked off) and the due dates. It lights up while one of them is set.",
-        "A due date set from the ▾ list is for the next entry only: pick Due today, Due tomorrow or Due Monday, and pick it again to clear it. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
+        "A due date set from the ▾ list is for the next entry only: pick Due today, Due tomorrow or Due Monday, and pick it again to clear it. Or type #due:fri, #due:tomorrow, #due:2026-11-25, #due:2w (in two weeks), #due:3d, #due:1m, #due:nextfri (Friday of next week) or #due:nextweek (next Monday). #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
         "An entry without any tag goes to Review by itself.",
       ],
     },
@@ -236,7 +236,7 @@
     ["Up / Down", "Walk through recent entries; the chips show that entry's tags and flags, and a click on a chip changes that entry"],
     ["#name", "Add a tag. Tab picks the top match"],
     ["#important", "Important: goes to the top of the lists once due"],
-    ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, YYYY-MM-DD)"],
+    ["#due:fri", "Follow-up date for this entry (today, tomorrow, a weekday, nextfri, nextweek, 3d, 2w, 1m, YYYY-MM-DD)"],
     ["#every:mon", "Repeat this entry (day, weekdays, a weekday, month)"],
     ["Esc", "Clear the line, then hand focus back"],
   ]);

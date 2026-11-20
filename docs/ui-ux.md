@@ -95,10 +95,14 @@ Binding for every agent and every UI change, current and future. All are the own
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.
 
+## Empty lists
+
+- An empty list shows a small outlined check mark and one friendly line for that list (Review, Open, Waiting, Done, Deleted, All open); search and filters say what found nothing. It fades in; it leaves at once so it never overlaps the rows that replace it.
+
 ## Row actions: Done and Delete (owner rule, 2026-11-20)
 
 - Every row keeps an open zone left and right. On a selected or ticked row a small icon button glides in from outside: Done (green, check) on the left, Delete (red, trash can) on the right. They glide out when the selection moves on. Each button acts on its own row only. Animations live in `ui/src/lib/rowfx.ts`; styling in the theme. Animations stay small and quick, low-statement (soft tints, no opaque run-over).
-- Done: the other button fades, a soft green wash passes over the row left to right with a tiny confetti, the row fades and folds away. Delete: the other button fades, the row glides right into the trash can, which grows a little; then both vanish. Rows below glide up.
+- Done: the other button fades, a soft green wash passes over the row left to right, a check mark draws itself at the left, a tiny confetti pops, the row fades and folds away. Delete: the other button fades, the row glides right into the trash can, which grows a little; then both vanish. Rows below glide up.
 - In Done the left button is Reopen; in Deleted it is Restore and there is no right button.
 - "Done all" (left) and "Delete all" (right) are two tall, narrow buttons (icon over "all") in the left and right row-button gutters at the ends of the filter row. They fade in only while entries are ticked; nothing moves. In Done it reads "Reopen all" and in Deleted only "Restore all" shows. They act on all ticked entries, ask first, then play the same animations on every row, the starts staggered from the top.
 - Whenever the selected row leaves the list (done, deleted, filter, search), the next row below is selected, or the one above when it was the last. Blurred private rows are skipped.
