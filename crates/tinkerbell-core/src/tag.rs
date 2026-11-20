@@ -19,6 +19,8 @@ pub struct Tag {
     pub use_count: i64,
     /// Out of the sidebar list and Spark's chips; typing it still works.
     pub hidden: bool,
+    /// The folder the tag sits in (`None` = top level).
+    pub folder_id: Option<i64>,
 }
 
 /// A tag as the folder tree needs it: the effective color and how many live
@@ -32,7 +34,7 @@ pub struct TagNode {
     pub count: i64,
 }
 
-const COLS: &str = "id, name, parent_id, color, pinned, use_count, hidden";
+const COLS: &str = "id, name, parent_id, color, pinned, use_count, hidden, folder_id";
 
 fn map_tag(r: &Row) -> rusqlite::Result<Tag> {
     Ok(Tag {
@@ -43,6 +45,7 @@ fn map_tag(r: &Row) -> rusqlite::Result<Tag> {
         pinned: r.get(4)?,
         use_count: r.get(5)?,
         hidden: r.get(6)?,
+        folder_id: r.get(7)?,
     })
 }
 

@@ -5,7 +5,7 @@
 
   // A "+" button for a section header. It opens a small name field right under it, over the
   // list (fixed position, so nothing moves). Enter adds and closes; Esc or a click outside closes.
-  let { label, placeholder, onadd }: { label: string; placeholder: string; onadd: (name: string) => void } = $props();
+  let { label, placeholder, onadd, glyph = "+", folder = false }: { label: string; placeholder: string; onadd: (name: string) => void; glyph?: string; folder?: boolean } = $props();
 
   let open = $state(false);
   let value = $state("");
@@ -32,7 +32,7 @@
   }
 </script>
 
-<button type="button" class="sec-add" aria-label={label} aria-expanded={open} bind:this={button} onclick={toggle}>+</button>
+<button type="button" class="sec-add" class:folder aria-label={label} aria-expanded={open} bind:this={button} onclick={toggle}>{glyph}</button>
 {#if open}
   <div class="name-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label={label} style:top="{top}px" style:right="{right}px" use:clickOutside={(e) => {
     // A press on the plus itself is the toggle's job.

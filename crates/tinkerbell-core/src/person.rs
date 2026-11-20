@@ -16,6 +16,8 @@ pub struct Person {
     pub color: Option<String>,
     /// Out of the sidebar list and Spark's chips; typing them still works.
     pub hidden: bool,
+    /// The folder the person sits in (`None` = top level).
+    pub folder_id: Option<i64>,
 }
 
 /// A person as the sidebar needs it: how many live entries carry the person.
@@ -26,7 +28,7 @@ pub struct PersonCount {
     pub count: i64,
 }
 
-const COLS: &str = "id, name, use_count, color, hidden";
+const COLS: &str = "id, name, use_count, color, hidden, folder_id";
 
 fn map_person(r: &Row) -> rusqlite::Result<Person> {
     Ok(Person {
@@ -35,6 +37,7 @@ fn map_person(r: &Row) -> rusqlite::Result<Person> {
         use_count: r.get(2)?,
         color: r.get(3)?,
         hidden: r.get(4)?,
+        folder_id: r.get(5)?,
     })
 }
 
@@ -178,7 +181,7 @@ impl Db {
     pub fn person_counts_for(&self, list: List) -> Result<Vec<PersonCount>> {
         let in_list = self.list_entry_ids(list)?;
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, p.use_count, p.color, p.hidden FROM person p
+            "SELECT p.id, p.name, p.use_count, p.color, p.hidden, p.folder_id FROM person p
              WHERE p.deleted_at IS NULL ORDER BY p.position, p.name COLLATE NOCASE",
         )?;
         let persons: Vec<Person> = stmt
@@ -302,7 +305,7 @@ impl Db {
 
     pub fn persons_of_entry(&self, entry_id: i64) -> Result<Vec<Person>> {
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, p.use_count, p.color, p.hidden FROM person p
+            "SELECT p.id, p.name, p.use_count, p.color, p.hidden, p.folder_id FROM person p
              JOIN entry_person ep ON ep.person_id = p.id
              WHERE ep.entry_id = ?1 AND p.deleted_at IS NULL
              ORDER BY p.name COLLATE NOCASE",

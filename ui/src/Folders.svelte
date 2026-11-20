@@ -1,7 +1,9 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { ms } from "./lib/motion";
-  import { api, type TagNode } from "./lib/api";
+  import { slide } from "svelte/transition";
+  import { api, type FolderNode, type TagNode } from "./lib/api";
+  import FolderRow from "./FolderRow.svelte";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
   import { createHider } from "./lib/hide.svelte";
@@ -9,6 +11,7 @@
 
   let {
     tags,
+    folders,
     filters,
     ontoggle,
     onchange,
@@ -17,6 +20,7 @@
     showHidden = false,
   }: {
     tags: TagNode[];
+    folders: FolderNode[];
     filters: number[];
     ontoggle: (id: number, additive: boolean) => void;
     onchange: () => void;
@@ -70,7 +74,19 @@
   const byId = $derived(new Map(tags.map((t) => [t.id, t])));
   // Tags change places only among their siblings (same parent).
   const sibling = (of: TagNode) => (dragId: number) => byId.get(dragId)?.parent_id === of.parent_id;
-  const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderTag(dragId, targetId, after));
+  // A tag dropped between rows takes the folder of the row it lands next to (none at the top level).
+  const reorder = (dragId: number, targetId: number, after: boolean) =>
+    run(async () => {
+      const to = byId.get(targetId)?.folder_id ?? null;
+      if ((byId.get(dragId)?.folder_id ?? null) !== to) await api.setTagFolder(dragId, to);
+      await api.reorderTag(dragId, targetId, after);
+    });
+  const fileInto = (folderId: number) => (dragId: number) => {
+    if (byId.get(dragId)?.folder_id !== folderId) run(() => api.setTagFolder(dragId, folderId));
+  };
+  const roots = $derived(kids.get(null) ?? []);
+  const folderIds = $derived(new Set(folders.map((f) => f.id)));
+  const loose = $derived(roots.filter((t) => t.folder_id === null || !folderIds.has(t.folder_id)));
 
   function startEdit(t: TagNode) {
     draft = t.name;
@@ -141,8 +157,19 @@
 {/snippet}
 
 <div class="folders" data-help="tags">
+  {#each folders as f (f.id)}
+    {@const inside = roots.filter((t) => t.folder_id === f.id)}
+    <div class="f-group">
+      <FolderRow folder={f} kind="tag" members={tags.filter((t) => t.folder_id === f.id).map((t) => t.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
+      {#if !f.collapsed}
+        <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
+          {#each inside as t (t.id)}{@render node(t, 0)}{/each}
+        </ul>
+      {/if}
+    </div>
+  {/each}
   <ul class="f-tree">
-    {#each kids.get(null) ?? [] as t (t.id)}{@render node(t, 0)}{/each}
+    {#each loose as t (t.id)}{@render node(t, 0)}{/each}
   </ul>
   {#if error}<p class="info">{error}</p>{/if}
 </div>

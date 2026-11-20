@@ -121,6 +121,38 @@ export function reorderable(
   };
 }
 
+/** Svelte action: a row that takes a dragged row of `kind` (a tag or a person) into itself, e.g. a folder. */
+export function reorderDrop(node: HTMLElement, opts: { kind: string; onfile: (dragId: number) => void }) {
+  const mine = (e: DragEvent) => !!e.dataTransfer?.types.includes(`${REORDER}.${opts.kind}`) && window.__tbDragId !== undefined;
+  const over = (e: DragEvent) => {
+    if (!mine(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    node.classList.add("drop");
+  };
+  const leave = () => node.classList.remove("drop");
+  const drop = (e: DragEvent) => {
+    if (!mine(e)) return;
+    e.preventDefault();
+    node.classList.remove("drop");
+    const id = window.__tbDragId;
+    if (id !== undefined) opts.onfile(id);
+  };
+  node.addEventListener("dragover", over);
+  node.addEventListener("dragleave", leave);
+  node.addEventListener("drop", drop);
+  return {
+    update(next: typeof opts) {
+      opts = next;
+    },
+    destroy() {
+      node.removeEventListener("dragover", over);
+      node.removeEventListener("dragleave", leave);
+      node.removeEventListener("drop", drop);
+    },
+  };
+}
+
 declare global {
   interface Window {
     __tbDragId?: number;

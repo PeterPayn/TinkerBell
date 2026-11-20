@@ -27,7 +27,7 @@
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
-  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -70,6 +70,9 @@
   // A mass action waits here for the person's OK (more than one entry at once).
   let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
+  // Folders group tags, and separately persons, in the sidebar. Their numbers follow the status too.
+  let tagFolders = $state<FolderNode[]>([]);
+  let personFolders = $state<FolderNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
@@ -500,6 +503,7 @@
 
   async function loadTags() {
     tags = await api.tagTree(list);
+    tagFolders = await api.folderNodes("tag", list);
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
@@ -507,6 +511,7 @@
 
   async function loadPersons() {
     persons = await api.personCounts(list);
+    personFolders = await api.folderNodes("person", list);
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));
     if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
@@ -542,6 +547,15 @@
   async function addTag(name: string) {
     try {
       await api.createTag(name, null);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
+  async function addFolder(kind: "tag" | "person", name: string) {
+    try {
+      await api.createFolder(kind, name);
     } catch (e) {
       say(String(e));
     }
@@ -704,12 +718,12 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
-      <Folders showHidden={showHiddenTags} {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
-      <Persons showHidden={showHiddenPersons} {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
     <Section id="phone" title="Phone" help="phone">
       <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
