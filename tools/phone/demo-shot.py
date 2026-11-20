@@ -13,7 +13,7 @@ data={"settings":{"theme":"dark","celebrate":True,"vibrate":False,"start":"open"
  "lines":[own(1,"Anniversary dinner +pepper #personal #important"),own(2,"Call Nick Fury back about the budget #helicarrier"),
   own(3,"Pick up Thor's cape from the dry cleaner +thor #personal #due:fri"),own(4,"Make Parker sign the lab insurance +parker #safety"),
   own(5,"Order shawarma for the team #personal",done=NOW_MS)],
- "laptop":{"tags":["personal","helicarrier","tower","expo","safety"],"persons":["pepper","thor","parker","fury","tony"],"entries":[
+ "laptop":{"tags":[{"name": "personal", "color": "#62B8E8"}, {"name": "helicarrier", "color": "#FFC94D"}, {"name": "tower", "color": "#E87DD6"}, {"name": "expo", "color": "#8FE87D"}, {"name": "safety", "color": "#8F7DE8"}],"persons":[{"name": "fury", "color": "#62B8E8"}, {"name": "pepper", "color": "#FFC94D"}, {"name": "tony", "color": "#8FE87D"}, {"name": "thor", "color": "#8F7DE8"}, {"name": "parker", "color": "#E88F7D"}],"entries":[
   lap(101,"Waiting for Fury's budget approval for the Helicarrier refit",now-2*D,"waiting",True),
   lap(102,"Renew the parking permit for the Iron Man suit",now+4*D),
   lap(103,"Walk Steve through his new phone, again",now-D),

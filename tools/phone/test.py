@@ -115,6 +115,7 @@ def main():
         ctx, page = fresh(b, base)
         t = texts(page)
         check("list: 3 open phone lines + 2 laptop tasks", len(t) == 5, str(t))
+        check("tags and people in lines are pills", page.locator("#list li .tok").count() >= 4, str(page.locator("#list li .tok").count()))
         check("header: logo and menu button", page.is_visible(".logo") and page.is_visible("#menu-btn"))
         shot(page, "01-list")
         check("header: the title stays on one line", page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 30)

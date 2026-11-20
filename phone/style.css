@@ -259,3 +259,10 @@ label.setting input[type="checkbox"] { flex: none; width: 24px; height: 24px; ac
 .drawer button.item { min-height: 42px; padding: 8px 14px; margin-top: 4px; }
 .drawer-foot button.item { margin-top: 4px; }
 button.danger:not(:disabled) { color: var(--orange); }
+
+/* #tag and +person words in lines: the PC's colour when known (tags filled, people outlined), else a plain pill. */
+.tok { display: inline; padding: 0 7px; border-radius: 999px; font-size: 0.8em; line-height: 1.2; font-weight: 600; white-space: nowrap; color: var(--text); background: var(--card); border: 1px solid var(--line); }
+.tok[style*="--c"] { color: #17181a; background: var(--c); border-color: transparent; }
+.tok.person { font-weight: 400; background: none; }
+.tok.person[style*="--c"] { color: var(--c); background: none; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line)); }
+.tok.meta { color: var(--muted); font-weight: 400; background: none; }
