@@ -1,6 +1,8 @@
 # Phone capture via QR hand-off ("Pocket Spark")
 
-Status per chunk: `tracker.md` (P1–P10).
+Status per chunk: `tracker.md` (P1–P16).
+
+**The phone side is the Android app, nothing else (owner rule, 2026-11-20).** The page in `phone/` is shipped inside the app. There is no hosted web page, no PWA install and no iPhone version. The local web server in `make phone-test` is only a test harness.
 
 ## Goal
 
@@ -50,7 +52,7 @@ The laptop is the system of record. The phone only carries entries.
 
 ## Phone side
 
-- A single web page, installable to the home screen (PWA). Works offline after the first load.
+- A single web page (`phone/`), shipped inside the Android app. Works offline: the files are in the app.
 - Same typing syntax as Spark: `#tag`, `+person`, `#due:fri`, `#every:mon`, `#important`. The phone stores the raw line.
   TinkerBell parses it with the Spark parser on import, so both behave the same.
 - Lines are stored only on the phone, in the page's local storage.
@@ -58,7 +60,6 @@ The laptop is the system of record. The phone only carries entries.
 - One list of phone-made lines and laptop entries: tick, filter, swipe right to finish, swipe left to drop, tap to open the task (see "One list, two-way" and "App shell").
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
-  The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
 - Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
   One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
   otherwise **Undo drop (N)** while dropped lines exist.
@@ -80,7 +81,7 @@ The laptop is the system of record. The phone only carries entries.
 - **Menu** (left drawer, order top to bottom): Task list (Open, Waiting, Done, Dropped, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to laptop with the count, Get from laptop), App (Settings, Help, About; pinned at the bottom so they never scroll away). The task list is a two-column grid.
   The tabs under the header stay as the short way to the same four views.
 - **Settings** (full screen, from the menu): **Look** (System, Dark, Light; default Dark; System follows the phone; the theme is set before the first paint so a light theme does not flash dark; colours are CSS variables, the light set is `:root[data-theme="light"]`), **Feel** (Celebrate when a task is done, Vibrate on done and drop; both default on), **Start** (the list the app opens on; default Open), **Data** (count of dropped phone lines, **Delete dropped lines** with a confirm). Stored in `state.settings` on the phone only.
-- **Help** is phone specific (add a line, open a task, done, delete, find, send, get, notes, data). **About** shows the version (the commit id in the offline cache name, `dev` before a deploy), the maker, the AI note and where the data lives.
+- **Help** is phone specific (add a line, open a task, done, delete, find, send, get, notes, data). **About** shows the version (the commit id in the offline cache name), the maker, the AI note and where the data lives.
 
 ## Transfer format
 
@@ -120,7 +121,7 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## Chunks
 
-P1–P15 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P16 in `tracker.md`. P8–P10 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
 
 ## Open questions (numbered, with defaults)
 
@@ -132,7 +133,6 @@ P1–P15 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deploye
 
 - Air-gapped transfer: moving data without any network link.
 - Animated QR code: one payload split over several QR codes shown in a loop.
-- PWA (progressive web app): a web page installed to the home screen that works offline.
 - Local-first: the data lives on the device, not on a server.
 - Idempotent import: importing the same thing twice has the same result as once.
 

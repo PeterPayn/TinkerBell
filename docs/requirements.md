@@ -102,7 +102,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Import plain text (one line = one entry) and CSV.
 - **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into the Inbox.
 - Imports never create duplicates when run twice.
-- Phone side (later): a Telegram bot or a small app that produces such a drop file. You move the file manually.
+- Phone side: the Android app **Pocket Spark** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, persons and **ToPhone** entries back the same way. No server, no cloud, no file copy.
 - Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.
 
 ## 10. Data safety
@@ -113,14 +113,14 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 11. Scope by version
 
 - **v1**: capture bar, main window, tags and tree, statuses and handing off, snooze and review list, morning brief, privacy blur and hide from capture, backups, text/CSV import and export, drop file import.
-- **v1.1**: phone producer (Telegram bot or app) for drop files. Skins.
+- **v1.1**: Skins. (Phone capture, Pocket Spark, is already built: `phone-capture.md`.)
 - **v2**: password at start with an encrypted database. Smart folders (saved filters). More import sources.
 
 ## 12. Non-goals
 
 - No multi-user, no shared data, no server, no live sync. Coworkers may run their own copy; each copy is private with its own local database.
 - No Outlook or Teams integration in v1.
-- No due dates or priority fields in v1 (use tags).
+- No due-date or priority pickers in v1: a due date is typed as `#due:` and importance is the `#important` tag.
 
 ## 13. Success criteria
 
