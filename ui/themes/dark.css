@@ -205,13 +205,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.accent { color: var(--accent); border-color: var(--accent); }
 .row-check { flex: none; margin: 0 0 0 8px; }
 .row.checked { border-color: var(--accent); }
-.selbar { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
-.selbar { padding-left: var(--row-inset); } /* the All box sits exactly above the boxes in the rows */
-.selbar .row-check { margin-left: 8px; }
-.selbar .selinfo { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.selbar .selact { display: flex; gap: 6px; }
-.selbar .chip:disabled { opacity: .4; cursor: default; }
-.selbar .chip.danger:not(:disabled):hover { color: #fff; background: var(--danger); }
+.filters { padding-left: var(--row-inset); } /* the All box sits exactly above the boxes in the rows */
+.filters .row-check { margin-left: 8px; }
+.filters .selinfo { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.filters .selact { display: flex; gap: 6px; margin-left: auto; }
+.filters .selact .chip:disabled { opacity: .4; cursor: default; }
+.filters .selact .chip.danger:not(:disabled):hover { color: #fff; background: var(--danger); }
 .newrow { flex: none; margin-bottom: 8px; }
 .newrow input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; }
 .drag-ghost { position: fixed; top: -100px; left: -100px; padding: 6px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, #fff); font-size: 13px; }
@@ -289,7 +288,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row:hover { background: var(--bg-card-hover); }
 .row.sel, .row.sel:hover { background: var(--bg-card-selected); border-color: var(--vermilion); box-shadow: 0 0 0 1px var(--vermilion); }
 .row { --row-inset: 7px; padding: 4px 8px 4px 6px; } /* 1px border + 6px padding */
-.selbar { --row-inset: 7px; }
+.filters { --row-inset: 7px; }
 .row-hit { border-radius: calc(var(--radius) - 2px); padding: 8px 12px; }
 .row-hit:focus-visible { outline-offset: -2px; }
 .dot { background: var(--status-open); }
@@ -498,14 +497,13 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Checkboxes (all of them): 18 px box, tick drawn in CSS, clear hover, focus ring, disabled. Labels are clickable. */
-/* Every checkbox is a switch: a muted track and knob when off, the accent when on, the knob in the middle for "some". */
-input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; display: inline-block; width: 34px; height: 20px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 999px; transition: background var(--fade) ease, border-color var(--fade) ease; }
-input[type="checkbox"]::before { content: ""; position: absolute; top: 50%; left: 3px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--text-secondary); transform: translateX(0); transition: transform var(--fade) ease, background var(--fade) ease; }
+/* Every checkbox is a real box: muted when off, the accent with a tick when on, a dash for "some". */
+input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 4px; transition: background var(--fade) ease, border-color var(--fade) ease; }
+input[type="checkbox"]::before { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform var(--fade) ease; }
 input[type="checkbox"]:hover:not(:disabled) { border-color: var(--accent); }
-input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-input[type="checkbox"]:checked::before { background: var(--on-accent); transform: translateX(14px); }
-input[type="checkbox"]:indeterminate { border-color: var(--accent); }
-input[type="checkbox"]:indeterminate::before { background: var(--accent); transform: translateX(7px); }
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::before { transform: rotate(45deg) scale(1); }
+input[type="checkbox"]:indeterminate::before { left: 2px; top: 6px; width: 10px; height: 0; border-width: 2px 0 0; transform: none; }
 input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 input[type="checkbox"]:disabled { opacity: 0.4; cursor: default; }
 label.set-label { cursor: pointer; }
