@@ -423,7 +423,7 @@ export const api = {
     call<null>("detach_person", { entry_id: entryId, person_id: personId }),
 };
 
-export type ListKind = "tags" | "persons";
+export type ListKind = "tags" | "persons" | "extras";
 export type ListItem = { id: number; name: string; color: string | null; on: boolean };
 
 function listen<T>(name: string, cb: (payload: T) => void): () => void {
