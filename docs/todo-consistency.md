@@ -1,22 +1,14 @@
-# Consistency fixes (work orders N35–N39)
+# Consistency fixes (work orders N36–N39)
 
 From the deep consistency check of 2026-11-20: things that are odd inside the repo or against common standards. The owner accepted every fix except renaming the app (the "Tinker Bell" trademark question stays out of scope).
 
 ## How to work this file
 
-- Each section is one chunk in `tracker.md` (N35–N39). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
+- Each section is one chunk in `tracker.md` (N36–N39). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
 - Line numbers are from 2026-11-20 and drift: grep for the quoted text first, then read the range.
 - Delete an item when it is done. Delete the file and its index line when it is empty (git keeps it).
 - Items marked **Ask** change behaviour the owner will notice: put them in the plan as numbered questions with the default given here.
-- Decisions already taken (2026-11-20): Light and System themes come out until skins (v1.1); the list is called **Review** everywhere in the UI and docs (`inbox` stays as the code field and as `#inbox`); the phone app drops its service worker.
-
-## N35 — Play app ID (do before the first Play upload, P9)
-
-The Android `applicationId` is permanent after the first upload to Play.
-
-1. **Ask** (default `io.github.peterpayn.pocketspark`): change `app.tinkerbell.pocketspark`. By convention (reverse domain name) an ID names a domain you control; `tinkerbell.app` is not his. Places: `android-app/capacitor.config.json` (`appId`), `android-app/android/app/build.gradle` (`namespace`, `applicationId`), the Java package folder `android-app/android/app/src/main/java/app/tinkerbell/pocketspark/MainActivity.java` (move folder and `package` line), `docs/android-app.md`, architecture §3. The app's stored data does not carry over between IDs: fine, nothing is published yet.
-2. **Ask** (default: change to match, e.g. `io.github.peterpayn.tinkerbell`): desktop `identifier` in `crates/tinkerbell-app/tauri.conf.json`. Safe because WebView2 data sits in `data\webview` (`main.rs`, grep `webview_dir`), not under the identifier. Check that nothing else keys on it (`grep -rn 'app.tinkerbell'`).
-- Test: Android workflow builds (metered: ask first); desktop: `make check`.
+- Decisions already taken (2026-11-20): Light and System themes come out until skins (v1.1); the list is called **Review** everywhere in the UI and docs (`inbox` stays as the code field and as `#inbox`); the phone app drops its service worker; the app IDs stay as they are (`app.tinkerbell.pocketspark`, `app.tinkerbell`: already set up in Play Console, Play only needs them unique).
 
 ## N36 — Bugs and risky behaviour
 
