@@ -149,6 +149,32 @@ function ask(text, yesLabel, noLabel = "Cancel") {
   });
 }
 
+// ---- #tag and +person words shown as coloured pills, in the colour the PC sent (same look as TinkerBell: tags filled, people outlined)
+function nameColor(mark, name) {
+  const key = name.toLowerCase();
+  const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
+  return hit?.color || null;
+}
+function richText(text) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)/g)) {
+    const start = m.index + m[1].length;
+    if (start > last) out.push(text.slice(last, start));
+    const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
+    const span = document.createElement("span");
+    span.textContent = word;
+    const special = mark === "#" && /^(due:|important$)/i.test(name);
+    span.className = "tok" + (mark === "+" ? " person" : "") + (special ? " meta" : "");
+    const color = special ? null : nameColor(mark, name);
+    if (color) span.style.setProperty("--c", color);
+    out.push(span);
+    last = start + word.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 // ---- list: phone-made lines and entries from the laptop, one list
 const lingering = new Set();
 function linger(key) {
@@ -298,7 +324,7 @@ function render() {
         star.textContent = "★";
         text.append(star);
       }
-      text.append(it.text);
+      text.append(...richText(it.text));
       const meta = document.createElement("span");
       meta.className = "time";
       meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "PC") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
@@ -940,7 +966,7 @@ function renderFocus() {
   const closed = it.dropped || (!own && it.done); // a dropped task, or a done laptop task, can only be reopened
   const now = Math.floor(Date.now() / 1000);
   els.fcSource.textContent = own ? "Made on this phone" : "From the PC";
-  els.fcText.textContent = (it.important ? "★ " : "") + it.text;
+  els.fcText.replaceChildren(...richText((it.important ? "★ " : "") + it.text));
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";

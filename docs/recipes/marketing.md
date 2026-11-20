@@ -59,7 +59,7 @@ Three dark-mode PNGs, in this order:
 - Few tags (about 7), several people. Folders used partly: one tag folder and one people folder, the rest at top level.
 - At least one private entry, so the blur shows.
 - No due label "in 1 min": keep `follow_up_days` at -1 or lower, or +1 or higher, never 0.
-- The phone shot uses phone-style lines (things you jot on the go) from the same story.
+- The phone shot uses phone-style lines (things you jot on the go) from the same story. Its seed carries the tag and person colors exactly as the PC sends them (`list_tags`, `list_persons` of the demo server), so the pills show the real colors.
 - After a feature change, add it to the seed so the pictures show it.
 
 ## Quality rules
