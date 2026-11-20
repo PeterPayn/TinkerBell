@@ -1,5 +1,6 @@
 import qrcode from "./qr.js";
-import { encodeBatch } from "./frames.js";
+import { encodeBatch, FrameCollector } from "./frames.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -8,24 +9,56 @@ const els = {
   label: $("mode-label"), cancel: $("cancel-edit"), send: $("send"), clearSent: $("clear-sent"),
   toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrInfo: $("qr-info"),
   done: $("done"), closeSheet: $("close-sheet"),
+  get: $("get"), suggest: $("suggest"),
+  fOpen: $("f-open"), fWaiting: $("f-waiting"), fDone: $("f-done"), fAll: $("f-all"), fMore: $("f-more"), fSheet: $("filter-sheet"),
+  fSource: $("f-source"), fTag: $("f-tag"), fDue: $("f-due"), fImp: $("f-imp"), search: $("search"),
+  actSheet: $("act-sheet"), actTitle: $("act-title"), actBody: $("act-body"), actClose: $("act-close"), fClear: $("f-clear"), fClose: $("f-close"),
+  scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
+  scanInfo: $("scan-info"), scanClose: $("scan-close"),
   ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
 };
 
-// state: lines = pending lines (raw Spark text), sent = ids shown in the last QR batch,
+// state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
 // dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
+// laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
+// ({id, text, due, snooze, waiting, important, done, base}); base = the values as the laptop last sent them, so what
+// the phone changed since (Waiting, Important, snooze) is the difference;
+// sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
+// sentMarks = "id:field" of changed laptop entries shown in the last QR batch
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 let state = load();
 let editingId = null;
+// The list filter lives only in memory: every start shows the open entries again.
+const filter = { status: "open", source: "all", tag: "", due: false, imp: false, q: "" };
 
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
     const now = Date.now();
     const dropped = (Array.isArray(o?.dropped) ? o.dropped : []).filter((l) => now - l.droppedAt < DROP_KEEP_MS);
-    return { lines: Array.isArray(o?.lines) ? o.lines : [], sent: Array.isArray(o?.sent) ? o.sent : [], dropped };
+    const l = o?.laptop;
+    const laptop = {
+      tags: Array.isArray(l?.tags) ? l.tags : [],
+      persons: Array.isArray(l?.persons) ? l.persons : [],
+      entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
+    };
+    return {
+      lines: Array.isArray(o?.lines) ? o.lines : [],
+      sent: Array.isArray(o?.sent) ? o.sent : [],
+      sentDone: Array.isArray(o?.sentDone) ? o.sentDone : [],
+      sentMarks: Array.isArray(o?.sentMarks) ? o.sentMarks : [],
+      dropped,
+      laptop,
+    };
   } catch {
-    return { lines: [], sent: [], dropped: [] };
+    return { lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
   }
+}
+
+// A laptop entry as kept on the phone. Older saves lack the new fields.
+function normEntry(e) {
+  const cur = { waiting: !!e.waiting, important: !!e.important, snooze: e.snooze || null };
+  return { id: e.id, text: e.text, due: e.due ?? null, done: e.done === true, ...cur, base: e.base ?? { ...cur } };
 }
 
 function persist() {
@@ -39,12 +72,17 @@ function persist() {
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
 const clean = (t) => t.replace(/[\t\r\n]+/g, " ").trim();
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
 
 // ---- toast with optional action
+// The fade time lives in style.css (--fade); code that waits for a fade reads it from there.
+const FADE_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
+
 let toastTimer;
+let toastClear;
 function toast(message, action) {
   clearTimeout(toastTimer);
+  clearTimeout(toastClear);
   els.toast.replaceChildren(document.createTextNode(message));
   if (action) {
     const b = document.createElement("button");
@@ -54,10 +92,16 @@ function toast(message, action) {
     b.onclick = () => { action.run(); hideToast(); };
     els.toast.append(b);
   }
-  els.toast.hidden = false;
+  els.toast.classList.add("on");
   toastTimer = setTimeout(hideToast, 6000);
 }
-function hideToast() { els.toast.replaceChildren(); }
+// The toast fades out first; its content goes only after that.
+function hideToast() {
+  clearTimeout(toastTimer);
+  els.toast.classList.remove("on");
+  clearTimeout(toastClear);
+  toastClear = setTimeout(() => els.toast.replaceChildren(), FADE_MS + 50);
+}
 
 // ---- confirm popup (no browser dialogs)
 function ask(text, yesLabel, noLabel = "Cancel") {
@@ -72,33 +116,165 @@ function ask(text, yesLabel, noLabel = "Cancel") {
   });
 }
 
-// ---- list
+// ---- list: phone-made lines and entries from the laptop, one list
+const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
+const SMART = new Set(["important", "private", "inbox"]);
+function tagsOf(text) {
+  const out = [];
+  for (const m of text.matchAll(/(^|\s)#([^\s#+]+)/g)) {
+    const n = m[2].toLowerCase();
+    if (!n.includes(":") && !SMART.has(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+function endOfToday() {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+}
+
+function allItems() {
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, important: isImportant(l.text), when: null }));
+  // The time shown is the follow-up date, else the snooze time (same as the laptop list).
+  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.waiting, important: e.important }));
+  return [...own, ...lap];
+}
+
+function passes(it) {
+  // Open shows the open and the waiting entries; Waiting only the waiting ones.
+  if (filter.status === "open" && it.done) return false;
+  if (filter.status === "waiting" && (it.done || !it.waiting)) return false;
+  if (filter.status === "done" && !it.done) return false;
+  if (filter.q && !it.text.toLowerCase().includes(filter.q)) return false;
+  if (filter.imp && !it.important) return false;
+  if (filter.source === "phone" && it.kind !== "own") return false;
+  if (filter.source === "laptop" && it.kind !== "laptop") return false;
+  if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
+  if (filter.due && !(it.when && it.when * 1000 <= endOfToday())) return false;
+  return true;
+}
+
+function filterActive() { return filter.source !== "all" || filter.tag !== "" || filter.due || filter.imp; }
+
+// Updates the list in place: kept rows are patched (so their colours fade), new rows fade in,
+// removed rows fade out and then close their space.
+let firstRender = true;
+function patchRow(old, fresh) {
+  for (const c of ["done", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
+  for (const sel of [".dot", ".when"]) {
+    const o = old.querySelector(sel);
+    const n = fresh.querySelector(sel);
+    const changed = o.textContent !== n.textContent;
+    o.className = n.className;
+    o.textContent = n.textContent;
+    if (changed && sel === ".when") { o.classList.remove("flash"); void o.offsetWidth; o.classList.add("flash"); }
+  }
+  old.querySelector(".box").textContent = fresh.querySelector(".box").textContent;
+  const ot = old.querySelector(".text");
+  const nt = fresh.querySelector(".text");
+  if (ot.innerHTML !== nt.innerHTML) ot.replaceChildren(...nt.childNodes);
+}
+
+function leave(li) {
+  li.style.height = li.offsetHeight + "px"; // a fixed height lets the space close smoothly
+  void li.offsetHeight;
+  li.classList.add("leaving");
+  setTimeout(() => li.remove(), FADE_MS * 2 + 60);
+}
+
+function syncList(rows) {
+  const prev = new Map();
+  for (const li of els.list.children) if (!li.classList.contains("leaving")) prev.set(li.dataset.key, li);
+  const keep = new Set();
+  const ordered = rows.map((fresh) => {
+    const key = fresh.dataset.key;
+    keep.add(key);
+    const old = prev.get(key);
+    if (!old) {
+      if (!firstRender) fresh.classList.add("entering");
+      return fresh;
+    }
+    patchRow(old, fresh);
+    return old;
+  });
+  for (const [key, li] of prev) if (!keep.has(key)) leave(li);
+  let cur = els.list.firstElementChild;
+  for (const li of ordered) {
+    while (cur && cur.classList.contains("leaving")) cur = cur.nextElementSibling;
+    if (cur === li) cur = cur.nextElementSibling;
+    else els.list.insertBefore(li, cur);
+  }
+  firstRender = false;
+}
+
 function render() {
   const sent = new Set(state.sent);
-  els.list.replaceChildren(
-    ...[...state.lines].reverse().map((l) => {
+  const now = Math.floor(Date.now() / 1000);
+  const items = allItems();
+  const shown = items.filter(passes);
+  // Open entries first, ticked ones below (only matters for "All").
+  shown.sort((x, y) => Number(x.done) - Number(y.done));
+  const rows = shown.map((it) => {
       const li = document.createElement("li");
-      li.dataset.id = l.id;
-      if (l.id === editingId) li.className = "editing";
+      li.dataset.kind = it.kind;
+      li.dataset.id = it.id;
+      li.dataset.key = it.kind + ":" + it.id;
+      li.className = (it.done ? "done " : "") + (it.kind === "own" && it.id === editingId ? "editing" : "");
+      // Status dot: none while Open (the slot stays), blue Waiting, green Done.
+      const dot = document.createElement("span");
+      dot.className = "dot" + (it.done ? " done" : it.waiting ? " waiting" : "");
+      const box = document.createElement("span");
+      box.className = "box";
+      box.textContent = it.done ? "✓" : "";
       const text = document.createElement("span");
       text.className = "text";
-      text.textContent = l.text;
-      const time = document.createElement("span");
-      time.className = "time";
-      time.textContent = new Date(l.created).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
-      text.append(time);
-      const mark = document.createElement("span");
-      mark.className = "mark";
-      mark.textContent = sent.has(l.id) ? "✓" : "";
-      mark.title = "Sent";
-      li.append(text, mark);
+      if (it.important) {
+        const star = document.createElement("span");
+        star.className = "star";
+        star.textContent = "★";
+        text.append(star);
+      }
+      text.append(it.text);
+      const meta = document.createElement("span");
+      meta.className = "time";
+      meta.textContent = it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop";
+      text.append(meta);
+      const due = dueLabel(it.when, now);
+      const when = document.createElement("span");
+      when.className = "when" + (due.late && !it.done ? " late" : "");
+      when.textContent = it.done ? "" : due.text;
+      li.append(dot, box, text, when);
+      if (it.kind === "laptop") {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "more";
+        more.textContent = "⋯";
+        more.setAttribute("aria-label", "Waiting, important, snooze");
+        li.append(more);
+      } else {
+        const gap = document.createElement("span");
+        gap.className = "more-gap";
+        li.append(gap);
+      }
       return li;
-    }),
-  );
-  els.empty.hidden = state.lines.length > 0;
-  els.send.disabled = state.lines.length === 0;
-  els.send.textContent = state.lines.length ? `Send to laptop (${state.lines.length})` : "Send to laptop";
-  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length;
+  });
+  syncList(rows);
+  const status = { open: els.fOpen, waiting: els.fWaiting, done: els.fDone, all: els.fAll };
+  for (const [k, b] of Object.entries(status)) b.classList.toggle("on", filter.status === k);
+  els.fMore.classList.toggle("active", filterActive());
+  els.empty.hidden = shown.length > 0;
+  els.empty.textContent = items.length === 0
+    ? "Nothing here. Type a line below, or tap Get from laptop."
+    : "Nothing matches this filter.";
+  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
+  const changes = lapChanges();
+  const toSend = state.lines.length + doneIds.length + changes.length;
+  els.send.disabled = toSend === 0;
+  els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
+  const sentDone = new Set(state.sentDone);
+  const sentMarks = new Set(state.sentMarks);
+  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.laptop.entries.filter((e) => sentDone.has(e.id)).length + changes.filter((c) => sentMarks.has(`${c.id}:${c.field}`)).length;
   // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
@@ -108,6 +284,143 @@ function render() {
   els.save.textContent = editingId ? "Save" : "Add";
 }
 
+// Tick or untick. A change after sending means the laptop has to hear it again.
+function toggleOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l) return;
+  l.done = l.done ? null : Date.now();
+  if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
+  state.sent = state.sent.filter((s) => s !== id);
+  persist();
+  render();
+  renderSuggest();
+}
+
+function toggleLaptop(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e) return;
+  e.done = !e.done;
+  state.sentDone = state.sentDone.filter((x) => x !== e.id);
+  persist();
+  render();
+}
+
+// What the phone changed on laptop entries since the laptop last sent them: Waiting, Important, snooze.
+const FIELD = { waiting: "status", important: "important", snooze: "snooze" };
+function lapChanges() {
+  const out = [];
+  for (const e of state.laptop.entries) {
+    if (e.done) continue; // a ticked entry is closed on the laptop; its other changes do not matter
+    if (e.waiting !== e.base.waiting) out.push({ id: e.id, field: "status", value: e.waiting ? "waiting" : "open" });
+    if (e.important !== e.base.important) out.push({ id: e.id, field: "important", value: e.important ? "1" : "0" });
+    if ((e.snooze || null) !== (e.base.snooze || null)) out.push({ id: e.id, field: "snooze", value: e.snooze ? String(e.snooze) : "" });
+  }
+  return out;
+}
+
+// ---- actions on a laptop entry: Waiting, Important, snooze (the row's ⋯ button)
+function change(e, prop, value) {
+  e[prop] = value;
+  const key = `${e.id}:${FIELD[prop]}`;
+  state.sentMarks = state.sentMarks.filter((k) => k !== key); // changed after sending: the laptop has to hear it again
+  persist();
+  render();
+  els.actSheet.hidden = true;
+}
+
+function openActions(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e) return;
+  const button = (label, on, run) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.classList.toggle("on", on);
+    b.addEventListener("click", run);
+    return b;
+  };
+  const head = document.createElement("h3");
+  head.textContent = "Snooze";
+  const nowSecs = Math.floor(Date.now() / 1000);
+  els.actTitle.textContent = e.text;
+  els.actBody.replaceChildren(
+    button(e.waiting ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.waiting, () => change(e, "waiting", !e.waiting)),
+    button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important)),
+    head,
+    ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
+    ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
+  );
+  els.actSheet.hidden = false;
+}
+els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
+
+// ---- search: matches the text of every row
+els.search.addEventListener("input", () => { filter.q = els.search.value.trim().toLowerCase(); render(); });
+
+// ---- filter: Open / Waiting / Done / All, and a pane for source, tag, due and importance
+for (const [b, v] of [[els.fOpen, "open"], [els.fWaiting, "waiting"], [els.fDone, "done"], [els.fAll, "all"]]) {
+  b.addEventListener("click", () => { filter.status = v; render(); });
+}
+
+function openFilter() {
+  const tags = [...new Set(state.lines.flatMap((l) => tagsOf(l.text)))].sort();
+  if (filter.tag && !tags.includes(filter.tag)) filter.tag = "";
+  els.fTag.replaceChildren(new Option("Any", ""), ...tags.map((t) => new Option("#" + t, t)));
+  els.fTag.value = filter.tag;
+  els.fSource.value = filter.source;
+  els.fDue.value = filter.due ? "due" : "any";
+  els.fImp.value = filter.imp ? "important" : "any";
+  els.fSheet.hidden = false;
+}
+function readFilter() {
+  filter.source = els.fSource.value;
+  filter.tag = els.fTag.value;
+  filter.due = els.fDue.value === "due";
+  filter.imp = els.fImp.value === "important";
+  render();
+}
+els.fMore.addEventListener("click", openFilter);
+for (const el of [els.fSource, els.fTag, els.fDue, els.fImp]) el.addEventListener("change", readFilter);
+els.fClear.addEventListener("click", () => {
+  Object.assign(filter, { source: "all", tag: "", due: false, imp: false });
+  openFilter();
+  render();
+});
+els.fClose.addEventListener("click", () => { els.fSheet.hidden = true; });
+
+// ---- type-ahead: the laptop's tag and person names
+function lastToken() {
+  const v = els.field.value;
+  const m = /(^|\s)([#+])([^\s#+]*)$/.exec(v);
+  return m ? { mark: m[2], part: m[3], start: v.length - m[2].length - m[3].length } : null;
+}
+
+function renderSuggest() {
+  const t = lastToken();
+  const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
+  const hits = t
+    ? pool.filter((n) => !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
+    : [];
+  els.suggest.hidden = hits.length === 0;
+  if (!hits.length) return; // the old chips stay while the bar fades and closes
+  els.suggest.replaceChildren(
+    ...hits.map((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t.mark + n.name;
+      if (n.color) b.style.borderLeftColor = n.color;
+      b.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the keyboard open
+      b.addEventListener("click", () => {
+        els.field.value = els.field.value.slice(0, t.start) + t.mark + n.name + " ";
+        els.field.focus();
+        renderSuggest();
+      });
+      return b;
+    }),
+  );
+}
+els.field.addEventListener("input", renderSuggest);
+
 function startEdit(id) {
   const l = state.lines.find((x) => x.id === id);
   if (!l) return;
@@ -115,12 +428,14 @@ function startEdit(id) {
   els.field.value = l.text;
   render();
   els.field.focus();
+  renderSuggest();
 }
 
 function stopEdit() {
   editingId = null;
   els.field.value = "";
   render();
+  renderSuggest();
 }
 
 els.form.addEventListener("submit", (e) => {
@@ -139,11 +454,13 @@ els.form.addEventListener("submit", (e) => {
     }
     editingId = null;
   } else {
-    state.lines.push({ id: newId(), text, created: Date.now() });
+    state.lines.push({ id: newId(), text, created: Date.now(), done: null });
+    if (filter.status === "done") filter.status = "open"; // the new line has to be visible
   }
   persist();
   els.field.value = "";
   render();
+  renderSuggest();
   els.field.focus(); // stay open for the next line
 });
 
@@ -154,7 +471,7 @@ let drag = null;
 els.list.addEventListener("pointerdown", (e) => {
   const li = e.target.closest("li");
   if (!li) return;
-  drag = { li, x: e.clientX, y: e.clientY, dx: 0, moved: false };
+  drag = { li, x: e.clientX, y: e.clientY, dx: 0, moved: false, box: !!e.target.closest(".box"), more: !!e.target.closest(".more") };
 });
 els.list.addEventListener("pointermove", (e) => {
   if (!drag) return;
@@ -170,13 +487,18 @@ els.list.addEventListener("pointermove", (e) => {
 });
 function endDrag(cancelled) {
   if (!drag) return;
-  const { li, dx, moved } = drag;
+  const { li, dx, moved, box, more } = drag;
   drag = null;
   li.classList.remove("dragging");
   li.style.transform = "";
   if (cancelled) return;
-  if (!moved) startEdit(li.dataset.id);
-  else if (dx < -90) removeLine(li.dataset.id);
+  const own = li.dataset.kind === "own";
+  if (!moved) {
+    if (more) openActions(li.dataset.id);
+    else if (!own) toggleLaptop(li.dataset.id);
+    else if (box || li.classList.contains("done")) toggleOwn(li.dataset.id);
+    else startEdit(li.dataset.id);
+  } else if (dx < -90 && own) removeLine(li.dataset.id);
 }
 els.list.addEventListener("pointerup", () => endDrag(false));
 els.list.addEventListener("pointercancel", () => endDrag(true));
@@ -199,9 +521,13 @@ let cycle = null;
 let wake = null;
 
 async function openSheet() {
-  if (!state.lines.length) return;
-  const { frames } = await encodeBatch(state.lines);
+  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
+  const changes = lapChanges();
+  if (!state.lines.length && !doneIds.length && !changes.length) return;
+  const { frames } = await encodeBatch(state.lines, undefined, doneIds, changes);
   state.sent = state.lines.map((l) => l.id);
+  state.sentDone = doneIds;
+  state.sentMarks = changes.map((c) => `${c.id}:${c.field}`);
   persist();
   render();
   let i = 0;
@@ -210,7 +536,9 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    els.qrInfo.textContent = `${plural(state.lines.length, "line")} · ` +
+    const ticked = state.lines.filter((l) => l.done).length;
+    const what = [state.lines.length ? plural(state.lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : "", changes.length ? plural(new Set(changes.map((c) => c.id)).size, "entry change", "entry changes") : ""].filter(Boolean).join(", ");
+    els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
   };
@@ -224,24 +552,41 @@ function closeSheet() {
   clearInterval(cycle);
   cycle = null;
   els.sheet.hidden = true;
-  els.qr.replaceChildren();
+  setTimeout(() => { if (els.sheet.hidden) els.qr.replaceChildren(); }, FADE_MS + 50); // after the fade
   wake?.release?.().catch(() => {});
   wake = null;
 }
 
 async function dropSent() {
   const sent = new Set(state.sent);
+  const sentDone = new Set(state.sentDone);
   const gone = state.lines.filter((l) => sent.has(l.id));
-  if (!gone.length) return;
-  if (!(await ask(`Did the laptop import ${plural(gone.length, "line")}?`, "Yes, drop them", "Not yet"))) return;
+  const goneDone = state.laptop.entries.filter((e) => e.done && sentDone.has(e.id));
+  const sentMarks = new Set(state.sentMarks);
+  const marked = lapChanges().filter((c) => sentMarks.has(`${c.id}:${c.field}`));
+  const markedIds = new Set(marked.map((c) => c.id));
+  if (!gone.length && !goneDone.length && !marked.length) return;
+  const ticked = gone.filter((l) => l.done).length;
+  const what = [gone.length ? plural(gone.length, "line") + " imported" + (ticked ? ` (${ticked} done)` : "") : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : "", markedIds.size ? plural(markedIds.size, "entry") + " updated" : ""].filter(Boolean).join(" and ");
+  if (!(await ask(`Did the laptop show: ${what}?`, "Yes, clear them", "Not yet"))) return;
   const at = Date.now();
   state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
   state.lines = state.lines.filter((l) => !sent.has(l.id));
+  state.laptop.entries = state.laptop.entries.filter((e) => !goneDone.includes(e));
+  // What the laptop now has becomes the new starting point for the next change.
+  for (const c of marked) {
+    const e = state.laptop.entries.find((x) => x.id === c.id);
+    if (e) for (const prop of Object.keys(FIELD)) if (FIELD[prop] === c.field) e.base[prop] = e[prop];
+  }
   state.sent = [];
+  state.sentDone = [];
+  state.sentMarks = [];
   if (editingId && !state.lines.some((l) => l.id === editingId)) { editingId = null; els.field.value = ""; }
   persist();
   render();
-  toast(`${plural(gone.length, "line")} dropped.`, { label: "Undo", run: undoDrop });
+  if (gone.length) toast(`${plural(gone.length, "line")} dropped.`, { label: "Undo", run: undoDrop });
+  else if (goneDone.length) toast(`${plural(goneDone.length, "done entry", "done entries")} cleared.`);
+  else toast(`${plural(markedIds.size, "entry", "entries")} updated.`);
 }
 
 // Brings back the most recently dropped batch. They stay marked unsent, so a new scan sends them again
@@ -259,9 +604,99 @@ function undoDrop() {
 }
 
 function chipAction() {
-  if (state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
+  const doneSent = state.sentDone.some((id) => state.laptop.entries.some((e) => e.id === id && e.done));
+  if (doneSent || state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
   else undoDrop();
 }
+
+// ---- get from laptop: the camera reads the codes the laptop shows
+let scanStream = null;
+let scanTimer = null;
+let scanBusy = false;
+const collector = new FrameCollector(["L1", "L2"]);
+
+async function openScan() {
+  collector.reset();
+  els.scanBar.style.width = "0";
+  els.scanInfo.textContent = "Starting the camera…";
+  els.scan.hidden = false;
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+  } catch {
+    els.scanInfo.textContent = "No camera access. Allow the camera for this page, then try again.";
+    return;
+  }
+  if (els.scan.hidden) { stopScan(); return; }
+  els.scanVideo.srcObject = scanStream;
+  await els.scanVideo.play().catch(() => {});
+  els.scanInfo.textContent = "In TinkerBell: Phone, Send to phone. Hold steady.";
+  scanTimer = setInterval(scanTick, 120);
+}
+
+function stopScan() {
+  clearInterval(scanTimer);
+  scanTimer = null;
+  scanStream?.getTracks().forEach((t) => t.stop());
+  scanStream = null;
+  els.scanVideo.srcObject = null;
+}
+
+function closeScan() { stopScan(); els.scan.hidden = true; }
+
+async function scanTick() {
+  const v = els.scanVideo;
+  if (scanBusy || !v.videoWidth) return;
+  scanBusy = true;
+  try {
+    const c = els.scanCanvas;
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(v, 0, 0);
+    const code = globalThis.jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+    if (!code) return;
+    const r = await collector.add(code.data);
+    if (r.status === "progress") {
+      els.scanBar.style.width = `${(r.got / r.count) * 100}%`;
+      els.scanInfo.textContent = `${r.got} of ${r.count} codes.`;
+    } else if (r.status === "error") {
+      els.scanBar.style.width = "0";
+      els.scanInfo.textContent = "That code was damaged or not from the laptop. Keep pointing, it tries again.";
+    } else if (r.status === "done") {
+      closeScan();
+      applyOutbox(r.outbox);
+    }
+  } finally {
+    scanBusy = false;
+  }
+}
+
+// The laptop's lists replace the phone's. Entries stay on the phone until ticked and confirmed,
+// so one the laptop no longer lists (confirmed there) is kept; ticks are kept too.
+function applyOutbox(o) {
+  const old = new Map(state.laptop.entries.map((e) => [e.id, e]));
+  // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
+  const incoming = o.entries.map((e) => {
+    const was = old.get(e.id);
+    const base = { waiting: !!e.waiting, important: !!e.important, snooze: e.snooze || null };
+    const cur = { ...base };
+    if (was) for (const k of Object.keys(base)) if (was[k] !== was.base[k]) cur[k] = was[k];
+    return { id: e.id, text: e.text, due: e.due, done: was?.done === true, ...cur, base };
+  });
+  const fresh = incoming.filter((e) => !old.has(e.id)).length;
+  const ids = new Set(incoming.map((e) => e.id));
+  state.laptop.tags = o.tags;
+  state.laptop.persons = o.persons;
+  state.laptop.entries = [...incoming, ...state.laptop.entries.filter((e) => !ids.has(e.id))];
+  persist();
+  if (incoming.length && filter.status === "done") filter.status = "open";
+  render();
+  renderSuggest();
+  toast(`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")} from the laptop.`);
+}
+
+els.get.addEventListener("click", openScan);
+els.scanClose.addEventListener("click", closeScan);
 
 els.send.addEventListener("click", openSheet);
 els.closeSheet.addEventListener("click", closeSheet);

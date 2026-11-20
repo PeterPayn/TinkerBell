@@ -12,6 +12,10 @@ pub struct Person {
     pub id: i64,
     pub name: String,
     pub use_count: i64,
+    /// Own color (`#rrggbb`), picked at creation.
+    pub color: Option<String>,
+    /// Out of the sidebar list and Spark's chips; typing them still works.
+    pub hidden: bool,
 }
 
 /// A person as the sidebar needs it: how many live entries carry the person.
@@ -22,13 +26,15 @@ pub struct PersonCount {
     pub count: i64,
 }
 
-const COLS: &str = "id, name, use_count";
+const COLS: &str = "id, name, use_count, color, hidden";
 
 fn map_person(r: &Row) -> rusqlite::Result<Person> {
     Ok(Person {
         id: r.get(0)?,
         name: r.get(1)?,
         use_count: r.get(2)?,
+        color: r.get(3)?,
+        hidden: r.get(4)?,
     })
 }
 
@@ -52,7 +58,9 @@ impl Db {
         self.conn
             .execute("INSERT INTO person (name) VALUES (?1)", [name])
             .map_err(dup)?;
-        Ok(self.conn.last_insert_rowid())
+        let id = self.conn.last_insert_rowid();
+        self.assign_person_color(id)?;
+        Ok(id)
     }
 
     pub fn get_person(&self, id: i64) -> Result<Person> {
@@ -141,6 +149,17 @@ impl Db {
         Ok(())
     }
 
+    /// Hides a person from the sidebar list and Spark's chips, or shows them again.
+    pub fn set_person_hidden(&self, id: i64, hidden: bool) -> Result<()> {
+        self.writable()?;
+        self.get_person(id)?;
+        self.conn.execute(
+            "UPDATE person SET hidden = ?1 WHERE id = ?2",
+            params![hidden, id],
+        )?;
+        Ok(())
+    }
+
     /// All live persons, in the hand-made order.
     pub fn list_persons(&self) -> Result<Vec<Person>> {
         let mut stmt = self.conn.prepare(&format!(
@@ -159,7 +178,7 @@ impl Db {
     pub fn person_counts_for(&self, list: List) -> Result<Vec<PersonCount>> {
         let in_list = self.list_entry_ids(list)?;
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, p.use_count FROM person p
+            "SELECT p.id, p.name, p.use_count, p.color, p.hidden FROM person p
              WHERE p.deleted_at IS NULL ORDER BY p.position, p.name COLLATE NOCASE",
         )?;
         let persons: Vec<Person> = stmt
@@ -187,7 +206,7 @@ impl Db {
     /// entry carrying the person), then the most used, then by name.
     pub fn chip_persons(&self, limit: u32) -> Result<Vec<Person>> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {COLS} FROM person WHERE deleted_at IS NULL \
+            "SELECT {COLS} FROM person WHERE deleted_at IS NULL AND hidden = 0 \
              ORDER BY ifnull((SELECT max(e.created_at) FROM entry_person ep \
                      JOIN entry e ON e.id = ep.entry_id \
                      WHERE ep.person_id = person.id AND e.deleted_at IS NULL), 0) DESC, \
@@ -283,7 +302,7 @@ impl Db {
 
     pub fn persons_of_entry(&self, entry_id: i64) -> Result<Vec<Person>> {
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.name, p.use_count FROM person p
+            "SELECT p.id, p.name, p.use_count, p.color, p.hidden FROM person p
              JOIN entry_person ep ON ep.person_id = p.id
              WHERE ep.entry_id = ?1 AND p.deleted_at IS NULL
              ORDER BY p.name COLLATE NOCASE",

@@ -6,7 +6,19 @@
 //   batch  first 8 chars of base64url(SHA-256 of the compressed payload)
 //   n      1-based frame number, count = number of frames
 //   data   a slice of base64url(deflate-raw(payload))
-// Payload text: "v1" line (plain; "v2" is reserved for encryption, parked), then one line per entry: id TAB seconds(base36) TAB text.
+// Payload text, first line says what it is:
+//   v1  phone -> laptop: one row per line: id TAB seconds(base36) TAB text.
+//   v3  phone -> laptop: like v1, plus rows "D TAB <laptop entry id>" for entries ticked off on the phone.
+//   v4  phone -> laptop: like v3, but a line row has a fourth column: id TAB seconds TAB done-seconds(base36, empty = open) TAB text.
+//       Sent only when a phone-made line is ticked off, so the common batch still reads as v1 or v3 on an older laptop.
+//   v5  phone -> laptop: like v4 (line rows always have the four columns), plus rows
+//       "M TAB laptop entry id TAB field TAB value": field status (waiting | open), important (1 | 0),
+//       snooze (seconds, base36, empty = no snooze). Sent only when the phone changed a laptop entry that way.
+//   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
+//       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
+//   L2  laptop -> phone: like L1, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB text":
+//       flags = letters (w waiting, i important), snooze = seconds base36 or empty.
+//   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
 
 export const FRAME_DATA_CHARS = 320;
 const PREFIX = "TB1";
@@ -35,10 +47,8 @@ async function batchId(bytes) {
 
 const clean = (text) => text.replace(/[\t\r\n]+/g, " ").trim();
 
-/** lines: [{ id, text, created (epoch ms) }] -> { batch, frames: string[] } */
-export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS) {
-  const rows = lines.map((l) => `${l.id}\t${Math.floor(l.created / 1000).toString(36)}\t${clean(l.text)}`);
-  const payload = new TextEncoder().encode(["v1", ...rows].join("\n"));
+async function encodePayload(rows, dataChars) {
+  const payload = new TextEncoder().encode(rows.join("\n"));
   const packed = await through(payload, new CompressionStream("deflate-raw"));
   const batch = await batchId(packed);
   const data = toB64(packed);
@@ -48,6 +58,40 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS) {
     frames.push(`${PREFIX}:${batch}:${n}/${count}:${data.slice((n - 1) * dataChars, n * dataChars)}`);
   }
   return { batch, frames };
+}
+
+/**
+ * Phone -> laptop. lines: [{ id, text, created (epoch ms), done (epoch ms when ticked off, else null/absent) }],
+ * done: laptop entry ids ticked off on the phone,
+ * changes: [{ id, field: "status" | "important" | "snooze", value }] (snooze value in epoch seconds, "" clears).
+ */
+export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = [], changes = []) {
+  const v5 = changes.length > 0;
+  const v4 = v5 || lines.some((l) => l.done);
+  const secs = (ms) => Math.floor(ms / 1000).toString(36);
+  const rows = lines.map((l) =>
+    v4
+      ? `${l.id}\t${secs(l.created)}\t${l.done ? secs(l.done) : ""}\t${clean(l.text)}`
+      : `${l.id}\t${secs(l.created)}\t${clean(l.text)}`,
+  );
+  const marks = done.map((id) => `D\t${id}`);
+  const edits = changes.map((c) => `M\t${c.id}\t${c.field}\t${c.field === "snooze" && c.value !== "" ? Number(c.value).toString(36) : c.value}`);
+  const head = v5 ? "v5" : v4 ? "v4" : done.length ? "v3" : "v1";
+  return encodePayload([head, ...rows, ...marks, ...edits], dataChars);
+}
+
+/** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
+export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
+  const rows = [
+    ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
+    ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}`),
+    ...outbox.entries.map((e) => {
+      const flags = (e.waiting ? "w" : "") + (e.important ? "i" : "");
+      const snooze = e.snooze ? Math.floor(e.snooze).toString(36) : "";
+      return `E\t${e.id}\t${e.due ? Math.floor(e.due).toString(36) : ""}\t${flags}\t${snooze}\t${clean(e.text)}`;
+    }),
+  ];
+  return encodePayload(["L2", ...rows], dataChars);
 }
 
 export function parseFrame(text) {
@@ -61,7 +105,9 @@ export function parseFrame(text) {
 
 /** Collects frames in any order. add() resolves to a status object. */
 export class FrameCollector {
-  constructor() {
+  /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1" and "L2". */
+  constructor(heads = ["v1", "v3", "v4", "v5"]) {
+    this.heads = heads;
     this.reset();
   }
 
@@ -86,8 +132,8 @@ export class FrameCollector {
     this.parts.set(f.n, f.data);
     if (this.got < this.count) return { status: "progress", got: this.got, count: this.count };
     try {
-      const lines = await this.#decode();
-      const done = { status: "done", got: this.got, count: this.count, batch: this.batch, lines };
+      const body = await this.#decode();
+      const done = { status: "done", got: this.got, count: this.count, batch: this.batch, ...body };
       this.reset();
       return done;
     } catch {
@@ -103,11 +149,67 @@ export class FrameCollector {
     if ((await batchId(packed)) !== this.batch) throw new Error("checksum");
     const text = new TextDecoder().decode(await through(packed, new DecompressionStream("deflate-raw")));
     const [head, ...rows] = text.split("\n");
-    if (head !== "v1") throw new Error("version");
-    return rows.map((row) => {
+    if (!this.heads.includes(head)) throw new Error("version");
+    if (head === "L1" || head === "L2") return { outbox: parseOutbox(rows, head) };
+    const lines = [];
+    const done = [];
+    const changes = [];
+    for (const row of rows) {
+      if (head !== "v1" && row.startsWith("D\t")) {
+        const id = Number(row.slice(2));
+        if (Number.isInteger(id) && id > 0) done.push(id);
+        continue;
+      }
+      if (head === "v5" && row.startsWith("M\t")) {
+        const [, idText, field, value = ""] = row.split("\t");
+        const id = Number(idText);
+        if (!Number.isInteger(id) || id <= 0) continue;
+        if (field === "status" && (value === "waiting" || value === "open")) changes.push({ id, field, value });
+        else if (field === "important" && (value === "1" || value === "0")) changes.push({ id, field, value });
+        else if (field === "snooze") {
+          const t = value === "" ? null : parseInt(value, 36);
+          if (t === null || t > 0) changes.push({ id, field, value: t === null ? "" : String(t) });
+        }
+        continue;
+      }
       const a = row.indexOf("\t");
       const b = row.indexOf("\t", a + 1);
-      return { id: row.slice(0, a), created: parseInt(row.slice(a + 1, b), 36) * 1000, text: row.slice(b + 1) };
-    });
+      if (head === "v4" || head === "v5") {
+        const c = row.indexOf("\t", b + 1);
+        const doneAt = row.slice(b + 1, c);
+        lines.push({
+          id: row.slice(0, a),
+          created: parseInt(row.slice(a + 1, b), 36) * 1000,
+          done: doneAt ? parseInt(doneAt, 36) * 1000 : null,
+          text: row.slice(c + 1),
+        });
+        continue;
+      }
+      lines.push({ id: row.slice(0, a), created: parseInt(row.slice(a + 1, b), 36) * 1000, text: row.slice(b + 1) });
+    }
+    return { lines, done, changes };
   }
+}
+
+function parseOutbox(rows, head) {
+  const out = { tags: [], persons: [], entries: [] };
+  for (const row of rows) {
+    const c = row.split("\t");
+    if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
+    else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
+    else if (c[0] === "E" && c[1] && head === "L2" && c.length >= 6) {
+      const flags = c[3];
+      out.entries.push({
+        id: Number(c[1]),
+        due: c[2] ? parseInt(c[2], 36) : null,
+        waiting: flags.includes("w"),
+        important: flags.includes("i"),
+        snooze: c[4] ? parseInt(c[4], 36) : null,
+        text: c.slice(5).join(" "),
+      });
+    } else if (c[0] === "E" && c[1] && head === "L1" && c.length >= 4) {
+      out.entries.push({ id: Number(c[1]), due: c[2] ? parseInt(c[2], 36) : null, waiting: false, important: false, snooze: null, text: c.slice(3).join(" ") });
+    }
+  }
+  return out;
 }

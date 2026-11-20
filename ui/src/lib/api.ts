@@ -25,7 +25,7 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "review" | "open" | "waiting" | "done" | "all" | "deleted";
+export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
@@ -56,6 +56,8 @@ export interface Tag {
   color: string | null;
   pinned: boolean;
   use_count: number;
+  /** Out of the sidebar list and Spark's chips; typing it still works. */
+  hidden: boolean;
 }
 
 /** A person (`+Name`): a flat list, no tree. */
@@ -63,6 +65,8 @@ export interface Person {
   id: number;
   name: string;
   use_count: number;
+  color: string | null;
+  hidden: boolean;
 }
 
 /** A person in the sidebar: how many live entries carry the person. */
@@ -171,6 +175,15 @@ export interface SettingValues {
   brief_hour: number;
   brief_snooze_minutes: number;
   holiday_state: string;
+  /** Private entries tagged ToPhone go to the phone too. */
+  phone_private: boolean;
+}
+
+export interface Outbox {
+  tags: { name: string; color: string | null }[];
+  persons: { name: string; color: string | null }[];
+  entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null }[];
+  private_skipped: number;
 }
 
 export interface SettingsView {
@@ -194,7 +207,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -225,6 +238,9 @@ export const api = {
   status: () => call<ShellStatus>("status"),
   releaseFocus: () => call<null>("release_focus"),
   openMain: () => call<null>("open_main"),
+  welcomePending: () => call<boolean>("welcome_pending"),
+  welcomeDone: () => call<null>("welcome_done"),
+  closeWelcome: () => call<null>("close_welcome"),
   handOver: (from: "spark" | "main") => call<null>("hand_over", { from }),
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   toggleMaximize: () => call<null>("toggle_maximize"),
@@ -272,10 +288,20 @@ export const api = {
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   /** `phone`: a line from Pocket Spark (its id for the duplicate check, and the second it was typed). */
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number } | null = null) =>
-    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null }),
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number; doneAt?: number | null } | null = null) =>
+    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null, phone_done_at: phone?.doneAt ?? null }),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
+  /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
+  phoneOutbox: () => call<Outbox>("phone_outbox"),
+  /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. */
+  phoneConfirm: (ids: number[], remove: boolean) => call<number>("phone_confirm", { ids, delete: remove }),
+  /** A phone line imported before and ticked off since: closes the imported entry. `doneAt` in epoch seconds. */
+  phoneCloseSeen: (phoneId: string, doneAt: number) => call<boolean>("phone_close_seen", { phone_id: phoneId, done_at: doneAt }),
+  /** Entries ticked off on the phone: marked done here. Returns how many changed. */
+  phoneDone: (ids: number[]) => call<number>("phone_done", { ids }),
+  /** Changes made on the phone to laptop entries (Waiting, Important, snooze). Returns how many marks were read. */
+  phoneApply: (marks: { id: number; field: string; value: string }[]) => call<number>("phone_apply", { marks }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),
@@ -305,6 +331,7 @@ export const api = {
   reorderTag: (id: number, targetId: number, after: boolean) => call<null>("reorder_tag", { id, target_id: targetId, after }),
   setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
   setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),
+  setTagHidden: (id: number, hidden: boolean) => call<Tag>("set_tag_hidden", { id, hidden }),
   deleteTag: (id: number) => call<null>("delete_tag", { id }),
   restoreTag: (id: number) => call<Tag>("restore_tag", { id }),
   listTags: () => call<Tag[]>("list_tags"),
@@ -312,6 +339,7 @@ export const api = {
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
   reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
+  setPersonHidden: (id: number, hidden: boolean) => call<Person>("set_person_hidden", { id, hidden }),
   personCounts: (list: List = "all") => call<PersonCount[]>("person_counts", { list }),
   chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
   findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),

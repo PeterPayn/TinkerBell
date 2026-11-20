@@ -26,6 +26,10 @@ use tinkerbell_core::window_state::{self, Area, Frame, Pos, Size, WindowState, r
 const SPARK: &str = "bar";
 /// Window label of the main window.
 const MAIN: &str = "main";
+/// Window label of the first-start welcome popup.
+const WELCOME: &str = "welcome";
+const WELCOME_WIDTH: f64 = 460.0;
+const WELCOME_HEIGHT: f64 = 580.0;
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 960.0;
 const SPARK_HEIGHT: f64 = 90.0;
@@ -616,12 +620,21 @@ fn release_focus(app: AppHandle) {
 /// Close both windows for real (the webviews shut down), then end the process,
 /// so no file in the exe's folder stays in use and the folder can be moved.
 fn shutdown(app: &AppHandle) {
-    for label in [SPARK, MAIN] {
+    for label in [SPARK, MAIN, WELCOME] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.destroy();
         }
     }
     app.exit(0);
+}
+
+/// The welcome popup was confirmed: close it and hand the keyboard to Spark.
+#[tauri::command]
+fn close_welcome(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(WELCOME) {
+        let _ = window.destroy();
+    }
+    summon(&app);
 }
 
 /// Show the main window and give it keyboard focus.
@@ -1076,6 +1089,24 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {}
     });
+    // First start on an empty database: a small welcome popup, centered, on top.
+    // Closing it any other way than its button shows it again next start.
+    if db.welcome_pending().unwrap_or(false) {
+        WebviewWindowBuilder::new(app, WELCOME, WebviewUrl::App("welcome.html".into()))
+            .title("Welcome to TinkerBell")
+            .inner_size(WELCOME_WIDTH, WELCOME_HEIGHT)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .center()
+            .focused(true)
+            .data_directory(dir.join("data").join("webview"))
+            .disable_drag_drop_handler()
+            .build()?;
+    }
     build_tray(app)?;
 
     app.manage(AppState {
@@ -1137,6 +1168,7 @@ fn main() {
             minimize_window,
             toggle_maximize,
             close_window,
+            close_welcome,
             set_spark_height
         ])
         .setup(setup)

@@ -27,6 +27,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - A person is named "Ivan" in tags, lists and chips, never "+Ivan".
 - `+` and `-` are only typing commands: add or remove that word as a person.
+- (owner rule, 2026-11-19) Every person has their own color, picked like a tag color (distinct from the other persons) and shown on person chips, list tags and the sidebar dot.
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
@@ -66,8 +67,11 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - Scan phone entries (Phone section of TinkerBell's sidebar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
 
+- (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and Persons headers lists the hidden ones again, muted. Hidden tags and persons are not offered on Spark (chips, +N), but typing them works as always.
+
 ## List rows (owner rule, 2026-11-19)
 
+- (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting, Done and Dropped keep theirs. The same holds for any other state that is the default. Audit N27 (2026-11-20): the entry panel says "Status" without a value while Open; open-entry dots carry no tooltip; Spark smart chips and counts are real choices or numbers, not default marks.
 - A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.
@@ -86,3 +90,9 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Hotkey with Spark open (also minimized): show and focus Spark.
 - Hotkey with Spark closed and TinkerBell open: TinkerBell launches Spark again.
 - Both closed: the app is gone and the hotkey does nothing. That is fine.
+
+## Entry panel and Inbox review (owner rule, 2026-11-19)
+
+- Private, Inbox and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
+- In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
+- Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
