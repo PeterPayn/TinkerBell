@@ -199,11 +199,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .side-section .folders { margin: 0; padding: 0; border: 0; }
 .drop { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--hover); }
 .chip.accent { color: var(--accent); border-color: var(--accent); }
-.row-check { flex: none; margin: 0 0 0 12px; }
+.row-check { flex: none; margin: 0 0 0 8px; }
 .row.checked { border-color: var(--accent); }
 .selbar { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
-.selbar .row-check { margin-left: 12px; }
-.selbar .selinfo { flex: none; width: 200px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.selbar { padding-left: var(--row-inset); } /* the All box sits exactly above the boxes in the rows */
+.selbar .row-check { margin-left: 8px; }
+.selbar .selinfo { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .selbar .selact { display: flex; gap: 6px; }
 .selbar .chip:disabled { opacity: .4; cursor: default; }
 .selbar .chip.danger:not(:disabled):hover { color: #fff; background: var(--danger); }
@@ -279,7 +280,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); }
 .row:hover { background: var(--bg-card-hover); }
 .row.sel, .row.sel:hover { background: var(--bg-card-selected); border-color: var(--vermilion); box-shadow: 0 0 0 1px var(--vermilion); }
-.row-hit { border-radius: var(--radius); padding: 10px 12px; }
+.row { --row-inset: 7px; padding: 4px 8px 4px 6px; } /* 1px border + 6px padding */
+.selbar { --row-inset: 7px; }
+.row-hit { border-radius: calc(var(--radius) - 2px); padding: 8px 12px; }
 .row-hit:focus-visible { outline-offset: -2px; }
 .dot { background: var(--status-open); }
 .row .tag { color: var(--tag-ink); border-color: transparent; background: var(--tag-color, var(--text-secondary)); font-weight: 600; }
