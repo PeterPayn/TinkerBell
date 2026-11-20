@@ -519,7 +519,13 @@
     }
   }
 
+  /** Anything that wants to show itself (a message, an Undo) brings you back to the tasks from Settings, Help or About. */
+  const surface = () => {
+    if (showSettings || showHelp || showAbout) view("list");
+  };
+
   function say(message: string) {
+    surface();
     notice = message;
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice = ""), 7000);
@@ -646,6 +652,7 @@
   }
 
   function offerUndo(label: string, run: () => Promise<void>) {
+    surface();
     undo = { label, run };
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => (undo = null), 8000);
@@ -767,6 +774,7 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
+      <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout} data-help="move" onclick={() => view("list")}>Tasks</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <div class="tb-drop">
         <button type="button" class="tb-btn" class:on={showPhoneMenu || showScan || showSend} data-help="phone" aria-haspopup="menu" aria-expanded={showPhoneMenu} onclick={() => (showPhoneMenu = !showPhoneMenu)}>Phone</button>

@@ -100,6 +100,11 @@ Binding for every agent and every UI change, current and future. All are the own
 - Whenever the selected row leaves the list (done, deleted, filter, search), the next row below is selected, or the one above when it was the last. Blurred private rows are skipped.
 - Rows below always glide into place; no jumping when the list gets shorter. With reduced motion everything is instant.
 
+## Title bar tabs (owner rule, 2026-11-20)
+
+- The tabs are Tasks, Settings, Phone, Help, About. Tasks brings you back to the main screen. The current tab is yellow, normal weight.
+- Anything that wants to show itself (an import result, a drop, an Undo) moves you from Settings, Help or About to the tasks.
+
 ## Filters
 
 - Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person and drops every other tag and person selection; the status stays (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.

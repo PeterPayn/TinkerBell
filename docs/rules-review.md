@@ -69,3 +69,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Folders can be hidden with the eye; they take their members with them | ui-ux.md (Folders) | Unconfirmed |
 | 2026-11-20 | Row actions: selected or ticked rows get Done and Delete buttons with the agreed animations; Done all and Delete all ask first | ui-ux.md (Row actions) | Unconfirmed |
 | 2026-11-20 | When the selected row leaves the list, the next one below is selected; rows below always glide up | ui-ux.md (Row actions) | Unconfirmed |
+| 2026-11-20 | Title bar tab "Tasks" first; current tab yellow, not bold; messages and Undo move you from Settings, Help or About to the tasks | ui-ux.md (Title bar tabs) | Unconfirmed |
