@@ -53,7 +53,7 @@
         <dt>Built with AI</dt><dd>TinkerBell was written with the help of AI directed and tested by PeterPain.</dd>
         <dt>Support</dt>
         <dd>
-          If TinkerBell helps you, you may <a class="kofi-link" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>chip in for a coffee for the developer <img class="kofi" src={kofi} alt="Ko-fi" /></a>.
+          If TinkerBell helps you, maybe you want to <a class="kofi-link" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>chip in for a coffee for the developer <img class="kofi" src={kofi} alt="Ko-fi" /></a>?
         </dd>
       </dl>
 
