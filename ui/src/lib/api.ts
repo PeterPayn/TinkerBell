@@ -288,14 +288,16 @@ export const api = {
   gotoTake: () => call<string | null>("goto_take"),
   listEntries: (status?: Status) => call<Entry[]>("list_entries", { status }),
   /** `phone`: a line from Pocket Spark (its id for the duplicate check, and the second it was typed). */
-  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number } | null = null) =>
-    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null }),
+  createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number; doneAt?: number | null } | null = null) =>
+    call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null, phone_done_at: phone?.doneAt ?? null }),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
   phoneOutbox: () => call<Outbox>("phone_outbox"),
   /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. */
   phoneConfirm: (ids: number[], remove: boolean) => call<number>("phone_confirm", { ids, delete: remove }),
+  /** A phone line imported before and ticked off since: closes the imported entry. `doneAt` in epoch seconds. */
+  phoneCloseSeen: (phoneId: string, doneAt: number) => call<boolean>("phone_close_seen", { phone_id: phoneId, done_at: doneAt }),
   /** Entries ticked off on the phone: marked done here. Returns how many changed. */
   phoneDone: (ids: number[]) => call<number>("phone_done", { ids }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */

@@ -114,6 +114,17 @@ test("done marks ride in v3 and a plain batch stays v1", async () => {
   assert.deepEqual(plain.done, []);
 });
 
+test("a ticked phone line rides in v4 with its done time, next to done marks", async () => {
+  const lines = mk(3);
+  lines[1].done = lines[1].created + 90_000;
+  const r = await run((await encodeBatch(lines, undefined, [5])).frames);
+  assert.equal(r.lines.length, 3);
+  assert.deepEqual(r.lines.map((l) => l.id), lines.map((l) => l.id));
+  assert.deepEqual(r.lines.map((l) => l.text), lines.map((l) => l.text));
+  assert.deepEqual(r.lines.map((l) => l.done), [null, Math.floor(lines[1].done / 1000) * 1000, null]);
+  assert.deepEqual(r.done, [5]);
+});
+
 test("the phone does not take a phone batch", async () => {
   const phone = new FrameCollector(["L1"]);
   let r;

@@ -1,5 +1,5 @@
 export const FRAME_DATA_CHARS: number;
-export type PhoneLine = { id: string; text: string; created: number };
+export type PhoneLine = { id: string; text: string; created: number; done?: number | null };
 export type OutName = { name: string; color: string | null };
 export type OutEntry = { id: number; text: string; due: number | null };
 export type Outbox = { tags: OutName[]; persons: OutName[]; entries: OutEntry[] };

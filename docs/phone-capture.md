@@ -25,8 +25,22 @@ nothing extra installed on the laptop.
 2. In TinkerBell: sidebar Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and PhoneDrop left out) and every open entry tagged ToPhone (text, due date).
 3. On the phone: **Get from laptop**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
 4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
-5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). Tab **From laptop** lists the entries; tap one to tick it off.
-6. Ticked entries ride in the next **Send to laptop** (payload `v3`, rows `D<TAB>id`). The laptop marks them done and takes the tag off; the phone asks "Did the laptop show ...?" and clears them on yes. Scanning twice does nothing, entries already closed or deleted are skipped.
+5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). The entries join the phone's one list (label **Laptop**); tap one to tick it off.
+6. Ticked laptop entries ride in the next **Send to laptop** (rows `D<TAB>id`). The laptop marks them done and takes the tag off. Scanning twice does nothing, entries already closed or deleted are skipped.
+
+## One list, two-way (P11, P12)
+
+The laptop is the system of record. The phone only carries entries.
+
+- One list, newest phone-made lines first, laptop entries after. Row: tick box, text, small label (**Phone** with the time, or **Laptop** with the due date). Tick any row; the box stays in the same place in every state. Tapping a phone-made open row's text edits it; swipe left deletes a phone-made row.
+- Filter row: **Open** (default) / **Done** / **All**, plus **Filter** (a pane, so nothing shifts): Source (phone and laptop / phone / laptop), Tag (tags typed in phone-made lines; the laptop sends no tags per entry), Due (laptop entries due today or overdue). The filter is not saved; every start shows Open.
+- One **Send to laptop** carries everything: new phone-made lines (open or done) and done marks for laptop entries. Payload `v4` is used only when a phone-made line is ticked; otherwise `v1` or `v3` as before.
+- A phone-made line ticked on the phone arrives done: tag `PhoneDrop`, not in the Inbox, done time = the phone's tick time (kept between its creation and now). It skips recurrence.
+- A line already imported and ticked afterwards (same id, sent again) closes the imported entry (`phone_close_seen`), unless it is closed or deleted already.
+- One confirmation: "Did the laptop show: 5 lines imported (2 done) and 1 entry marked done?". Yes: everything sent leaves the phone (phone-made lines go to Undo drop for 3 days, ticked laptop entries are cleared). Laptop entries not ticked stay. No, or an incomplete scan: nothing changes, sending again is safe.
+- Ticking again or unticking after sending marks the row unsent, so it goes out again.
+- The next **Send to phone** replaces the laptop part of the list, so entries closed or untagged on the laptop vanish from the phone.
+- To carry a phone-made task on the phone again, tag it ToPhone on the laptop and send it.
 - Private entries are sent only when Settings, Privacy, **Send private entries to the phone** is on (default off). The Send view says how many were left out.
 - The phone keeps entries until they are ticked and confirmed, or the laptop listing changes them. Entries are stored unencrypted in the phone's browser storage (encryption is parked).
 - Core: `Db::phone_outbox`, `phone_confirm`, `phone_done`; setting `phone_private`. No migration.
@@ -38,7 +52,7 @@ nothing extra installed on the laptop.
   TinkerBell parses it with the Spark parser on import, so both behave the same.
 - Lines are stored only on the phone, in the page's local storage.
 - Each line gets a unique ID and a timestamp when it is typed.
-- List of pending lines: swipe to delete, tap to edit.
+- One list of phone-made lines and laptop entries: tick, filter, swipe to delete, tap to edit (see "One list, two-way").
 - Dark look, matching Spark.
 - Hosting: GitHub Pages from this repo, folder `phone/`, published by the manual workflow
   `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
@@ -52,7 +66,7 @@ nothing extra installed on the laptop.
 
 ## Transfer format
 
-- Payload text: first line says the kind (plain text). `v1` phone to laptop: one line per entry, `id TAB seconds(base36) TAB text`. `v3` phone to laptop: the same plus rows `D TAB <laptop entry id>` for entries ticked off. `L1` laptop to phone: rows `T TAB name TAB color`, `P TAB name TAB color`, `E TAB id TAB due(seconds, base36 or empty) TAB text`. `v2` is reserved for an encrypted payload (parked, not built). A decoder rejects any head it does not know (the laptop takes `v1` and `v3`, the phone only `L1`), so mixed-up or old versions fail loudly instead of importing garbage.
+- Payload text: first line says the kind (plain text). `v1` phone to laptop: one line per entry, `id TAB seconds(base36) TAB text`. `v3` phone to laptop: the same plus rows `D TAB <laptop entry id>` for entries ticked off. `v4` phone to laptop: like `v3`, with a fourth column in a line row, `id TAB seconds TAB done-seconds(base36, empty = open) TAB text`. `L1` laptop to phone: rows `T TAB name TAB color`, `P TAB name TAB color`, `E TAB id TAB due(seconds, base36 or empty) TAB text`. `v2` is reserved for an encrypted payload (parked, not built). A decoder rejects any head it does not know (the laptop takes `v1`, `v3` and `v4`, the phone only `L1`), so mixed-up or old versions fail loudly instead of importing garbage.
   `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
 - Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
 - Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
@@ -73,7 +87,8 @@ nothing extra installed on the laptop.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
   so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in the Inbox and carries the tag `PhoneDrop` (created on first import), whatever tags it has. Removing the tag and the Inbox flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
   The entry keeps its phone time as `created_at`, source `phone`.
-- Duplicate-safe: lines whose ID was already imported are skipped. Scanning the same batch twice does nothing harmful.
+- A line with a done time (`v4`) is created closed: `create_entry` with `phone_done_at`, then `Db::phone_close`.
+- Duplicate-safe: lines whose ID was already imported are skipped (a done one closes the imported entry, see above). Scanning the same batch twice does nothing harmful.
 - Result toast in TinkerBell: "12 imported, 3 already there". A line that fails to save is not marked, so scanning again imports it.
 - Imported phone IDs live in table `phone_import` (migration 008), so the check survives restarts and updates.
   Core: `Db::phone_seen`, `create_entry` with `phone_id` and `phone_created`; an id that is already there writes nothing.
@@ -87,7 +102,7 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## Chunks
 
-P1–P10 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P12 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
 
 ## Open questions (numbered, with defaults)
 

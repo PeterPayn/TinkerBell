@@ -9,6 +9,8 @@
 // Payload text, first line says what it is:
 //   v1  phone -> laptop: one row per line: id TAB seconds(base36) TAB text.
 //   v3  phone -> laptop: like v1, plus rows "D TAB <laptop entry id>" for entries ticked off on the phone.
+//   v4  phone -> laptop: like v3, but a line row has a fourth column: id TAB seconds TAB done-seconds(base36, empty = open) TAB text.
+//       Sent only when a phone-made line is ticked off, so the common batch still reads as v1 or v3 on an older laptop.
 //   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
 //       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
 //   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
@@ -53,11 +55,21 @@ async function encodePayload(rows, dataChars) {
   return { batch, frames };
 }
 
-/** Phone -> laptop. lines: [{ id, text, created (epoch ms) }], done: laptop entry ids ticked off on the phone. */
+/**
+ * Phone -> laptop. lines: [{ id, text, created (epoch ms), done (epoch ms when ticked off, else null/absent) }],
+ * done: laptop entry ids ticked off on the phone.
+ */
 export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []) {
-  const rows = lines.map((l) => `${l.id}\t${Math.floor(l.created / 1000).toString(36)}\t${clean(l.text)}`);
+  const v4 = lines.some((l) => l.done);
+  const secs = (ms) => Math.floor(ms / 1000).toString(36);
+  const rows = lines.map((l) =>
+    v4
+      ? `${l.id}\t${secs(l.created)}\t${l.done ? secs(l.done) : ""}\t${clean(l.text)}`
+      : `${l.id}\t${secs(l.created)}\t${clean(l.text)}`,
+  );
   const marks = done.map((id) => `D\t${id}`);
-  return encodePayload([done.length ? "v3" : "v1", ...rows, ...marks], dataChars);
+  const head = v4 ? "v4" : done.length ? "v3" : "v1";
+  return encodePayload([head, ...rows, ...marks], dataChars);
 }
 
 /** Laptop -> phone. outbox: { tags: [{name, color}], persons: [{name, color}], entries: [{id, text, due (epoch s) or null}] } */
@@ -82,7 +94,7 @@ export function parseFrame(text) {
 /** Collects frames in any order. add() resolves to a status object. */
 export class FrameCollector {
   /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1". */
-  constructor(heads = ["v1", "v3"]) {
+  constructor(heads = ["v1", "v3", "v4"]) {
     this.heads = heads;
     this.reset();
   }
@@ -130,13 +142,24 @@ export class FrameCollector {
     const lines = [];
     const done = [];
     for (const row of rows) {
-      if (head === "v3" && row.startsWith("D\t")) {
+      if (head !== "v1" && row.startsWith("D\t")) {
         const id = Number(row.slice(2));
         if (Number.isInteger(id) && id > 0) done.push(id);
         continue;
       }
       const a = row.indexOf("\t");
       const b = row.indexOf("\t", a + 1);
+      if (head === "v4") {
+        const c = row.indexOf("\t", b + 1);
+        const doneAt = row.slice(b + 1, c);
+        lines.push({
+          id: row.slice(0, a),
+          created: parseInt(row.slice(a + 1, b), 36) * 1000,
+          done: doneAt ? parseInt(doneAt, 36) * 1000 : null,
+          text: row.slice(c + 1),
+        });
+        continue;
+      }
       lines.push({ id: row.slice(0, a), created: parseInt(row.slice(a + 1, b), 36) * 1000, text: row.slice(b + 1) });
     }
     return { lines, done };
