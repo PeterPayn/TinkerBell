@@ -817,6 +817,58 @@
           1600
         ]
       ]
+    },
+    {
+      "name": "main-phone",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".tb-btn >> text=Phone"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "main-phone-send",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".tb-btn >> text=Phone"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          ".phone-actions .chip >> nth=0"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
     }
   ]
 }

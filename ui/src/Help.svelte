@@ -20,7 +20,7 @@
       title: "Move entries together",
       steps: [
         "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
-        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Delete or Restore, Clear) act on all ticked entries. Select a row (or tick it) and two buttons slide in: Done on the left, Delete on the right, each for that row only. Done all and Delete all above the list act on all ticked rows and ask first. When the selected row leaves the list, the next one is selected. A status can also be set in the entry panel, or by dragging (below) for several. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half).",
+        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Delete or Restore, Clear) act on all ticked entries. Select a row (or tick it) and two small buttons glide in: Done on the left, Delete on the right, each for that row only. Done all and Delete all above the list act on all ticked rows and ask first. When the selected row leaves the list, the next one is selected. A status can also be set in the entry panel, or by dragging (below) for several. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half).",
         "Dropping on a tag takes the entries out of the tag you are viewing. A person is added. Undo stays for 8 seconds.",
         "+ New entry adds one in the list; the tags and people you filter by are attached.",
       ],
@@ -52,13 +52,13 @@
     {
       id: "smart",
       cat: "Capture on Spark",
-      title: "Tag, Private, Important and Inbox on Spark",
+      title: "Tag, Private, Important and Review on Spark",
       steps: [
         "Click a tag chip to use it. Chosen tags stay on for the next entries until you click them off. The row shows up to 8 tags: the ones that are on, then the latest used, then the most used. The arrow at its end lists all tags, with a filter, and can create a new one.",
         "Type #name in the line for a tag on this one entry only. It stays in the line and is applied when you press Enter. A chip that was off stays off afterwards; one that was on stays on. Tab completes a name. A new name creates a new tag. When you press space after a word, it takes the casing of the tag or person it names (#PROJ1 becomes #Proj1, +ivan becomes +Ivan, #IMPORTANT becomes #important); a new name stays as typed.",
-        "Inbox, Private, Important and Due are smart tags, on the left of the row. Private blurs the entry in every list. Inbox keeps a tagged entry in the Inbox. Both stay on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists.",
+        "Review, Private, Important and Due are smart tags, on the left of the row. Private blurs the entry in every list. Review keeps a tagged entry in Review. Both stay on until clicked off. Important is for the next entry only: once it is due, it goes to the top of the lists.",
         "Due sets a follow-up date for the next entry only. Click it to step Today, Tomorrow, Monday, off. Or type #due:fri, #due:tomorrow or #due:2026-11-25. #inbox, #private and #important work in the line too, for that one entry. When you press space after a #tag or +name, it turns into a coloured tag in the line; Backspace turns it back into plain text.",
-        "An entry without any tag goes to the Inbox by itself.",
+        "An entry without any tag goes to Review by itself.",
       ],
     },
     {
@@ -76,8 +76,8 @@
       cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
-        "Inbox holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Remove from inbox and review next item\". The entry fades out and the next one opens, so you can work through the Inbox with few clicks.",
-        "Private, Inbox and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
+        "Review holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Reviewed, next item\". The entry fades out and the next one opens, so you can work through Review with few clicks.",
+        "Private, Review and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and people count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list. The + in the Tags header opens a menu with + Tag and + Folder; the caret opens or closes a folder, click its name to filter by any of its tags (Ctrl+click adds it to the other filters), drag a tag onto it to file it, and the pencil renames or deletes it (the tags stay, back at the top, with Undo). In the detail panel the tag row works like Spark: common tags as chips, a click switches one on or off, +N opens all tags.",
@@ -109,18 +109,18 @@
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
-        "Set a follow-up date. When it comes, the entry shows up in the Inbox.",
+        "Set a follow-up date. When it comes, the entry shows up in Review.",
         "Take back returns it to Open.",
       ],
     },
     {
       id: "reminders",
       cat: "Reminders and dates",
-      title: "Reminders and the Inbox",
+      title: "Reminders and Review",
       steps: [
-        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, the Inbox).",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
-        "The Inbox lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
+        "The Review lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
       ],
     },
     {
@@ -130,7 +130,7 @@
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
         "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
-        "When two copies are open, the Inbox asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
         "Choosing Does not repeat ends the schedule. Existing copies stay.",
       ],
     },
@@ -196,12 +196,12 @@
       steps: [
         "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
         "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
-        "Open Phone in the top row and click Scan phone entries and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
+        "Open the Phone tab, click Scan phone entries and hold the phone up to the webcam. The camera shows on the Phone screen. When it is done, the new tasks are listed there with a 4-letter receipt code. The phone shows the same code; if it matches, delete the tasks on the phone. Show in Tasks lists them by the tag FromPhone. The bar fills, then the lines land in your Review, tagged FromPhone, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes. The lines stay on the phone, so a later change on either side syncs again. Scanning the same lines again adds nothing twice. If a task changed on both the laptop and the phone, a Decide window opens: click the version to keep, or use Keep all PC, Keep all latest or Keep all phone. Abort offers to stop the whole transfer or only the tasks you did not decide. On the phone answer Not yet if you aborted.",
-        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Open Phone in the top row and click Send to phone. TinkerBell shows codes with your tag and person names and the tagged entries.",
+        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Open the Phone tab and click Send to phone. The codes show on the Phone screen with a 4-letter receipt code; the phone shows the same code when it has everything. TinkerBell shows codes with your tag and person names and the tagged entries.",
         "On the phone tap Get from laptop and point the camera at the codes. Your tags and people then appear as suggestions while you type # or +, and the entries join your phone's list (a small label says Phone or Laptop).",
         "Back at the laptop, click Done. TinkerBell asks whether the phone got the entries: keep them here (the ToPhone tag comes off) or delete them here (they go to Deleted). Not yet leaves them tagged.",
-        "The phone has one list. Tick any row, phone-made or from the laptop. Open (open and waiting), Waiting, Done and All switch what shows; Search finds text in every row; Filter narrows by source, tag (phone-made lines), due and importance. Each row shows its due time in plain words (the follow-up date, else the snooze time); the status dot is blue for Waiting, green for Done and empty for Open. Everything ticked travels back in one Send to laptop: phone-made lines arrive here already done (tag PhoneDrop, not in the Inbox, with the time you ticked them) and laptop entries are marked done here. The phone asks once whether it worked. On yes, everything it sent leaves the phone; laptop entries you did not tick stay. If you want a phone-made task on the phone again, tag it ToPhone here and send it.",
+        "The phone has one list. Tick any row, phone-made or from the laptop. Open (open and waiting), Waiting, Done and All switch what shows; Search finds text in every row; Filter narrows by source, tag (phone-made lines), due and importance. Each row shows its due time in plain words (the follow-up date, else the snooze time); the status dot is blue for Waiting, green for Done and empty for Open. Everything ticked travels back in one Send to laptop: phone-made lines arrive here already done (tag FromPhone, not in Review, with the time you ticked them) and laptop entries are marked done here. The phone asks once whether it worked. On yes, everything it sent leaves the phone; laptop entries you did not tick stay. If you want a phone-made task on the phone again, tag it ToPhone here and send it.",
         "On a laptop entry the ⋯ button offers Mark done, Edit text, Waiting, Important, a snooze time (Later today, Tomorrow morning, In 3 working days, Next Monday, or clear it) and Drop task. To finish a row fast: swipe it to the right, tap its box, or open it and tap Mark done. Swipe left to drop it: the row goes grey and Undo is offered. It stays a moment, struck through, with an Undo, then fades out. These changes, the edited text and a dropped task travel back with the next Send to laptop and are applied here, like ticks (a dropped task leaves the phone once the laptop has it). Phone-made lines get Important by typing #important. Entries ticked off on the phone travel back with the next Send to laptop and are marked done here. Private entries stay on the laptop unless you turn on Send private entries to the phone in Settings.",
         "On the phone, tap any row to open the task: mark it done, edit the text, mark it important, add or remove tags on phone-made lines, and write notes. Notes sync with the laptop entry notes. The ☰ menu lists Open, Waiting, Done, Dropped, All, Important and every tag, and holds Send to laptop, Get from laptop, Settings (dark or light, celebration, vibration, start list), Help and About. A task dropped on the phone is dropped on the laptop too after the next transfer.",
       ],
@@ -224,7 +224,7 @@
         "Help is sorted into groups that start closed. Click a group to open it.",
         "Type in the filter box on top: groups with a match open by themselves and show only what matches.",
         "The yellow ? in the top right of TinkerBell and of Spark starts help mode. The cursor becomes a question mark and things that have help glow when you point at them. Click one to see only its help; from Spark this opens TinkerBell on that help. Esc or the ? again ends the mode.",
-        "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Inbox, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
+        "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Review, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
       ],
     },
   ]);

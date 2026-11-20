@@ -1,14 +1,15 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import jsQR from "jsqr";
-  import { FrameCollector } from "../../phone/frames.js";
+  import { FrameCollector, receiptCode } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
   import type { PhoneConflict } from "./lib/api";
-  import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch } from "./lib/phoneimport";
+  import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
 
   // Scan from phone: the webcam reads the QR codes that Pocket Spark shows, collects the frames,
   // and imports the lines when the batch is complete. The camera is off as soon as it is done or closed.
-  let { onclose, ondone }: { onclose: () => void; ondone: (message: string) => void } = $props();
+  let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string, got?: Received) => void; inline?: boolean } = $props();
+  let receipt = "";
 
   let video: HTMLVideoElement;
   let canvas: HTMLCanvasElement;
@@ -35,7 +36,8 @@
   async function finish(batch: PhoneBatch, decisions: Record<string, string>) {
     status = "Importing…";
     try {
-      ondone(importMessage(await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions)));
+      const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions);
+      ondone(importMessage(res), { code: receipt, titles: res.titles });
       onclose();
     } catch (e) {
       failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
@@ -110,6 +112,7 @@
         status = "That code was damaged. Keep the phone up, it tries again.";
       } else if (r.status === "done") {
         got = count = r.count;
+        receipt = receiptCode(r.batch);
         stop();
         status = "Checking…";
         const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [] };
@@ -128,28 +131,34 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), close())} />
 
+{#snippet panel()}
+  <header class="d-head"><span class="d-title">Scan phone entries</span></header>
+  <div class="scan-view">
+    <video bind:this={video} muted playsinline aria-label="Camera"></video>
+    {#if failure}<p class="scan-fail">{failure}</p>{/if}
+  </div>
+  <div class="scan-bar" role="progressbar" aria-label="Codes read" aria-valuemin="0" aria-valuemax={count} aria-valuenow={got}>
+    <span style:width={count > 0 ? `${(got / count) * 100}%` : "0%"}></span>
+  </div>
+  <p class="d-note scan-status">{failure ? "" : status}{!failure && count > 1 ? ` ${got} of ${count} codes.` : ""}</p>
+  <canvas bind:this={canvas} hidden></canvas>
+  <div class="confirm-btns">
+    <button type="button" class="chip" onclick={close}>Close</button>
+  </div>
+{/snippet}
+
 {#if pending}
   <Decide
     conflicts={pending.found}
     ondone={(d) => { const p = pending!; pending = null; void finish(p.batch, d); }}
     onabort={aborted}
   />
+{:else if inline}
+  <div class="phone-panel" role="region" aria-label="Scan phone entries">{@render panel()}</div>
 {:else}
-<div class="modal-back" role="presentation" onclick={close}>
-  <div class="modal scan" role="dialog" aria-modal="true" aria-label="Scan from phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-    <header class="d-head"><span class="d-title">Scan from phone</span></header>
-    <div class="scan-view">
-      <video bind:this={video} muted playsinline aria-label="Camera"></video>
-      {#if failure}<p class="scan-fail">{failure}</p>{/if}
-    </div>
-    <div class="scan-bar" role="progressbar" aria-label="Codes read" aria-valuemin="0" aria-valuemax={count} aria-valuenow={got}>
-      <span style:width={count > 0 ? `${(got / count) * 100}%` : "0%"}></span>
-    </div>
-    <p class="d-note scan-status">{failure ? "" : status}{!failure && count > 1 ? ` ${got} of ${count} codes.` : ""}</p>
-    <canvas bind:this={canvas} hidden></canvas>
-    <div class="confirm-btns">
-      <button type="button" class="chip" onclick={close}>Close</button>
+  <div class="modal-back" role="presentation" onclick={close}>
+    <div class="modal scan" role="dialog" aria-modal="true" aria-label="Scan phone entries" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+      {@render panel()}
     </div>
   </div>
-</div>
 {/if}

@@ -64,7 +64,7 @@ The exe finds its own folder at start and creates missing folders.
 - `history`: id, entry_id, at, field, old, new.
 - `import_item`: source, source_key (unique pair), raw, imported_at, entry_id.
 - `phone_import`: phone_id (unique), entry_id, imported_at: lines already imported from Pocket Spark (migration 008).
-- `person.color` (migration 009). `tag.hidden` and `person.hidden` (migration 010): out of the sidebar and off Spark's chips; typing them still works. Migration 011 removes a hand-made `review` tag (its entries land in the Inbox).
+- `person.color` (migration 009). `tag.hidden` and `person.hidden` (migration 010): out of the sidebar and off Spark's chips; typing them still works. Migration 011 removes a hand-made `review` tag (its entries land in Review).
 - `meta`: schema_version and app keys.
 - Full-text search via SQLite FTS5 on text and description.
 - Migrations: numbered SQL files in `crates/tinkerbell-core/migrations/`, embedded in the exe, run at start, backup taken before each migration. Version lives in `meta.schema_version`.
@@ -72,7 +72,7 @@ The exe finds its own folder at start and creates missing folders.
 
 ## 6. Key behaviours
 
-- **Review rules** live in `tinkerbell-core::review` as one function, `review_reason(entry)`, with the thresholds in `Rules` (filled from settings at start via `Db::set_rules`). The same rule feeds the counter (`review_count`), the walk-through (`review`, with a reason per row) and the Review list (`browse` with `List::Review`). Order: a follow-up date that has come (any open or waiting entry), a snooze that ran out, unchanged for too long, Inbox. A future snooze or "Don't remind me" hides an entry from all of it. A snooze that ended counts once: touching the entry afterwards settles it.
+- **Review rules** live in `tinkerbell-core::review` as one function, `review_reason(entry)`, with the thresholds in `Rules` (filled from settings at start via `Db::set_rules`). The same rule feeds the counter (`review_count`), the walk-through (`review`, with a reason per row) and Review list (`browse` with `List::Review`). Order: a follow-up date that has come (any open or waiting entry), a snooze that ran out, unchanged for too long, Review. A future snooze or "Don't remind me" hides an entry from all of it. A snooze that ended counts once: touching the entry afterwards settles it.
 - **Brief**: `brief(today_end, soon_end)` groups open and waiting entries by follow-up date (due today or overdue, next 7 days) plus open entries untouched for the open threshold. The UI owns the local day, so it passes the day boundaries. The once-a-day prompt keeps `brief_done_day` and `brief_snooze_until` in `meta` (`brief_due`, `brief_answer`); it is asked from `brief_hour` on.
 - **Window hand-over**: Spark says where the main window should go with `goto_set("entry:<id>" | "brief")`; the main window takes it once (`goto_take`) on start and on focus.
 - **Counter refresh**: no events. The bar re-reads `review_count` every minute and on focus; the main window refreshes on focus. Simpler than events and the same for both transports.
@@ -141,7 +141,7 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **I1 Icons and taskbar**: exe icon from `icons/icon.ico` (TinkerBell; `tauri-build` embeds it on Windows), main window and tray use it. Spark is hidden from the taskbar (`skip_taskbar`), so TinkerBell is the only taskbar button. Spark lives behind the hotkey and the tray; the tray icon (TinkerBell) opens the main window. `spark.ico` and `spark.png` stay as art for later use.
 - **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.
 - **C6 Tag management**: colors, pinning, filter chips (the tree and parents were removed by N34).
-- **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, Inbox merge, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
+- **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, Review merge, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
 - **C8 Privacy**: blur and reveal, auto re-blur, private in search. The hide-from-capture setting itself was built in S0.
 - **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
 - **C10 Robustness**: single instance (second start opens TinkerBell), daily backup (first start of a UTC day, checked every minute, keep 14, SQLite online backup), tray icon (TinkerBell icon), `autostart` setting (HKCU Run entry, off by default, chip in TinkerBell), settings file (broken file kept as `tinkerbell.toml.broken`), error and panic log to `data\tinkerbell.log`, startup failures shown in a message box. Startup notes (broken settings, read-only database) show as a banner in TinkerBell.

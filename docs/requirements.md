@@ -22,7 +22,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Tag**: color-coded label. A flat list: no tag inside a tag.
 - **Folder (N33)**: a named group of tags, or of people, in the sidebar. Not a tag, not a filter. Deleting it keeps its members.
 - **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
-- **Inbox**: entries not yet sorted properly.
+- **Review**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
 - **Status**: Open, Waiting (handed off), Done, Dropped.
 - **Snooze**: hide an entry from reminders until a date.
@@ -36,9 +36,9 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
-- **People (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of the Inbox.
+- **People (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of Review.
 - **Private toggle**: on the bar, sticky like tags.
-- **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
+- **Review**: set automatically when an entry has no tags; an Review toggle on the bar keeps a tagged entry in Review; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
 - **Up arrow** walks back through the newest entries (current text), **Down** forward. Enter saves the fix to that entry; Esc drops it unsaved. Empty Enter does nothing.
 - **Save feedback**: small visual only (the saved text flashes in another font and fades). Never a sound or a pop-up.
@@ -49,7 +49,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Full management view: list, filters, tree, detail editing, tag management, settings.
 - **Folders** group tags (and people) instead of a tag tree, e.g. Projects, Departments, People. A folder filters by any tag inside it (N33). Tags do not nest (N34).
 - **Filter chips** and text search.
-- **Lists**: Inbox (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. There is no separate Review list or tag.
+- **Lists**: Review (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. There is no separate Review list or tag.
 - **People list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a People row.
 - **Sidebar counts**: the numbers next to tags and people count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
 - **Sorting** by created, modified, status, tag.
@@ -72,14 +72,14 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 7. Reminders and cleanup
 
 - Snooze choices: Later today, Tomorrow morning, In 3 working days, Next Monday, Pick a date, Don't remind me. The timed choices land on Mon–Fri; a picked date is kept as picked. A snooze date on a public holiday (setting `holiday_state`, default `SN`) shows a quiet hint in the detail panel: "Move to the day before or after?" Day before/after are the nearest working days that are not holidays. Ignoring it keeps the date.
-- **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, the Inbox and the due walk-through ask "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
+- **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, Review and the due walk-through ask "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
 - **Add to calendar**: the detail panel writes an `.ics` event (date, time, length; default follow-up date or next working day, 09:00, 30 min) into `calendar` next to the exe and opens it with the default calendar app. Private entries are not sent.
 - **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; dropped and deleted ones are skipped.
-- The Inbox also collects:
+- The Review also collects:
   - Open entries unchanged for 14 days
   - Waiting entries unchanged for 7 days, or past their follow-up date
   - snoozed entries whose date has passed
-  - Inbox entries
+  - Review entries
   - Any open or waiting entry whose follow-up date has come
   - A snooze that ended counts once; touching the entry afterwards settles it
 - Done and Dropped entries hide from the Done and All lists after 30 days, never deleted. Search still finds them.
@@ -100,7 +100,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 9. Import and phone capture
 
 - Import plain text (one line = one entry) and CSV.
-- **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into the Inbox.
+- **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into Review.
 - Imports never create duplicates when run twice.
 - Phone side: the Android app **Pocket Spark** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy.
 - Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.

@@ -4,6 +4,8 @@
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
   import { playRows, resetRows, type Fx } from "./lib/rowfx";
+  import { fitChips } from "./lib/fitchips";
+  import { PHONE_DROP_TAG } from "./lib/phoneimport";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -23,8 +25,7 @@
   import AddPopover from "./AddPopover.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import Confirm from "./Confirm.svelte";
-  import Scan from "./Scan.svelte";
-  import SendPhone from "./SendPhone.svelte";
+  import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
@@ -33,7 +34,7 @@
 
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
-    { id: "inbox", label: "Inbox" },
+    { id: "inbox", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
@@ -56,14 +57,12 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings, showAbout];
+    void [list, showBrief, showHelp, showSettings, showAbout, showPhone];
     drawer = false;
   });
   let showBrief = $state(false);
   let showAbout = $state(false);
-  let showPhoneMenu = $state(false);
-  let showScan = $state(false);
-  let showSend = $state(false);
+  let showPhone = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let showSettings = $state(false);
@@ -190,13 +189,14 @@
 
   // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
   let helpTopic = $state("");
-  const inView = $derived(showBrief || showHelp || showSettings || showAbout);
+  const inView = $derived(showBrief || showHelp || showSettings || showAbout || showPhone);
 
-  function view(v: "brief" | "help" | "settings" | "about" | "list") {
+  function view(v: "brief" | "help" | "settings" | "about" | "phone" | "list") {
     showBrief = v === "brief";
     showHelp = v === "help";
     showSettings = v === "settings";
     showAbout = v === "about";
+    showPhone = v === "phone";
     if (v !== "help") helpTopic = "";
     selected = null;
   }
@@ -204,7 +204,7 @@
   // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
   // something without one offers a small note box; saving it adds an Inbox entry for the developer.
   let note = $state<{ x: number; y: number; what: string } | null>(null);
-  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : "Entry list");
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : "Entry list");
   onMount(() =>
     installHelpMode((topic, e) => {
       if (!topic) {
@@ -531,6 +531,17 @@
     noticeTimer = setTimeout(() => (notice = ""), 7000);
   }
 
+  /** The Phone screen's "Show in Tasks": the list, filtered by the tag the phone lines carry. */
+  function showFromPhone() {
+    const t = tags.find((x) => x.name === PHONE_DROP_TAG);
+    view("list");
+    list = "all";
+    personFilters = [];
+    tagFolderFilters = [];
+    personFolderFilters = [];
+    filters = t ? [t.id] : [];
+  }
+
   function imported(message: string) {
     say(message);
     refresh();
@@ -764,7 +775,7 @@
 
 </script>
 
-<svelte:window onclick={(e) => showPhoneMenu && !(e.target as Element).closest(".tb-drop") && (showPhoneMenu = false)} onkeydown={(e) => { if (e.key === "Escape") showPhoneMenu = false; onKey(e); }} onblur={() => reveals.hideAll()} />
+<svelte:window onkeydown={(e) => onKey(e)} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
 <header class="titlebar">
@@ -776,15 +787,7 @@
     <nav class="tb-menu" aria-label="App">
       <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout} data-help="move" onclick={() => view("list")}>Tasks</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
-      <div class="tb-drop">
-        <button type="button" class="tb-btn" class:on={showPhoneMenu || showScan || showSend} data-help="phone" aria-haspopup="menu" aria-expanded={showPhoneMenu} onclick={() => (showPhoneMenu = !showPhoneMenu)}>Phone</button>
-        {#if showPhoneMenu}
-          <div class="tb-menu-pop" role="menu">
-            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showScan = true))}>Scan phone entries</button>
-            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showSend = true))}>Send to phone</button>
-          </div>
-        {/if}
-      </div>
+      <button type="button" class="tb-btn" class:on={showPhone} data-help="phone" onclick={() => view("phone")}>Phone</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
@@ -825,6 +828,8 @@
     <Settings onimported={imported} />
   {:else if showAbout}
     <About />
+  {:else if showPhone}
+    <Phone onchange={refresh} say={say} onshow={showFromPhone} />
   {:else}
   <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
@@ -907,23 +912,24 @@
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
-            <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
-              <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{leftLabel}
+            <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
             {#if list !== "deleted"}
-              <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>
-                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Delete
+              <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" title="Delete" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
             {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
-            <span class="meta">
+            <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
-              {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>
               <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
             </button>
@@ -944,12 +950,6 @@
 
 {#if note}
   <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
-{/if}
-{#if showSend}
-  <SendPhone onclose={() => (showSend = false)} ondone={(message) => { say(message); refresh(); }} />
-{/if}
-{#if showScan}
-  <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
 {/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}

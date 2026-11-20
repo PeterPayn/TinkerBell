@@ -30,7 +30,7 @@
 
 <div class="help-note" role="status" style:left="{left}px" style:top="{top}px">
   {#if saved}
-    <p>Noted. It is in your Inbox with the tag help-request.</p>
+    <p>Noted. It is in Review with the tag help-request.</p>
   {:else}
     <p>No help for this yet. Should it be explained? Note it here.</p>
     <div class="help-note-row">

@@ -77,10 +77,11 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
 - The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).
-- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
+- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Review entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Review entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
-- Scan phone entries (Phone menu in the title bar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
+- The Phone tab is a screen: an explainer, a placeholder for the phone-app QR code, the buttons Send to phone and Scan phone entries, and a big stage on the right where the QR code or the camera shows. Scan and Send do not open popups. After a scan the received tasks are listed on the stage with a 4-character receipt code (the phone shows the same one) and a Show in Tasks button (filter FromPhone). The camera is off when the import is done or the stage is closed (owner rule, 2026-11-20).
+- Transfer animations (owner rule, 2026-11-20): Send: task chips lift from the left side toward the QR code and fade out. Receive: the tasks materialize on the stage, then copies fly to the FromPhone tag in the sidebar.
 
 - (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and People headers lists the hidden ones again, muted. Hidden tags and people are not offered on Spark (chips, +N), but typing them works as always.
 
@@ -93,8 +94,8 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Row actions: Done and Delete (owner rule, 2026-11-20)
 
-- A selected or ticked row shrinks inward from both ends. Done (green, check) slides in on the left, Delete (red, trash can) on the right. Each button acts on its own row only. The animations live in `ui/src/lib/rowfx.ts`; styling in the theme.
-- Done: the other button slides out, green sweeps over the row left to right, the row pops and vanishes with a little confetti. Delete: the other button slides out, the row moves right into the trash can, which grows a bit, then both vanish. Rows below glide up.
+- Every row keeps an open zone left and right. On a selected or ticked row a small icon button glides in from outside: Done (green, check) on the left, Delete (red, trash can) on the right. They glide out when the selection moves on. Each button acts on its own row only. Animations live in `ui/src/lib/rowfx.ts`; styling in the theme. Animations stay small and quick, low-statement (soft tints, no opaque run-over).
+- Done: the other button fades, a soft green wash passes over the row left to right with a tiny confetti, the row fades and folds away. Delete: the other button fades, the row glides right into the trash can, which grows a little; then both vanish. Rows below glide up.
 - In Done the left button is Reopen; in Deleted it is Restore and there is no right button.
 - "Done all" and "Delete all" in the filter line act on all ticked entries, ask first, then play the same animations on every row, the starts staggered from the top.
 - Whenever the selected row leaves the list (done, deleted, filter, search), the next row below is selected, or the one above when it was the last. Blurred private rows are skipped.
@@ -120,16 +121,16 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Hotkey with Spark closed and TinkerBell open: TinkerBell launches Spark again.
 - Both closed: the app is gone and the hotkey does nothing. That is fine.
 
-## Entry panel and Inbox review (owner rule, 2026-11-19)
+## Entry panel and Review review (owner rule, 2026-11-19)
 
-- Private, Inbox and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
-- (owner rule, 2026-11-20) The button shows for every entry that is in the Inbox, whatever list or filter is open, and fades and folds smoothly in and out when moving between entries with and without it. In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
+- Private, Review and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
+- (owner rule, 2026-11-20) The button shows for every entry that is in Review, whatever list or filter is open, and fades and folds smoothly in and out when moving between entries with and without it. In Review list, a large inline button reads "Reviewed, next item". It fades in. A click removes Review flag, fades the row out, closes the gap smoothly and opens the next entry, so Review is worked through with few clicks.
 - Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
 
 ## Scrollbars and entry panel (owner rule, 2026-11-20)
 
 - A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
 - Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
-- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
+- Entry panel order: Remove from inbox button, Snooze, Status, Private/Review/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
 - The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.

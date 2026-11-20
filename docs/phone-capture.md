@@ -18,13 +18,13 @@ nothing extra installed on the laptop.
 3. Back at the laptop, tap **Send to laptop** on the phone. The phone shows a QR code.
    If the lines don't fit in one code, it cycles through several codes on its own.
 4. In Spark or TinkerBell, click **Scan from phone**. A small camera pane opens.
-5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in the Inbox.
+5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in Review.
 6. TinkerBell shows "N items imported". The phone asks "Did the laptop import them?". Yes drops the lines.
 
 ## Laptop to phone (P8–P10)
 
 1. Tag entries **ToPhone**. It is a normal tag, made at start, so it can be picked or typed (`#tophone` takes the stored casing).
-2. In TinkerBell: top row Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and PhoneDrop left out) and every open entry tagged ToPhone (text, due date).
+2. In TinkerBell: top row Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and FromPhone left out) and every open entry tagged ToPhone (text, due date).
 3. On the phone: **Get from laptop**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
 4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
 5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). The entries join the phone's one list (label **Laptop**); tap one to tick it off.
@@ -40,7 +40,7 @@ The laptop is the system of record. The phone only carries entries.
 - The **⋯** button on a laptop row opens a sheet: **Mark done** (or Reopen), **Edit text** (the footer field becomes "Editing a task"; Save rewrites the task line, the notes field is not on the phone), **Waiting** (or back to Open), **Important** on or off, **Snooze** (Later today, Tomorrow morning, In 3 working days, Next Monday; Clear snooze while one is set), and **Drop task** at the bottom (Undo toast; Dropped shows only under All and leaves the phone once the laptop has it). The times use the same rules as the laptop (`phone/snooze.js` is a port of `ui/src/lib/snooze.ts`; `tools/phone-snooze.test.mjs` keeps them equal). "Don't remind me" is not offered on the phone. Phone-made lines have no sheet: Important is the `#important` word, and Waiting and snooze belong to laptop entries.
 - The phone keeps, per laptop entry, the values as the laptop last sent them (`base`). What differs is the change list. A newer Send to phone replaces the laptop's values but keeps a change the phone made and has not sent.
 - One **Send to laptop** carries everything: new phone-made lines (open or done), done marks for laptop entries, and the change list. Payload `v5` is used only when there is a change (rows `M TAB id TAB field TAB value`: `status` waiting|open|dropped, `text` the new task line, `important` 1|0, `snooze` base36 seconds or empty); `v4` only when a phone-made line is ticked; otherwise `v1` or `v3` as before. Laptop side: `Db::phone_apply`; an entry that is closed or deleted is skipped, and setting a value it already has changes nothing, so scanning twice is safe. The laptop's outbox is now payload `L2` (flags `w` waiting, `i` important, plus the snooze time); the phone page reads `L1` and `L2`. A phone page older than this change cannot read `L2`: deploy the page first.
-- A phone-made line ticked on the phone arrives done: tag `PhoneDrop`, not in the Inbox, done time = the phone's tick time (kept between its creation and now). It skips recurrence.
+- A phone-made line ticked on the phone arrives done: tag `FromPhone`, not in Review, done time = the phone's tick time (kept between its creation and now). It skips recurrence.
 - A line already imported and ticked afterwards (same id, sent again) closes the imported entry (`phone_close_seen`), unless it is closed or deleted already.
 - One confirmation: "Did the laptop show: 5 lines imported (2 done), 1 entry marked done and 2 entries updated?". Yes: everything sent leaves the phone (phone-made lines go to Undo drop for 3 days, ticked laptop entries are cleared); changed laptop entries stay and their new values become the starting point. Laptop entries not ticked stay. No, or an incomplete scan: nothing changes, sending again is safe.
 - Ticking again or unticking after sending marks the row unsent, so it goes out again.
@@ -104,7 +104,7 @@ The laptop is the system of record. The phone only carries entries.
 - The preview is mirrored (selfie view) so moving the phone feels natural. Only the display is mirrored; decoding reads the raw frame.
 - Camera turns off as soon as the batch is complete or the pane is closed.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
-  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in the Inbox and carries the tag `PhoneDrop` (created on first import), whatever tags it has. Removing the tag and the Inbox flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
+  so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in Review and carries the tag `FromPhone` (created on first import), whatever tags it has. Removing the tag and Review flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
   The entry keeps its phone time as `created_at`, source `phone`.
 - A line with a done time (`v4`) is created closed: `create_entry` with `phone_done_at`, then `Db::phone_close`.
 - Duplicate-safe: lines whose ID was already imported are skipped (a done one closes the imported entry, see above). Scanning the same batch twice does nothing harmful.
@@ -147,4 +147,11 @@ Every phone line and every changed laptop task carries the time of its last chan
 - **Decide popup** (`ui/src/Decide.svelte`). PC version left, phone version right, title and differences highlighted, newer side marked. The whole card is the button. The other card fades, the chosen one blings, glides to the middle, fades up like Spark's saved text, and the next pair moves up. Top row: Keep all PC, Keep all latest (newer stamp, tie goes to PC), Keep all phone. Abort asks: abort the full transfer (nothing imported) or only the mismatched tasks (others go through; undecided ones stay as they are).
 - **Phone.** A line stays on the phone after the laptop confirmed it (`line.synced`) and is sent again when it changes. Closed lines are tidied away after 3 days. After a confirmed send the phone treats what it sent as agreed; after Keep PC it takes the PC values at the next Get from laptop. The phone answers Not yet after an abort.
 - **Not synced.** Tags on phone lines travel inside the line text. Laptop-side changes to a phone-made line come back only if the entry is tagged ToPhone.
+
+## Receipt code and the Phone screen (owner rule, 2026-11-20)
+
+- After a transfer both devices show the same 4-character receipt code, made from the batch id (the start of the SHA-256 of the compressed payload; `receiptCode` in `phone/frames.js`; alphabet without 0 O 1 I L). The phone offers its yes/no buttons with the code shown; nothing is forced. No extra QR scan.
+- Per-frame check already exists: each frame says `n/count`, the whole batch is checked against its hash, and an incomplete or damaged scan imports nothing.
+- Laptop: the Phone tab is a screen (see `ui-ux.md`). After a scan it lists the received tasks with the code. The phone shows a summary of what it received from the laptop, with the code.
+- The tag phone lines carry is `FromPhone` (was `PhoneDrop`; migration 016 renames or merges).
 
