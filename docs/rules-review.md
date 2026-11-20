@@ -59,3 +59,8 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, persons, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Unconfirmed |
 | 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Unconfirmed |
+| 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Unconfirmed |
+| 2026-11-20 | Checkboxes are switches (muted off, accent on) | ui-ux.md (List rows) | Unconfirmed |
+| 2026-11-20 | Opening the morning brief in TinkerBell counts as done; Spark stops asking | requirements.md §7, Help | Unconfirmed |
+| 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Unconfirmed |
+| 2026-11-20 | Spark: tall window gives a multi-line field; extra lines are the description (grey italic) | ui-ux.md (Spark) | Unconfirmed |

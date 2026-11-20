@@ -36,10 +36,13 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
 - (owner rule, 2026-11-19) A finished word (space after it) takes the casing of the tag, smart tag (always lower case) or person it names, also for `-Name`. New names stay as typed.
+- (owner rule, 2026-11-20) Spark remembers only the size the user dragged. Automatic height changes (a card, a popover, folded chips) are never saved, and the window has no empty chin: it is as tall as its content unless the user pulled it taller.
+- (owner rule, 2026-11-20) Pull Spark taller and the input becomes a multi-line field that fills the space; with less room than two lines it is a single-line input again (the lines are joined with spaces). Enter saves, Shift+Enter adds a line. The first line is the title, the rest the description, drawn greyer and in italics. Tags and persons typed in the description count for the whole entry.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
 ## Mass actions (owner rule, 2026-11-19)
 
+- (owner rule, 2026-11-20) Checkboxes are switches everywhere (muted when off, the accent when on, the knob in the middle for "some ticked"); no square boxes.
 - (owner rule, 2026-11-20) The bar above the list has no status buttons: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). The bar holds only the All box, the "N selected" count (nothing when none), Delete or Restore, and Clear. The All box sits exactly above the boxes in the rows. Rows keep inner padding.
 - Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 

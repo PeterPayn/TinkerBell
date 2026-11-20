@@ -19,8 +19,7 @@ const els = {
   menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
-  fcDone: $("fc-done"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcWait: $("fc-wait"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
-  fcDrop: $("fc-drop"),
+  fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
@@ -158,7 +157,7 @@ function linger(key) {
 }
 
 const lineAt = (l) => l.at || l.created;
-const lineState = (l) => (l.drop ? "dropped" : l.done ? "done" : "open");
+const lineState = (l) => (l.drop ? "dropped" : l.done ? "done" : l.waiting ? "waiting" : "open");
 const lineNote = (l) => state.notes["own:" + l.id] || "";
 // Phone lines the laptop has not heard yet, or that changed since it last confirmed them (dropped lines included).
 const sendable = () => state.lines.filter((l) => l.synced === undefined || lineAt(l) > l.synced);
@@ -192,7 +191,7 @@ function endOfToday() {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: !!l.drop, important: isImportant(l.text), when: null }));
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when: null }));
   // The time shown is the follow-up date, else the snooze time (same as the laptop list).
   const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
   return [...own, ...lap];
@@ -944,16 +943,13 @@ function renderFocus() {
   els.fcText.textContent = (it.important ? "★ " : "") + it.text;
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
-  els.fcDone.textContent = it.dropped ? "Dropped: tap to bring back" : it.done ? "Done: tap to reopen" : "Mark done";
-  els.fcDone.classList.toggle("primary", !it.done && !it.dropped);
+  const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
+  for (const b of els.fcStatus.querySelectorAll("button")) b.classList.toggle("on", b.dataset.st === cur);
   els.fcRow1.hidden = closed;
   els.fcRow2.hidden = own || closed;
-  els.fcDrop.hidden = !own || it.done || it.dropped;
   els.fcDelete.hidden = !own;
   els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
   els.fcImp.classList.toggle("on", it.important);
-  els.fcWait.textContent = it.waiting ? "Waiting: tap to set Open" : "Set to Waiting";
-  els.fcWait.classList.toggle("on", it.waiting);
   // Tags live inside the line, so only phone-made lines have them here.
   els.fcTagForm.hidden = !own;
   const chips = own ? tagsOf(it.text).map((t) => {
@@ -1008,17 +1004,47 @@ els.fcNote.addEventListener("input", () => {
   render();
 });
 
-els.fcDone.addEventListener("click", () => {
-  const it = focusItem();
-  if (!it) return;
-  if (it.dropped) {
-    if (it.kind === "own") reopenOwn(it.id);
-    else change(state.laptop.entries.find((x) => String(x.id) === it.id), "status", "open");
+// One status row for every task: Open, Waiting, Done, Dropped. The lit one is the current status.
+function setStatusOf(it, st) {
+  const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
+  if (st === cur) return;
+  if (it.kind === "own") {
+    const l = state.lines.find((x) => x.id === it.id);
+    if (!l) return;
+    if (st === "dropped") {
+      l.done = null;
+      l.waiting = false;
+      closeFocus();
+      dropOwn(l.id);
+      return;
+    }
+    if (st === "done" && cur !== "dropped") { l.waiting = false; toggleOwn(l.id); closeFocus(); return; }
+    l.drop = null;
+    l.done = st === "done" ? Date.now() : null;
+    l.waiting = st === "waiting";
+    l.at = Date.now();
+    persist();
+    render();
+    renderSuggest();
+    if (st === "done") closeFocus();
     return;
   }
-  if (it.kind === "own") toggleOwn(it.id);
-  else toggleLaptop(it.id);
-  if (focusItem()?.done) closeFocus(); // done: back to the list, where the row shows the Undo
+  const e = state.laptop.entries.find((x) => String(x.id) === it.id);
+  if (!e) return;
+  if (st === "done") {
+    if (e.status === "dropped") change(e, "status", "open");
+    toggleLaptop(it.id);
+    closeFocus();
+    return;
+  }
+  if (e.done) { e.done = false; e.at = Date.now(); }
+  change(e, "status", st);
+}
+
+els.fcStatus.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-st]");
+  const it = focusItem();
+  if (b && it) setStatusOf(it, b.dataset.st);
 });
 
 els.fcEdit.addEventListener("click", () => {
@@ -1043,22 +1069,9 @@ els.fcImp.addEventListener("click", () => {
   render();
 });
 
-els.fcWait.addEventListener("click", () => {
-  const it = focusItem();
-  const e = it?.kind === "laptop" && state.laptop.entries.find((x) => String(x.id) === it.id);
-  if (e) change(e, "status", it.waiting ? "open" : "waiting");
-});
-
 els.fcMore.addEventListener("click", () => {
   const it = focusItem();
   if (it?.kind === "laptop") openActions(it.id);
-});
-
-els.fcDrop.addEventListener("click", () => {
-  const it = focusItem();
-  if (it?.kind !== "own") return;
-  closeFocus();
-  dropOwn(it.id);
 });
 
 els.fcDelete.addEventListener("click", () => {

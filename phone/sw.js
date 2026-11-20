@@ -1,5 +1,4 @@
-// Offline cache for Pocket Spark. The deploy workflow replaces "dev" with the
-// commit id, so every deploy gets a fresh cache.
+// Offline cache for Pocket Spark. Bump "dev" when the cached files change.
 const VERSION = "dev";
 const CACHE = "pocket-spark-" + VERSION;
 const FILES = [
