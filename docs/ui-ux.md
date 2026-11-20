@@ -44,11 +44,19 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Tags and persons in the sidebar (owner rule, 2026-11-19)
 
-- They are called tags, never folders.
+- Tags are called tags, never folders. A folder is its own thing: it groups tags (or, separately, persons).
 - Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
 
 - (owner rule, 2026-11-19) No nesting for now: there is no "Inside" or child-tag control. Adding is a "+" at the right end of the section header (Tags, Persons); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
 - (owner rule, 2026-11-19) The pencil turns that one row into an edit row, same height: name field, delete and close in the line (tags also color and pin). A click outside the row closes it and saves a changed name; Esc drops the change.
+
+## Folders (owner rule, 2026-11-20)
+
+- Folders live inside the Tags and Persons sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. A folder is not a tag or filter: entries are never attached to it, and clicking its name only opens or closes it (the state is kept).
+- A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
+- Add: the folder button next to the "+" in the section header opens the usual name popover. Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
+- Folders come first, loose tags and persons after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
+- Entry panel: the Tags and Persons rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. "Move to folder" (a popover under the button, no layout change) files the entry's own tags or persons.
 
 ## List header (owner rule, 2026-11-19)
 
