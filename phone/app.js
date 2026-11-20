@@ -22,7 +22,7 @@ const els = {
 // dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
-// the phone changed since (Waiting, Important, snooze) is the difference;
+// the phone changed since (status, Important, snooze, text) is the difference;
 // sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
 // sentMarks = "id:field" of changed laptop entries shown in the last QR batch
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -239,7 +239,7 @@ function render() {
       li.dataset.key = it.kind + ":" + it.id;
       const editingThis = (it.kind === "own" && it.id === editingId) || (it.kind === "laptop" && it.id === editingLap);
       li.className = (it.done ? "done " : "") + (it.dropped ? "dropped " : "") + (editingThis ? "editing" : "");
-      // Status dot: none while Open (the slot stays), blue Waiting, green Done.
+      // Status dot: none while Open (the slot stays), blue Waiting, green Done, grey Dropped.
       const dot = document.createElement("span");
       dot.className = "dot" + (it.dropped ? " dropped" : it.done ? " done" : it.waiting ? " waiting" : "");
       const box = document.createElement("span");
@@ -337,15 +337,16 @@ function lapChanges() {
   const out = [];
   for (const e of state.laptop.entries) {
     if (e.done) continue; // a ticked entry is closed on the laptop; its other changes do not matter
-    if (e.status !== e.base.status) out.push({ id: e.id, field: "status", value: e.status });
+    // Status goes last: a dropped entry is closed on the laptop, which then skips later changes to it.
     if (e.text !== e.base.text) out.push({ id: e.id, field: "text", value: e.text });
     if (e.important !== e.base.important) out.push({ id: e.id, field: "important", value: e.important ? "1" : "0" });
     if ((e.snooze || null) !== (e.base.snooze || null)) out.push({ id: e.id, field: "snooze", value: e.snooze ? String(e.snooze) : "" });
+    if (e.status !== e.base.status) out.push({ id: e.id, field: "status", value: e.status });
   }
   return out;
 }
 
-// ---- actions on a laptop entry: Waiting, Important, snooze (the row's ⋯ button)
+// ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
 function change(e, prop, value) {
   e[prop] = value;
   const key = `${e.id}:${prop}`;
@@ -372,8 +373,15 @@ function openActions(id) {
   const nowSecs = Math.floor(Date.now() / 1000);
   const dropped = e.status === "dropped";
   els.actTitle.textContent = e.text;
+  const doneButton = button(e.done ? "Done (tap to reopen)" : "Mark done", e.done, () => { els.actSheet.hidden = true; toggleLaptop(id); }, e.done ? "" : "primary");
+  // A done entry is closed on the laptop, so only reopening makes sense.
+  if (e.done) {
+    els.actBody.replaceChildren(doneButton);
+    els.actSheet.hidden = false;
+    return;
+  }
   els.actBody.replaceChildren(
-    button(e.done ? "Done (tap to reopen)" : "Mark done", e.done, () => { els.actSheet.hidden = true; toggleLaptop(id); }, e.done ? "" : "primary"),
+    doneButton,
     button("Edit text", false, () => startEditLap(id)),
     ...(dropped ? [button("Dropped (tap to bring back)", true, () => change(e, "status", "open"))] : [
       button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting")),
@@ -382,7 +390,7 @@ function openActions(id) {
     head,
     ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
     ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
-    ...(dropped || e.done ? [] : [button("Drop task", false, () => {
+    ...(dropped ? [] : [button("Drop task", false, () => {
       const was = e.status;
       linger("laptop:" + id);
       change(e, "status", "dropped");
@@ -447,7 +455,8 @@ function lastToken() {
 }
 
 function renderSuggest() {
-  const t = lastToken();
+  const t = editingLap ? null : lastToken(); // a laptop task line has no tag syntax
+
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
   const hits = t
     ? pool.filter((n) => !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
