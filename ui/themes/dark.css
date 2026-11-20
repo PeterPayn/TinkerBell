@@ -134,7 +134,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .tb-menu { display: flex; gap: 2px; margin-left: 16px; }
 .tb-btn { font: inherit; font-size: 13px; padding: 6px 11px; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .tb-btn:hover { color: var(--fg); background: var(--hover); }
-.tb-btn.on { color: var(--fg); background: var(--panel); }
+.tb-btn.on { color: var(--accent); background: none; font-weight: 400; }
 .tb-spacer { flex: 1; align-self: stretch; }
 .titlebar .winbtns { position: static; }
 .titlebar .wbtn { width: 36px; height: 28px; }
