@@ -534,7 +534,10 @@ label.set-label { cursor: pointer; }
 
 /* Hide eye (tags and persons): appears on row hover, left of the dot; fades like everything else. */
 .f-item { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity var(--fade) ease, grid-template-rows var(--fade) ease var(--fade); }
-.f-item > .f-collapse { min-height: 0; }
+.f-item { grid-template-columns: minmax(0, 1fr); }
+.f-item > .f-collapse { min-height: 0; min-width: 0; }
+.f-row { min-width: 0; }
+.f-name .count { flex: none; }
 .f-item.fading { grid-template-rows: 0fr; opacity: 0; }
 .f-item.fading > .f-collapse { overflow: hidden; }
 .f-item.is-hidden .f-name { opacity: 0.55; }

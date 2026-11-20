@@ -99,7 +99,7 @@
   <div class="f-row f-folder" class:on use:reorderable={{ kind: `folder-${kind}`, id: folder.id, onreorder: reorder }} use:reorderDrop={{ kind, onfile }}>
     <EyeButton off={folder.hidden || hidePending} label={folder.hidden ? `Show folder ${folder.name}` : hidePending ? `Keep folder ${folder.name}` : `Hide folder ${folder.name}`} onclick={onhide} />
     <button type="button" class="f-open" aria-label={folder.collapsed ? "Open folder" : "Close folder"} aria-expanded={!folder.collapsed} onclick={toggle}>{folder.collapsed ? "▸" : "▾"}</button>
-    <button type="button" class="f-name" aria-pressed={on} title={kind === "tag" ? "Filter by any tag in this folder" : "Filter by any person in this folder"} onclick={(e) => ontoggle(e.ctrlKey || e.metaKey)}>
+    <button type="button" class="f-name" aria-pressed={on} title={folder.name} onclick={(e) => ontoggle(e.ctrlKey || e.metaKey)}>
       <span class="f-glyph"><FolderIcon /></span>
       <span class="f-text">{folder.name}</span>
       {#key folder.count}<span class="count" in:fade={{ duration: ms() }}>{folder.count || ""}</span>{/key}
