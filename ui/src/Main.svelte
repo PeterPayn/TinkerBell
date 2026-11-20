@@ -20,6 +20,7 @@
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
   import AddPopover from "./AddPopover.svelte";
+  import FolderIcon from "./FolderIcon.svelte";
   import Confirm from "./Confirm.svelte";
   import Scan from "./Scan.svelte";
   import SendPhone from "./SendPhone.svelte";
@@ -752,11 +753,11 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}
       <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person or folder" items={[{ label: "Person", placeholder: "Person name", onadd: addPerson }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("person", n) }]} />{/snippet}
       <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} folderFilters={personFolderFilters} onfolder={(id, add) => toggleFolderFilter("person", id, add)} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
   </nav>
@@ -799,7 +800,7 @@
       {/each}
       {#each tagFolderFilters as id (id)}
         {@const f = tagFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}>📁 {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
@@ -809,7 +810,7 @@
       {/each}
       {#each personFolderFilters as id (id)}
         {@const f = personFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}>📁 {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
         <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
