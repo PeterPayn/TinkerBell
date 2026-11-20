@@ -51,7 +51,7 @@
         {#each rows.slice(0, 8) as r (r.id)}
           <li class="row">
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
-              <span class="dot {r.status}" title={r.status}></span>
+              <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
               <span class="text" class:blur={r.private}>{r.text}</span>
               <span class="meta"><span class="date">{dated ? day(r.follow_up_at) : day(r.modified_at)}</span></span>
             </button>
