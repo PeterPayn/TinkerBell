@@ -9,12 +9,13 @@ import { dayKey, fromInputDate } from "./snooze";
 export const PHONE_DROP_TAG = "PhoneDrop";
 
 export type PhoneLine = { id: string; text: string; created: number };
-export type ImportResult = { imported: number; already: number; failed: number };
+export type ImportResult = { imported: number; already: number; failed: number; done: number };
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
-  if (r.imported > 0 || (r.already === 0 && r.failed === 0)) parts.push(`${r.imported} imported`);
+  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0)) parts.push(`${r.imported} imported`);
   if (r.already > 0) parts.push(`${r.already} already there`);
+  if (r.done > 0) parts.push(`${r.done} marked done`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
   return parts.join(", ");
 }
@@ -56,10 +57,11 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   return true;
 }
 
-export async function importPhoneLines(lines: PhoneLine[]): Promise<ImportResult> {
+/** `done`: ids of laptop entries the phone ticked off; they are marked done here. */
+export async function importPhoneLines(lines: PhoneLine[], done: number[] = []): Promise<ImportResult> {
   const unique = lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { imported: 0, already: 0, failed: 0 };
+  const result: ImportResult = { imported: 0, already: 0, failed: 0, done: 0 };
   for (const l of unique) {
     if (seen.has(l.id)) {
       result.already += 1;
@@ -71,5 +73,6 @@ export async function importPhoneLines(lines: PhoneLine[]): Promise<ImportResult
       result.failed += 1;
     }
   }
+  if (done.length > 0) result.done = await api.phoneDone(done);
   return result;
 }

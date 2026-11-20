@@ -16,8 +16,14 @@
     <button id="clear-sent" type="button" class="chip" disabled></button>
   </header>
 
+  <nav id="tabs" aria-label="Lists">
+    <button id="tab-lines" type="button" class="tab on">Lines</button>
+    <button id="tab-laptop" type="button" class="tab">From laptop</button>
+  </nav>
+
   <main>
     <ul id="list" aria-label="Pending lines"></ul>
+    <ul id="laptop-list" aria-label="Entries from the laptop" hidden></ul>
     <p id="empty">Nothing waiting. Type a line below.</p>
   </main>
 
@@ -26,12 +32,16 @@
       <span id="mode-label">New line</span>
       <button id="cancel-edit" type="button" class="link" disabled>Cancel</button>
     </div>
+    <div id="suggest" aria-label="Tag and person suggestions" hidden></div>
     <form id="form" autocomplete="off">
       <input id="field" type="text" enterkeyhint="done" autocapitalize="sentences"
              placeholder="Line, #tag, +person, #due:fri" aria-label="New line">
       <button id="save" type="submit">Add</button>
     </form>
-    <button id="send" type="button" class="wide" disabled>Send to laptop</button>
+    <div class="pair">
+      <button id="send" type="button" class="wide" disabled>Send to laptop</button>
+      <button id="get" type="button" class="wide secondary">Get from laptop</button>
+    </div>
   </footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -46,6 +56,17 @@
     </div>
   </div>
 
+  <div id="scan" class="overlay" role="dialog" aria-modal="true" aria-label="Get from laptop" hidden>
+    <div class="card">
+      <h2>Point at the laptop screen</h2>
+      <video id="scan-video" muted playsinline aria-label="Camera"></video>
+      <div id="scan-bar" role="progressbar" aria-label="Codes read"><span></span></div>
+      <p id="scan-info"></p>
+      <canvas id="scan-canvas" hidden></canvas>
+      <button id="scan-close" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
   <div id="ask" class="overlay" role="alertdialog" aria-modal="true" hidden>
     <div class="card small">
       <p id="ask-text"></p>
@@ -54,6 +75,7 @@
     </div>
   </div>
 
+  <script src="jsqr.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

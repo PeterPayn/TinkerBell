@@ -197,6 +197,10 @@
         "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
         "Click Scan phone entries in the Phone section of TinkerBell's sidebar and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes and it drops those lines: they disappear from the list, and Undo drop on the phone brings them back for 3 days, then they are gone for good. Scanning the same lines again adds nothing twice.",
+        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Click Send to phone in the Phone section. TinkerBell shows codes with your tag and person names and the tagged entries.",
+        "On the phone tap Get from laptop and point the camera at the codes. Your tags and persons then appear as suggestions while you type # or +, and the entries show on the From laptop tab, where you tick them off.",
+        "Back at the laptop, click Done. TinkerBell asks whether the phone got the entries: keep them here (the ToPhone tag comes off) or delete them here (they go to Deleted). Not yet leaves them tagged.",
+        "Entries ticked off on the phone travel back with the next Send to laptop and are marked done here. Private entries stay on the laptop unless you turn on Send private entries to the phone in Settings.",
       ],
     },
     {

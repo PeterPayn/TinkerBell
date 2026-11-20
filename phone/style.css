@@ -76,3 +76,23 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px;
 }
 #toast[hidden], #toast:empty { display: none; }
+
+nav#tabs { display: flex; gap: 8px; padding: 8px 12px 0; }
+.tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 12px; }
+.tab.on { background: var(--gold); color: var(--on-gold); }
+#list[hidden], #laptop-list[hidden] { display: none; }
+.pair { display: flex; gap: 8px; }
+.pair .wide { flex: 1; width: auto; }
+#suggest { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; }
+#suggest[hidden] { display: none; }
+#suggest button { flex: none; min-height: 36px; padding: 4px 12px; font-size: 14px; background: var(--card); color: var(--text); border-left: 6px solid var(--line); }
+li.laptop .box {
+  flex: none; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; color: var(--on-gold); font-weight: 700;
+}
+li.laptop.done .box { background: var(--gold); border-color: var(--gold); }
+li.laptop.done .text { color: var(--muted); text-decoration: line-through; }
+#scan-video { width: 100%; max-height: 50vh; border-radius: 8px; background: #000; display: block; }
+#scan-bar { height: 8px; background: var(--card); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+#scan-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width .15s; }
+#scan-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
