@@ -61,7 +61,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
 - Add: the folder button next to the "+" in the section header opens the usual name popover. Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
 - Folders come first, loose tags and persons after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
-- Entry panel: the Tags and Persons rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. "Move to folder" (a popover under the button, no layout change) files the entry's own tags or persons.
+- Entry panel: the Tags and Persons rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. Filing into folders happens in the sidebar (drag), not in the entry panel. Groups of the entry panel (status, text, tags and persons, dates, actions) are split by a thin fading divider.
 
 ## List header (owner rule, 2026-11-19)
 
