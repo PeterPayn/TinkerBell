@@ -499,12 +499,14 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Checkboxes (all of them): 18 px box, tick drawn in CSS, clear hover, focus ring, disabled. Labels are clickable. */
-input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 5px; transition: background var(--fade) ease, border-color var(--fade) ease; }
-input[type="checkbox"]::before { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: translateY(-1px) rotate(-45deg) scale(0); opacity: 0; transition: transform var(--fade) ease, opacity var(--fade) ease; }
+/* Every checkbox is a switch: a muted track and knob when off, the accent when on, the knob in the middle for "some". */
+input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; display: inline-block; width: 34px; height: 20px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 999px; transition: background var(--fade) ease, border-color var(--fade) ease; }
+input[type="checkbox"]::before { content: ""; position: absolute; top: 50%; left: 3px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--text-secondary); transform: translateX(0); transition: transform var(--fade) ease, background var(--fade) ease; }
 input[type="checkbox"]:hover:not(:disabled) { border-color: var(--accent); }
-input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent); }
-input[type="checkbox"]:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
-input[type="checkbox"]:indeterminate::before { width: 8px; height: 0; border-left: 0; transform: none; opacity: 1; }
+input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::before { background: var(--on-accent); transform: translateX(14px); }
+input[type="checkbox"]:indeterminate { border-color: var(--accent); }
+input[type="checkbox"]:indeterminate::before { background: var(--accent); transform: translateX(7px); }
 input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 input[type="checkbox"]:disabled { opacity: 0.4; cursor: default; }
 label.set-label { cursor: pointer; }

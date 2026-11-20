@@ -60,3 +60,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Unconfirmed |
 | 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Unconfirmed |
 | 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Unconfirmed |
+| 2026-11-20 | Checkboxes are switches (muted off, accent on) | ui-ux.md (List rows) | Unconfirmed |
