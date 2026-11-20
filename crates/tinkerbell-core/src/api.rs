@@ -133,6 +133,9 @@ struct CreateEntry {
     phone_id: Option<String>,
     #[serde(default)]
     phone_created: Option<i64>,
+    /// The second the line was ticked off on the phone: it arrives done.
+    #[serde(default)]
+    phone_done_at: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -232,6 +235,12 @@ struct PhoneIds {
 #[derive(Deserialize)]
 struct EntryIds {
     ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+struct PhoneCloseSeen {
+    phone_id: String,
+    done_at: i64,
 }
 
 #[derive(Deserialize)]
@@ -359,6 +368,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             )?;
             if let Some(phone_id) = &a.phone_id {
                 db.phone_mark(phone_id, id, a.phone_created.unwrap_or(0))?;
+                if let Some(done_at) = a.phone_done_at {
+                    db.phone_close(id, done_at)?;
+                }
             }
             for person_id in &a.person_ids {
                 db.attach_person(id, *person_id)?;
@@ -380,6 +392,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.phone_confirm(&a.ids, a.delete)?)
         }
         "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
+        "phone_close_seen" => {
+            let a = args::<PhoneCloseSeen>(name, value)?;
+            out(db.phone_close_seen(&a.phone_id, a.done_at)?)
+        }
         "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
         "update_entry" => {

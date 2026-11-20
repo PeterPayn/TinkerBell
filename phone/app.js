@@ -8,20 +8,23 @@ const els = {
   label: $("mode-label"), cancel: $("cancel-edit"), send: $("send"), clearSent: $("clear-sent"),
   toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrInfo: $("qr-info"),
   done: $("done"), closeSheet: $("close-sheet"),
-  get: $("get"), tabLines: $("tab-lines"), tabLaptop: $("tab-laptop"), laptopList: $("laptop-list"), suggest: $("suggest"),
+  get: $("get"), suggest: $("suggest"),
+  fOpen: $("f-open"), fDone: $("f-done"), fAll: $("f-all"), fMore: $("f-more"), fSheet: $("filter-sheet"),
+  fSource: $("f-source"), fTag: $("f-tag"), fDue: $("f-due"), fClear: $("f-clear"), fClose: $("f-close"),
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
   scanInfo: $("scan-info"), scanClose: $("scan-close"),
   ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
 };
 
-// state: lines = pending lines (raw Spark text), sent = ids shown in the last QR batch,
+// state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
 // dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone ({id, text, due, done});
 // sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 let state = load();
 let editingId = null;
-let tab = "lines";
+// The list filter lives only in memory: every start shows the open entries again.
+const filter = { status: "open", source: "all", tag: "", due: false };
 
 function load() {
   try {
@@ -90,39 +93,83 @@ function ask(text, yesLabel, noLabel = "Cancel") {
   });
 }
 
-// ---- list
+// ---- list: phone-made lines and entries from the laptop, one list
+const SMART = new Set(["important", "private", "inbox"]);
+function tagsOf(text) {
+  const out = [];
+  for (const m of text.matchAll(/(^|\s)#([^\s#+]+)/g)) {
+    const n = m[2].toLowerCase();
+    if (!n.includes(":") && !SMART.has(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+function endOfToday() {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+}
+
+function allItems() {
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, at: l.created, done: !!l.done }));
+  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, due: e.due, done: !!e.done }));
+  return [...own, ...lap];
+}
+
+function passes(it) {
+  if (filter.status === "open" && it.done) return false;
+  if (filter.status === "done" && !it.done) return false;
+  if (filter.source === "phone" && it.kind !== "own") return false;
+  if (filter.source === "laptop" && it.kind !== "laptop") return false;
+  if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
+  if (filter.due && !(it.kind === "laptop" && it.due && it.due * 1000 <= endOfToday())) return false;
+  return true;
+}
+
+function filterActive() { return filter.source !== "all" || filter.tag !== "" || filter.due; }
+
 function render() {
   const sent = new Set(state.sent);
+  const items = allItems();
+  const shown = items.filter(passes);
+  // Open entries first, ticked ones below (only matters for "All").
+  shown.sort((x, y) => Number(x.done) - Number(y.done));
   els.list.replaceChildren(
-    ...[...state.lines].reverse().map((l) => {
+    ...shown.map((it) => {
       const li = document.createElement("li");
-      li.dataset.id = l.id;
-      if (l.id === editingId) li.className = "editing";
+      li.dataset.kind = it.kind;
+      li.dataset.id = it.id;
+      li.className = (it.done ? "done " : "") + (it.kind === "own" && it.id === editingId ? "editing" : "");
+      const box = document.createElement("span");
+      box.className = "box";
+      box.textContent = it.done ? "✓" : "";
       const text = document.createElement("span");
       text.className = "text";
-      text.textContent = l.text;
-      const time = document.createElement("span");
-      time.className = "time";
-      time.textContent = new Date(l.created).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
-      text.append(time);
+      text.textContent = it.text;
+      const meta = document.createElement("span");
+      meta.className = "time";
+      if (it.kind === "own") {
+        meta.textContent = "Phone · " + new Date(it.at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+      } else {
+        meta.textContent = "Laptop" + (it.due ? " · Due " + new Date(it.due * 1000).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : "");
+      }
+      text.append(meta);
       const mark = document.createElement("span");
       mark.className = "mark";
-      mark.textContent = sent.has(l.id) ? "✓" : "";
-      mark.title = "Sent";
-      li.append(text, mark);
+      mark.textContent = it.kind === "own" && sent.has(it.id) ? "✓" : "";
+      li.append(box, text, mark);
       return li;
     }),
   );
-  renderLaptop();
+  const status = { open: els.fOpen, done: els.fDone, all: els.fAll };
+  for (const [k, b] of Object.entries(status)) b.classList.toggle("on", filter.status === k);
+  els.fMore.classList.toggle("active", filterActive());
+  els.empty.hidden = shown.length > 0;
+  els.empty.textContent = items.length === 0
+    ? "Nothing here. Type a line below, or tap Get from laptop."
+    : "Nothing matches this filter.";
   const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
   const toSend = state.lines.length + doneIds.length;
-  els.empty.hidden = tab === "lines" ? state.lines.length > 0 : state.laptop.entries.length > 0;
-  els.empty.textContent = tab === "lines" ? "Nothing waiting. Type a line below." : "Nothing from the laptop. Tag entries ToPhone there, then tap Get from laptop.";
-  els.list.hidden = tab !== "lines";
-  els.laptopList.hidden = tab !== "laptop";
-  els.tabLines.classList.toggle("on", tab === "lines");
-  els.tabLaptop.classList.toggle("on", tab === "laptop");
-  els.tabLaptop.textContent = state.laptop.entries.length ? `From laptop (${state.laptop.entries.filter((e) => !e.done).length})` : "From laptop";
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
   const sentDone = new Set(state.sentDone);
@@ -136,43 +183,55 @@ function render() {
   els.save.textContent = editingId ? "Save" : "Add";
 }
 
-function renderLaptop() {
-  els.laptopList.replaceChildren(
-    ...state.laptop.entries.map((e) => {
-      const li = document.createElement("li");
-      li.className = e.done ? "laptop done" : "laptop";
-      li.dataset.id = String(e.id);
-      const box = document.createElement("span");
-      box.className = "box";
-      box.textContent = e.done ? "✓" : "";
-      const text = document.createElement("span");
-      text.className = "text";
-      text.textContent = e.text;
-      if (e.due) {
-        const due = document.createElement("span");
-        due.className = "time";
-        due.textContent = "Due " + new Date(e.due * 1000).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
-        text.append(due);
-      }
-      li.append(box, text);
-      return li;
-    }),
-  );
-}
-
-els.laptopList.addEventListener("click", (ev) => {
-  const li = ev.target.closest("li");
-  const e = li && state.laptop.entries.find((x) => String(x.id) === li.dataset.id);
-  if (!e) return;
-  e.done = !e.done;
-  state.sentDone = state.sentDone.filter((id) => id !== e.id); // ticked again or unticked: it has to be sent again
+// Tick or untick. A change after sending means the laptop has to hear it again.
+function toggleOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l) return;
+  l.done = l.done ? null : Date.now();
+  if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
+  state.sent = state.sent.filter((s) => s !== id);
   persist();
   render();
-});
+  renderSuggest();
+}
 
-function setTab(name) { tab = name; render(); }
-els.tabLines.addEventListener("click", () => setTab("lines"));
-els.tabLaptop.addEventListener("click", () => setTab("laptop"));
+function toggleLaptop(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e) return;
+  e.done = !e.done;
+  state.sentDone = state.sentDone.filter((x) => x !== e.id);
+  persist();
+  render();
+}
+
+// ---- filter: Open / Done / All, and a pane for source, tag and due
+for (const [b, v] of [[els.fOpen, "open"], [els.fDone, "done"], [els.fAll, "all"]]) {
+  b.addEventListener("click", () => { filter.status = v; render(); });
+}
+
+function openFilter() {
+  const tags = [...new Set(state.lines.flatMap((l) => tagsOf(l.text)))].sort();
+  if (filter.tag && !tags.includes(filter.tag)) filter.tag = "";
+  els.fTag.replaceChildren(new Option("Any", ""), ...tags.map((t) => new Option("#" + t, t)));
+  els.fTag.value = filter.tag;
+  els.fSource.value = filter.source;
+  els.fDue.value = filter.due ? "due" : "any";
+  els.fSheet.hidden = false;
+}
+function readFilter() {
+  filter.source = els.fSource.value;
+  filter.tag = els.fTag.value;
+  filter.due = els.fDue.value === "due";
+  render();
+}
+els.fMore.addEventListener("click", openFilter);
+for (const el of [els.fSource, els.fTag, els.fDue]) el.addEventListener("change", readFilter);
+els.fClear.addEventListener("click", () => {
+  Object.assign(filter, { source: "all", tag: "", due: false });
+  openFilter();
+  render();
+});
+els.fClose.addEventListener("click", () => { els.fSheet.hidden = true; });
 
 // ---- type-ahead: the laptop's tag and person names
 function lastToken() {
@@ -239,7 +298,8 @@ els.form.addEventListener("submit", (e) => {
     }
     editingId = null;
   } else {
-    state.lines.push({ id: newId(), text, created: Date.now() });
+    state.lines.push({ id: newId(), text, created: Date.now(), done: null });
+    if (filter.status === "done") filter.status = "open"; // the new line has to be visible
   }
   persist();
   els.field.value = "";
@@ -255,7 +315,7 @@ let drag = null;
 els.list.addEventListener("pointerdown", (e) => {
   const li = e.target.closest("li");
   if (!li) return;
-  drag = { li, x: e.clientX, y: e.clientY, dx: 0, moved: false };
+  drag = { li, x: e.clientX, y: e.clientY, dx: 0, moved: false, box: !!e.target.closest(".box") };
 });
 els.list.addEventListener("pointermove", (e) => {
   if (!drag) return;
@@ -271,13 +331,17 @@ els.list.addEventListener("pointermove", (e) => {
 });
 function endDrag(cancelled) {
   if (!drag) return;
-  const { li, dx, moved } = drag;
+  const { li, dx, moved, box } = drag;
   drag = null;
   li.classList.remove("dragging");
   li.style.transform = "";
   if (cancelled) return;
-  if (!moved) startEdit(li.dataset.id);
-  else if (dx < -90) removeLine(li.dataset.id);
+  const own = li.dataset.kind === "own";
+  if (!moved) {
+    if (!own) toggleLaptop(li.dataset.id);
+    else if (box || li.classList.contains("done")) toggleOwn(li.dataset.id);
+    else startEdit(li.dataset.id);
+  } else if (dx < -90 && own) removeLine(li.dataset.id);
 }
 els.list.addEventListener("pointerup", () => endDrag(false));
 els.list.addEventListener("pointercancel", () => endDrag(true));
@@ -313,7 +377,8 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const what = [state.lines.length ? plural(state.lines.length, "line") : "", doneIds.length ? `${doneIds.length} done` : ""].filter(Boolean).join(", ");
+    const ticked = state.lines.filter((l) => l.done).length;
+    const what = [state.lines.length ? plural(state.lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -339,7 +404,8 @@ async function dropSent() {
   const gone = state.lines.filter((l) => sent.has(l.id));
   const goneDone = state.laptop.entries.filter((e) => e.done && sentDone.has(e.id));
   if (!gone.length && !goneDone.length) return;
-  const what = [gone.length ? plural(gone.length, "line") + " imported" : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : ""].filter(Boolean).join(" and ");
+  const ticked = gone.filter((l) => l.done).length;
+  const what = [gone.length ? plural(gone.length, "line") + " imported" + (ticked ? ` (${ticked} done)` : "") : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : ""].filter(Boolean).join(" and ");
   if (!(await ask(`Did the laptop show: ${what}?`, "Yes, clear them", "Not yet"))) return;
   const at = Date.now();
   state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
@@ -447,7 +513,7 @@ function applyOutbox(o) {
   state.laptop.persons = o.persons;
   state.laptop.entries = [...incoming, ...state.laptop.entries.filter((e) => !ids.has(e.id))];
   persist();
-  tab = incoming.length ? "laptop" : tab;
+  if (incoming.length && filter.status === "done") filter.status = "open";
   render();
   renderSuggest();
   toast(`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")} from the laptop.`);
