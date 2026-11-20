@@ -1,6 +1,7 @@
 {
   "name": "tinkerbell-ui",
   "private": true,
+  "license": "MIT",
   "version": "0.2.7",
   "type": "module",
   "scripts": {
