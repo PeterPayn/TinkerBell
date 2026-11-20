@@ -29,6 +29,15 @@ const SPARK: &str = "bar";
 const MAIN: &str = "main";
 /// Window label of the first-start welcome popup.
 const WELCOME: &str = "welcome";
+/// Window label of Spark's list popup: the full tag or person list, drawn outside Spark's window.
+const LIST: &str = "list";
+/// Width of that popup and the largest height it takes, in logical pixels.
+const LIST_WIDTH: f64 = 188.0;
+const LIST_MAX_HEIGHT: f64 = 320.0;
+/// Gap between Spark and the list popup.
+const LIST_GAP: f64 = 4.0;
+/// The x of the "+N" button that opened the list, in Spark's logical pixels.
+static LIST_LEFT: Mutex<f64> = Mutex::new(0.0);
 const WELCOME_WIDTH: f64 = 460.0;
 const WELCOME_HEIGHT: f64 = 580.0;
 /// Spark's size in logical pixels.
@@ -260,7 +269,11 @@ fn switch_database(
     };
     // Outside the locks: a window call waits for the main thread, which may be
     // waiting for the database lock.
-    for (label, hidden) in [(SPARK, settings.hide_spark), (MAIN, settings.hide_main)] {
+    for (label, hidden) in [
+        (SPARK, settings.hide_spark),
+        (LIST, settings.hide_spark),
+        (MAIN, settings.hide_main),
+    ] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.set_content_protected(hidden && capture_supported());
         }
@@ -562,6 +575,12 @@ fn set_hide_from_capture(
     window
         .set_content_protected(hidden)
         .map_err(|e| e.to_string())?;
+    // The list popup belongs to Spark and follows its eye.
+    if label == SPARK
+        && let Some(list) = app.get_webview_window(LIST)
+    {
+        let _ = list.set_content_protected(hidden);
+    }
     state
         .db
         .lock()
@@ -632,7 +651,7 @@ fn release_focus(app: AppHandle) {
 /// Close both windows for real (the webviews shut down), then end the process,
 /// so no file in the exe's folder stays in use and the folder can be moved.
 fn shutdown(app: &AppHandle) {
-    for label in [SPARK, MAIN, WELCOME] {
+    for label in [SPARK, LIST, MAIN, WELCOME] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.destroy();
         }
@@ -705,6 +724,74 @@ fn set_spark_height(app: AppHandle, height: f64) {
     let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
 }
 
+/// Show the full tag or person list in its own small window, so Spark's window never changes.
+/// `left` (Spark's logical pixels) is set when the list opens; an update leaves it out.
+#[tauri::command]
+fn list_show(app: AppHandle, kind: String, left: Option<f64>, items: Value) {
+    if let Some(left) = left
+        && let Ok(mut at) = LIST_LEFT.lock()
+    {
+        *at = left;
+    }
+    let _ = app.emit(
+        "tinkerbell-list-items",
+        serde_json::json!({ "kind": kind, "items": items }),
+    );
+}
+
+/// The list page measured its content: size the popup to it, put it right above Spark's top edge
+/// (below Spark's bottom edge when there is no room above) and show it without taking focus.
+#[tauri::command]
+fn list_place(app: AppHandle, height: f64) {
+    let (Some(list), Some(spark)) = (app.get_webview_window(LIST), app.get_webview_window(SPARK))
+    else {
+        return;
+    };
+    let scale = spark.scale_factor().unwrap_or(1.0);
+    let (Ok(pos), Ok(size)) = (spark.outer_position(), spark.outer_size()) else {
+        return;
+    };
+    let w = (LIST_WIDTH * scale).round() as i32;
+    let h = (height.clamp(40.0, LIST_MAX_HEIGHT) * scale).round() as i32;
+    let gap = (LIST_GAP * scale).round() as i32;
+    let left = LIST_LEFT.lock().map(|l| *l).unwrap_or(0.0);
+    let mut x = pos.x + (left * scale).round() as i32;
+    let mut y = pos.y - h - gap;
+    if let Ok(Some(monitor)) = spark.current_monitor() {
+        let (mp, ms) = (monitor.position(), monitor.size());
+        let max_x = (mp.x + ms.width as i32 - w).max(mp.x);
+        x = x.clamp(mp.x, max_x);
+        if y < mp.y {
+            y = pos.y + size.height as i32 + gap;
+        }
+    }
+    let _ = list.set_size(PhysicalSize::new(w as u32, h as u32));
+    let _ = list.set_position(PhysicalPosition::new(x, y));
+    let _ = list.show();
+    let _ = list.set_always_on_top(true);
+}
+
+/// An item of the list was clicked: Spark switches it on or off.
+#[tauri::command]
+fn list_pick(app: AppHandle, kind: String, id: i64) {
+    let _ = app.emit(
+        "tinkerbell-list-pick",
+        serde_json::json!({ "kind": kind, "id": id }),
+    );
+}
+
+/// Hide the list popup.
+#[tauri::command]
+fn list_close(app: AppHandle) {
+    hide_list(&app);
+}
+
+fn hide_list(app: &AppHandle) {
+    if let Some(list) = app.get_webview_window(LIST) {
+        let _ = list.hide();
+    }
+}
+
 /// Minimize button. Spark has no taskbar button, so it hides into the tray;
 /// TinkerBell minimizes to the taskbar.
 #[tauri::command]
@@ -738,6 +825,7 @@ fn close_window(app: AppHandle, which: String) {
 fn close_one(app: &AppHandle, which: &str) {
     if which == "spark" {
         SPARK_CLOSED.store(true, Ordering::SeqCst);
+        hide_list(app);
         if let Some(window) = app.get_webview_window(SPARK) {
             let _ = window.hide();
         }
@@ -759,6 +847,7 @@ fn close_one(app: &AppHandle, which: &str) {
 /// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
 fn hide_spark(app: &AppHandle) {
     SPARK_WAS_HIDDEN.store(false, Ordering::SeqCst);
+    hide_list(app);
     if let Some(window) = app.get_webview_window(SPARK) {
         let _ = window.hide();
     }
@@ -1040,9 +1129,23 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .always_on_top(true)
         .skip_taskbar(true)
         .content_protected(settings.hide_spark && can_hide)
-        .data_directory(webview_dir)
+        .data_directory(webview_dir.clone())
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
+        .build()?;
+    // The list popup: built once, hidden, and it never takes focus, so typing stays in Spark's line.
+    WebviewWindowBuilder::new(app, LIST, WebviewUrl::App("popup.html".into()))
+        .title("TinkerBell list")
+        .inner_size(LIST_WIDTH, 120.0)
+        .resizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible(false)
+        .focused(false)
+        .focusable(false)
+        .content_protected(settings.hide_spark && can_hide)
+        .data_directory(webview_dir)
         .build()?;
     let shared: SharedState = Arc::new(Mutex::new(db_window_state));
     let saved = *shared.lock().expect("window state lock");
@@ -1184,7 +1287,11 @@ fn main() {
             toggle_maximize,
             close_window,
             close_welcome,
-            set_spark_height
+            set_spark_height,
+            list_show,
+            list_place,
+            list_pick,
+            list_close
         ])
         .setup(setup)
         .run(tauri::generate_context!())

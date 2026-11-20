@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
-  import { api, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
+  import { api, onListPick, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
-  import TagPopover from "./TagPopover.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
   import { repeatLabel } from "./lib/repeat";
@@ -30,9 +29,8 @@
   // Due date for the next entry only ("YYYY-MM-DD"). Unlike Inbox and Private it
   // does not stay on: a date that sticks to every later thought would be a trap.
   let due = $state<string | null>(null);
-  // The full tag or person list opens upward from its "+N" button. The window grows up by POP_H,
-  // so the line stays where it is on screen (owner rule, 2026-11-19).
-  const POP_H = 156;
+  // The full tag or person list opens from its "+N" button in its own small window above Spark
+  // (popup.html), so Spark's window never changes size or moves (owner rule, 2026-11-19).
   let popup = $state<{ kind: "tags" | "persons"; left: number } | null>(null);
   let allTags = $state<Tag[]>([]);
 
@@ -186,16 +184,41 @@
       return;
     }
     const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
-    if (kind === "tags") api.listTags().then((t) => (allTags = t.filter((x) => !x.hidden))).catch(() => {});
-    if (!popup) await setHeight(window.innerHeight + POP_H).catch(() => {});
+    // Load first, so the list window opens at its real size, not empty.
+    if (kind === "tags") allTags = (await api.listTags().catch(() => [])).filter((x) => !x.hidden);
     popup = { kind, left };
+    sendList(left);
   }
   function closePopup() {
     if (!popup) return;
     popup = null;
-    setHeight(window.innerHeight - POP_H).catch(() => {});
+    api.listClose().catch(() => {});
     input?.focus();
   }
+  // What the list window shows: every tag or person, the active ones lit.
+  const listItems = () =>
+    popup?.kind === "tags"
+      ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t) }))
+      : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
+  const sendList = (left?: number) => {
+    if (popup) api.listShow(popup.kind, listItems(), left).catch(() => {});
+  };
+  // A click in the list window switches that tag or person; the list then shows the new state.
+  onMount(() =>
+    onListPick((p) => {
+      if (p.kind === "tags") {
+        const t = allTags.find((x) => x.id === p.id);
+        if (t) toggle(t);
+      } else {
+        const x = personChips.find((c) => c.id === p.id);
+        if (x) togglePerson(x);
+      }
+    }),
+  );
+  $effect(() => {
+    void [popup, allTags, personChips, activeTags, activePersons];
+    sendList();
+  });
 
   // The local date, then the due choices the Due chip walks through.
   const DUE_STEPS = ["today", "tomorrow", "mon"];
@@ -685,14 +708,14 @@
   let userH = 0;
   function needed(): number {
     const content = Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
-    return Math.max(content, userH) + (popup ? POP_H : 0);
+    return Math.max(content, userH);
   }
   // One line or many: pulled taller than the single-line layout plus room for a second line,
   // the input becomes a multi-line field that fills the space; smaller again, it snaps back.
   const SECOND_LINE = 28;
   let winH = $state(window.innerHeight);
   let singleH = $state(MIN_H);
-  let multi = $derived(!card && winH - (popup ? POP_H : 0) - singleH >= SECOND_LINE);
+  let multi = $derived(!card && winH - singleH >= SECOND_LINE);
   const natural = () => (multi ? singleH : Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)));
   function measureSingle() {
     if (!multi && grid) singleH = Math.min(MAX_H, Math.max(MIN_H, grid.offsetHeight));
@@ -708,7 +731,7 @@
   }
   function noteUserSize() {
     if (Date.now() - autoAt < 600) return;
-    const h = window.innerHeight - (popup ? POP_H : 0);
+    const h = window.innerHeight;
     userH = h > natural() + 6 ? h : 0;
   }
   // At start a window taller than its content was restored from the user's saved size.
@@ -788,19 +811,9 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more")) closePopup(); }} onblur={closePopup} />
 
-<div class="spark-root" class:card class:multi style:padding-top={popup ? `${POP_H}px` : undefined}>
-{#if popup}
-  <div class="popzone" style:height="{POP_H}px">
-    <TagPopover
-      left={popup.left}
-      kind={popup.kind}
-      items={popup.kind === "tags" ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t), ref: t })) : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id), ref: p }))}
-      onpick={(ref) => (popup?.kind === "tags" ? toggle(ref as Tag) : togglePerson(ref as Person))}
-    />
-  </div>
-{/if}
+<div class="spark-root" class:card class:multi>
 <div class="grid" bind:this={grid}>
 <div class="grip" data-help="capture" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
