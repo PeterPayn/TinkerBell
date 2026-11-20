@@ -3,7 +3,7 @@
 import { api, type PhoneConflict, type PhoneSyncItem, type Rule } from "./api";
 import { composeText, plusNames } from "./persons";
 import { smartOf, stripTokens, tokenNames } from "./spark";
-import { dayKey, fromInputDate } from "./snooze";
+import { dayKey, fromInputDate } from "../../../phone/snooze.js";
 
 /** Every imported phone line gets this tag and the Review flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "FromPhone";

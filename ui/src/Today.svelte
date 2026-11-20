@@ -2,7 +2,7 @@
   // The detail pane when no entry is open: its space is always reserved, so the list never
   // moves when an entry opens or closes. It shows what needs attention today.
   import { api, type Brief, type Row } from "./lib/api";
-  import { endOfDay, SOON_DAYS } from "./lib/snooze";
+  import { endOfDay, SOON_DAYS } from "../../phone/snooze.js";
 
   let { onopen }: { onopen: (id: number) => void } = $props();
 

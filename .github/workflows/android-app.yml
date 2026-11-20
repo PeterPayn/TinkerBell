@@ -19,25 +19,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
-      - name: Next version (highest of desktop and android, plus one), committed to main
+      - name: Next version (highest of desktop and android, plus one); committed only after the build works
         run: |
           v=$(tools/next-version.sh android)
           echo "ANDROID_VERSION_NAME=$v" >> "$GITHUB_ENV"
           printf '{"version":"%s"}\n' "$v" > phone/version.json
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add VERSION-ANDROID phone/version.json
-          git commit -m "Android $v"
-          ok=0
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
-          [ "$ok" = 1 ]
-      - name: Test the frame format
-        run: node --test tools/frames.test.mjs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: android-app/package-lock.json
+      - name: JS tests
+        run: |
+          npm ci --prefix ui
+          tools/js-test.sh
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
@@ -64,6 +59,15 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
           ./gradlew bundleRelease
           rm -f "$RUNNER_TEMP/upload.keystore"
+      - name: Commit the version to main (only after the build worked)
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add VERSION-ANDROID phone/version.json
+          git commit -m "Android $ANDROID_VERSION_NAME"
+          ok=0
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
+          [ "$ok" = 1 ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pocket-spark-debug-apk

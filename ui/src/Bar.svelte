@@ -6,7 +6,7 @@
   import { listenForDrops } from "./lib/drop";
   import BriefPrompt from "./BriefPrompt.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "./lib/snooze";
+  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "../../phone/snooze.js";
   import { repeatLabel } from "./lib/repeat";
   import { smartOf, stripTokens, tokenNames, type Pending } from "./lib/spark";
 
