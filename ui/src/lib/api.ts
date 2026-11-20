@@ -257,7 +257,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
+const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -296,6 +296,11 @@ export const api = {
   toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
+  /** Spark's full tag or person list lives in its own small window; these four drive it. */
+  listShow: (kind: ListKind, items: ListItem[], left?: number) => call<null>("list_show", { kind, items, left: left ?? null }),
+  listPlace: (height: number) => call<null>("list_place", { height }),
+  listPick: (kind: ListKind, id: number) => call<null>("list_pick", { kind, id }),
+  listClose: () => call<null>("list_close"),
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = []) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
   now: () => call<number>("now"),
@@ -414,6 +419,21 @@ export const api = {
   detachPerson: (entryId: number, personId: number) =>
     call<null>("detach_person", { entry_id: entryId, person_id: personId }),
 };
+
+export type ListKind = "tags" | "persons";
+export type ListItem = { id: number; name: string; color: string | null; on: boolean };
+
+function listen<T>(name: string, cb: (payload: T) => void): () => void {
+  const t = (window as unknown as {
+    __TAURI__?: { event?: { listen: (n: string, f: (e: { payload: T }) => void) => Promise<() => void> } };
+  }).__TAURI__;
+  const off = t?.event?.listen(name, (e) => cb(e.payload));
+  return () => void off?.then((f) => f());
+}
+/** The list window: Spark sent the items to show. */
+export const onListItems = (cb: (p: { kind: ListKind; items: ListItem[] }) => void) => listen("tinkerbell-list-items", cb);
+/** Spark: an item of the list window was clicked. */
+export const onListPick = (cb: (p: { kind: ListKind; id: number }) => void) => listen("tinkerbell-list-pick", cb);
 
 /** Calls back when the drop folder imported something (real shell only). */
 export function onFolderImport(cb: (r: ImportReport & { files: number }) => void): () => void {

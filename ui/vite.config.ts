@@ -8,6 +8,6 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { bar: "bar.html", main: "main.html", welcome: "welcome.html" } },
+    rollupOptions: { input: { bar: "bar.html", main: "main.html", welcome: "welcome.html", popup: "popup.html" } },
   },
 });
