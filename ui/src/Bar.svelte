@@ -13,7 +13,7 @@
 
   let line = $state("");
   let info = $state("");
-  let input = $state<HTMLInputElement>();
+  let input = $state<HTMLInputElement | HTMLTextAreaElement>();
 
   // Sticky state for the next entry: chosen tags and the private toggle stay on
   // after Enter, and so does the inbox toggle. Only a click clears them.
@@ -108,7 +108,9 @@
       // Copies of repeating entries; a read-only database must not stop the counter.
       await api.runRecurrences(dayKey(now)).catch(() => 0);
       dueCount = await api.reviewCount();
-      if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
+      const due = await api.briefDue(dayKey(now), hourOf(now));
+      if (asking && !due) asking = false; // the brief was done in TinkerBell (or answered elsewhere)
+      if (!asking && due) {
         // An empty brief is not worth asking about. It is checked again every minute,
         // so it still shows up once something becomes due.
         const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
@@ -185,13 +187,13 @@
     }
     const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
     if (kind === "tags") api.listTags().then((t) => (allTags = t.filter((x) => !x.hidden))).catch(() => {});
-    if (!popup) await api.setSparkHeight(window.innerHeight + POP_H).catch(() => {});
+    if (!popup) await setHeight(window.innerHeight + POP_H).catch(() => {});
     popup = { kind, left };
   }
   function closePopup() {
     if (!popup) return;
     popup = null;
-    api.setSparkHeight(window.innerHeight - POP_H).catch(() => {});
+    setHeight(window.innerHeight - POP_H).catch(() => {});
     input?.focus();
   }
 
@@ -432,7 +434,11 @@
     const activeNames = pickedPersons.map((p) => p.name);
     const plus = editing ? [] : plusNames(raw, true);
     const off = editing ? [] : minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
-    const text = (editing ? raw : composeText(stripTokens(raw), activeNames)).trim();
+    // The first line is the title. Further lines are the description. Tags and persons anywhere count for the whole entry.
+    const cut = raw.indexOf("\n");
+    const titleRaw = cut < 0 ? raw : raw.slice(0, cut);
+    const description = cut < 0 ? "" : raw.slice(cut + 1).split("\n").map((l) => (editing ? l : composeText(stripTokens(l), activeNames))).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    const text = (editing ? titleRaw : composeText(stripTokens(titleRaw), activeNames)).trim();
     closeHint();
     if (!text) {
       // Tags apply to the entry being saved, so a line of only tags saves nothing.
@@ -449,6 +455,7 @@
     try {
       if (id !== null) {
         await api.updateEntryText(id, text);
+        if (description) await api.updateEntry(id, { description });
       } else {
         const ids = picked.map((t) => t.id);
         let asPrivate = priv;
@@ -475,6 +482,7 @@
         }
         const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
         if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
+        if (description) await api.updateEntry(made.id, { description });
         due = null;
         important = false;
         refreshChips();
@@ -578,6 +586,7 @@
       event.preventDefault();
       closeHint();
     } else if (event.key === "Enter") {
+      if (multi && event.shiftKey) return; // a new line: the description
       event.preventDefault();
       save();
     } else if (event.key === "ArrowUp") {
@@ -626,9 +635,28 @@
     if (last < line.length) out.push({ text: line.slice(last) });
     return out;
   });
+  // Everything after the first line is the description: drawn greyer and in italics. Tags and
+  // persons there still count for the whole entry and are drawn as chips like on the first line.
+  type DescSeg = Seg & { desc: boolean };
+  let drawn = $derived.by((): DescSeg[] => {
+    const out: DescSeg[] = [];
+    let desc = false;
+    for (const seg of segments) {
+      if (desc) { out.push({ ...seg, desc }); continue; }
+      const nl = seg.text.indexOf("\n");
+      if (nl < 0) { out.push({ ...seg, desc }); continue; }
+      out.push({ ...seg, text: seg.text.slice(0, nl + 1), desc: false });
+      desc = true;
+      if (nl + 1 < seg.text.length) out.push({ ...seg, text: seg.text.slice(nl + 1), kind: undefined, desc: true });
+    }
+    return out;
+  });
   let mirror: HTMLDivElement | undefined = $state();
   const syncMirror = () => {
-    if (mirror && input) mirror.scrollLeft = input.scrollLeft;
+    if (mirror && input) {
+      mirror.scrollLeft = input.scrollLeft;
+      mirror.scrollTop = input.scrollTop;
+    }
   };
 
   // Layout (N13): one layout at every width. Thin grip row, then the top line
@@ -651,16 +679,45 @@
   // "+N" lights up when a selected tag is hidden in it.
   let hiddenSelected = $derived(row.some((t) => isPicked(t) && !visibleRow.some((v) => v.id === t.id)));
 
+  // The height the layout needs. The long empty chin below the line was an automatic size
+  // (the card used to ask for the maximum). Now only the content decides, plus whatever
+  // taller size the user dragged (`userH`).
+  let userH = 0;
   function needed(): number {
-    if (card) return MAX_H;
-    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)) + (popup ? POP_H : 0);
+    const content = Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
+    return Math.max(content, userH) + (popup ? POP_H : 0);
+  }
+  // One line or many: pulled taller than the single-line layout plus room for a second line,
+  // the input becomes a multi-line field that fills the space; smaller again, it snaps back.
+  const SECOND_LINE = 28;
+  let winH = $state(window.innerHeight);
+  let singleH = $state(MIN_H);
+  let multi = $derived(!card && winH - (popup ? POP_H : 0) - singleH >= SECOND_LINE);
+  const natural = () => (multi ? singleH : Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)));
+  function measureSingle() {
+    if (!multi && grid) singleH = Math.min(MAX_H, Math.max(MIN_H, grid.offsetHeight));
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
+  // A resize the layout did not ask for (within 600 ms of its own) is the user dragging the edge:
+  // that height is kept. Dragging back down to the content's height clears it.
+  let autoAt = 0;
+  function setHeight(h: number) {
+    autoAt = Date.now();
+    return api.setSparkHeight(h);
+  }
+  function noteUserSize() {
+    if (Date.now() - autoAt < 600) return;
+    const h = window.innerHeight - (popup ? POP_H : 0);
+    userH = h > natural() + 6 ? h : 0;
+  }
+  // At start a window taller than its content was restored from the user's saved size.
+  setTimeout(() => { if (!autoAt && window.innerHeight > natural() + 6) userH = window.innerHeight; }, 300);
   function fit(snap: boolean) {
+    measureSingle();
     const need = needed();
     if (snap ? Math.abs(window.innerHeight - need) > 1 : window.innerHeight < need) {
-      api.setSparkHeight(need).catch(() => {});
+      setHeight(need).catch(() => {});
     }
   }
   async function fold() {
@@ -693,6 +750,19 @@
     fold().then(() => tick()).then(() => fit(true));
   });
   $effect(() => {
+    // A single-line input cannot hold line breaks: snapping back joins the lines with spaces.
+    if (!multi && line.includes("\n")) line = line.replace(/\s*\n+\s*/g, " ");
+  });
+  $effect(() => {
+    void multi;
+    const at = input?.selectionStart ?? null;
+    tick().then(() => {
+      if (!input) return;
+      input.focus();
+      if (at !== null) input.setSelectionRange(Math.min(at, input.value.length), Math.min(at, input.value.length));
+    });
+  });
+  $effect(() => {
     void [card];
     tick().then(() => fit(true));
   });
@@ -718,9 +788,9 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
 
-<div class="spark-root" class:card style:padding-top={popup ? `${POP_H}px` : undefined}>
+<div class="spark-root" class:card class:multi style:padding-top={popup ? `${POP_H}px` : undefined}>
 {#if popup}
   <div class="popzone" style:height="{POP_H}px">
     <TagPopover
@@ -743,8 +813,25 @@
   </div>
 {:else}
   <div class="line-wrap" data-help="capture">
-    <div class="line-mirror" aria-hidden="true" bind:this={mirror}>{#each segments as seg}{#if seg.kind}<span class="tok {seg.kind}" class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
+    <div class="line-mirror" class:multi aria-hidden="true" bind:this={mirror}>{#each drawn as seg}{#if seg.kind}<span class="tok {seg.kind}" class:desc={seg.desc} class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else if seg.desc}<span class="desc">{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
     <!-- svelte-ignore a11y_autofocus -->
+    {#if multi}
+      <textarea
+        id="line"
+        class:blurred
+        readonly={blurred}
+        class:editing
+        class:saving={ghost !== ""}
+        autocomplete="off"
+        spellcheck="false"
+        placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, Enter saves, Shift+Enter adds a line (the description)"}
+        bind:this={input}
+        bind:value={line}
+        oninput={() => { oninput(); syncMirror(); }}
+        onscroll={syncMirror}
+        {onkeydown}
+      ></textarea>
+    {:else}
     <input
       id="line"
       class:blurred
@@ -762,6 +849,7 @@
       onscroll={syncMirror}
       {onkeydown}
     />
+    {/if}
     {#key saves}
       {#if ghost}<span class="ghost">{ghost}</span>{/if}
     {/key}

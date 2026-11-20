@@ -75,6 +75,7 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   });
   if (repeat && !closed) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
   if (dropped) await api.setStatus(made.id, "dropped");
+  else if (l.state === "waiting") await api.setStatus(made.id, "waiting");
   if (l.note?.trim()) await api.updateEntry(made.id, { description: l.note.trim() });
   await api.phoneBaseline(l.id); // the phone and the laptop agree on it as it is now
   return true;

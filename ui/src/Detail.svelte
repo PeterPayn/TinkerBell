@@ -2,7 +2,7 @@
   // Rarely needed fields (handed to, repeat, dates, history) sit behind "More". The choice stays when another entry opens.
   let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
-  import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
+  import { api, type Detail, type HistoryRow, type Person, type Status, type Tag } from "./lib/api";
   import ChipPick from "./ChipPick.svelte";
   import { SNOOZE_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
@@ -284,14 +284,11 @@
         </div>
       {/if}
 
-      <span class="d-label" data-help="sort">Status{d.status === "open" ? "" : `: ${d.status}`}</span>
-      <div class="chips" data-help="sort">
-        {#if d.status === "done" || d.status === "dropped"}
-          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
-        {:else}
-          <button type="button" class="chip d-done" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
-          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "dropped"))}>Dropped</button>
-        {/if}
+      <span class="d-label" data-help="sort">Status</span>
+      <div class="chips" data-help="sort" role="group" aria-label="Status">
+        {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"], ["dropped", "Dropped"]] as [st, label] (st)}
+          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && run(() => api.setStatus(id, st as Status))}>{label}</button>
+        {/each}
       </div>
 
       <div class="chips d-flags">
