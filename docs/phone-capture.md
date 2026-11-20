@@ -34,7 +34,7 @@ The laptop is the system of record. The phone only carries entries.
 
 - One list, newest phone-made lines first, laptop entries after. Row, in fixed columns (same rules as the laptop list, `ui-ux.md`): status dot (none while Open, blue Waiting, green Done), tick box, text with a small label (**Phone** or **Laptop**, no created date; a gold star when important), due time in plain words (the follow-up date, else the snooze time; "overdue" in orange; phone-made lines have none), and on laptop rows a **⋯** button. Tick any row; the box stays in the same place in every state. Tapping a phone-made open row's text edits it; swipe left deletes a phone-made row.
 - Search box (always there): matches the text of every row. Filter row: **Open** (default, open and waiting) / **Waiting** / **Done** / **All**, plus **Filter** (a pane, so nothing shifts): Source (phone and laptop / phone / laptop), Tag (tags typed in phone-made lines; the laptop sends no tags per entry), Due (entries due or snoozed until today, or overdue), Importance (important only; for phone-made lines that is the `#important` word). The filter is not saved; every start shows Open.
-- **Done is the fast path** (P14): tap the tick box (a larger tap area than it looks) or tap the row, or swipe it right (the box fills gold at 90 px). The row stays about 1.6 s, struck through, with an **Undo** toast, then fades out; it keeps its place meanwhile. Swipe left deletes a phone-made line, as before.
+- **Done is the fast path** (P14): tap the tick box (a larger tap area than it looks) or swipe the row right (the box fills gold at 90 px). The row stays about 1.6 s, struck through, with an **Undo** toast, then fades out; it keeps its place meanwhile. Swipe left deletes a phone-made line, as before.
 - The **⋯** button on a laptop row opens a sheet: **Mark done** (or Reopen), **Edit text** (the footer field becomes "Editing a task"; Save rewrites the task line, the notes field is not on the phone), **Waiting** (or back to Open), **Important** on or off, **Snooze** (Later today, Tomorrow morning, In 3 working days, Next Monday; Clear snooze while one is set), and **Drop task** at the bottom (Undo toast; Dropped shows only under All and leaves the phone once the laptop has it). The times use the same rules as the laptop (`phone/snooze.js` is a port of `ui/src/lib/snooze.ts`; `tools/phone-snooze.test.mjs` keeps them equal). "Don't remind me" is not offered on the phone. Phone-made lines have no sheet: Important is the `#important` word, and Waiting and snooze belong to laptop entries.
 - The phone keeps, per laptop entry, the values as the laptop last sent them (`base`). What differs is the change list. A newer Send to phone replaces the laptop's values but keeps a change the phone made and has not sent.
 - One **Send to laptop** carries everything: new phone-made lines (open or done), done marks for laptop entries, and the change list. Payload `v5` is used only when there is a change (rows `M TAB id TAB field TAB value`: `status` waiting|open|dropped, `text` the new task line, `important` 1|0, `snooze` base36 seconds or empty); `v4` only when a phone-made line is ticked; otherwise `v1` or `v3` as before. Laptop side: `Db::phone_apply`; an entry that is closed or deleted is skipped, and setting a value it already has changes nothing, so scanning twice is safe. The laptop's outbox is now payload `L2` (flags `w` waiting, `i` important, plus the snooze time); the phone page reads `L1` and `L2`. A phone page older than this change cannot read `L2`: deploy the page first.
@@ -55,7 +55,7 @@ The laptop is the system of record. The phone only carries entries.
   TinkerBell parses it with the Spark parser on import, so both behave the same.
 - Lines are stored only on the phone, in the page's local storage.
 - Each line gets a unique ID and a timestamp when it is typed.
-- One list of phone-made lines and laptop entries: tick, filter, swipe to delete, tap to edit (see "One list, two-way").
+- One list of phone-made lines and laptop entries: tick, filter, swipe right to finish, swipe left to drop, tap to open the task (see "One list, two-way" and "App shell").
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
@@ -64,7 +64,23 @@ The laptop is the system of record. The phone only carries entries.
   otherwise **Undo drop (N)** while dropped lines exist.
 - Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
-- Deleting by swipe shows a 6 s Undo.
+- Deleting for good (task view, **Delete for good**) shows a 6 s Undo. A swipe never deletes: it drops (see "App shell").
+
+## App shell (P15)
+
+- Header: menu button (☰), the Spark logo, the name, the sent chip.
+- **Tap a row** opens the **task view** (full screen). The box and the right swipe tick. Before P15 a tap on a phone line edited it and a tap on a laptop row ticked it; the left swipe deleted a phone line.
+- **Swipe right = done, swipe left = drop** (laptop and phone rows alike; done and dropped rows ignore swipes). While swiping the row tints (green, grey-orange) and a word shows in the gap ("✓ Done", "Drop ✕"); past 90 px the tint is full and the release acts. Another way to finish: tap the row, tap **Mark done** in the task view.
+  - **Done** keeps the P14 behaviour (struck through, Undo, then fades) and adds a little joy: sparks from the box, a short glow on the row, a changing friendly toast word ("Done. Nice one!"), a 18 ms buzz. Settings can turn the celebration and the buzz off; reduced-motion skips the sparks.
+  - **Drop** = "I will not do this", not delete. The row slides away to the left, the toast says "Line dropped." / "Task dropped." with Undo. A dropped row is grey with a grey dot, sits at the end of All, and has its own menu view **Dropped**. In the task view the big button reads "Dropped: tap to bring back". A dropped *laptop* task travels as status `dropped` (as before). A dropped *phone* line (`line.drop`, epoch ms) cannot be ticked; it is sent as state `dropped` and arrives dropped on the laptop (see Two-way sync). It can be brought back or deleted for good (task view, or Settings, **Delete dropped lines**).
+- Task view, top to bottom: source, the text, status and due time in plain words, then **Mark done** (done: "tap to reopen"; a dropped task: "tap to bring back"; marking done closes the view and the list row shows the Undo), **Edit text** (the footer field, as before) and **Important**, for laptop tasks **Waiting** and **Snooze, drop** (the ⋯ sheet), for phone lines **Drop line** and **Delete for good**, then **Tags** and **Notes**.
+  A closed laptop task shows only the reopen button.
+- Tags live inside the line text. On a phone line a chip removes its tag, the field adds one (`#tag` is appended); both go through the same path as a text edit, so a line that was already sent gets a new ID. Laptop tasks carry no tags on the phone: the view says they are edited on the laptop.
+- **Notes**: free text per row, saved on every keystroke, kept in `state.notes` under `own:<id>` or `laptop:<id>` (moved along when a sent line gets a new ID). Notes never leave the phone: the laptop has no notes field, and no payload carries one. A row with a note shows "· note" next to its source label. A note is deleted at the next page start when its row is gone.
+- **Menu** (left drawer, order top to bottom): Task list (Open, Waiting, Done, Dropped, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to laptop with the count, Get from laptop), App (Settings, Help, About; pinned at the bottom so they never scroll away). The task list is a two-column grid.
+  The tabs under the header stay as the short way to the same four views.
+- **Settings** (full screen, from the menu): **Look** (System, Dark, Light; default Dark; System follows the phone; the theme is set before the first paint so a light theme does not flash dark; colours are CSS variables, the light set is `:root[data-theme="light"]`), **Feel** (Celebrate when a task is done, Vibrate on done and drop; both default on), **Start** (the list the app opens on; default Open), **Data** (count of dropped phone lines, **Delete dropped lines** with a confirm). Stored in `state.settings` on the phone only.
+- **Help** is phone specific (add a line, open a task, done, delete, find, send, get, notes, data). **About** shows the version (the commit id in the offline cache name, `dev` before a deploy), the maker, the AI note and where the data lives.
 
 ## Transfer format
 
@@ -104,7 +120,7 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## Chunks
 
-P1–P13 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
+P1–P15 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deployed to be tried on a phone. P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the phone page.
 
 ## Open questions (numbered, with defaults)
 
@@ -119,3 +135,16 @@ P1–P13 in `tracker.md`. P8–P10 (laptop to phone) need the phone page deploye
 - PWA (progressive web app): a web page installed to the home screen that works offline.
 - Local-first: the data lives on the device, not on a server.
 - Idempotent import: importing the same thing twice has the same result as once.
+
+## Two-way sync (P16)
+
+Every phone line and every changed laptop task carries the time of its last change. Both clocks are trusted.
+
+- **Rule.** Only one side changed since the last agreement: that side wins. Both changed and the content differs: the laptop asks (Decide popup). Same content on both: nothing to decide.
+- **Laptop side.** `entry.modified_at` against the agreed stamp: the `base` the phone sends for a task, or `phone_import.synced_at` for a line the laptop imported (migration 014). Core: `phone_sync` in `phone_sync.rs` (dry run first, then apply with decisions `phone`, `pc` or `skip`) and `phone_baseline`.
+- **What syncs.** Text, state (open, waiting, done, dropped), Important, snooze and the note (the laptop `description`).
+- **Payloads.** Phone to laptop `v6`: `N` rows for phone lines, `E` rows for laptop tasks with `base`, `at`, state and note. Laptop to phone `L3`: adds `modified` and `note`. Older heads (v1, v3 to v5, L1, L2) are still read.
+- **Decide popup** (`ui/src/Decide.svelte`). PC version left, phone version right, title and differences highlighted, newer side marked. The whole card is the button. The other card fades, the chosen one blings, glides to the middle, fades up like Spark's saved text, and the next pair moves up. Top row: Keep all PC, Keep all latest (newer stamp, tie goes to PC), Keep all phone. Abort asks: abort the full transfer (nothing imported) or only the mismatched tasks (others go through; undecided ones stay as they are).
+- **Phone.** A line stays on the phone after the laptop confirmed it (`line.synced`) and is sent again when it changes. Closed lines are tidied away after 3 days. After a confirmed send the phone treats what it sent as agreed; after Keep PC it takes the PC values at the next Get from laptop. The phone answers Not yet after an abort.
+- **Not synced.** Tags on phone lines travel inside the line text. Laptop-side changes to a phone-made line come back only if the entry is tagged ToPhone.
+

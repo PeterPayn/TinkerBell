@@ -2,7 +2,9 @@
   import { onDestroy, onMount } from "svelte";
   import jsQR from "jsqr";
   import { FrameCollector } from "../../phone/frames.js";
-  import { importMessage, importPhoneLines } from "./lib/phoneimport";
+  import Decide from "./Decide.svelte";
+  import type { PhoneConflict } from "./lib/api";
+  import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch } from "./lib/phoneimport";
 
   // Scan from phone: the webcam reads the QR codes that Pocket Spark shows, collects the frames,
   // and imports the lines when the batch is complete. The camera is off as soon as it is done or closed.
@@ -17,6 +19,8 @@
   let stream: MediaStream | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
   let stopped = false;
+  // Tasks that changed on both sides wait here for the user's decision (the Decide popup).
+  let pending = $state<{ batch: PhoneBatch; found: PhoneConflict[] } | null>(null);
   let busy = false;
   const collector = new FrameCollector();
 
@@ -26,6 +30,30 @@
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
     if (video) video.srcObject = null;
+  }
+
+  async function finish(batch: PhoneBatch, decisions: Record<string, string>) {
+    status = "Importing…";
+    try {
+      ondone(importMessage(await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions)));
+      onclose();
+    } catch (e) {
+      failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
+  function aborted(mode: "all" | "mismatched", decided: Record<string, string>) {
+    const p = pending!;
+    pending = null;
+    if (mode === "all") {
+      ondone("Transfer aborted. Nothing was imported. Answer Not yet on the phone.");
+      onclose();
+      return;
+    }
+    // Only the undecided pairs are left alone; everything else goes through, with the decisions made so far.
+    const all = { ...decided };
+    for (const c of p.found) all[c.key] ??= "skip";
+    void finish(p.batch, all);
   }
 
   function close() {
@@ -83,9 +111,11 @@
       } else if (r.status === "done") {
         got = count = r.count;
         stop();
-        status = "Importing…";
-        ondone(importMessage(await importPhoneLines(r.lines, r.done, r.changes)));
-        onclose();
+        status = "Checking…";
+        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [] };
+        const found = await planPhoneBatch(batch);
+        if (found.length > 0) pending = { batch, found };
+        else await finish(batch, {});
       }
     } catch (e) {
       stop();
@@ -98,6 +128,13 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), close())} />
 
+{#if pending}
+  <Decide
+    conflicts={pending.found}
+    ondone={(d) => { const p = pending!; pending = null; void finish(p.batch, d); }}
+    onabort={aborted}
+  />
+{:else}
 <div class="modal-back" role="presentation" onclick={close}>
   <div class="modal scan" role="dialog" aria-modal="true" aria-label="Scan from phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
     <header class="d-head"><span class="d-title">Scan from phone</span></header>
@@ -115,3 +152,4 @@
     </div>
   </div>
 </div>
+{/if}
