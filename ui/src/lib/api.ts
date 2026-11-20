@@ -263,8 +263,8 @@ export const api = {
   toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
-  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = []) =>
-    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = []) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),

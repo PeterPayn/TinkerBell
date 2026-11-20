@@ -923,3 +923,65 @@ fn folders_reorder_within_their_kind() {
         .is_err()
     );
 }
+
+#[test]
+fn a_folder_filter_matches_any_of_its_tags_and_combines_with_the_other_filters() {
+    let db = db();
+    let f = call(&db, "create_folder", json!({"kind": "tag", "name": "Work"}))["id"]
+        .as_i64()
+        .unwrap();
+    let a = call(&db, "create_tag", json!({"name": "a"}))["id"]
+        .as_i64()
+        .unwrap();
+    let b = call(&db, "create_tag", json!({"name": "b"}))["id"]
+        .as_i64()
+        .unwrap();
+    let outside = call(&db, "create_tag", json!({"name": "c"}))["id"]
+        .as_i64()
+        .unwrap();
+    for t in [a, b] {
+        call(&db, "set_tag_folder", json!({"id": t, "folder_id": f}));
+    }
+    let make = |text: &str, tags: &[i64]| {
+        let e = call(&db, "create_entry", json!({"text": text}))["id"]
+            .as_i64()
+            .unwrap();
+        for t in tags {
+            call(&db, "attach_tag", json!({"entry_id": e, "tag_id": t}));
+        }
+    };
+    make("only a", &[a]);
+    make("only b", &[b]);
+    make("a and c", &[a, outside]);
+    make("outside", &[outside]);
+    make("none", &[]);
+    let texts = |args: Value| -> Vec<String> {
+        let mut v: Vec<String> = call(&db, "browse", args)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["text"].as_str().unwrap().to_string())
+            .collect();
+        v.sort();
+        v
+    };
+    // Any tag in the folder.
+    assert_eq!(
+        texts(json!({"tag_folder_ids": [f]})),
+        ["a and c", "only a", "only b"]
+    );
+    // Together with a tag filter (AND).
+    assert_eq!(
+        texts(json!({"tag_folder_ids": [f], "tag_ids": [outside]})),
+        ["a and c"]
+    );
+    // An empty folder matches nothing.
+    let empty = call(
+        &db,
+        "create_folder",
+        json!({"kind": "tag", "name": "Empty"}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    assert!(texts(json!({"tag_folder_ids": [empty]})).is_empty());
+}

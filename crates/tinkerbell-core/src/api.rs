@@ -196,6 +196,11 @@ struct Browse {
     tag_ids: Vec<i64>,
     #[serde(default)]
     person_ids: Vec<i64>,
+    /// Folder filters: any tag (or person) inside the folder matches.
+    #[serde(default)]
+    tag_folder_ids: Vec<i64>,
+    #[serde(default)]
+    person_folder_ids: Vec<i64>,
 }
 
 #[derive(Deserialize)]
@@ -476,7 +481,15 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
-            out(db.browse_with(a.list, &a.query, a.sort, &a.tag_ids, &a.person_ids)?)
+            out(db.browse_filtered(
+                a.list,
+                &a.query,
+                a.sort,
+                &a.tag_ids,
+                &a.person_ids,
+                &a.tag_folder_ids,
+                &a.person_folder_ids,
+            )?)
         }
         "import_file" => {
             let a: ImportFile = args(name, value)?;

@@ -229,6 +229,21 @@ impl Db {
         Ok(())
     }
 
+    /// Ids of the live tags (or persons) inside a folder.
+    pub fn folder_member_ids(&self, kind: FolderKind, folder_id: i64) -> Result<HashSet<i64>> {
+        let sql = match kind {
+            FolderKind::Tag => "SELECT id FROM tag WHERE folder_id = ?1 AND deleted_at IS NULL",
+            FolderKind::Person => {
+                "SELECT id FROM person WHERE folder_id = ?1 AND deleted_at IS NULL"
+            }
+        };
+        let mut stmt = self.conn.prepare(sql)?;
+        let ids = stmt
+            .query_map([folder_id], |r| r.get(0))?
+            .collect::<rusqlite::Result<HashSet<i64>>>()?;
+        Ok(ids)
+    }
+
     /// The live folders of one kind in the hand-made order, each with its entry
     /// count for the selected status.
     pub fn folder_nodes(&self, kind: FolderKind, list: List) -> Result<Vec<FolderNode>> {
