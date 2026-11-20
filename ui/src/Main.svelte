@@ -927,7 +927,7 @@
     {#if error}
       <p class="info">{error}</p>
     {:else if rows.length === 0}
-      <p class="empty" transition:fade={{ duration: fadeMs() }}>
+      <p class="empty" in:fade={{ duration: fadeMs() }}>
         <svg class="empty-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M7.5 12.5l3 3 6-7" /></svg>
         <span class="empty-line">{emptyLine()}</span>
       </p>
