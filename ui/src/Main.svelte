@@ -529,7 +529,9 @@
   // A plain click keeps only that one, tag or person alike; the status stays.
   const noFolders = () => !tagFolderFilters.length && !personFolderFilters.length;
   function togglePersonFilter(id: number, additive = true) {
-    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0 && noFolders();
+    const away = inView; // a click on a tag or person leaves Settings, Help and the like, and applies, never toggles off
+    if (away) view("list");
+    const only = !away && personFilters.length === 1 && personFilters[0] === id && filters.length === 0 && noFolders();
     if (!additive) {
       filters = [];
       tagFolderFilters = [];
@@ -539,7 +541,9 @@
   }
 
   function toggleFilter(id: number, additive = true) {
-    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0 && noFolders();
+    const away = inView; // a click on a tag or person leaves Settings, Help and the like, and applies, never toggles off
+    if (away) view("list");
+    const only = !away && filters.length === 1 && filters[0] === id && personFilters.length === 0 && noFolders();
     if (!additive) {
       personFilters = [];
       tagFolderFilters = [];
@@ -550,8 +554,10 @@
 
   /** A folder as a filter. Plain click: just this folder (like a tag); Ctrl+click: add it to the other filters. */
   function toggleFolderFilter(kind: "tag" | "person", id: number, additive = true) {
+    const away = inView; // a click on a tag or person leaves Settings, Help and the like, and applies, never toggles off
+    if (away) view("list");
     const mine = kind === "tag" ? tagFolderFilters : personFolderFilters;
-    const only = mine.length === 1 && mine[0] === id && filters.length === 0 && personFilters.length === 0 && (kind === "tag" ? personFolderFilters : tagFolderFilters).length === 0;
+    const only = !away && mine.length === 1 && mine[0] === id && filters.length === 0 && personFilters.length === 0 && (kind === "tag" ? personFolderFilters : tagFolderFilters).length === 0;
     if (!additive) {
       filters = [];
       personFilters = [];
