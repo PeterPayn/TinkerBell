@@ -19,13 +19,15 @@ jobs:
         run: |
           v=$(tools/next-version.sh desktop)
           sed -i "s/^version = \".*\"/version = \"$v\"/" Cargo.toml
-          npm version "$v" --no-git-tag-version --prefix ui
+          (cd ui && npm version "$v" --no-git-tag-version)
           cargo update --workspace
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add VERSION-DESKTOP Cargo.toml Cargo.lock ui/package.json ui/package-lock.json
           git commit -m "Desktop $v"
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 3; done
+          ok=0
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
+          [ "$ok" = 1 ]
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:

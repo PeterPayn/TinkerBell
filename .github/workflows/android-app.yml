@@ -28,7 +28,9 @@ jobs:
           git config user.email "actions@github.com"
           git add VERSION-ANDROID phone/version.json
           git commit -m "Android $v"
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 3; done
+          ok=0
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
+          [ "$ok" = 1 ]
       - name: Test the frame format
         run: node --test tools/frames.test.mjs
       - uses: actions/setup-node@v4
