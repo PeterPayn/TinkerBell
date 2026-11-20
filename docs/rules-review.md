@@ -81,3 +81,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Pitch puts offline, portable, no account, local file, lightweight first | recipes/marketing.md | Unconfirmed |
 | 2026-11-20 | Marketing recipe: vision, pitch rules, demo-data rules (mixed topics, one joke once, private entry, no "in 1 min"), fix UI flaws in source before shooting | recipes/marketing.md | Unconfirmed |
 | 2026-11-20 | Spark: Inbox and the due date moved behind one fixed-width "▾" chip with a list above Spark; one overflow button per group (▾ options, +N tags, +N people) | ui-ux.md | Unconfirmed |
+| 2026-11-20 | Bulk actions are two tall gutter buttons in the filter row, not a bar; list swaps fade instead of cutting | ui-ux.md | Unconfirmed |

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
-  import { ms } from "./lib/motion";
+  import { fly, fade } from "svelte/transition";
+  import { ms, rowOut } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
   import { playRows, resetRows, type Fx } from "./lib/rowfx";
@@ -848,6 +848,19 @@
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
     <div class="filters" role="group" aria-label="Filters" data-help="tags">
+      <!-- Bulk buttons: tall and narrow, in the same left and right gutters as the row buttons, so nothing moves. -->
+      {#if list === "deleted"}
+        <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Restore all ticked" title="Restore all ticked ({checked.size})" onclick={() => dropRestore(ticked(), true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 3v3h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+        </button>
+      {:else}
+        <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="{list === "done" ? "Reopen" : "Done"} all ticked" title="{list === "done" ? "Reopen" : "Done"} all ticked ({checked.size})" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+        </button>
+        <button type="button" class="bulk-btn bad" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Delete all ticked" title="Delete all ticked ({checked.size})" onclick={() => dropDelete(ticked(), true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+        </button>
+      {/if}
       <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
@@ -877,20 +890,6 @@
       {/if}
     </div>
 
-    <!-- Bulk bar: only while something is ticked. Left button = the left row button, right = the right one. -->
-    <div class="bulk" class:open={checked.size > 0}>
-      <div class="bulk-in" inert={checked.size === 0}>
-        {#if list === "deleted"}
-          <button type="button" class="chip act-all ok" onclick={() => dropRestore(ticked(), true)}>Restore all</button>
-          <span class="selinfo">{checked.size} selected</span>
-        {:else}
-          <button type="button" class="chip act-all ok" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>{list === "done" ? "Reopen all" : "Done all"}</button>
-          <span class="selinfo">{checked.size} selected</span>
-          <button type="button" class="chip act-all bad" onclick={() => dropDelete(ticked(), true)}>Delete all</button>
-        {/if}
-      </div>
-    </div>
-
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
 
     {#if adding}
@@ -914,7 +913,7 @@
       <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
