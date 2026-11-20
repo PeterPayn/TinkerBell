@@ -318,6 +318,20 @@ struct NewFolder {
 }
 
 #[derive(Deserialize)]
+struct NewView {
+    name: String,
+    #[serde(flatten)]
+    spec: crate::view::ViewSpec,
+}
+
+#[derive(Deserialize)]
+struct UpdateView {
+    id: i64,
+    #[serde(flatten)]
+    spec: crate::view::ViewSpec,
+}
+
+#[derive(Deserialize)]
 struct RenameFolder {
     id: i64,
     name: String,
@@ -577,6 +591,31 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let id = args::<Id>(name, value)?.id;
             db.restore_tag(id)?;
             out(db.get_tag(id)?)
+        }
+        "list_views" => out(db.list_views()?),
+        "create_view" => {
+            let a: NewView = args(name, value)?;
+            let id = db.create_view(&a.name, &a.spec)?;
+            out(db.get_view(id)?)
+        }
+        "rename_view" => {
+            let a: RenameFolder = args(name, value)?;
+            db.rename_view(a.id, &a.name)?;
+            out(db.get_view(a.id)?)
+        }
+        "update_view" => {
+            let a: UpdateView = args(name, value)?;
+            db.update_view(a.id, &a.spec)?;
+            out(db.get_view(a.id)?)
+        }
+        "delete_view" => {
+            db.delete_view(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "restore_view" => {
+            let id = args::<Id>(name, value)?.id;
+            db.restore_view(id)?;
+            out(db.get_view(id)?)
         }
         "folder_nodes" => {
             let a: FolderNodes = args(name, value)?;
