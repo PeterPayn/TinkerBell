@@ -1,0 +1,7 @@
+{
+  "appId": "app.tinkerbell.pocketspark",
+  "appName": "TinkerBell Pocket Spark",
+  "webDir": "../phone",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
