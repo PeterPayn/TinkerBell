@@ -452,6 +452,11 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 .scan-bar { height: 6px; margin-top: 10px; background: var(--panel); border-radius: 3px; overflow: hidden; }
 .scan-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.15s; }
 .scan-status { min-height: 2.6em; margin: 8px 0 0; }
+/* Send to phone: a big white code, fixed square so cycling codes never move the buttons. */
+.modal.sendphone { width: min(520px, 92vw); }
+.qr-view { width: min(100%, 56vh); aspect-ratio: 1; margin: 0 auto; background: #fff; border-radius: var(--radius); padding: 4px; box-sizing: border-box; }
+.qr-view svg { display: block; width: 100%; height: 100%; }
+.qr-info { text-align: center; margin: 8px 0 0; }
 
 /* Welcome popup (first start): small, calm, one yellow button. */
 html:has(.welcome), body:has(.welcome) { overflow: hidden; }

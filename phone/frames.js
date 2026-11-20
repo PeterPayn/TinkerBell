@@ -6,7 +6,12 @@
 //   batch  first 8 chars of base64url(SHA-256 of the compressed payload)
 //   n      1-based frame number, count = number of frames
 //   data   a slice of base64url(deflate-raw(payload))
-// Payload text: "v1" line (plain; "v2" is reserved for encryption, parked), then one line per entry: id TAB seconds(base36) TAB text.
+// Payload text, first line says what it is:
+//   v1  phone -> laptop: one row per line: id TAB seconds(base36) TAB text.
+//   v3  phone -> laptop: like v1, plus rows "D TAB <laptop entry id>" for entries ticked off on the phone.
+//   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
+//       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
+//   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
 
 export const FRAME_DATA_CHARS = 320;
 const PREFIX = "TB1";
@@ -35,10 +40,8 @@ async function batchId(bytes) {
 
 const clean = (text) => text.replace(/[\t\r\n]+/g, " ").trim();
 
-/** lines: [{ id, text, created (epoch ms) }] -> { batch, frames: string[] } */
-export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS) {
-  const rows = lines.map((l) => `${l.id}\t${Math.floor(l.created / 1000).toString(36)}\t${clean(l.text)}`);
-  const payload = new TextEncoder().encode(["v1", ...rows].join("\n"));
+async function encodePayload(rows, dataChars) {
+  const payload = new TextEncoder().encode(rows.join("\n"));
   const packed = await through(payload, new CompressionStream("deflate-raw"));
   const batch = await batchId(packed);
   const data = toB64(packed);
@@ -48,6 +51,23 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS) {
     frames.push(`${PREFIX}:${batch}:${n}/${count}:${data.slice((n - 1) * dataChars, n * dataChars)}`);
   }
   return { batch, frames };
+}
+
+/** Phone -> laptop. lines: [{ id, text, created (epoch ms) }], done: laptop entry ids ticked off on the phone. */
+export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []) {
+  const rows = lines.map((l) => `${l.id}\t${Math.floor(l.created / 1000).toString(36)}\t${clean(l.text)}`);
+  const marks = done.map((id) => `D\t${id}`);
+  return encodePayload([done.length ? "v3" : "v1", ...rows, ...marks], dataChars);
+}
+
+/** Laptop -> phone. outbox: { tags: [{name, color}], persons: [{name, color}], entries: [{id, text, due (epoch s) or null}] } */
+export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
+  const rows = [
+    ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
+    ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}`),
+    ...outbox.entries.map((e) => `E\t${e.id}\t${e.due ? Math.floor(e.due).toString(36) : ""}\t${clean(e.text)}`),
+  ];
+  return encodePayload(["L1", ...rows], dataChars);
 }
 
 export function parseFrame(text) {
@@ -61,7 +81,9 @@ export function parseFrame(text) {
 
 /** Collects frames in any order. add() resolves to a status object. */
 export class FrameCollector {
-  constructor() {
+  /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1". */
+  constructor(heads = ["v1", "v3"]) {
+    this.heads = heads;
     this.reset();
   }
 
@@ -86,8 +108,8 @@ export class FrameCollector {
     this.parts.set(f.n, f.data);
     if (this.got < this.count) return { status: "progress", got: this.got, count: this.count };
     try {
-      const lines = await this.#decode();
-      const done = { status: "done", got: this.got, count: this.count, batch: this.batch, lines };
+      const body = await this.#decode();
+      const done = { status: "done", got: this.got, count: this.count, batch: this.batch, ...body };
       this.reset();
       return done;
     } catch {
@@ -103,11 +125,33 @@ export class FrameCollector {
     if ((await batchId(packed)) !== this.batch) throw new Error("checksum");
     const text = new TextDecoder().decode(await through(packed, new DecompressionStream("deflate-raw")));
     const [head, ...rows] = text.split("\n");
-    if (head !== "v1") throw new Error("version");
-    return rows.map((row) => {
+    if (!this.heads.includes(head)) throw new Error("version");
+    if (head === "L1") return { outbox: parseOutbox(rows) };
+    const lines = [];
+    const done = [];
+    for (const row of rows) {
+      if (head === "v3" && row.startsWith("D\t")) {
+        const id = Number(row.slice(2));
+        if (Number.isInteger(id) && id > 0) done.push(id);
+        continue;
+      }
       const a = row.indexOf("\t");
       const b = row.indexOf("\t", a + 1);
-      return { id: row.slice(0, a), created: parseInt(row.slice(a + 1, b), 36) * 1000, text: row.slice(b + 1) };
-    });
+      lines.push({ id: row.slice(0, a), created: parseInt(row.slice(a + 1, b), 36) * 1000, text: row.slice(b + 1) });
+    }
+    return { lines, done };
   }
+}
+
+function parseOutbox(rows) {
+  const out = { tags: [], persons: [], entries: [] };
+  for (const row of rows) {
+    const c = row.split("\t");
+    if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
+    else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
+    else if (c[0] === "E" && c[1] && c.length >= 4) {
+      out.entries.push({ id: Number(c[1]), due: c[2] ? parseInt(c[2], 36) : null, text: c.slice(3).join(" ") });
+    }
+  }
+  return out;
 }

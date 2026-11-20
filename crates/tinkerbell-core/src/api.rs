@@ -230,6 +230,17 @@ struct PhoneIds {
 }
 
 #[derive(Deserialize)]
+struct EntryIds {
+    ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+struct PhoneConfirm {
+    ids: Vec<i64>,
+    delete: bool,
+}
+
+#[derive(Deserialize)]
 struct Name {
     name: String,
 }
@@ -363,6 +374,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             }
             out(db.get_entry(id)?)
         }
+        "phone_outbox" => out(db.phone_outbox()?),
+        "phone_confirm" => {
+            let a = args::<PhoneConfirm>(name, value)?;
+            out(db.phone_confirm(&a.ids, a.delete)?)
+        }
+        "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
         "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
         "update_entry" => {

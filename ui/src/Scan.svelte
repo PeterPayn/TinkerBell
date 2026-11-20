@@ -84,7 +84,7 @@
         got = count = r.count;
         stop();
         status = "Importing…";
-        ondone(importMessage(await importPhoneLines(r.lines)));
+        ondone(importMessage(await importPhoneLines(r.lines, r.done)));
         onclose();
       }
     } catch (e) {
