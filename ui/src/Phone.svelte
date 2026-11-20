@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { fade } from "svelte/transition";
+  import { api, type Tag } from "./lib/api";
   import Scan from "./Scan.svelte";
   import SendPhone from "./SendPhone.svelte";
   import { receiveFx } from "./lib/phonefx";
@@ -33,6 +35,62 @@
   let got = $state<(Received & { message: string }) | null>(null);
   let list: HTMLElement | undefined = $state();
 
+  // The two tags the phone link works with, shown the way tags look everywhere else.
+  let tagColors = $state<Record<string, string | null>>({});
+  onMount(() => {
+    api.listTags().then((all: Tag[]) => (tagColors = Object.fromEntries(all.map((t) => [t.name, t.color])))).catch(() => {});
+  });
+
+  // Test tasks for the transfer: one click adds the next one, tagged ToPhone, so Send to phone has something to carry.
+  const TESTS = [
+    "Teach the stapler to whistle",
+    "Water the plant that is judging me",
+    "Rename the printer to something less hostile",
+    "Find the sock that started it all",
+    "Draft a polite note to the office microwave",
+    "Alphabetize the snack drawer",
+    "Return the borrowed umbrella before it files for asylum",
+    "Pick a song for the next lift ride",
+    "Put the kettle on, then forget it, then put it on again",
+    "Write a haiku about the Monday meeting",
+    "Reply to the email from three weeks ago with great confidence",
+    "Check whether the rubber duck has opinions on the code",
+    "Look for the good pen in the pen cup of bad pens",
+    "Schedule a short nap, call it a focus block",
+    "Defrost something ambitious for dinner",
+    "Update the password that is currently a pet's name",
+    "Name the new spreadsheet like a ship",
+    "Count the open browser tabs, then half of them",
+    "Thank the colleague who fixed it without being asked",
+    "Walk to the window and look at a tree for one minute",
+  ];
+  const TEST_KEY = "tinkerbell.phone.test";
+  const readTest = (): number => {
+    try {
+      return Number.parseInt(localStorage.getItem(TEST_KEY) ?? "0", 10) || 0;
+    } catch {
+      return 0;
+    }
+  };
+  let testAt = readTest();
+  async function addTest() {
+    const text = TESTS[testAt % TESTS.length];
+    testAt = (testAt + 1) % TESTS.length;
+    try {
+      localStorage.setItem(TEST_KEY, String(testAt));
+    } catch {
+      // The cycle restarts next time, still works.
+    }
+    try {
+      const tag = await api.findOrCreateTag("ToPhone");
+      await api.createEntry(text, [tag.id]);
+      say(`Test task added with the tag ToPhone: ${text}`);
+      onchange();
+    } catch {
+      say("The test task could not be added.");
+    }
+  }
+
   function remember(text: string) {
     last = { text, at: Date.now() };
     try {
@@ -62,8 +120,8 @@
   <div class="phone-left">
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
-    <p><b>Send to phone</b> shows codes here. Open Pocket Spark on the phone, choose Get from PC and point the camera at them.</p>
-    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag {PHONE_DROP_TAG}.</p>
+    <p><b>Send to phone</b> sends every open task that has the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors.ToPhone ?? undefined}>ToPhone</span>, plus your tag and person names. Open Pocket Spark on the phone, choose Get from PC and point the camera at the codes shown here.</p>
+    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors[PHONE_DROP_TAG] ?? undefined}>{PHONE_DROP_TAG}</span>.</p>
     <div class="phone-app" aria-label="Phone app">
       <div class="phone-app-qr" role="img" aria-label="QR code to install the phone app">{@html appQr}</div>
       <p class="d-note">Get the phone app: scan this with the phone camera.</p>
@@ -71,11 +129,13 @@
     <div class="phone-actions">
       <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone</button>
       <button type="button" class="chip on" aria-pressed={mode === "scan"} onclick={() => (mode = "scan")}>Scan phone entries</button>
+      <button type="button" class="chip phone-test" onclick={addTest}>Create test task for phone transfer</button>
     </div>
     {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
   </div>
 
-  <div class="phone-stage">
+  {#if mode !== "idle"}
+  <div class="phone-stage" transition:fade={{ duration: 200 }}>
     {#if mode === "scan"}
       <Scan inline onclose={() => mode === "scan" && (mode = "idle")} ondone={scanned} />
     {:else if mode === "send"}
@@ -93,8 +153,7 @@
           <button type="button" class="chip on" onclick={onshow}>Show in Tasks</button>
         </div>
       </div>
-    {:else}
-      <p class="phone-empty">The QR code or the camera shows here.<br />Choose Send to phone or Scan phone entries.</p>
     {/if}
   </div>
+  {/if}
 </section>
