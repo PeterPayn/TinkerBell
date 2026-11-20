@@ -135,7 +135,7 @@ impl Db {
             .collect::<Result<_>>()?;
         let wanted: Vec<HashSet<i64>> = tag_ids
             .iter()
-            .map(|&id| Ok(self.tag_subtree(id)?.into_iter().collect()))
+            .map(|&id| Ok(HashSet::from([id])))
             .collect::<Result<_>>()?;
         let found = if list == List::Deleted {
             self.deleted_entries()?

@@ -88,7 +88,7 @@ pub fn most_distinct(used: &[String]) -> String {
 impl Db {
     fn top_level_colors(&self) -> Result<Vec<String>> {
         let mut stmt = self.conn.prepare(
-            "SELECT color FROM tag WHERE deleted_at IS NULL AND parent_id IS NULL \
+            "SELECT color FROM tag WHERE deleted_at IS NULL \
              AND color IS NOT NULL",
         )?;
         let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
@@ -195,7 +195,7 @@ impl Db {
     pub fn assign_missing_colors(&self) -> Result<()> {
         self.writable()?;
         let mut stmt = self.conn.prepare(
-            "SELECT id, name FROM tag WHERE deleted_at IS NULL AND parent_id IS NULL \
+            "SELECT id, name FROM tag WHERE deleted_at IS NULL \
              AND color IS NULL ORDER BY id",
         )?;
         let todo: Vec<(i64, String)> = stmt

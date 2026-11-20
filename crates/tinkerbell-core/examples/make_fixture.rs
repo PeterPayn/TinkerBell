@@ -36,8 +36,8 @@ fn main() {
     db.set_status(call, Status::Waiting).unwrap();
     db.create_entry("Buy coffee", "spark").unwrap();
 
-    let work = db.create_tag("work", None).unwrap();
-    let spec = db.create_tag("spec", Some(work)).unwrap();
+    db.create_tag("work").unwrap();
+    let spec = db.create_tag("spec").unwrap();
     db.attach_tag(call, spec).unwrap();
     println!(
         "wrote {} (schema v{})",

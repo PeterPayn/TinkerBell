@@ -19,7 +19,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 3. Concepts
 
 - **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
-- **Tag**: color-coded label. Tags can have one parent, which builds the tag tree.
+- **Tag**: color-coded label. A flat list: no tag inside a tag.
 - **Folder (N33)**: a named group of tags, or of persons, in the sidebar. Not a tag, not a filter. Deleting it keeps its members.
 - **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
 - **Inbox**: entries not yet sorted properly.
@@ -47,7 +47,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 5. Main window
 
 - Full management view: list, filters, tree, detail editing, tag management, settings.
-- **Tag tree** built from nested tags, e.g. Projects › Project X, Departments, People, Processes, Personal. A tag in the tree shows entries of its tag and its child tags. No real folders exist.
+- **Folders** group tags (and persons) instead of a tag tree, e.g. Projects, Departments, People. A folder filters by any tag inside it (N33). Tags do not nest (N34).
 - **Filter chips** and text search.
 - **Lists**: Inbox (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. There is no separate Review list or tag.
 - **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
