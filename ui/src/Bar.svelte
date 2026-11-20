@@ -108,7 +108,9 @@
       // Copies of repeating entries; a read-only database must not stop the counter.
       await api.runRecurrences(dayKey(now)).catch(() => 0);
       dueCount = await api.reviewCount();
-      if (!asking && (await api.briefDue(dayKey(now), hourOf(now)))) {
+      const due = await api.briefDue(dayKey(now), hourOf(now));
+      if (asking && !due) asking = false; // the brief was done in TinkerBell (or answered elsewhere)
+      if (!asking && due) {
         // An empty brief is not worth asking about. It is checked again every minute,
         // so it still shows up once something becomes due.
         const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));

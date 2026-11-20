@@ -88,7 +88,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 **Morning brief** (idea, details later):
 
-- The prompt shows on the bar. On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting).
+- The prompt shows on the bar. On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting). The prompt fills the bar's card area with three wide buttons and the due, soon and untouched counts. Opening the brief in TinkerBell counts as doing it for the day; Spark drops the prompt (owner rule, 2026-11-20).
 - Yes opens the main window on a brief: what is due today (overdue first), what is due in the next 7 days, and what has been sitting untouched for a while.
 
 ## 8. Privacy
