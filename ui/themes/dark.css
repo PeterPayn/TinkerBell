@@ -194,8 +194,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .special { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 10px; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 8px; cursor: pointer; text-align: center; }
 .special:hover, .special.on { color: var(--on-accent, #fff); background: var(--accent); }
 .side-section { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
-.sec-head { display: flex; align-items: center; gap: 6px; width: 100%; font: inherit; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); background: none; border: 0; padding: 6px 8px; cursor: pointer; text-align: left; }
-.sec-head:hover { color: var(--fg); }
+.sec-head { display: flex; align-items: center; gap: 6px; width: 100%; font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg); background: none; border: 0; padding: 6px 0 6px 2px; cursor: pointer; text-align: left; }
+.sec-head:hover { color: var(--accent); }
 .sec-head .caret { width: 12px; font-size: 11px; }
 .caret { display: inline-block; transition: transform var(--fade) ease; }
 .caret.open { transform: rotate(90deg); }
@@ -421,8 +421,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .pop-plus { width: 13px; text-align: center; color: var(--muted); }
 .pop-divider { height: 1px; margin: 4px 2px; background: var(--line); }
 .f-row { min-height: 30px; }
-.f-editing { gap: 4px; padding-right: 4px; }
-.f-rename { flex: 1; min-width: 0; width: auto; font-size: 13px; padding: 3px 6px; }
+.f-editing { gap: 4px; padding-right: 4px; flex-wrap: wrap; min-width: 0; }
+.f-rename { flex: 1 1 70px; min-width: 0; width: 70px; font-size: 13px; padding: 3px 6px; }
 .f-color { flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
 .f-icon { flex: none; width: 24px; height: 24px; padding: 0; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .f-icon:hover { color: var(--fg); background: var(--hover); }
@@ -529,7 +529,7 @@ label.set-label { cursor: pointer; }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.row { transition: opacity var(--fade) ease, background var(--fade) ease; }
+.row { transition: opacity var(--fade) ease, background var(--fade) ease, margin var(--fade) ease; }
 .row.leaving { opacity: 0; pointer-events: none; }
 
 /* Hide eye (tags and persons): appears on row hover, left of the dot; fades like everything else. */
@@ -549,7 +549,7 @@ label.set-label { cursor: pointer; }
 .dot.open { visibility: hidden; }
 
 /* Folders (N33): a header row per folder, members indented under it. */
-.f-folder .f-name { color: var(--fg); font-weight: 600; }
+.f-folder .f-name { color: var(--fg); font-weight: 400; }
 .f-glyph { flex: none; display: grid; place-content: center; color: var(--muted); }
 .chip .folder-icon { vertical-align: -2px; }
 .f-members { margin: 0; padding: 0 0 0 14px; list-style: none; }
@@ -662,3 +662,24 @@ textarea#line:focus { border-color: var(--accent); }
 textarea#line::placeholder { color: var(--muted); }
 .line-mirror.multi { padding: 6px 14px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: hidden; scrollbar-gutter: stable; color: var(--fg); }
 .line-mirror .desc { color: color-mix(in srgb, var(--fg) 58%, transparent); }
+
+/* Row actions: a selected or ticked row shrinks inward, Done slides in from the left and Delete from the right.
+   Click: green sweeps over the row and it pops (Done), or the row moves into the trash can (Delete). See lib/rowfx.ts. */
+.rows { overflow-x: hidden; }
+.row { position: relative; --act-w: 64px; }
+.row.acts { margin-inline: calc(var(--act-w) + 8px); }
+.act { position: absolute; top: 0; bottom: 0; width: var(--act-w); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; font: inherit; font-size: 11px; font-weight: 700; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity var(--fade) ease, background var(--fade) ease; }
+.act.ok { right: calc(100% + 8px); color: var(--done); border-color: color-mix(in srgb, var(--done) 55%, transparent); background: color-mix(in srgb, var(--done) 14%, var(--bg-card)); }
+.act.del { left: calc(100% + 8px); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 14%, var(--bg-card)); }
+.act.ok:hover { background: color-mix(in srgb, var(--done) 28%, var(--bg-card)); }
+.act.del:hover { background: color-mix(in srgb, var(--danger) 28%, var(--bg-card)); }
+.row.acts > .act { opacity: 1; pointer-events: auto; }
+.row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; }
+.row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
+.fx-veil { position: absolute; inset: 0; border-radius: inherit; opacity: .9; pointer-events: none; }
+.confetti { position: fixed; z-index: 200; width: 6px; height: 9px; margin: -4px 0 0 -3px; border-radius: 1px; pointer-events: none; }
+.chip.act-all.ok { color: var(--done); border-color: color-mix(in srgb, var(--done) 55%, transparent); }
+.chip.act-all.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.chip.act-all.ok:not(:disabled):hover { color: var(--bg); background: var(--done); }
+.chip.act-all.bad:not(:disabled):hover { color: #fff; background: var(--danger); }
+.chip.act-all:disabled { opacity: .4; }

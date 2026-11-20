@@ -35,6 +35,8 @@ pub struct Folder {
     pub name: String,
     /// Closed folders hide their members in the sidebar; the state is kept.
     pub collapsed: bool,
+    /// Hidden folders drop out of the sidebar unless the eye lists them again.
+    pub hidden: bool,
 }
 
 /// A folder with the number of live entries in the selected status that carry
@@ -46,7 +48,7 @@ pub struct FolderNode {
     pub count: i64,
 }
 
-const COLS: &str = "id, kind, name, collapsed";
+const COLS: &str = "id, kind, name, collapsed, hidden";
 
 fn map_folder(r: &Row) -> rusqlite::Result<Folder> {
     Ok(Folder {
@@ -54,6 +56,7 @@ fn map_folder(r: &Row) -> rusqlite::Result<Folder> {
         kind: r.get(1)?,
         name: r.get(2)?,
         collapsed: r.get(3)?,
+        hidden: r.get(4)?,
     })
 }
 
@@ -118,6 +121,17 @@ impl Db {
         self.conn.execute(
             "UPDATE folder SET collapsed = ?1 WHERE id = ?2",
             params![collapsed, id],
+        )?;
+        Ok(())
+    }
+
+    /// Hides a folder from the sidebar, or shows it again. Its members keep their own state.
+    pub fn set_folder_hidden(&self, id: i64, hidden: bool) -> Result<()> {
+        self.writable()?;
+        self.get_folder(id)?;
+        self.conn.execute(
+            "UPDATE folder SET hidden = ?1 WHERE id = ?2",
+            params![hidden, id],
         )?;
         Ok(())
     }

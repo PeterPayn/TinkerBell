@@ -39,6 +39,7 @@
   let error = $state("");
 
   const hider = createHider((id, hidden) => api.setTagHidden(id, hidden), () => onchange());
+  const folderHider = createHider((id, hidden) => api.setFolderHidden(id, hidden), () => onchange());
 
   // Tags are a flat list (no tag inside a tag). Hidden ones drop out unless the eye lists them.
   const shown = $derived(showHidden ? tags : tags.filter((t) => !t.hidden));
@@ -68,6 +69,8 @@
     if (byId.get(dragId)?.folder_id !== folderId) run(() => api.setTagFolder(dragId, folderId));
   };
   const roots = $derived(shown);
+  // Hidden folders (and with them their tags) drop out unless the eye lists them again.
+  const shownFolders = $derived(showHidden ? folders : folders.filter((f) => !f.hidden));
   const folderIds = $derived(new Set(folders.map((f) => f.id)));
   const loose = $derived(roots.filter((t) => t.folder_id === null || !folderIds.has(t.folder_id)));
 
@@ -127,15 +130,17 @@
 {/snippet}
 
 <div class="folders" data-help="tags">
-  {#each folders as f (f.id)}
+  {#each shownFolders as f (f.id)}
     {@const inside = roots.filter((t) => t.folder_id === f.id)}
-    <div class="f-group">
-      <FolderRow folder={f} kind="tag" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={tags.filter((t) => t.folder_id === f.id).map((t) => t.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
-      {#if !f.collapsed}
-        <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
-          {#each inside as t (t.id)}{@render node(t)}{/each}
-        </ul>
-      {/if}
+    <div class="f-item f-group" class:fading={folderHider.isFading(f.id)} class:is-hidden={f.hidden}>
+      <div class="f-collapse">
+        <FolderRow folder={f} kind="tag" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={tags.filter((t) => t.folder_id === f.id).map((t) => t.id)} {onchange} {onundo} onfile={fileInto(f.id)} onhide={() => folderHider.press(f.id, f.hidden)} hidePending={folderHider.isPending(f.id)} />
+        {#if !f.collapsed}
+          <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
+            {#each inside as t (t.id)}{@render node(t)}{/each}
+          </ul>
+        {/if}
+      </div>
     </div>
   {/each}
   <ul class="f-tree">

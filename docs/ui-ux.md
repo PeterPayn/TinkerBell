@@ -56,6 +56,8 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Folders (owner rule, 2026-11-20)
 
+- Folder names are normal weight. The section headlines (Status, Tags, People) are the bold, bigger level and sit further left than the folders (owner rule, 2026-11-20).
+- A folder has the same hover eye as a tag or person: 2 second pending state, fade, then hidden. A hidden folder takes its tags or people with it; the eye in the section header lists it again, muted. Its members keep their own hidden state. Spark chips follow the tag's own state only (owner rule, 2026-11-20).
 - Folders live inside the Tags and People sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. Entries are never attached to a folder. The caret opens or closes it (the state is kept). Clicking the name filters by any tag (or person) inside it (OR); it combines with the other filters (AND). Like tags: a plain click selects only that folder, Ctrl+click adds it to the other filters. It shows as a folder-icon chip in the filter row. The "+" in the Tags and People headers opens a small menu: "+ Tag" (or "+ Person"), a divider, "+ Folder". The menu stays inside the window.
 - Tags are a flat list: no tag inside a tag, nowhere in the UI.
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
@@ -88,6 +90,15 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.
+
+## Row actions: Done and Delete (owner rule, 2026-11-20)
+
+- A selected or ticked row shrinks inward from both ends. Done (green, check) slides in on the left, Delete (red, trash can) on the right. Each button acts on its own row only. The animations live in `ui/src/lib/rowfx.ts`; styling in the theme.
+- Done: the other button slides out, green sweeps over the row left to right, the row pops and vanishes with a little confetti. Delete: the other button slides out, the row moves right into the trash can, which grows a bit, then both vanish. Rows below glide up.
+- In Done the left button is Reopen; in Deleted it is Restore and there is no right button.
+- "Done all" and "Delete all" in the filter line act on all ticked entries, ask first, then play the same animations on every row, the starts staggered from the top.
+- Whenever the selected row leaves the list (done, deleted, filter, search), the next row below is selected, or the one above when it was the last. Blurred private rows are skipped.
+- Rows below always glide into place; no jumping when the list gets shorter. With reduced motion everything is instant.
 
 ## Filters
 
