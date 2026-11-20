@@ -2,8 +2,9 @@
   import { onMount } from "svelte";
   import { api, type SettingValues, type SettingsView, type ShellStatus } from "./lib/api";
   import { setThemeChoice } from "./lib/theme";
+  import Database from "./Database.svelte";
 
-  let { ondatabase }: { ondatabase: () => void } = $props();
+  let { onimported }: { onimported: (message: string) => void } = $props();
 
   let view = $state<SettingsView | null>(null);
   let status = $state<ShellStatus | null>(null);
@@ -239,11 +240,7 @@
       </span>
       {@render resetLink("holiday_state")}
     </div>
-    <div class="set-row">
-      <span class="set-label">Database<small>Last backup: {backup ?? "none yet"}</small></span>
-      <span class="set-field"><button type="button" class="chip" onclick={ondatabase}>Change location…</button></span>
-      <span></span>
-    </div>
+    <Database {onimported} {backup} />
   {:else if !message}
     <p class="d-note">Loading…</p>
   {/if}
