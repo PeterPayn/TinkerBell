@@ -52,7 +52,6 @@ export type BriefAnswer = "yes" | "not_today" | "snooze";
 export interface Tag {
   id: number;
   name: string;
-  parent_id: number | null;
   color: string | null;
   pinned: boolean;
   use_count: number;
@@ -91,9 +90,8 @@ export interface PersonCount extends Person {
   count: number;
 }
 
-/** A tag in the tag tree: effective color and entries in it and below. */
+/** A tag in the sidebar: how many live entries (of the selected status) carry it. */
 export interface TagNode extends Tag {
-  color_effective: string | null;
   count: number;
 }
 
@@ -339,12 +337,9 @@ export const api = {
   detachTag: (entryId: number, tagId: number) =>
     call<null>("detach_tag", { entry_id: entryId, tag_id: tagId }),
   recentEntries: (limit = 20) => call<Entry[]>("recent_entries", { limit }),
-  tagTree: (list: List = "all") => call<TagNode[]>("tag_tree", { list }),
-  createTag: (name: string, parentId: number | null = null) =>
-    call<Tag>("create_tag", { name, parent_id: parentId }),
+  tagCounts: (list: List = "all") => call<TagNode[]>("tag_counts", { list }),
+  createTag: (name: string) => call<Tag>("create_tag", { name }),
   renameTag: (id: number, name: string) => call<Tag>("rename_tag", { id, name }),
-  moveTag: (id: number, parentId: number | null) =>
-    call<Tag>("move_tag", { id, parent_id: parentId }),
   reorderTag: (id: number, targetId: number, after: boolean) => call<null>("reorder_tag", { id, target_id: targetId, after }),
   setTagColor: (id: number, color: string | null) => call<Tag>("set_tag_color", { id, color }),
   setTagPinned: (id: number, pinned: boolean) => call<Tag>("set_tag_pinned", { id, pinned }),

@@ -73,7 +73,7 @@
   // Folders group tags, and separately persons, in the sidebar. Their numbers follow the status too.
   let tagFolders = $state<FolderNode[]>([]);
   let personFolders = $state<FolderNode[]>([]);
-  const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
+  const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color])));
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
@@ -389,15 +389,7 @@
   async function applyDropTag(ids: number[], tagId: number) {
     const target = tags.find((t) => t.id === tagId);
     if (!target) return;
-    const parentOf = new Map(tags.map((t) => [t.id, t.parent_id]));
-    const viewing = (t: number | null): boolean => {
-      while (t !== null) {
-        if (filters.includes(t)) return true;
-        t = parentOf.get(t) ?? null;
-      }
-      return false;
-    };
-    // Tag names repeat under different parents, so read the real tag ids of each entry.
+    const viewing = (t: number) => filters.includes(t);
     const plan: { id: number; add: number[]; drop: number[] }[] = [];
     try {
       for (const id of ids) {
@@ -505,7 +497,7 @@
   }
 
   async function loadTags() {
-    tags = await api.tagTree(list);
+    tags = await api.tagCounts(list);
     tagFolders = await api.folderNodes("tag", list);
     if (tagFolderFilters.some((id) => !tagFolders.some((f) => f.id === id))) tagFolderFilters = tagFolderFilters.filter((id) => tagFolders.some((f) => f.id === id));
     // A filter on a deleted tag drops out.
@@ -573,7 +565,7 @@
 
   async function addTag(name: string) {
     try {
-      await api.createTag(name, null);
+      await api.createTag(name);
     } catch (e) {
       say(String(e));
     }
@@ -796,7 +788,7 @@
       {#each filters as id (id)}
         {@const t = tags.find((x) => x.id === id)}
         {#if t}
-          <button type="button" class="chip tagchip on" style:--tag-color={t.color_effective ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
         {/if}
       {/each}
       {#each tagFolderFilters as id (id)}
