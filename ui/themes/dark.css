@@ -510,7 +510,6 @@ label.set-label { cursor: pointer; }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.d-review.gone { opacity: 0; pointer-events: none; }
 .row { transition: opacity var(--fade) ease, background var(--fade) ease; }
 .row.leaving { opacity: 0; pointer-events: none; }
 
@@ -566,3 +565,9 @@ label.set-label { cursor: pointer; }
 .d-actions { flex-wrap: nowrap; }
 .d-actions .d-date { flex: 0 1 auto; }
 .d-actions .d-delete { margin-left: auto; }
+
+/* The Inbox review button shows for every Inbox entry in any list; it fades and folds in and out (owner rule, 2026-11-20). */
+.d-review-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--fade) ease, opacity var(--fade) ease; }
+.d-review-wrap.open { grid-template-rows: 1fr; opacity: 1; }
+.d-review-inner { min-height: 0; overflow: hidden; }
+.d-review:focus-visible { outline-offset: -3px; }

@@ -18,7 +18,7 @@
     onchange: () => void;
     ondeleted: (id: number) => void;
     onclose: () => void;
-    /** Inbox list only: removes the entry from the Inbox and opens the next one. */
+    /** Removes the entry from the Inbox and opens the next one. Shown for every entry that is in the Inbox, in any list. */
     reviewNext?: () => void;
   } = $props();
 
@@ -246,7 +246,11 @@
   </header>
 
   {#if reviewNext}
-    <button type="button" class="d-review" class:gone={!d?.inbox} disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Remove from inbox and review next item</button>
+    <div class="d-review-wrap" class:open={!!d?.inbox}>
+      <div class="d-review-inner">
+        <button type="button" class="d-review" disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Remove from inbox and review next item</button>
+      </div>
+    </div>
   {/if}
 
   {#if error}<p class="info">{error}</p>{/if}

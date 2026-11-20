@@ -604,7 +604,8 @@
     selected = r.id;
   }
 
-  // Inbox review: the entry loses its Inbox flag and fades out, the next one opens at once, then the gap closes smoothly.
+  // Inbox review: the entry loses its Inbox flag, the next one opens at once. In the Inbox list the row fades out and the gap closes smoothly;
+  // in any other list the row stays and the next row opens.
   const fadeMs = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
   let leavingId = $state<number | null>(null);
   async function reviewNext() {
@@ -612,7 +613,8 @@
     if (id === null || leavingId !== null) return;
     const i = rows.findIndex((r) => r.id === id);
     const next = rows[i + 1] ?? rows[i - 1] ?? null;
-    leavingId = id;
+    const leaves = list === "inbox";
+    if (leaves) leavingId = id;
     try {
       await api.updateEntry(id, { inbox: false });
     } catch (e) {
@@ -621,7 +623,7 @@
       return;
     }
     if (next) await open(next);
-    else selected = null;
+    else if (leaves) selected = null;
     await tick();
     document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     await new Promise((done) => setTimeout(done, fadeMs()));
@@ -870,7 +872,7 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={list === "inbox" ? reviewNext : undefined} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={reviewNext} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}

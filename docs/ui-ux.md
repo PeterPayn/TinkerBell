@@ -103,7 +103,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 ## Entry panel and Inbox review (owner rule, 2026-11-19)
 
 - Private, Inbox and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
-- In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
+- (owner rule, 2026-11-20) The button shows for every entry that is in the Inbox, whatever list or filter is open, and fades and folds smoothly in and out when moving between entries with and without it. In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
 - Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
 
 ## Scrollbars and entry panel (owner rule, 2026-11-20)
