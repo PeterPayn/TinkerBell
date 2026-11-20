@@ -55,7 +55,7 @@ The laptop is the system of record. The phone only carries entries.
 - Lines are stored only on the phone, in the page's local storage.
 - Each line gets a unique ID and a timestamp when it is typed.
 - One list of phone-made lines and laptop entries: tick, filter, swipe to delete, tap to edit (see "One list, two-way").
-- Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade; rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
+- Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Hosting: GitHub Pages from this repo, folder `phone/`, published by the manual workflow
   `pocket-spark-pages` (Actions, run it from the Actions tab). The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
