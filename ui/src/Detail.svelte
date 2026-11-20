@@ -149,8 +149,11 @@
     if (JSON.stringify(before) === JSON.stringify(after)) return;
     onundo?.(label, async () => {
       if (before.status !== after.status) await api.setStatus(eid, before.status as Status);
-      if (before.priv !== after.priv || before.inbox !== after.inbox || before.important !== after.important)
-        await api.updateEntry(eid, { private: before.priv, inbox: before.inbox, important: before.important });
+      const flags: { private?: boolean; inbox?: boolean; important?: boolean } = {};
+      if (before.priv !== after.priv) flags.private = before.priv;
+      if (before.inbox !== after.inbox) flags.inbox = before.inbox;
+      if (before.important !== after.important) flags.important = before.important;
+      if (Object.keys(flags).length) await api.updateEntry(eid, flags);
       if (before.due !== after.due) await api.updateEntry(eid, { follow_up_at: before.due });
       if (before.until !== after.until || before.never !== after.never) await api.updateEntry(eid, { snooze_until: before.until, snooze_never: before.never });
       for (const t of after.tags.filter((x) => !before.tags.includes(x))) await api.detachTag(eid, t);
