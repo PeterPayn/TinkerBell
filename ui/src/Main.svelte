@@ -828,13 +828,9 @@
     {#if rows.length > 0}
       <div class="selbar" data-help="move">
         <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : "Tick entries to act on them"}</span>
+        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
         <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
         <span class="selact" role="group" aria-label="Act on selected entries">
-          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "open", "Open")}>Open</button>
-          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "waiting", "Waiting")}>Waiting</button>
-          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "done", "Done")}>Done</button>
-          <button type="button" class="chip" disabled={checked.size === 0 || list === "deleted"} onclick={() => dropStatus(ticked(), "dropped", "Dropped")}>Drop</button>
           {#if list === "deleted"}
             <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
           {:else}
