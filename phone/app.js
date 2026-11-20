@@ -75,9 +75,14 @@ const clean = (t) => t.replace(/[\t\r\n]+/g, " ").trim();
 const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
 
 // ---- toast with optional action
+// The fade time lives in style.css (--fade); code that waits for a fade reads it from there.
+const FADE_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
+
 let toastTimer;
+let toastClear;
 function toast(message, action) {
   clearTimeout(toastTimer);
+  clearTimeout(toastClear);
   els.toast.replaceChildren(document.createTextNode(message));
   if (action) {
     const b = document.createElement("button");
@@ -87,10 +92,16 @@ function toast(message, action) {
     b.onclick = () => { action.run(); hideToast(); };
     els.toast.append(b);
   }
-  els.toast.hidden = false;
+  els.toast.classList.add("on");
   toastTimer = setTimeout(hideToast, 6000);
 }
-function hideToast() { els.toast.replaceChildren(); }
+// The toast fades out first; its content goes only after that.
+function hideToast() {
+  clearTimeout(toastTimer);
+  els.toast.classList.remove("on");
+  clearTimeout(toastClear);
+  toastClear = setTimeout(() => els.toast.replaceChildren(), FADE_MS + 50);
+}
 
 // ---- confirm popup (no browser dialogs)
 function ask(text, yesLabel, noLabel = "Cancel") {
@@ -146,6 +157,57 @@ function passes(it) {
 
 function filterActive() { return filter.source !== "all" || filter.tag !== "" || filter.due || filter.imp; }
 
+// Updates the list in place: kept rows are patched (so their colours fade), new rows fade in,
+// removed rows fade out and then close their space.
+let firstRender = true;
+function patchRow(old, fresh) {
+  for (const c of ["done", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
+  for (const sel of [".dot", ".when"]) {
+    const o = old.querySelector(sel);
+    const n = fresh.querySelector(sel);
+    const changed = o.textContent !== n.textContent;
+    o.className = n.className;
+    o.textContent = n.textContent;
+    if (changed && sel === ".when") { o.classList.remove("flash"); void o.offsetWidth; o.classList.add("flash"); }
+  }
+  old.querySelector(".box").textContent = fresh.querySelector(".box").textContent;
+  const ot = old.querySelector(".text");
+  const nt = fresh.querySelector(".text");
+  if (ot.innerHTML !== nt.innerHTML) ot.replaceChildren(...nt.childNodes);
+}
+
+function leave(li) {
+  li.style.height = li.offsetHeight + "px"; // a fixed height lets the space close smoothly
+  void li.offsetHeight;
+  li.classList.add("leaving");
+  setTimeout(() => li.remove(), FADE_MS * 2 + 60);
+}
+
+function syncList(rows) {
+  const prev = new Map();
+  for (const li of els.list.children) if (!li.classList.contains("leaving")) prev.set(li.dataset.key, li);
+  const keep = new Set();
+  const ordered = rows.map((fresh) => {
+    const key = fresh.dataset.key;
+    keep.add(key);
+    const old = prev.get(key);
+    if (!old) {
+      if (!firstRender) fresh.classList.add("entering");
+      return fresh;
+    }
+    patchRow(old, fresh);
+    return old;
+  });
+  for (const [key, li] of prev) if (!keep.has(key)) leave(li);
+  let cur = els.list.firstElementChild;
+  for (const li of ordered) {
+    while (cur && cur.classList.contains("leaving")) cur = cur.nextElementSibling;
+    if (cur === li) cur = cur.nextElementSibling;
+    else els.list.insertBefore(li, cur);
+  }
+  firstRender = false;
+}
+
 function render() {
   const sent = new Set(state.sent);
   const now = Math.floor(Date.now() / 1000);
@@ -153,11 +215,11 @@ function render() {
   const shown = items.filter(passes);
   // Open entries first, ticked ones below (only matters for "All").
   shown.sort((x, y) => Number(x.done) - Number(y.done));
-  els.list.replaceChildren(
-    ...shown.map((it) => {
+  const rows = shown.map((it) => {
       const li = document.createElement("li");
       li.dataset.kind = it.kind;
       li.dataset.id = it.id;
+      li.dataset.key = it.kind + ":" + it.id;
       li.className = (it.done ? "done " : "") + (it.kind === "own" && it.id === editingId ? "editing" : "");
       // Status dot: none while Open (the slot stays), blue Waiting, green Done.
       const dot = document.createElement("span");
@@ -196,8 +258,8 @@ function render() {
         li.append(gap);
       }
       return li;
-    }),
-  );
+  });
+  syncList(rows);
   const status = { open: els.fOpen, waiting: els.fWaiting, done: els.fDone, all: els.fAll };
   for (const [k, b] of Object.entries(status)) b.classList.toggle("on", filter.status === k);
   els.fMore.classList.toggle("active", filterActive());
@@ -340,6 +402,7 @@ function renderSuggest() {
     ? pool.filter((n) => !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
     : [];
   els.suggest.hidden = hits.length === 0;
+  if (!hits.length) return; // the old chips stay while the bar fades and closes
   els.suggest.replaceChildren(
     ...hits.map((n) => {
       const b = document.createElement("button");
@@ -489,7 +552,7 @@ function closeSheet() {
   clearInterval(cycle);
   cycle = null;
   els.sheet.hidden = true;
-  els.qr.replaceChildren();
+  setTimeout(() => { if (els.sheet.hidden) els.qr.replaceChildren(); }, FADE_MS + 50); // after the fade
   wake?.release?.().catch(() => {});
   wake = null;
 }
