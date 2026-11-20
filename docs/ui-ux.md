@@ -7,7 +7,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
-- A list of "all of them" (all tags, all people) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20).
+- A list of "all of them" (all tags, all people) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20). A click on the button that opened it closes it for good, and the list never closes because its own window was just shown (owner rule, 2026-11-20).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
 ## Transitions are always smooth (owner rule, 2026-11-19)
