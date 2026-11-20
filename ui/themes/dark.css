@@ -703,6 +703,12 @@ textarea#line::placeholder { color: var(--muted); }
 .receipt { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .receipt b { color: var(--accent); font-size: 20px; letter-spacing: 0.2em; font-weight: 600; }
 .recv .receipt { text-align: left; }
+.receipt-box { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 12px auto 0; padding: 10px 16px; width: fit-content; max-width: 100%; box-sizing: border-box; background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); }
+.receipt-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.receipt-code { font-size: 26px; line-height: 1.1; letter-spacing: 0.25em; padding-left: 0.25em; font-weight: 600; color: var(--accent); }
+.receipt-hint { font-size: 12px; color: var(--muted); text-align: center; }
+.qr-how { text-align: center; margin: 10px 0 0; }
+.qr-btns { justify-content: center; margin-top: 14px; }
 .recv-list { margin: 10px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
 .recv-item { padding: 8px 12px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); font-size: 14px; animation: materialize calc(var(--fade) * 2.5) ease both; }
 @keyframes materialize { from { opacity: 0; transform: scale(0.92) translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }

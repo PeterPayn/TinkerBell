@@ -75,12 +75,18 @@
   {#if step === "qr"}
     <div class="qr-view" aria-hidden="true">{@html svg}</div>
     <p class="d-note qr-info">{failure || info}</p>
-    {#if code}<p class="receipt">Receipt code <b>{code}</b>. The phone shows the same code when it has everything.</p>{/if}
+    {#if code}
+      <div class="receipt-box">
+        <span class="receipt-label">Receipt code</span>
+        <b class="receipt-code">{code}</b>
+        <span class="receipt-hint">The phone shows the same code once it has everything.</span>
+      </div>
+    {/if}
     {#if box && box.private_skipped > 0}
       <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
     {/if}
-    <p class="d-note">On the phone: Pocket Spark, Get from laptop, then point the camera at these codes.</p>
-    <div class="confirm-btns">
+    <p class="d-note qr-how">Phone: Pocket Spark, Get from laptop, point the camera here.</p>
+    <div class="confirm-btns qr-btns">
       <button type="button" class="chip" onclick={onclose}>Close</button>
       <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>
     </div>
