@@ -26,24 +26,25 @@ Goal: when the owner says "pitch and screenshots", send him a ready pack he can 
 
 ## Current pitch
 
+The owner's own wording (2026-11-20). Keep it; change only what the tracker makes outdated.
+
 ```
-TinkerBell 🧚 The little companion app that makes sure you never forget stuff. Free, and going open source.
+TinkerBell 🧚 The little companion app that makes sure you never forget your stuff again. Free, and going open source.
 
-• Fully offline: no cloud, no account, no install
+• Fully offline: no cloud, no account, no install, local files only
 • Portable and tiny: one lightweight file, runs from anywhere
-• Your data stays in one local file on your disk, with daily backups
 
-Something pops into your head at work? Press Win+Y, type it, hit Enter. Saved, and you never left your work program. All keyboard.
+Something pops into your head? Press Win+Y, type it, hit Enter. Saved, and you never left your work program. All keyboard, takes only a moment.
 
-• Capture: one line, with #tags, +people and a due date
+• Capture: one line, with optional #tags, +people and a due date
 • Start of day: morning brief with what is due, overdue and left untouched
 • End of day: review the day, confetti for what you finished
 • Reminders: snooze by workdays, repeating items, "waiting for Tony" tracking
 • Find it: search, filter by tag and person, important items on top
 • Private: hide it from screen capture and screen sharing, blur private entries
 • Phone companion (optional, fully functional): capture on your phone, transfer by QR code. Air-gapped
-• Add entries to your calendar, import and export CSV
-• Updates keep your data
+• Add entries to your calendar, import export functions
+• Seamless updates, your data is kept
 
 Want a copy? Tell me.
 PeterPain Studios
