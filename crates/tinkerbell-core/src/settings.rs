@@ -46,6 +46,8 @@ pub struct Settings {
     pub database: String,
     /// State whose public holidays the snooze hint uses (two-letter code, e.g. "SN").
     pub holiday_state: String,
+    /// Private entries tagged ToPhone go to the phone too. Default: never.
+    pub phone_private: bool,
 }
 
 impl Default for Settings {
@@ -64,6 +66,7 @@ impl Default for Settings {
             autostart: false,
             database: String::new(),
             holiday_state: "SN".to_string(),
+            phone_private: false,
         }
     }
 }

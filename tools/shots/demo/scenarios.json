@@ -1,7 +1,7 @@
 {
   "viewport": [
-    1100,
-    720
+    1440,
+    860
   ],
   "scale": 1.25,
   "shots": [
@@ -9,8 +9,8 @@
       "name": "bar-brief-prompt",
       "path": "/bar.html",
       "viewport": [
-        640,
-        144
+        960,
+        110
       ],
       "steps": [
         [
@@ -23,8 +23,8 @@
       "name": "bar-typed",
       "path": "/bar.html",
       "viewport": [
-        640,
-        144
+        960,
+        110
       ],
       "steps": [
         [
@@ -42,7 +42,7 @@
         [
           "type",
           "#line",
-          "Call Eva about the crew schedule #crew-prep"
+          "Call Pepper about the Stark Expo budget #stark-expo +pepper"
         ],
         [
           "wait",
@@ -54,8 +54,8 @@
       "name": "main-all",
       "path": "/main.html",
       "viewport": [
-        1100,
-        720
+        1440,
+        860
       ],
       "steps": [
         [
@@ -64,7 +64,7 @@
         ],
         [
           "click",
-          ".list:has-text('All')"
+          ".list:has-text('All open')"
         ],
         [
           "wait",
@@ -76,8 +76,8 @@
       "name": "main-detail",
       "path": "/main.html",
       "viewport": [
-        1100,
-        720
+        1440,
+        860
       ],
       "steps": [
         [
@@ -94,7 +94,7 @@
         ],
         [
           "click",
-          ".row-hit:has-text('Waiting for Eva')"
+          ".row-hit:has-text('Waiting for Tony')"
         ],
         [
           "wait",

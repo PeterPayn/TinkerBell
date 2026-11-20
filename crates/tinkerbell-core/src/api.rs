@@ -133,6 +133,9 @@ struct CreateEntry {
     phone_id: Option<String>,
     #[serde(default)]
     phone_created: Option<i64>,
+    /// The second the line was ticked off on the phone: it arrives done.
+    #[serde(default)]
+    phone_done_at: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -230,6 +233,28 @@ struct PhoneIds {
 }
 
 #[derive(Deserialize)]
+struct EntryIds {
+    ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+struct PhoneCloseSeen {
+    phone_id: String,
+    done_at: i64,
+}
+
+#[derive(Deserialize)]
+struct PhoneApply {
+    marks: Vec<crate::phone::PhoneMark>,
+}
+
+#[derive(Deserialize)]
+struct PhoneConfirm {
+    ids: Vec<i64>,
+    delete: bool,
+}
+
+#[derive(Deserialize)]
 struct Name {
     name: String,
 }
@@ -257,6 +282,12 @@ struct Reorder {
 struct MoveTag {
     id: i64,
     parent_id: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct HideItem {
+    id: i64,
+    hidden: bool,
 }
 
 #[derive(Deserialize)]
@@ -312,6 +343,8 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "schema_version" => out(db.schema_version()?),
         "settings_view" => out(db.settings_view()?),
+        "welcome_pending" => out(db.welcome_pending()?),
+        "welcome_done" => out(db.finish_welcome()?),
         "set_setting" => {
             let a: SetSetting = args(name, value)?;
             db.apply_setting(&a.key, &a.value)?;
@@ -340,6 +373,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             )?;
             if let Some(phone_id) = &a.phone_id {
                 db.phone_mark(phone_id, id, a.phone_created.unwrap_or(0))?;
+                if let Some(done_at) = a.phone_done_at {
+                    db.phone_close(id, done_at)?;
+                }
             }
             for person_id in &a.person_ids {
                 db.attach_person(id, *person_id)?;
@@ -354,6 +390,17 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                 )?;
             }
             out(db.get_entry(id)?)
+        }
+        "phone_outbox" => out(db.phone_outbox()?),
+        "phone_confirm" => {
+            let a = args::<PhoneConfirm>(name, value)?;
+            out(db.phone_confirm(&a.ids, a.delete)?)
+        }
+        "phone_apply" => out(db.phone_apply(&args::<PhoneApply>(name, value)?.marks)?),
+        "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
+        "phone_close_seen" => {
+            let a = args::<PhoneCloseSeen>(name, value)?;
+            out(db.phone_close_seen(&a.phone_id, a.done_at)?)
         }
         "phone_seen" => out(db.phone_seen(&args::<PhoneIds>(name, value)?.ids)?),
         "get_entry" => out(db.get_entry(args::<Id>(name, value)?.id)?),
@@ -444,6 +491,16 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: PinTag = args(name, value)?;
             db.set_tag_pinned(a.id, a.pinned)?;
             out(db.get_tag(a.id)?)
+        }
+        "set_tag_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_tag_hidden(a.id, a.hidden)?;
+            out(db.get_tag(a.id)?)
+        }
+        "set_person_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_person_hidden(a.id, a.hidden)?;
+            out(db.get_person(a.id)?)
         }
         "set_tag_color" => {
             let a: TagColor = args(name, value)?;

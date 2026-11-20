@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { ms } from "./lib/motion";
   // KEEP IN SYNC: change this page whenever a workflow or shortcut changes (see CLAUDE.md).
   import { onMount } from "svelte";
   import { api } from "./lib/api";
@@ -74,7 +76,8 @@
       cat: "Entries and lists",
       title: "Sort and work through entries",
       steps: [
-        "Inbox holds what is not sorted yet. Open the entry, add tags, and it leaves the Inbox.",
+        "Inbox holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Remove from inbox and review next item\". The entry fades out and the next one opens, so you can work through the Inbox with few clicks.",
+        "Private, Inbox and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
         "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and persons count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list.",
@@ -90,6 +93,7 @@
         "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
         "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
+        "Hide: hover a tag or person and click the eye left of its dot. After 2 seconds it fades away; click the struck eye before that to keep it. The eye left of the + in the header lists hidden ones again (muted); click their struck eye to bring them back. Hidden tags and persons are not offered on Spark, but typing them still works.",
       ],
     },
     {
@@ -104,18 +108,18 @@
       title: "Hand off and follow up",
       steps: [
         "Type a name under Hand off. The entry becomes Waiting and shows the name.",
-        "Set a follow-up date. When it comes, the entry shows up in Review.",
+        "Set a follow-up date. When it comes, the entry shows up in the Inbox.",
         "Take back returns it to Open.",
       ],
     },
     {
       id: "reminders",
       cat: "Reminders and dates",
-      title: "Reminders and Review",
+      title: "Reminders and the Inbox",
       steps: [
-        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
+        "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, the Inbox).",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
-        "Review lists old open entries, old waiting entries, ended snoozes and the Inbox.",
+        "The Inbox lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
       ],
     },
     {
@@ -125,7 +129,7 @@
       steps: [
         "Type #every:day, #every:weekdays, #every:mon (any weekday) or #every:month in the line, or use Repeat in the detail panel.",
         "The schedule is fixed. A new copy comes on each date, whether or not the last one is closed. After a long break you get one copy, not a pile.",
-        "When two copies are open, Review asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
+        "When two copies are open, the Inbox asks: Pause this schedule? Ignoring it keeps the schedule running. Resume is in the detail panel.",
         "Choosing Does not repeat ends the schedule. Existing copies stay.",
       ],
     },
@@ -193,6 +197,11 @@
         "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
         "Click Scan phone entries in the Phone section of TinkerBell's sidebar and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes and it drops those lines: they disappear from the list, and Undo drop on the phone brings them back for 3 days, then they are gone for good. Scanning the same lines again adds nothing twice.",
+        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Click Send to phone in the Phone section. TinkerBell shows codes with your tag and person names and the tagged entries.",
+        "On the phone tap Get from laptop and point the camera at the codes. Your tags and persons then appear as suggestions while you type # or +, and the entries join your phone's list (a small label says Phone or Laptop).",
+        "Back at the laptop, click Done. TinkerBell asks whether the phone got the entries: keep them here (the ToPhone tag comes off) or delete them here (they go to Deleted). Not yet leaves them tagged.",
+        "The phone has one list. Tick any row, phone-made or from the laptop. Open (open and waiting), Waiting, Done and All switch what shows; Search finds text in every row; Filter narrows by source, tag (phone-made lines), due and importance. Each row shows its due time in plain words (the follow-up date, else the snooze time); the status dot is blue for Waiting, green for Done and empty for Open. Everything ticked travels back in one Send to laptop: phone-made lines arrive here already done (tag PhoneDrop, not in the Inbox, with the time you ticked them) and laptop entries are marked done here. The phone asks once whether it worked. On yes, everything it sent leaves the phone; laptop entries you did not tick stay. If you want a phone-made task on the phone again, tag it ToPhone here and send it.",
+        "On a laptop entry the ⋯ button sets Waiting, Important or a snooze time (Later today, Tomorrow morning, In 3 working days, Next Monday, or clear it). These changes travel back with the next Send to laptop and are applied here, like ticks. Phone-made lines get Important by typing #important. Entries ticked off on the phone travel back with the next Send to laptop and are marked done here. Private entries stay on the laptop unless you turn on Send private entries to the phone in Settings.",
       ],
     },
     {
@@ -278,10 +287,10 @@
   {#each groups as g (g.cat)}
     {@const open = filtering || openCats.has(g.cat)}
     <button type="button" class="help-cat" aria-expanded={open} onclick={() => toggle(g.cat)}>
-      <span class="caret">{open ? "▾" : "▸"}</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
+      <span class="caret" class:open>▸</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
     </button>
     {#if open}
-      <div class="help-cat-body">
+      <div class="help-cat-body" transition:slide={{ duration: filtering ? 0 : ms() }}>
         {#each g.list as w (w.id)}
           <h2 class="brief-h">{w.title}</h2>
           {#if w.keys}
