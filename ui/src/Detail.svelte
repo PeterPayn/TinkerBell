@@ -315,7 +315,7 @@
         {#if dueDate}<button type="button" class="chip" onclick={() => setDue("")}>Clear</button>{/if}
       </div>
 
-      <span class="d-label" data-help="sort">Status: {d.status}</span>
+      <span class="d-label" data-help="sort">Status{d.status === "open" ? "" : `: ${d.status}`}</span>
       <div class="chips" data-help="sort">
         {#if d.status === "done" || d.status === "dropped"}
           <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
