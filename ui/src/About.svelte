@@ -6,6 +6,7 @@
   import about from "./lib/about.generated.json";
   import appLogo from "./assets/tinkerbell-large.png";
   import logo from "./assets/peterpain.png";
+  import kofi from "./assets/kofi.png";
 
   const KOFI_URL = "https://ko-fi.com/peterpain";
 
@@ -52,7 +53,7 @@
         <dt>Built with AI</dt><dd>TinkerBell was written with the help of AI directed and tested by PeterPain.</dd>
         <dt>Support</dt>
         <dd>
-          If TinkerBell helps you, you can <a href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>chip in for a coffee for the developer</a>.
+          If TinkerBell helps you, you may <a class="kofi-link" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>chip in for a coffee for the developer <img class="kofi" src={kofi} alt="Ko-fi" /></a>.
         </dd>
       </dl>
 
