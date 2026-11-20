@@ -785,7 +785,7 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
-      <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout} data-help="move" onclick={() => view("list")}>Tasks</button>
+      <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout && !showPhone} data-help="move" onclick={() => view("list")}>Tasks</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showPhone} data-help="phone" onclick={() => view("phone")}>Phone</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>

@@ -14,7 +14,7 @@ const finished = (a: Animation) => a.finished.then(() => undefined, () => undefi
 
 /** A tiny burst of confetti at a point. It lives on the page, so it outlasts the row. */
 function confetti(x: number, y: number) {
-  const colors = ["var(--done)", "var(--gold)", "var(--accent)", "var(--status-waiting)", "#fff"];
+  const colors = ["var(--done)", "var(--gold)", "var(--accent)", "var(--status-waiting)", "var(--ivory)"];
   for (let i = 0; i < 10; i++) {
     const bit = document.createElement("span");
     bit.className = "confetti";
