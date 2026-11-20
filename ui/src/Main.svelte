@@ -29,7 +29,7 @@
   import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
-  import { dayKey, dueLabel } from "./lib/snooze";
+  import { dayKey, dueLabel } from "../../phone/snooze.js";
   import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 

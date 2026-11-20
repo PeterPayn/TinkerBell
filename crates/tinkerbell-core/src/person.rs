@@ -534,7 +534,7 @@ mod tests {
         a.attach_person(e, p).unwrap();
         let csv = a.export_csv().unwrap();
         let b = db();
-        b.import_csv(&csv).unwrap();
+        b.import_csv("export.csv", &csv).unwrap();
         let id = b.list_entries(None).unwrap()[0].id;
         assert_eq!(b.persons_of_entry(id).unwrap()[0].name, "Chris");
     }

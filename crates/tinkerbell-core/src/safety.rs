@@ -14,9 +14,9 @@ pub const KEEP_BACKUPS: usize = 14;
 pub const LOG_MAX_BYTES: u64 = 1_000_000;
 pub const LOG_NAME: &str = "tinkerbell.log";
 
-/// Calendar date (UTC) of a unix time, as `YYYY-MM-DD`.
-pub fn civil_date(unix: i64) -> String {
-    let z = unix.div_euclid(86_400) + 719_468;
+/// Calendar date of a unix time, as `YYYY-MM-DD`. Pass the local offset for the local day (0 = UTC).
+pub fn civil_date(unix: i64, offset_secs: i32) -> String {
+    let z = (unix + i64::from(offset_secs)).div_euclid(86_400) + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
     let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
@@ -32,12 +32,15 @@ fn is_daily(name: &str) -> bool {
     name.len() == 24 && name.starts_with("tinkerbell-") && name.ends_with(".db")
 }
 
-/// Write `tinkerbell-YYYY-MM-DD.db` into `dir` unless today's exists, then
+/// Write `tinkerbell-YYYY-MM-DD.db` (local day, see `Db::set_local_offset`) into `dir` unless today's exists, then
 /// delete all but the newest `KEEP_BACKUPS`. Returns the new file, if any.
 /// `pre-upgrade-*` copies are never touched.
 pub fn daily_backup(db: &Db, dir: &Path) -> Result<Option<PathBuf>> {
     std::fs::create_dir_all(dir)?;
-    let target = dir.join(format!("tinkerbell-{}.db", civil_date(db.now())));
+    let target = dir.join(format!(
+        "tinkerbell-{}.db",
+        civil_date(db.now(), db.local_offset())
+    ));
     let made = if target.exists() {
         None
     } else {
@@ -85,7 +88,7 @@ pub fn log_line(dir: &Path, unix: i64, message: &str) {
         let _ = writeln!(
             f,
             "{} {unix} {}",
-            civil_date(unix),
+            civil_date(unix, 0),
             message.replace('\n', " | ")
         );
     }
@@ -97,9 +100,18 @@ mod tests {
 
     #[test]
     fn dates_are_right() {
-        assert_eq!(civil_date(0), "1970-01-01");
-        assert_eq!(civil_date(951_782_400), "2000-02-29");
-        assert_eq!(civil_date(1_763_424_000), "2025-11-18");
+        assert_eq!(civil_date(0, 0), "1970-01-01");
+        assert_eq!(civil_date(951_782_400, 0), "2000-02-29");
+        assert_eq!(civil_date(1_763_424_000, 0), "2025-11-18");
+    }
+
+    #[test]
+    fn the_day_follows_the_local_offset() {
+        // 2025-11-18 23:30 UTC is already the 19th at +01:00 and still the 18th at -05:00.
+        let late = 1_763_424_000 + 23 * 3600 + 1800;
+        assert_eq!(civil_date(late, 0), "2025-11-18");
+        assert_eq!(civil_date(late, 3600), "2025-11-19");
+        assert_eq!(civil_date(late, -5 * 3600), "2025-11-18");
     }
 
     #[test]

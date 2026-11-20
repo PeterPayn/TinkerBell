@@ -1,6 +1,7 @@
-// Snooze times and the plain-words due label for Pocket Spark. A plain-JS port of
-// ui/src/lib/snooze.ts (the laptop); tools/phone-snooze.test.mjs keeps the two equal.
-// Local time, unix seconds.
+// Snooze times, date helpers and the plain-words due label. One module for the laptop UI and
+// Pocket Spark (types: snooze.d.ts; tests: tools/snooze.test.mjs). Local time, unix seconds.
+// Every timed choice lands on a working day (Mon-Fri). Holidays are not skipped here; the
+// detail panel only hints (core `holidays`).
 
 export const SNOOZE_CHOICES = [
   ["later_today", "Later today"],
@@ -10,6 +11,9 @@ export const SNOOZE_CHOICES = [
 ];
 
 const MORNING_HOUR = 9;
+
+/** How many days ahead the morning brief looks for follow-ups. */
+export const SOON_DAYS = 7;
 const isWorkday = (d) => d.getDay() !== 0 && d.getDay() !== 6;
 
 function morning(base, addDays) {
@@ -17,7 +21,8 @@ function morning(base, addDays) {
   return Math.floor(d.getTime() / 1000);
 }
 
-function workingDaysAhead(base, n) {
+/** Calendar days from `base`'s day to the `n`-th working day (Mon-Fri) after it. */
+export function workingDaysAhead(base, n) {
   let days = 0;
   let left = n;
   while (left > 0) {
@@ -28,6 +33,7 @@ function workingDaysAhead(base, n) {
   return days;
 }
 
+/** Unix seconds for a timed choice; null for "never". */
 export function snoozeUntil(choice, nowSecs) {
   const now = new Date(nowSecs * 1000);
   switch (choice) {
@@ -65,4 +71,54 @@ export function dueLabel(when, nowSecs) {
   if (days < 14) return { text: `in ${days} days`, late: false };
   if (days < 60) return { text: `in ${Math.round(days / 7)} weeks`, late: false };
   return { text: `in ${Math.round(days / 30)} months`, late: false };
+}
+
+/** "YYYY-MM-DD" in local time, for a date input. */
+export function toInputDate(secs) {
+  if (secs === null || secs === undefined) return "";
+  const d = new Date(secs * 1000);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Local morning of a "YYYY-MM-DD" date; null when empty. */
+export function fromInputDate(value) {
+  if (!value) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  return Math.floor(new Date(y, m - 1, d, MORNING_HOUR).getTime() / 1000);
+}
+
+/** Local date of a moment as "YYYY-MM-DD" (the brief prompt's once-a-day key). */
+export function dayKey(nowSecs) {
+  return toInputDate(nowSecs);
+}
+
+/** Unix seconds of the end of the local day, `addDays` days after the one holding `nowSecs`. */
+export function endOfDay(nowSecs, addDays = 0) {
+  const d = new Date(nowSecs * 1000);
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + addDays + 1).getTime() / 1000) - 1;
+}
+
+/** Local hour (0-23) of a moment. */
+export function hourOf(nowSecs) {
+  return new Date(nowSecs * 1000).getHours();
+}
+
+/** The snooze choice that would land closest to the set time, as of now. A saved snooze keeps its date, so on a later day the highlight can move (3 working days becomes Tomorrow morning). */
+export function closestChoice(until, never, nowSecs) {
+  if (never) return "never";
+  if (until === null || until === undefined) return null;
+  let best = null;
+  let bestGap = Infinity;
+  // On a tie (two choices land on the same moment) "Later today" loses, since it often is not today any more.
+  for (const id of ["tomorrow", "in_3_days", "next_monday", "later_today"]) {
+    const t = snoozeUntil(id, nowSecs);
+    if (t === null) continue;
+    const gap = Math.abs(t - until);
+    if (gap < bestGap) {
+      best = id;
+      bestGap = gap;
+    }
+  }
+  return best;
 }

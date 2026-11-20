@@ -1,7 +1,7 @@
 // The Spark line syntax, shared by the capture bar and the phone import so both read a line the same way.
 //   #tag  #inbox  #private  #important  #due:fri  #every:mon     (people: see people.ts)
 import { api, type Rule, type Tag } from "./api";
-import { dayKey } from "./snooze";
+import { dayKey } from "../../../phone/snooze.js";
 
 export type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "private" | "important" | "due" | "every"; date?: string; rule?: Rule };
 

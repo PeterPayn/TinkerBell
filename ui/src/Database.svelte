@@ -60,6 +60,7 @@
         <p class="d-note">Last backup: {backup ?? "none yet"}</p>
         <p class="d-note">
           {info.default ? "This is the standard place, next to the exe." : "Chosen by you. The exe remembers it."}
+          {#if info.synced}<span class="db-warn"> Careful: this folder is synced by {info.synced}. Sync can damage a database file. A local folder is safer.</span>{/if}
           {#if info.read_only}<strong class="db-warn"> Read-only: this file is newer than this TinkerBell. Please update.</strong>{/if}
         </p>
       {/if}

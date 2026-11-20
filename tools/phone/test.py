@@ -85,7 +85,7 @@ def menu(page, label):
 
 def fresh(browser, base, settings=None):
     ctx = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True,
-                              color_scheme="dark", service_workers="block")
+                              color_scheme="dark")
     data = seed()
     if settings:
         data["settings"] = {**SETTINGS, **settings}

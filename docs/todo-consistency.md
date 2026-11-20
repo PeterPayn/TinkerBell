@@ -1,29 +1,14 @@
-# Consistency fixes (work orders N35–N38)
+# Consistency fixes (work orders N38)
 
 From the deep consistency check of 2026-11-20: things that are odd inside the repo or against common standards. Gunther accepted every fix except renaming the app (the "Tinker Bell" trademark question stays out of scope).
 
 ## How to work this file
 
-- Each section is one chunk in `tracker.md` (N35, N38). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
+- Each section is one chunk in `tracker.md` (N38). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
 - Line numbers are from 2026-11-20 and drift: grep for the quoted text first, then read the range.
 - Delete an item when it is done. Delete the file and its index line when it is empty (git keeps it).
 - Items marked **Ask** change behaviour Gunther will notice: put them in the plan as numbered questions with the default given here.
 - Decisions already taken (2026-11-20): Light and System themes come out until skins (v1.1); the list is called **Review** everywhere in the UI and docs (`inbox` stays as the code field and as `#inbox`); the phone app drops its service worker; the app IDs stay as they are (`app.tinkerbell.pocketspark`, `app.tinkerbell`: already set up in Play Console, Play only needs them unique).
-
-## N35 — Bugs and risky behaviour
-
-1. **Phone app runs stale code after updates.** `phone/sw.js` caches everything under the fixed name `pocket-spark-dev`, cache first; nothing renames it, so an updated app keeps serving the old `app.js` while `version.json` (not cached) shows the new number. Common name: stale service-worker cache. Fix (decided): remove the service worker. Delete `phone/sw.js`, the register line at the end of `phone/app.js` (grep `serviceWorker`), add a one-time unregister there (`navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister()))` plus `caches.keys()` delete) so installed phones clean up. Also drop `phone/manifest.webmanifest` and its `<link rel="manifest">` in `phone/index.html` (rule: no PWA). Update `tools/phone/test.py` and `docs/recipes/test-phone-app.md` if they touch the worker. Test: `make phone-test`; on the phone, install old APK then new one over it.
-2. **Light and System themes do nothing.** No CSS targets `[data-theme="light"]`; `ui/themes/light.css` does not exist. Fix (decided): Settings shows only Dark until skins. `ui/src/Settings.svelte` (grep `setTheme`, the chip loop near line 172), `ui/src/lib/theme.ts` (always `dark`), `prefs.rs` (grep `"theme"`: treat `light`/`system` as `dark`; no migration needed, bad values already fall back). Help and architecture §1/§7b lose Light/System.
-3. **CI runs no tests.** Add `.github/workflows/check.yml` on `pull_request` and push to `main`: Linux runner, the GTK libs from `docs/recipes/build-tauri-linux.md`, Node 22, `make check`. Metered: ask Gunther before the first run; keep it light (cache cargo with `Swatinem/rust-cache`). Make `windows-build.yml` and `android-app.yml` run their tests before building (`cargo test --workspace`; the JS tests from the Makefile).
-4. **Release fixtures are a promise nobody keeps.** Architecture §6b says every release adds a fixture and CI upgrades all of them; only `crates/tinkerbell-core/tests/fixtures/v1.db` exists. Fix: add a current fixture (`cargo run -p tinkerbell-core --example make_fixture -- tests/fixtures/v16.db`, keep its rows stable) and a test that opens every file in `fixtures/`. Add one per schema change from now on (say so in architecture §6b).
-5. **Version is bumped before the build.** Both workflows commit the new version to `main` first; a failed build burns the number and leaves a commit. Fix: build with the computed version, commit and push only after the build step succeeds. Also say in CLAUDE.md that CI's version commit is the second allowed direct push to `main` (it is Gunther's rule of 2026-11-20), with its row in `rules-review.md`.
-6. **Ask** (default: local time with offset). CSV import reads `YYYY-MM-DD HH:MM` as UTC and export writes UTC (`import.rs` grep `parse_time`, export grep `export_csv`). Standard: ISO 8601 with offset (`2026-11-20T09:00+01:00`). Export with offset; import accepts offset, and times without one as local. The UI owns local time, so pass the offset in from the UI like the brief does.
-7. **Ask** (default: local day). Daily backup starts a new day by UTC (`safety.rs`), so in Germany at 01:00 or 02:00. Everything else uses local days. Pass the local date in from the shell.
-8. **Ask** (default: key per file and line). Import de-dup key is the collapsed text alone (`import.rs`, `import_item`): once "Call Anna" was imported, every later "Call Anna" from any file is skipped forever. Common name: idempotency key. Default: key = file name + line text, so re-running the same file adds nothing but a new file can repeat a line. Needs a migration only if the key format changes in the table.
-9. **Ask** (default: keep in the DB, read autostart from the registry). Autostart, hotkey and window positions are machine settings stored in the database. After a database switch (N6) the Autostart switch can show a state the registry does not have. Default: Settings reads autostart from the registry (source of truth) and writes both; hotkey and positions stay in the DB.
-10. **Ask** (default: warn, do not block). Requirements §10 says the database never lives in a synced folder; architecture §2 names a synced folder as the N6 example, and nothing warns. SQLite in OneDrive/Dropbox can corrupt. Default: `dbfile::inspect` flags paths containing `OneDrive`, `Dropbox`, `Google Drive`, `iCloud`; the Database block shows a quiet warning. Fix architecture §2's example.
-11. **Snooze maths exists twice.** `ui/src/lib/snooze.ts` and `phone/snooze.js` (tests `tools/snooze.test.mjs`, `tools/phone-snooze.test.mjs`). The UI already imports shared code from `phone/` (`frames.js`, `qr.js`). Fix: keep `phone/snooze.js` with a `snooze.d.ts`, import it in the UI, delete the TS copy, merge the two tests, update the Makefile.
-
 
 ## N38 — Repo hygiene
 

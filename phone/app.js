@@ -1328,4 +1328,8 @@ els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 persist(); // saves the 3-day purge
 applyTheme();
 render();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Old versions installed a service worker that served stale files. Remove it once.
+try {
+  navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+  caches?.keys().then((ks) => ks.forEach((k) => caches.delete(k)));
+} catch {}

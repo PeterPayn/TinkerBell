@@ -84,6 +84,8 @@ pub struct Db {
     read_only: bool,
     clock: Box<dyn Fn() -> i64 + Send>,
     pub(crate) rules: std::cell::Cell<crate::review::Rules>,
+    /// Local time zone, seconds east of UTC. The shell and the UI pass it in; core has no zone database.
+    local_offset: std::cell::Cell<i32>,
 }
 
 fn system_now() -> i64 {
@@ -176,6 +178,7 @@ impl Db {
                     read_only: true,
                     clock: Box::new(system_now),
                     rules: Default::default(),
+                    local_offset: Default::default(),
                 });
             }
             if version > 0 && version < SCHEMA_VERSION {
@@ -192,6 +195,7 @@ impl Db {
             read_only: false,
             clock: Box::new(system_now),
             rules: Default::default(),
+            local_offset: Default::default(),
         };
         // N7: default colors for top-level tags that have none (own colors stay).
         db.assign_missing_colors()?;
@@ -210,6 +214,7 @@ impl Db {
             read_only: false,
             clock: Box::new(system_now),
             rules: Default::default(),
+            local_offset: Default::default(),
         })
     }
 
@@ -255,6 +260,17 @@ impl Db {
             [key, value],
         )?;
         Ok(())
+    }
+
+    /// Sets the local time zone (seconds east of UTC) used for local days and CSV times.
+    pub fn set_local_offset(&self, secs: i32) {
+        // Real zones stay inside +-18 hours.
+        self.local_offset.set(secs.clamp(-18 * 3600, 18 * 3600));
+    }
+
+    /// Local time zone, seconds east of UTC (0 until someone sets it).
+    pub fn local_offset(&self) -> i32 {
+        self.local_offset.get()
     }
 
     /// Current time in Unix seconds, from the (possibly replaced) clock.
