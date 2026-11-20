@@ -217,11 +217,6 @@ struct ImportFile {
 }
 
 #[derive(Deserialize)]
-struct Query {
-    query: String,
-}
-
-#[derive(Deserialize)]
 struct FindTags {
     #[serde(default)]
     text: String,
@@ -519,7 +514,6 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: ImportFile = args(name, value)?;
             out(db.import_file(&a.name, &a.content)?)
         }
-        "search" => out(db.search(&args::<Query>(name, value)?.query)?),
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
 
         "list_tags" => out(db.list_tags()?),
@@ -659,7 +653,6 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.detach_person(a.entry_id, a.person_id)?;
             Ok(Value::Null)
         }
-        "persons_of_entry" => out(db.persons_of_entry(args::<EntryId>(name, value)?.entry_id)?),
         "attach_tag" => {
             let a: Attach = args(name, value)?;
             db.attach_tag(a.entry_id, a.tag_id)?;

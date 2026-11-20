@@ -46,11 +46,13 @@ const walkJs = (name) => {
 };
 walkJs("svelte");
 
+// Code copied into the exe by hand, not listed in any lockfile.
+const copied = [{ name: "qr.js (QR Code Generator)", version: "2009", license: "MIT" }];
 const byName = (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version);
 const out = {
   version: app.version,
   rust: rust.sort(byName),
-  js: [...jsSeen.values()].sort(byName),
+  js: [...jsSeen.values(), ...copied].sort(byName),
 };
 writeFileSync(join(ui, "src", "lib", "about.generated.json"), JSON.stringify(out, null, 1) + "\n");
 console.log(`about: v${out.version}, ${out.rust.length} Rust and ${out.js.length} JS packages`);
