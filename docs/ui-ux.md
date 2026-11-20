@@ -47,7 +47,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Tags are called tags, never folders. A folder is its own thing: it groups tags (or, separately, persons).
 - Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
 
-- (owner rule, 2026-11-19) No nesting for now: there is no "Inside" or child-tag control. Adding is a "+" at the right end of the section header (Tags, Persons); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
+- (owner rule, 2026-11-19) No nesting: a tag never sits inside a tag (gone from the database since N34); folders group tags. Adding is a "+" at the right end of the section header (Tags, Persons); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
 - (owner rule, 2026-11-19) The pencil turns that one row into an edit row, same height: name field, delete and close in the line (tags also color and pin). A click outside the row closes it and saves a changed name; Esc drops the change.
 
 ## Folders (owner rule, 2026-11-20)

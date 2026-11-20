@@ -30,7 +30,6 @@ struct Seed {
 #[derive(Deserialize)]
 struct SeedTag {
     name: String,
-    parent: Option<String>,
     #[serde(default)]
     pinned: bool,
 }
@@ -68,15 +67,7 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
     let mut tag_ids: HashMap<String, i64> = HashMap::new();
     db.set_clock(move || now);
     for t in &seed.tags {
-        let parent = match &t.parent {
-            Some(p) => Some(
-                *tag_ids
-                    .get(p)
-                    .with_context(|| format!("unknown parent {p}"))?,
-            ),
-            None => None,
-        };
-        let id = db.create_tag(&t.name, parent)?;
+        let id = db.create_tag(&t.name)?;
         if t.pinned {
             db.set_tag_pinned(id, true)?;
         }

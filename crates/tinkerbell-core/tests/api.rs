@@ -65,11 +65,7 @@ fn patch_distinguishes_missing_from_null() {
 fn tags_attach_and_query() {
     let db = db();
     let work = call(&db, "create_tag", json!({"name": "work"}));
-    let spec = call(
-        &db,
-        "create_tag",
-        json!({"name": "spec", "parent_id": work["id"]}),
-    );
+    let spec = call(&db, "create_tag", json!({"name": "spec"}));
     let e = call(&db, "create_entry", json!({"text": "Write spec"}));
     call(
         &db,
@@ -79,14 +75,10 @@ fn tags_attach_and_query() {
 
     let tags = call(&db, "tags_of_entry", json!({"entry_id": e["id"]}));
     assert_eq!(tags[0]["name"], "spec");
-    let direct = call(&db, "entries_with_tag", json!({"tag_id": work["id"]}));
-    assert_eq!(direct.as_array().unwrap().len(), 0);
-    let tree = call(
-        &db,
-        "entries_with_tag",
-        json!({"tag_id": work["id"], "with_children": true}),
-    );
-    assert_eq!(tree.as_array().unwrap().len(), 1);
+    let none = call(&db, "entries_with_tag", json!({"tag_id": work["id"]}));
+    assert_eq!(none.as_array().unwrap().len(), 0);
+    let one = call(&db, "entries_with_tag", json!({"tag_id": spec["id"]}));
+    assert_eq!(one.as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -376,15 +368,11 @@ fn detail_hand_off_delete_and_restore() {
 }
 
 #[test]
-fn tag_tree_counts_colors_and_folder_filter() {
+fn tag_counts_and_colors_and_tag_filter() {
     let db = db();
     let id = |v: &Value| v["id"].clone();
     let work = call(&db, "create_tag", json!({"name": "Work"}));
-    let proj = call(
-        &db,
-        "create_tag",
-        json!({"name": "Proj", "parent_id": id(&work)}),
-    );
+    let proj = call(&db, "create_tag", json!({"name": "Proj"}));
     let other = call(&db, "create_tag", json!({"name": "Home"}));
     call(
         &db,
@@ -403,7 +391,7 @@ fn tag_tree_counts_colors_and_folder_filter() {
     );
     let _ = (e1, e2);
 
-    let tree = call(&db, "tag_tree", Value::Null);
+    let tree = call(&db, "tag_counts", Value::Null);
     let node = |name: &str| {
         tree.as_array()
             .unwrap()
@@ -412,13 +400,13 @@ fn tag_tree_counts_colors_and_folder_filter() {
             .unwrap()
             .clone()
     };
-    assert_eq!(node("Work")["count"], 2);
+    assert_eq!(node("Work")["count"], 1);
     assert_eq!(node("Proj")["count"], 1);
-    assert_eq!(node("Proj")["color_effective"], "#aa0000");
-    assert_eq!(node("Home")["color_effective"], "#80C896"); // N7: stored default
+    assert_eq!(node("Work")["color"], "#aa0000");
+    assert_eq!(node("Home")["color"], "#80C896"); // N7: stored default
 
     let n = |v: Value| v.as_array().unwrap().len();
-    assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&work)]}))), 2);
+    assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&work)]}))), 1);
     assert_eq!(n(call(&db, "browse", json!({"tag_ids": [id(&proj)]}))), 1);
     assert_eq!(
         n(call(
@@ -431,55 +419,18 @@ fn tag_tree_counts_colors_and_folder_filter() {
 }
 
 #[test]
-fn tag_move_loop_delete_restore_and_bad_color() {
+fn tag_delete_restore_and_bad_color() {
     let db = db();
     let a = call(&db, "create_tag", json!({"name": "A"}));
-    let b = call(
-        &db,
-        "create_tag",
-        json!({"name": "B", "parent_id": a["id"]}),
-    );
-    let c = call(
-        &db,
-        "create_tag",
-        json!({"name": "C", "parent_id": b["id"]}),
-    );
-    assert!(
-        dispatch(
-            &db,
-            "move_tag",
-            json!({"id": a["id"], "parent_id": c["id"]})
-        )
-        .is_err()
-    );
+    let b = call(&db, "create_tag", json!({"name": "B"}));
     assert!(dispatch(&db, "set_tag_color", json!({"id": a["id"], "color": "red"})).is_err());
 
     call(&db, "delete_tag", json!({"id": b["id"]}));
-    let moved = call(&db, "tag_tree", Value::Null);
-    let c_now = moved
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|t| t["name"] == "C")
-        .unwrap()
-        .clone();
-    assert_eq!(c_now["parent_id"], a["id"]);
-
-    let back = call(&db, "restore_tag", json!({"id": b["id"]}));
-    assert_eq!(back["parent_id"], a["id"]);
-    call(
-        &db,
-        "move_tag",
-        json!({"id": c["id"], "parent_id": b["id"]}),
-    );
-    assert!(
-        dispatch(
-            &db,
-            "create_tag",
-            json!({"name": "b", "parent_id": a["id"]})
-        )
-        .is_err()
-    );
+    let left = call(&db, "tag_counts", Value::Null);
+    assert_eq!(left.as_array().unwrap().len(), 1);
+    // The name is free while B is deleted; restoring fails while it is taken.
+    call(&db, "create_tag", json!({"name": "b"}));
+    assert!(dispatch(&db, "restore_tag", json!({"id": b["id"]})).is_err());
 }
 
 #[test]
@@ -664,7 +615,7 @@ fn sidebar_counts_follow_the_selected_status() {
         json!({"id": done["id"], "status": "done"}),
     );
     call(&db, "delete_entry", json!({"id": gone["id"]}));
-    let tag_count = |list: Value| call(&db, "tag_tree", list)[0]["count"].as_i64().unwrap();
+    let tag_count = |list: Value| call(&db, "tag_counts", list)[0]["count"].as_i64().unwrap();
     let person_count = |list: Value| {
         call(&db, "person_counts", list)[0]["count"]
             .as_i64()
@@ -735,7 +686,7 @@ fn hidden_tags_and_persons_leave_the_chips_but_stay_typeable() {
     let found = call(&db, "find_tags", json!({"text": "gon"}));
     assert_eq!(found.as_array().unwrap().len(), 1);
     // The tag tree still lists it, flagged, with its count.
-    let tree = call(&db, "tag_tree", Value::Null);
+    let tree = call(&db, "tag_counts", Value::Null);
     assert!(
         tree.as_array()
             .unwrap()
