@@ -55,16 +55,16 @@
       <button id="save" type="submit">Add</button>
     </form>
     <div class="pair">
-      <button id="send" type="button" class="wide" disabled>Send to laptop</button>
-      <button id="get" type="button" class="wide secondary">Get from laptop</button>
+      <button id="send" type="button" class="wide secondary" disabled>Send to PC</button>
+      <button id="get" type="button" class="wide secondary">Get from PC</button>
     </div>
   </footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Send to laptop" hidden>
+  <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Send to PC" hidden>
     <div class="card">
-      <h2>Hold up to the laptop camera</h2>
+      <h2>Hold up to the PC camera</h2>
       <div id="qr" aria-hidden="true"></div>
       <p id="qr-info"></p>
       <button id="done" type="button" class="wide">Done, did it work?</button>
@@ -72,9 +72,9 @@
     </div>
   </div>
 
-  <div id="scan" class="overlay" role="dialog" aria-modal="true" aria-label="Get from laptop" hidden>
+  <div id="scan" class="overlay" role="dialog" aria-modal="true" aria-label="Get from PC" hidden>
     <div class="card">
-      <h2>Point at the laptop screen</h2>
+      <h2>Point at the PC screen</h2>
       <video id="scan-video" muted playsinline aria-label="Camera"></video>
       <div id="scan-bar" role="progressbar" aria-label="Codes read"><span></span></div>
       <p id="scan-info"></p>
@@ -126,27 +126,27 @@
     <div class="card page">
       <h2>Help</h2>
       <h3>Add a line</h3>
-      <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the laptop, tags and people are suggested while you type.</p>
+      <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
       <h3>Open a task</h3>
-      <p>Tap a row. The task opens big. There you can mark it done, drop it, edit the text, mark it important, add or remove tags and write notes. For a laptop task you can also set Waiting or snooze it.</p>
+      <p>Tap a row. The task opens big. There you can mark it done, drop it, edit the text, mark it important, add or remove tags and write notes. For a PC task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>
       <p>Swipe the row to the right, tap the box, or open the task and tap Mark done. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
       <h3>Drop a task</h3>
-      <p>Swipe the row to the left. Dropped means you will not do it. The row goes grey, Undo is shown, and you find it under Dropped in the menu. Open it and tap the grey button to bring it back. A dropped laptop task is closed on the laptop with the next Send to laptop. A dropped phone line is never sent.</p>
+      <p>Swipe the row to the left. Dropped means you will not do it. The row goes grey, Undo is shown, and you find it under Dropped in the menu. Open it and tap the grey button to bring it back. A dropped PC task is closed on the PC with the next Send to PC. A dropped phone line is never sent.</p>
       <h3>Delete a phone line</h3>
       <p>Open the line and tap Delete for good. Undo is shown. In Settings you can delete all dropped lines at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
       <h3>Find things</h3>
       <p>The menu lists Open, Waiting, Done and All, and every tag. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
-      <h3>Send to laptop</h3>
-      <p>Tap Send to laptop. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the laptop took the lines. Taken lines leave this list. Undo drop brings them back for 3 days.</p>
-      <h3>Get from laptop</h3>
-      <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from laptop and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone.</p>
+      <h3>Send to PC</h3>
+      <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo drop brings them back for 3 days.</p>
+      <h3>Get from PC</h3>
+      <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from PC and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone.</p>
       <h3>Notes</h3>
-      <p>Notes stay on this phone. They are not sent to the laptop.</p>
+      <p>Notes stay on this phone. They are not sent to the PC.</p>
       <h3>Your data</h3>
-      <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the laptop.</p>
+      <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the PC.</p>
       <button id="help-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
@@ -160,9 +160,9 @@
       <dl class="keys">
         <dt>Version</dt><dd id="about-version">dev</dd>
         <dt>Made by</dt><dd>PeterPain Studios - Gunther Berthold</dd>
-        <dt>Works with</dt><dd>TinkerBell on your laptop</dd>
+        <dt>Works with</dt><dd>TinkerBell on your PC</dd>
         <dt>Built with AI</dt><dd>Pocket Spark was written with the help of AI (Claude by Anthropic), directed and tested by Gunther.</dd>
-        <dt>Your data</dt><dd>Stays on this phone. It leaves only as a QR code you show to the laptop.</dd>
+        <dt>Your data</dt><dd>Stays on this phone. It leaves only as a QR code you show to the PC.</dd>
       </dl>
       <button id="about-close" type="button" class="wide secondary">Close</button>
     </div>
@@ -201,9 +201,9 @@
       <h2>Filter</h2>
       <label>Source
         <select id="f-source">
-          <option value="all">Phone and laptop</option>
+          <option value="all">Phone and PC</option>
           <option value="phone">Made on the phone</option>
-          <option value="laptop">From the laptop</option>
+          <option value="laptop">From the PC</option>
         </select>
       </label>
       <label>Tag (phone-made lines)

@@ -301,7 +301,7 @@ function render() {
       text.append(it.text);
       const meta = document.createElement("span");
       meta.className = "time";
-      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
+      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "PC") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
       text.append(meta);
       const due = dueLabel(it.when, now);
       const when = document.createElement("span");
@@ -328,11 +328,11 @@ function render() {
   els.fMore.classList.toggle("active", filterActive());
   els.empty.hidden = shown.length > 0;
   els.empty.textContent = items.length === 0
-    ? "Nothing here. Type a line below, or tap Get from laptop."
+    ? "Nothing here. Type a line below, or tap Get from PC."
     : "Nothing matches this filter.";
   const toSend = sendable().length + lapTasks().length;
   els.send.disabled = toSend === 0;
-  els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
+  els.send.textContent = toSend ? `Send to PC (${toSend})` : "Send to PC";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
   // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
@@ -734,7 +734,7 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(", ");
+    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -759,8 +759,8 @@ async function dropSent() {
   const gone = state.lines.filter((l) => sent.has(l.id));
   const tasks = state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id));
   if (!gone.length && !tasks.length) return;
-  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(" and ");
-  if (!(await ask(`Did the laptop show: ${what}? If it asked you to decide, answer Not yet.`, "Yes, it did", "Not yet"))) return;
+  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(" and ");
+  if (!(await ask(`Did the PC show: ${what}? If it asked you to decide, answer Not yet.`, "Yes, it did", "Not yet"))) return;
   // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
   for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
   const stamp = Math.floor(Date.now() / 1000);
@@ -856,7 +856,7 @@ async function scanTick() {
       els.scanInfo.textContent = `${r.got} of ${r.count} codes.`;
     } else if (r.status === "error") {
       els.scanBar.style.width = "0";
-      els.scanInfo.textContent = "That code was damaged or not from the laptop. Keep pointing, it tries again.";
+      els.scanInfo.textContent = "That code was damaged or not from the PC. Keep pointing, it tries again.";
     } else if (r.status === "done") {
       closeScan();
       applyOutbox(r.outbox);
@@ -893,7 +893,7 @@ function applyOutbox(o) {
   if (incoming.length && filter.status === "done") filter.status = "open";
   render();
   renderSuggest();
-  toast(`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")} from the laptop.`);
+  toast(`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")} from the PC.`);
 }
 
 els.get.addEventListener("click", openScan);
@@ -939,7 +939,7 @@ function renderFocus() {
   const own = it.kind === "own";
   const closed = it.dropped || (!own && it.done); // a dropped task, or a done laptop task, can only be reopened
   const now = Math.floor(Date.now() / 1000);
-  els.fcSource.textContent = own ? "Made on this phone" : "From the laptop";
+  els.fcSource.textContent = own ? "Made on this phone" : "From the PC";
   els.fcText.textContent = (it.important ? "★ " : "") + it.text;
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
@@ -964,7 +964,7 @@ function renderFocus() {
   if (!chips.length) {
     const hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = own ? "No tags yet." : "Tags of laptop tasks are edited on the laptop.";
+    hint.textContent = own ? "No tags yet." : "Tags of PC tasks are edited on the PC.";
     chips.push(hint);
   }
   els.fcTags.replaceChildren(...chips);
@@ -1161,9 +1161,9 @@ function renderDrawer() {
     ...(tags.length
       ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
       : [Object.assign(document.createElement("p"), { className: "none", textContent: "No tags yet. Type #tag in a line." })]),
-    head("Laptop"),
-    item("Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
-    item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
+    head("PC"),
+    item("Send to PC", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
+    item("Get from PC", null, false, () => { closeDrawer(); openScan(); }),
   );
   const foot = document.createElement("div");
   foot.className = "drawer-foot";
@@ -1199,7 +1199,7 @@ function renderSettings() {
   els.stVibrate.checked = state.settings.vibrate;
   els.stStart.value = state.settings.start;
   const n = state.lines.filter((l) => l.drop).length;
-  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped laptop tasks are not counted here.` : "No dropped phone lines.";
+  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped PC tasks are not counted here.` : "No dropped phone lines.";
   els.stClearDropped.disabled = n === 0;
 }
 

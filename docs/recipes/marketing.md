@@ -1,32 +1,26 @@
 # Recipe: marketing pack (screenshots and a chat pitch)
 
-Goal: when Gunther says "pitch and screenshots", send him a ready pack he can paste into Signal or WhatsApp. Run only on request (owner rule, 2026-11-18: no UI runs unless asked).
+Goal: when Gunther says "pitch and screenshots", send a pack he can paste into Signal or WhatsApp: one pitch text and three PNGs. Run only on request (no UI runs unless asked).
+This recipe holds the vision and the rules behind his corrections (owner rules, 2026-11-20), so the pack stays good when features change. The pitch wording below is his; the rules decide what changes when the app changes.
 
-## The pack
+## Vision (what the pack must say)
 
-1. Three dark-mode PNGs: `tinkerbell-spark.png` (capture bar mid-sentence, one inline `#tag` and `+person` chip, no type-ahead list open), `tinkerbell-main.png` (TinkerBell, All open, Today pane, tag and people folders), `tinkerbell-phone.png` (Pocket Spark on the phone).
-2. One pitch text, plain, no closing caveats.
+1. TinkerBell is a small, free (going open source), fully offline helper that runs on the side: no cloud, no account, no install, one tiny portable file, all data in local files. This is the strongest selling point: it goes first.
+2. Its soul is the non-intrusive "just drop a thought in" moment: a global hotkey, one line, Enter, and the user never left the work program. All keyboard.
+3. It makes sure you never forget: your tasks stay in reach, it reminds you, it plans the day (start of day, end of day).
+4. Safe at work: optional hide from screen capture and screen sharing, private entries blurred.
+5. The phone companion is optional but fully functional, and the transfer is air-gapped (QR code, no network).
 
-## Screenshots
+## Pitch rules
 
-1. Demo data only (owner rule, 2026-11-19): a project manager who is also Tony Stark's assistant. Mix of personal entries (tag `personal`, for example the anniversary with Pepper, the Iron Man suit's parking permit), Avengers-level work (Helicarrier refit, Stark Expo) and quirky team management (Bruce and lab safety, Thor and lightning). Few tags (6), several people, partial folders (a "Projects" tag folder and a "Team" people folder, the rest at top level). The data lives in `tools/shots/demo/seed.json`; folders are seeded with `folders`.
-2. Laptop shots: `TB_NOW=<today>T09:00:00Z make shots-demo`. Shots `spark` and `main` land in `/tmp/tb-shots`. The first run often times out on the first page load; run it again.
-3. Phone shot: `python3 -I tools/phone/demo-shot.py /tmp/out/tinkerbell-phone.png` (360x800 at 3x, dark, Avengers lines).
-4. Keep demo due dates away from "now". An entry due exactly now reads "in 1 min". Use `follow_up_days` of -1 or lower, or +1 or higher.
-5. Read each PNG before sending. Check: no cut-off text, no "in 1 min", no open type-ahead, no black (hide-from-capture) windows.
-6. Copy to `/tmp/out` and send with SendUserFile. Never commit PNGs.
-7. After a UI change, update the demo seed or scenarios so the shots show the new feature.
+- Order: name and one line (what it is, free, open source); the offline, portable, local-file points; the capture moment; then a scannable bullet list, one short line per feature.
+- Little storytelling. One line of set dressing at most (the fairy emoji). No theme, skin or look talk. No "not a replacement for ..." lines.
+- Plain text for Signal and WhatsApp: `•` bullets, blank lines between blocks, no headers, no tables, no markdown links.
+- Claim only what is Implemented in `docs/tracker.md`. Re-read it before each pitch. A new feature becomes a one-line bullet in the list; it never pushes the vision points down. Drop a bullet when the feature is removed.
+- Use the app's own words for buttons and views (for example "Send to PC", "Get from PC"). Check them in the source before writing.
+- End with "Want a copy? Tell me." and the credits line `PeterPain Studios - Gunther Berthold`.
 
-## Pitch text
-
-- Plain text for Signal and WhatsApp: short lines, a blank line between blocks, `•` bullets. No headers, no tables, no links in markdown.
-- Only features that are Implemented in `docs/tracker.md`. Re-read the tracker before each pitch and update the text.
-- Shape: name plus one line (what it is), free and going open source; the offline, portable, no-account, local-file, lightweight points FIRST (owner rule, 2026-11-20: his strongest selling point); then the capture moment (Win+Y anywhere, type, Enter, never leave the work program, fully keyboard); then a scannable bullet list, one short line each; "Want a copy? Tell me."; credits line `PeterPain Studios - Gunther Berthold`. Little storytelling.
-- Leave out: theme and look, "not a replacement for ..." lines (owner rule, 2026-11-20).
-
-## Current pitch
-
-Gunther's own wording (2026-11-20). Keep it; change only what the tracker makes outdated.
+## Pitch wording (Gunther's, 2026-11-20)
 
 ```
 TinkerBell 🧚 The little companion app that makes sure you never forget your stuff again. Free, and going open source.
@@ -49,3 +43,34 @@ Something pops into your head? Press Win+Y, type it, hit Enter. Saved, and you n
 Want a copy? Tell me.
 PeterPain Studios - Gunther Berthold
 ```
+
+## The pictures
+
+Three dark-mode PNGs, in this order:
+1. `tinkerbell-spark.png`: Spark mid-sentence with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open.
+2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
+3. `tinkerbell-phone.png`: Pocket Spark on the phone.
+
+## Demo data rules
+
+- Demo data only (`tools/shots/demo/seed.json`; folders via its `folders` list): a project manager in Tony Stark's world, clearly fake. Funny, not silly.
+- Mix three kinds of entries and interleave them in the list (the list is sorted by created, so set `age_days` to alternate the kinds): personal (tag `personal`, for example the anniversary with Pepper, the parking permit for the Iron Man suit), Avengers-level work (Helicarrier refit, Stark Expo, Avengers Tower), and quirky team management (Thor and lightning, Parker and the lab insurance).
+- Never two similar items next to each other (birthday and anniversary). One joke only once per picture: Bruce and the lab safety appears once.
+- Few tags (about 7), several people. Folders used partly: one tag folder and one people folder, the rest at top level.
+- At least one private entry, so the blur shows.
+- No due label "in 1 min": keep `follow_up_days` at -1 or lower, or +1 or higher, never 0.
+- The phone shot uses phone-style lines (things you jot on the go) from the same story.
+- After a feature change, add it to the seed so the pictures show it.
+
+## Quality rules
+
+- If a picture shows a UI flaw, fix the source and shoot again; never crop around it. Examples found so far: a yellow button next to a dark one, a label wrapping to two lines next to a one-line label, two different names for the same button.
+- Read every PNG before sending. Check: no cut-off text, no wrapped or mismatched buttons, no open type-ahead, no black (hide-from-capture) window, filled Today pane.
+- Hide-from-capture stays off in shots.
+
+## How to run
+
+1. Laptop shots: `TB_NOW=<today>T09:00:00Z make shots-demo` (scenarios `spark` and `main` in `tools/shots/demo/scenarios.json`; shots land in `/tmp/tb-shots`). The first run often times out on the first page load: run it again.
+2. Phone shot: `python3 -I tools/phone/demo-shot.py /tmp/out/tinkerbell-phone.png`.
+3. Copy the three PNGs to `/tmp/out` under the names above, send with SendUserFile. Never commit PNGs.
+4. Send the pitch text in the reply, ready to paste.
