@@ -85,3 +85,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Phone screen: tags shown as chips in the explainer, stage only when active and sized to content, 20 cycling test tasks tagged ToPhone | ui-ux.md, Help | Unconfirmed |
 | 2026-11-20 | The only white is ivory (`--ivory`), including QR code backgrounds | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Release builds (desktop and APK) take the highest of VERSION-DESKTOP and VERSION-ANDROID, add 1 to the third number, commit it to main; phone About shows it. Phone text is ivory | android-app.md | Unconfirmed |
+| 2026-11-20 | Phone out-of-date notice: the laptop is the master; it says so after a scan when the phone copy is older, or after Keep PC | phone-capture.md, Help | Unconfirmed |

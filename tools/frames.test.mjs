@@ -182,3 +182,26 @@ test("v6 is refused by the phone, and a bad state row is dropped", async () => {
   assert.equal(ok.lines.length, 0);
 });
 
+
+test("the list stamp and the held entries ride along in v6 and L3", async () => {
+  const task = { id: 7, base: 1, at: 1000, state: "open", important: false, snooze: null, note: "", text: "x" };
+  const sent = await encodeSync([], [task], undefined, { stamp: "0123456789", held: [{ id: 7, mod: 1234 }, { id: 9, mod: 0 }] });
+  const r = await run(sent.frames);
+  assert.equal(r.stamp, "0123456789");
+  assert.deepEqual(r.held, [[7, 1234], [9, 0]]);
+  assert.equal(r.tasks.length, 1);
+  // No stamp (an older phone page): nothing is sent and nothing is read.
+  const plain = await run((await encodeSync([], [task])).frames);
+  assert.equal(plain.stamp, null);
+  assert.deepEqual(plain.held, []);
+  // A garbage stamp is ignored.
+  const bad = await run((await encodeSync([], [task], undefined, { stamp: "zz", held: [] })).frames);
+  assert.equal(bad.stamp, null);
+  // L3 carries the stamp to the phone; an older phone ignores the row.
+  const out = await encodeOutbox({ tags: [{ name: "Work", color: null }], persons: [], entries: [], stamp: "0123456789" });
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
+  let o;
+  for (const f of out.frames) o = await phone.add(f);
+  assert.equal(o.outbox.stamp, "0123456789");
+  assert.equal(o.outbox.tags.length, 1);
+});

@@ -97,9 +97,13 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []
  * Phone -> laptop, two-way sync (v6).
  * lines: [{ id, text, created (epoch ms), state: "open" | "done" | "dropped", at (epoch ms), note }]
  * tasks: [{ id (laptop entry id), base (epoch s), at (epoch ms), state, important, snooze (epoch s or null), note, text }]
+ * copy: optional { stamp, held: [{ id, mod (epoch s) }] }, see below.
  */
-export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS) {
+export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, copy = null) {
   const rows = [
+    // What the phone holds of the laptop's data, so the laptop can tell when the phone is out of date:
+    // "S TAB stamp" (the list stamp from the last Get from PC) and "K TAB id TAB modified" per laptop entry held.
+    ...(copy?.stamp ? [`S\t${copy.stamp}`, ...(copy.held || []).map((h) => `K\t${h.id}\t${Math.floor(h.mod || 0).toString(36)}`)] : []),
     ...lines.map((l) => `N\t${l.id}\t${b36(l.created)}\t${l.state}\t${b36(l.at)}\t${esc(l.note)}\t${clean(l.text)}`),
     ...tasks.map(
       (t) => `E\t${t.id}\t${Math.floor(t.base || 0).toString(36)}\t${b36(t.at)}\t${t.state}\t${t.important ? 1 : 0}\t${t.snooze ? Math.floor(t.snooze).toString(36) : ""}\t${esc(t.note)}\t${clean(t.text)}`,
@@ -111,6 +115,7 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS) {
 /** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
 export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
   const rows = [
+    ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
     ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
     ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}`),
     ...outbox.entries.map((e) => {
@@ -225,10 +230,14 @@ export class FrameCollector {
 function parseSync(rows) {
   const lines = [];
   const tasks = [];
+  let stamp = null;
+  const held = [];
   const states = ["open", "waiting", "done", "dropped"];
   for (const row of rows) {
     const c = row.split("\t");
-    if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
+    if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
+    else if (c[0] === "K" && Number(c[1]) > 0) held.push([Number(c[1]), fromB36(c[2])]);
+    else if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
       lines.push({
         id: c[1],
         created: fromB36(c[2]) * 1000,
@@ -252,14 +261,15 @@ function parseSync(rows) {
       });
     }
   }
-  return { lines, tasks, done: [], changes: [] };
+  return { lines, tasks, done: [], changes: [], stamp, held };
 }
 
 function parseOutbox(rows, head) {
-  const out = { tags: [], persons: [], entries: [] };
+  const out = { tags: [], persons: [], entries: [], stamp: null };
   for (const row of rows) {
     const c = row.split("\t");
-    if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
+    if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
+    else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {
       const flags = c[3];

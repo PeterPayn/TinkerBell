@@ -20,9 +20,12 @@ export type PhoneLine = { id: string; text: string; created: number; done?: numb
 export type PhoneTask = { id: number; base: number; at: number; state: string; important: boolean; snooze: number | null; note: string; text: string };
 /** `importedDone`: how many of the imported lines arrived already done. */
 /** `changed`: how many tasks were updated from the phone. `kept`: decided for the laptop version. `skipped`: left undecided. */
-export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number };
+/** `stale`: the phone's copy of the laptop data is out of date (it needs a new Send to phone). */
+export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number; stale: boolean };
 export type PhoneChange = { id: number; field: string; value: string };
-export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] };
+/** `stamp` and `held` (payload v6): what the phone last received from the laptop. No stamp: an older phone page. */
+export type PhoneCopy = { stamp?: string | null; held?: [number, number][] };
+export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] } & PhoneCopy;
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
@@ -35,6 +38,7 @@ export function importMessage(r: ImportResult): string {
   if (r.kept > 0) parts.push(`${r.kept} kept as on the laptop`);
   if (r.skipped > 0) parts.push(`${r.skipped} left undecided, answer Not yet on the phone`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
+  if (r.stale) parts.push("the phone is out of date: use Send to phone, then Get from PC");
   return parts.join(", ");
 }
 
@@ -129,10 +133,18 @@ export async function importPhoneLines(
   changes: PhoneChange[] = [],
   tasks: PhoneTask[] = [],
   decisions: Record<string, string> = {},
+  copy: PhoneCopy = {},
 ): Promise<ImportResult> {
+  // Checked before the import, so tags and people the import itself creates do not count.
+  let stale = false;
+  try {
+    stale = await api.phoneStale(copy.stamp ?? null, copy.held ?? []);
+  } catch {
+    stale = false;
+  }
   const unique = uniqueLines(lines);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { titles: [], imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0 };
+  const result: ImportResult = { titles: [], imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0, stale: false };
   for (const l of unique) {
     if (seen.has(l.id)) {
       if (l.state) continue; // payload v6: the two-way check below handles it
@@ -161,5 +173,7 @@ export async function importPhoneLines(
   }
   if (done.length > 0) result.done = await api.phoneDone(done);
   if (changes.length > 0) result.changed += await api.phoneApply(changes);
+  // Keep PC leaves the phone with its old values: it must get the laptop's version again.
+  result.stale = stale || result.kept > 0;
   return result;
 }
