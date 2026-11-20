@@ -14,6 +14,7 @@ pub mod import;
 pub mod palette;
 pub mod person;
 pub mod phone;
+pub mod phone_sync;
 pub mod prefs;
 pub mod recurrence;
 pub mod review;

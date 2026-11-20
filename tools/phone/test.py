@@ -176,7 +176,7 @@ def main():
         line = next(l for l in st["lines"] if "Nick Fury" in l["text"])
         check("swipe left: phone line dropped, not deleted", bool(line.get("drop")) and len(st["lines"]) == 4)
         check("swipe left: row gone from Open", not any("Nick Fury" in x for x in texts(page)))
-        check("swipe left: not counted for sending", page.inner_text("#send") != before, f"{before} -> {page.inner_text('#send')}")
+        check("swipe left: dropped line is still sent (the laptop hears the drop)", page.inner_text("#send") == before, f"{before} -> {page.inner_text('#send')}")
         menu(page, "Dropped")
         check("Dropped view lists it", any("Nick Fury" in x for x in texts(page)), str(texts(page)))
         shot(page, "06-dropped-view")

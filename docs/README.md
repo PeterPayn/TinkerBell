@@ -13,7 +13,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `ui-ux.md` | 7 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 24 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
-| `phone-capture.md` | 17 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P15. |
+| `phone-capture.md` | 20 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P16. |
 | `android-app.md` | 3 | Pocket Spark as an Android app: Capacitor shell, build workflow, tomorrow's key and Play Console steps (P8, P9). |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 5 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
