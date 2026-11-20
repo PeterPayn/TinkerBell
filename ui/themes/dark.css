@@ -267,7 +267,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-app, .ab-maker { display: flex; align-items: center; gap: 16px; }
 .ab-maker { padding-left: 32px; border-left: 1px solid var(--border-subtle); }
 .ab-app-logo { width: 84px; height: 84px; border-radius: 50%; flex: none; }
-.ab-maker-logo { box-sizing: border-box; width: 84px; height: 84px; padding: 4px; object-fit: contain; flex: none; background: #080b12; border: 2px solid var(--gold); border-radius: 50%; }
+.ab-maker-logo { box-sizing: border-box; width: 81px; height: 81px; padding: 7px; object-fit: contain; flex: none; background: #080b12; border: 2px solid var(--gold); border-radius: 50%; }
 .ab-name { display: flex; align-items: center; gap: 12px; }
 .ab-name h2 { margin: 0; font-size: 30px; font-weight: 700; color: var(--text-primary); }
 .ab-tag { margin: 2px 0 0; font-size: 15px; color: var(--muted); }
