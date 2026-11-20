@@ -96,16 +96,19 @@
       <h2 id="fc-text"></h2>
       <p id="fc-meta"></p>
       <div class="fc-actions">
-        <button id="fc-done" type="button" class="wide">Mark done</button>
+        <div id="fc-status" class="seg" role="group" aria-label="Status">
+          <button type="button" data-st="open">Open</button>
+          <button type="button" data-st="waiting">Waiting</button>
+          <button type="button" data-st="done">Done</button>
+          <button type="button" data-st="dropped">Dropped</button>
+        </div>
         <div class="pair" id="fc-row1">
           <button id="fc-edit" type="button" class="wide secondary">Edit text</button>
           <button id="fc-imp" type="button" class="wide secondary">Mark important</button>
         </div>
         <div class="pair" id="fc-row2">
-          <button id="fc-wait" type="button" class="wide secondary">Set to Waiting</button>
-          <button id="fc-more" type="button" class="wide secondary">Snooze, drop</button>
+          <button id="fc-more" type="button" class="wide secondary">Snooze</button>
         </div>
-        <button id="fc-drop" type="button" class="wide secondary">Drop line</button>
         <button id="fc-delete" type="button" class="wide secondary danger">Delete for good</button>
       </div>
       <h3>Tags</h3>
