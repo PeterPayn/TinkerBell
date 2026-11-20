@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import type { Snippet } from "svelte";
 
   // A sidebar section with a header that folds it. The state is remembered in the
@@ -26,9 +28,9 @@
 <section class="side-section" aria-label={title} data-help={help}>
   <div class="sec-bar">
     <button type="button" class="sec-head" aria-expanded={!closed} onclick={toggle}>
-      <span class="caret">{closed ? "▸" : "▾"}</span><span>{title}</span>
+      <span class="caret" class:open={!closed}>▸</span><span>{title}</span>
     </button>
     {#if action}{@render action()}{/if}
   </div>
-  {#if !closed}<div class="sec-body">{@render children()}</div>{/if}
+  {#if !closed}<div class="sec-body" transition:slide={{ duration: ms() }}>{@render children()}</div>{/if}
 </section>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import { clickOutside, focusSelect } from "./lib/outside";
 
   // A "+" button for a section header. It opens a small name field right under it, over the
@@ -32,7 +34,7 @@
 
 <button type="button" class="sec-add" aria-label={label} aria-expanded={open} bind:this={button} onclick={toggle}>+</button>
 {#if open}
-  <div class="name-pop" role="dialog" aria-label={label} style:top="{top}px" style:right="{right}px" use:clickOutside={(e) => {
+  <div class="name-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label={label} style:top="{top}px" style:right="{right}px" use:clickOutside={(e) => {
     // A press on the plus itself is the toggle's job.
     if (!button.contains(e.target as Node)) open = false;
   }}>
