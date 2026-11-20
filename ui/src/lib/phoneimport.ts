@@ -1,6 +1,6 @@
 // Import of lines handed over from the phone (Pocket Spark). Each line goes through the
 // same reading as a line typed in Spark; the phone id and time are kept (docs/phone-capture.md).
-import { api, type Rule } from "./api";
+import { api, type PhoneConflict, type PhoneSyncItem, type Rule } from "./api";
 import { composeText, plusNames } from "./persons";
 import { smartOf, stripTokens, tokenNames } from "./spark";
 import { dayKey, fromInputDate } from "./snooze";
@@ -8,32 +8,43 @@ import { dayKey, fromInputDate } from "./snooze";
 /** Every imported phone line gets this tag and the Inbox flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "PhoneDrop";
 
-/** `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox). */
-export type PhoneLine = { id: string; text: string; created: number; done?: number | null };
+/**
+ * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).
+ * From payload v6 a line also has `state` (open | done | dropped), `at` (epoch ms of the phone's last change) and `note`.
+ */
+export type PhoneLine = { id: string; text: string; created: number; done?: number | null; state?: string; at?: number; note?: string };
+/** A laptop task the phone changed (payload v6). `base` and `at`: base is epoch seconds, at epoch ms. */
+export type PhoneTask = { id: number; base: number; at: number; state: string; important: boolean; snooze: number | null; note: string; text: string };
 /** `importedDone`: how many of the imported lines arrived already done. */
-/** `changed`: how many laptop entries the phone set to Waiting, Important or a snooze time. */
-export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number; changed: number };
+/** `changed`: how many tasks were updated from the phone. `kept`: decided for the laptop version. `skipped`: left undecided. */
+export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number };
 export type PhoneChange = { id: number; field: string; value: string };
+export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] };
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
-  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0 && r.changed === 0)) {
+  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0 && r.changed === 0 && r.kept === 0 && r.skipped === 0)) {
     parts.push(`${r.imported} imported` + (r.importedDone > 0 ? ` (${r.importedDone} done)` : ""));
   }
   if (r.already > 0) parts.push(`${r.already} already there`);
   if (r.done > 0) parts.push(`${r.done} marked done`);
   if (r.changed > 0) parts.push(`${r.changed} ${r.changed === 1 ? "entry" : "entries"} updated`);
+  if (r.kept > 0) parts.push(`${r.kept} kept as on the laptop`);
+  if (r.skipped > 0) parts.push(`${r.skipped} left undecided, answer Not yet on the phone`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
   return parts.join(", ");
 }
 
+const lineText = (raw: string) => composeText(stripTokens(raw), []).trim();
+
 async function importLine(l: PhoneLine): Promise<boolean> {
   const names = tokenNames(l.text, true);
-  const text = composeText(stripTokens(l.text), []).trim();
+  const text = lineText(l.text);
   if (!text) return false; // a line of only tags has nothing to save
   const tagIds: number[] = [];
   let priv = false;
-  const closed = !!l.done; // a line ticked off on the phone arrives done and skips the Inbox
+  const dropped = l.state === "dropped"; // a line dropped on the phone arrives dropped and skips the Inbox
+  const closed = !!l.done || dropped; // a line ticked off on the phone arrives done and skips the Inbox
   const inbox = !closed; // other phone lines always stay in the Inbox, even with tags
   let important = false;
   let due: string | null = null;
@@ -60,20 +71,68 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   const made = await api.createEntry(text, tagIds, priv, inbox, due ? fromInputDate(due) : null, personIds, important, {
     id: l.id,
     created: Math.floor(l.created / 1000),
-    doneAt: closed ? Math.floor((l.done as number) / 1000) : null,
+    doneAt: l.done ? Math.floor(l.done / 1000) : null,
   });
   if (repeat && !closed) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
+  if (dropped) await api.setStatus(made.id, "dropped");
+  if (l.note?.trim()) await api.updateEntry(made.id, { description: l.note.trim() });
+  await api.phoneBaseline(l.id); // the phone and the laptop agree on it as it is now
   return true;
 }
 
-/** `done`: ids of laptop entries the phone ticked off; they are marked done here. */
-export async function importPhoneLines(lines: PhoneLine[], done: number[] = [], changes: PhoneChange[] = []): Promise<ImportResult> {
-  const unique = lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
+/** What the phone sent that already exists here: imported lines and changed laptop tasks, for the two-way check. */
+function syncItems(batch: PhoneBatch, seen: Set<string>): PhoneSyncItem[] {
+  const items: PhoneSyncItem[] = [];
+  for (const l of batch.lines) {
+    if (!seen.has(l.id) || !l.state) continue;
+    items.push({
+      key: `l:${l.id}`,
+      phone_id: l.id,
+      base: 0,
+      at: Math.floor((l.at ?? 0) / 1000),
+      phone: { text: lineText(l.text), state: l.state, important: false, snooze: null, note: l.note ?? "" },
+    });
+  }
+  for (const t of batch.tasks ?? []) {
+    items.push({
+      key: `e:${t.id}`,
+      entry_id: t.id,
+      base: t.base,
+      at: Math.floor(t.at / 1000),
+      phone: { text: t.text, state: t.state, important: t.important, snooze: t.snooze, note: t.note },
+    });
+  }
+  return items;
+}
+
+const uniqueLines = (lines: PhoneLine[]) => lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
+
+/** Step 1: nothing is written. Returns the tasks that changed on both sides and differ: the user decides these first. */
+export async function planPhoneBatch(batch: PhoneBatch): Promise<PhoneConflict[]> {
+  const seen = new Set(await api.phoneSeen(uniqueLines(batch.lines).map((l) => l.id)));
+  const items = syncItems(batch, seen);
+  if (items.length === 0) return [];
+  return (await api.phoneSync(items, {}, true)).conflicts;
+}
+
+/**
+ * Step 2: import the new lines and sync the rest. `decisions` maps a conflict key to phone, pc or skip.
+ * `done` and `changes` are the older payload kinds (v3 to v5).
+ */
+export async function importPhoneLines(
+  lines: PhoneLine[],
+  done: number[] = [],
+  changes: PhoneChange[] = [],
+  tasks: PhoneTask[] = [],
+  decisions: Record<string, string> = {},
+): Promise<ImportResult> {
+  const unique = uniqueLines(lines);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0 };
+  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0 };
   for (const l of unique) {
     if (seen.has(l.id)) {
-      // Imported before. If it was ticked off since, the imported entry is closed now.
+      if (l.state) continue; // payload v6: the two-way check below handles it
+      // Older payload: imported before. If it was ticked off since, the imported entry is closed now.
       if (l.done && (await api.phoneCloseSeen(l.id, Math.floor(l.done / 1000)))) result.done += 1;
       else result.already += 1;
       continue;
@@ -87,7 +146,15 @@ export async function importPhoneLines(lines: PhoneLine[], done: number[] = [], 
       result.failed += 1;
     }
   }
+  const items = syncItems({ lines: unique, tasks }, seen);
+  if (items.length > 0) {
+    const o = await api.phoneSync(items, decisions, false);
+    result.already += o.same;
+    result.changed += o.applied;
+    result.kept += o.kept_pc;
+    result.skipped += o.skipped + o.conflicts.length;
+  }
   if (done.length > 0) result.done = await api.phoneDone(done);
-  if (changes.length > 0) result.changed = await api.phoneApply(changes);
+  if (changes.length > 0) result.changed += await api.phoneApply(changes);
   return result;
 }

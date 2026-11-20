@@ -571,3 +571,57 @@ label.set-label { cursor: pointer; }
 .d-review-wrap.open { grid-template-rows: 1fr; opacity: 1; }
 .d-review-inner { min-height: 0; overflow: hidden; }
 .d-review:focus-visible { outline-offset: -3px; }
+
+/* Decide popup (P16): a task changed on both the laptop and the phone. */
+.modal.decide { position: relative; width: min(960px, 94vw); height: min(86vh, 900px); transition: opacity 200ms ease; }
+.modal.decide.leaving { opacity: 0; }
+.decide-head { display: flex; align-items: center; gap: 12px; }
+.decide-head .d-title { flex: 1; }
+.decide-count { color: var(--text-secondary); font-size: 13px; }
+.decide-top { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+.decide-top .chip { flex: none; width: min(30%, 190px); font-size: 13px; }
+.dlist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 12px; }
+.dwrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms ease; }
+.dwrap.collapse { grid-template-rows: 0fr; }
+.dinner { min-height: 0; }
+.dwrap.collapse > .dinner { overflow: hidden; }
+.dpair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 7px 0; }
+.dside {
+  display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0;
+  padding: 10px 12px; color: var(--text-primary); background: var(--bg-card);
+  border: 1px solid var(--border-default); border-radius: var(--radius); cursor: pointer;
+  transition: border-color var(--fade) ease, background-color var(--fade) ease;
+}
+.dside:hover:not(:disabled) { border-color: var(--gold); background: var(--bg-card-hover); }
+.dside:disabled { cursor: default; opacity: 1; color: var(--text-primary); }
+.dmeta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.dwho { font-weight: 600; color: var(--text-primary); }
+.dnew { margin-left: auto; padding: 0 8px; border-radius: 10px; font-size: 11px; color: var(--on-gold); background: var(--gold); }
+.dtitle { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.dchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dchip { padding: 1px 8px; border-radius: 10px; font-size: 12px; color: var(--text-secondary); background: var(--bg-field); }
+.dchip.hit { color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--gold); }
+.dnote { font-size: 13px; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dside mark { color: var(--text-primary); background: color-mix(in srgb, var(--gold) 32%, transparent); border-radius: 3px; padding: 0 2px; }
+.decide-ask { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: color-mix(in srgb, var(--bg-panel) 94%, transparent); border-radius: var(--radius); }
+.decide-ask p { margin: 0 0 6px; font-size: 16px; }
+.decide-ask .chip { min-width: 240px; }
+
+/* Stagger in, then bling, glide to the middle, fade up like Spark's saved text, and close the gap. */
+.dpair.in .dside:first-child { animation: d-in-l 260ms ease both; animation-delay: calc(var(--i, 0) * 45ms); }
+.dpair.in .dside:last-child { animation: d-in-r 260ms ease both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes d-in-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes d-in-r { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.dside.lose { opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.dpair.p-bling .dside.win { animation: d-bling 280ms ease both; }
+@keyframes d-bling {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+  45% { transform: scale(1.04); box-shadow: 0 0 0 2px var(--gold), 0 0 22px var(--gold); }
+  100% { transform: scale(1); box-shadow: 0 0 0 2px var(--gold), 0 0 10px color-mix(in srgb, var(--gold) 50%, transparent); }
+}
+.dpair.p-move .dside.win, .dpair.p-lock .dside.win, .dpair.p-collapse .dside.win { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); transform: translateX(var(--mx, 0px)); }
+.dpair.p-move .dside.win { transition: transform 280ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.dpair.p-lock .dside.win { animation: d-lock 450ms ease forwards; }
+.dpair.p-collapse .dside.win { opacity: 0; }
+@keyframes d-lock { from { opacity: 1; transform: translateX(var(--mx, 0px)) translateY(0); } to { opacity: 0; transform: translateX(var(--mx, 0px)) translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .dpair .dside, .dwrap { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
