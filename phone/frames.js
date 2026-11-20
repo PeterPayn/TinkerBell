@@ -53,17 +53,6 @@ async function batchId(bytes) {
   return toB64(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).slice(0, 8);
 }
 
-// The receipt code: 4 characters both devices show after a transfer, so a person can compare them at a glance.
-// Made from the batch id (the start of the SHA-256 of the compressed payload), so sender and receiver agree.
-// The alphabet leaves out look-alikes (0 O 1 I L).
-const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export function receiptCode(batch) {
-  const bytes = fromB64(batch);
-  let out = "";
-  for (let i = 0; i < 4; i++) out += CODE_CHARS[bytes[i] % CODE_CHARS.length];
-  return out;
-}
-
 const clean = (text) => text.replace(/[\t\r\n]+/g, " ").trim();
 // A note may have several lines: backslash, newline and tab are escaped so a row stays one row.
 const esc = (t) => (t ?? "").replace(/\r/g, "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/\t/g, "\\t");

@@ -50,6 +50,8 @@
   /* Error feedback on a very light rose surface. */
   --error: #a52d43;
   --error-soft: #fcebef;
+  --ok: #2f8a4c;
+  --ok-soft: #dff0e3;
 
   /* Tag fallback only: arbitrary light/dark fills require per-tag adaptive ink. */
   --tag-ink: #302b25;
