@@ -219,12 +219,24 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 #fc-tag { flex: 1; min-width: 0; width: auto; }
 #fc-note { resize: vertical; min-height: 8em; }
 #fc-tag:focus, #fc-note:focus { outline: 2px solid var(--gold); border-color: transparent; }
-.about-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.about-head h2 { margin: 0; }
-.about-logo { width: 64px; height: 64px; border-radius: 14px; }
-dl.keys { margin: 0 0 8px; }
-dl.keys dt { color: var(--muted); font-size: 13px; margin-top: 12px; }
-dl.keys dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.about { display: flex; flex-direction: column; gap: 14px; }
+.ab-top, .ab-maker { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.ab-top h2 { margin: 0; font-size: 26px; }
+.ab-logo { width: 64px; height: 64px; border-radius: 50%; flex: none; }
+.ab-sub { color: var(--muted); font-size: 14px; }
+.ab-maker strong { display: block; font-size: 18px; }
+.ab-rows { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.ab-rows dt { color: var(--muted); font-size: 14px; }
+.ab-rows dd { margin: 0; overflow-wrap: anywhere; }
+.ab-ai h3, .ab-data strong { margin: 0 0 2px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.ab-maker .ab-logo { box-sizing: border-box; padding: 9px; object-fit: contain; border: 2px solid var(--gold); background: var(--card); }
+.ab-data p { font-size: 14px; }
+.ab-ai p, .ab-data p { margin: 0; color: var(--muted); }
+.ab-ai p { color: var(--text); }
+.ab-data { display: flex; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--gold) 8%, var(--panel)); border: 1px solid var(--line); border-radius: 10px; }
+.ab-data svg, .ab-coffee svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ab-data svg { color: var(--gold); margin-top: 2px; }
+.ab-coffee { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--accent); border: 2px solid var(--gold); border-radius: 10px; }
 
 /* Swipe: right = done, left = drop. The row tints and a word shows in the gap that opens behind it. */
 li::after {
