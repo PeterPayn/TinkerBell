@@ -229,7 +229,7 @@
     sendList();
   });
 
-  // The due choices of the "+" list: Today, Tomorrow, Monday, as dates for the local day.
+  // The due choices of the "▾" list: Today, Tomorrow, Monday, as dates for the local day.
   const EXTRA_DUES = [{ label: "Due today", word: "today" }, { label: "Due tomorrow", word: "tomorrow" }, { label: "Due Monday", word: "mon" }];
   let dueSteps = $state<(string | null)[]>([]);
   async function loadDueSteps() {
@@ -805,7 +805,7 @@
   });
 </script>
 
-<!-- Smart tags: fixed, left of the topic tags, each with an icon. Private and Important stay on until clicked off. Inbox and the due date sit behind the "+" button (a list above Spark), which lights up while one is set; Due is for the next entry only. -->
+<!-- Smart tags: fixed, left of the topic tags, each with an icon. Private and Important stay on until clicked off. Inbox and the due date sit behind the "▾" button (a list above Spark), which lights up while one is set; Due is for the next entry only. -->
 {#snippet smartChips()}
   <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
@@ -813,7 +813,7 @@
   <button type="button" class="chip smart" data-help="smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
-  <button type="button" class="chip smart plus" data-help="smart" class:on={onInbox || shownDue !== null} class:once={(typedInbox && !onInbox) || (!viewing && typedDue !== null && due === null)} title={onInbox || shownDue !== null ? `More: ${[onInbox ? "Inbox" : "", shownDue ? "due " + dueText(shownDue) : ""].filter(Boolean).join(", ")}` : "More: Inbox, due date"} aria-label="More: Inbox, due date" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("extras", e)}>+</button>
+  <button type="button" class="chip smart plus" data-help="smart" class:on={onInbox || shownDue !== null} class:once={(typedInbox && !onInbox) || (!viewing && typedDue !== null && due === null)} title={onInbox || shownDue !== null ? `More: ${[onInbox ? "Inbox" : "", shownDue ? "due " + dueText(shownDue) : ""].filter(Boolean).join(", ")}` : "More: Inbox, due date"} aria-label="More: Inbox, due date" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("extras", e)}>▾</button>
   {#if typedEvery}
     <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
   {/if}
@@ -897,8 +897,8 @@
         {#each visibleRow as t (t.id)}
           <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if visibleRow.length < row.length}
-          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{row.length - visibleRow.length}</button>
+        {#if visibleRow.length < chips.length}
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{chips.length - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
@@ -916,7 +916,6 @@
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
-        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>▾</button>
       </div>
     {/if}
     <div class="flags">

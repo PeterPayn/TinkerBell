@@ -118,4 +118,5 @@ Binding for every agent and every UI change, current and future. All are the own
 - The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.
 
-- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Inbox and the due date sit behind one fixed-width "+" chip that opens a list above Spark (Inbox, Due today, Due tomorrow, Due Monday). The "+" lights up while one is set, dashed while one is only typed. This frees room for tags and people; the row never changes width with a selection.
+- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Inbox and the due date sit behind one fixed-width "▾" chip that opens a list above Spark (Inbox, Due today, Due tomorrow, Due Monday). The "▾" lights up while one is set, dashed while one is only typed. This frees room for tags and people; the row never changes width with a selection.
+- (owner rule, 2026-11-20) One overflow button per group, each at the end of its own group: the smart tags end in "▾" (a dropdown of options), the tags in "+N" (all tags, N = those not shown), the people in "+N" (all people). Nothing else in the row opens a list.
