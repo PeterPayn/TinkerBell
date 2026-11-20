@@ -12,7 +12,7 @@ use crate::review::Reason;
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum List {
     /// Entries flagged inbox that are still open or waiting, and everything that needs
