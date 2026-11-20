@@ -84,3 +84,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Bulk actions are two tall gutter buttons in the filter row, not a bar; list swaps fade instead of cutting | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Phone screen: tags shown as chips in the explainer, stage only when active and sized to content, 20 cycling test tasks tagged ToPhone | ui-ux.md, Help | Unconfirmed |
 | 2026-11-20 | The only white is ivory (`--ivory`), including QR code backgrounds | ui-ux.md | Unconfirmed |
+| 2026-11-20 | Release builds (desktop and APK) take the highest of VERSION-DESKTOP and VERSION-ANDROID, add 1 to the third number, commit it to main; phone About shows it. Phone text is ivory | android-app.md | Unconfirmed |

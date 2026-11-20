@@ -4,11 +4,30 @@ name: windows-build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Next version (highest of desktop and android, plus one), committed to main
+        shell: bash
+        run: |
+          v=$(tools/next-version.sh desktop)
+          sed -i "s/^version = \".*\"/version = \"$v\"/" Cargo.toml
+          (cd ui && npm version "$v" --no-git-tag-version)
+          cargo update --workspace
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add VERSION-DESKTOP Cargo.toml Cargo.lock ui/package.json ui/package-lock.json
+          git commit -m "Desktop $v"
+          ok=0
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
+          [ "$ok" = 1 ]
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
