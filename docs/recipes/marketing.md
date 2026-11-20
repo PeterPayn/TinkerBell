@@ -74,5 +74,6 @@ Dark-mode PNGs, in this order:
 1. Laptop shots: `TB_NOW=<today>T09:00:00Z make shots-demo` (scenarios `spark` and `main` in `tools/shots/demo/scenarios.json`; shots land in `/tmp/tb-shots`). The first run often times out on the first page load: run it again.
 2. Phone shot: `python3 -I tools/phone/demo-shot.py /tmp/out/tinkerbell-phone.png`.
 3. Desktop shot (optional): `make shots-demo NAMES=spark-desk`, then `python3 -I tools/shots/desktop.py /tmp/tb-shots/spark-desk.png /tmp/out/tinkerbell-desktop.png`.
-4. Copy the PNGs to `/tmp/out` under the names above, send with SendUserFile. Never commit PNGs.
-5. Send the pitch text in the reply, ready to paste.
+4. Copy the PNGs to `/tmp/out` under the names above and send them with SendUserFile.
+5. Also commit the four PNGs to `docs/marketing/` (same names, overwrite) on the session branch, so the owner can pull them from the repo. This folder holds only the latest pack: git keeps older ones.
+6. Send the pitch text in the reply, ready to paste.
