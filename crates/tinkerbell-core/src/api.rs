@@ -250,6 +250,20 @@ struct PhoneCloseSeen {
 }
 
 #[derive(Deserialize)]
+struct PhoneSyncArgs {
+    items: Vec<crate::phone_sync::SyncItem>,
+    #[serde(default)]
+    decisions: std::collections::HashMap<String, String>,
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Deserialize)]
+struct PhoneBaseline {
+    phone_id: String,
+}
+
+#[derive(Deserialize)]
 struct PhoneApply {
     marks: Vec<crate::phone::PhoneMark>,
 }
@@ -434,6 +448,14 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "phone_confirm" => {
             let a = args::<PhoneConfirm>(name, value)?;
             out(db.phone_confirm(&a.ids, a.delete)?)
+        }
+        "phone_sync" => {
+            let a: PhoneSyncArgs = args(name, value)?;
+            out(db.phone_sync(&a.items, &a.decisions, a.dry_run)?)
+        }
+        "phone_baseline" => {
+            let a: PhoneBaseline = args(name, value)?;
+            out(db.phone_baseline(&a.phone_id)?)
         }
         "phone_apply" => out(db.phone_apply(&args::<PhoneApply>(name, value)?.marks)?),
         "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),

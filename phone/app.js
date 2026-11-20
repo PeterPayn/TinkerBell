@@ -1,5 +1,5 @@
 import qrcode from "./qr.js";
-import { encodeBatch, FrameCollector } from "./frames.js";
+import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
 
 const KEY = "pocketspark.v1";
@@ -31,8 +31,10 @@ const els = {
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
 // the phone changed since (status, Important, snooze, text) is the difference;
-// sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
-// sentMarks = "id:field" of changed laptop entries shown in the last QR batch;
+// Two-way sync: every line and changed laptop task carries the time of its last change (`at`, epoch ms).
+// line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
+// entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
+// sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
 // notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
 // a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on)
@@ -55,7 +57,8 @@ function load() {
       persons: Array.isArray(l?.persons) ? l.persons : [],
       entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
     };
-    const lines = Array.isArray(o?.lines) ? o.lines : [];
+    // A closed line the laptop has confirmed is tidied away after 3 days.
+    const lines = (Array.isArray(o?.lines) ? o.lines : []).filter((l) => !((l.done || l.drop) && l.synced !== undefined && (l.at || l.created) <= l.synced && now - (l.at || l.created) > DROP_KEEP_MS));
     // A note lives as long as its row: lines, confirmed (dropped) lines and laptop entries.
     const live = new Set([...lines.map((x) => "own:" + x.id), ...dropped.map((x) => "own:" + x.id), ...laptop.entries.map((x) => "laptop:" + x.id)]);
     const notes = Object.fromEntries(Object.entries(o?.notes ?? {}).filter(([k, v]) => live.has(k) && typeof v === "string" && v.trim()));
@@ -71,13 +74,13 @@ function load() {
       notes,
       lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
-      sentDone: Array.isArray(o?.sentDone) ? o.sentDone : [],
-      sentMarks: Array.isArray(o?.sentMarks) ? o.sentMarks : [],
+      sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
+      sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
       laptop,
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
   }
 }
 
@@ -87,9 +90,9 @@ function normEntry(e) {
   const cur = { status: e.status ?? (e.waiting ? "waiting" : "open"), important: !!e.important, snooze: e.snooze || null, text: e.text };
   const b = e.base;
   const base = b
-    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text }
-    : { ...cur };
-  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base };
+    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text, note: b.note ?? "" }
+    : { ...cur, note: "" };
+  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0 };
 }
 
 function persist() {
@@ -154,8 +157,22 @@ function linger(key) {
   setTimeout(() => { lingering.delete(key); render(); }, 1600);
 }
 
-// Phone lines that go to the laptop: a dropped line stays on the phone.
-const sendable = () => state.lines.filter((l) => !l.drop);
+const lineAt = (l) => l.at || l.created;
+const lineState = (l) => (l.drop ? "dropped" : l.done ? "done" : "open");
+const lineNote = (l) => state.notes["own:" + l.id] || "";
+// Phone lines the laptop has not heard yet, or that changed since it last confirmed them (dropped lines included).
+const sendable = () => state.lines.filter((l) => l.synced === undefined || lineAt(l) > l.synced);
+
+// Laptop tasks as the phone has them now, and which of them differ from what the laptop last agreed to.
+const lapState = (e) => (e.done ? "done" : e.status);
+const lapNote = (e) => state.notes["laptop:" + e.id] || "";
+const lapSnap = (e) => ({ text: e.text, state: lapState(e), important: e.important, snooze: e.snooze || null, note: lapNote(e) });
+function lapChanged(e) {
+  const s = lapSnap(e);
+  const b = e.base;
+  return s.text !== b.text || s.state !== b.status || s.important !== b.important || s.snooze !== (b.snooze || null) || s.note !== (b.note || "");
+}
+const lapTasks = () => state.laptop.entries.filter(lapChanged).map((e) => ({ id: e.id, base: e.mod || 0, at: e.at || Date.now(), ...lapSnap(e) }));
 
 const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
 const SMART = new Set(["important", "private", "inbox"]);
@@ -314,14 +331,10 @@ function render() {
   els.empty.textContent = items.length === 0
     ? "Nothing here. Type a line below, or tap Get from laptop."
     : "Nothing matches this filter.";
-  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
-  const changes = lapChanges();
-  const toSend = sendable().length + doneIds.length + changes.length;
+  const toSend = sendable().length + lapTasks().length;
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
-  const sentDone = new Set(state.sentDone);
-  const sentMarks = new Set(state.sentMarks);
-  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.laptop.entries.filter((e) => sentDone.has(e.id)).length + changes.filter((c) => sentMarks.has(`${c.id}:${c.field}`)).length;
+  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
   // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
@@ -338,6 +351,7 @@ function toggleOwn(id) {
   const l = state.lines.find((x) => x.id === id);
   if (!l || l.drop) return;
   l.done = l.done ? null : Date.now();
+  l.at = Date.now();
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
@@ -357,7 +371,7 @@ function toggleLaptop(id) {
   const e = state.laptop.entries.find((x) => String(x.id) === id);
   if (!e || e.status === "dropped") return;
   e.done = !e.done;
-  state.sentDone = state.sentDone.filter((x) => x !== e.id);
+  e.at = Date.now();
   persist();
   if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage());
   render();
@@ -416,7 +430,7 @@ function dropOwn(id) {
   const l = state.lines.find((x) => x.id === id);
   if (!l || l.done || l.drop) return;
   l.drop = Date.now();
-  state.sent = state.sent.filter((x) => x !== id);
+  l.at = l.drop;
   if (editingId === id) { editingId = null; els.field.value = ""; }
   persist();
   buzz(10);
@@ -429,6 +443,7 @@ function reopenOwn(id) {
   const l = state.lines.find((x) => x.id === id);
   if (!l) return;
   l.drop = null;
+  l.at = Date.now();
   persist();
   render();
 }
@@ -442,25 +457,10 @@ function dropLaptop(id) {
   toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
 }
 
-// What the phone changed on laptop entries since the laptop last sent them: Waiting, Important, snooze.
-function lapChanges() {
-  const out = [];
-  for (const e of state.laptop.entries) {
-    if (e.done) continue; // a ticked entry is closed on the laptop; its other changes do not matter
-    // Status goes last: a dropped entry is closed on the laptop, which then skips later changes to it.
-    if (e.text !== e.base.text) out.push({ id: e.id, field: "text", value: e.text });
-    if (e.important !== e.base.important) out.push({ id: e.id, field: "important", value: e.important ? "1" : "0" });
-    if ((e.snooze || null) !== (e.base.snooze || null)) out.push({ id: e.id, field: "snooze", value: e.snooze ? String(e.snooze) : "" });
-    if (e.status !== e.base.status) out.push({ id: e.id, field: "status", value: e.status });
-  }
-  return out;
-}
-
 // ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
 function change(e, prop, value) {
   e[prop] = value;
-  const key = `${e.id}:${prop}`;
-  state.sentMarks = state.sentMarks.filter((k) => k !== key); // changed after sending: the laptop has to hear it again
+  e.at = Date.now();
   persist();
   render();
   els.actSheet.hidden = true;
@@ -617,7 +617,7 @@ els.form.addEventListener("submit", (e) => {
     const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
     if (e && e.text !== text) {
       e.text = text;
-      state.sentMarks = state.sentMarks.filter((k) => k !== `${e.id}:text`);
+      e.at = Date.now();
     }
     editingLap = null;
     persist();
@@ -717,14 +717,16 @@ let cycle = null;
 let wake = null;
 
 async function openSheet() {
-  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
-  const changes = lapChanges();
   const lines = sendable();
-  if (!lines.length && !doneIds.length && !changes.length) return;
-  const { frames } = await encodeBatch(lines, undefined, doneIds, changes);
+  const tasks = lapTasks();
+  if (!lines.length && !tasks.length) return;
+  const { frames } = await encodeSync(
+    lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
+    tasks,
+  );
   state.sent = lines.map((l) => l.id);
-  state.sentDone = doneIds;
-  state.sentMarks = changes.map((c) => `${c.id}:${c.field}`);
+  state.sentAt = Object.fromEntries(lines.map((l) => [l.id, lineAt(l)]));
+  state.sentTasks = tasks.map(({ id, text, state: st, important, snooze, note }) => ({ id, snap: { text, state: st, important, snooze, note } }));
   persist();
   render();
   let i = 0;
@@ -733,8 +735,7 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const ticked = lines.filter((l) => l.done).length;
-    const what = [lines.length ? plural(lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : "", changes.length ? plural(new Set(changes.map((c) => c.id)).size, "entry change", "entry changes") : ""].filter(Boolean).join(", ");
+    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -756,36 +757,32 @@ function closeSheet() {
 
 async function dropSent() {
   const sent = new Set(state.sent);
-  const sentDone = new Set(state.sentDone);
   const gone = state.lines.filter((l) => sent.has(l.id));
-  const goneDone = state.laptop.entries.filter((e) => e.done && sentDone.has(e.id));
-  const sentMarks = new Set(state.sentMarks);
-  const marked = lapChanges().filter((c) => sentMarks.has(`${c.id}:${c.field}`));
-  const markedIds = new Set(marked.map((c) => c.id));
-  // A dropped task leaves the phone once the laptop has it.
-  const goneDropped = state.laptop.entries.filter((e) => e.status === "dropped" && marked.some((c) => c.id === e.id && c.field === "status"));
-  if (!gone.length && !goneDone.length && !marked.length) return;
-  const ticked = gone.filter((l) => l.done).length;
-  const what = [gone.length ? plural(gone.length, "line") + " imported" + (ticked ? ` (${ticked} done)` : "") : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : "", markedIds.size ? plural(markedIds.size, "entry") + " updated" : ""].filter(Boolean).join(" and ");
-  if (!(await ask(`Did the laptop show: ${what}?`, "Yes, clear them", "Not yet"))) return;
-  const at = Date.now();
-  state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
-  state.lines = state.lines.filter((l) => !sent.has(l.id));
-  state.laptop.entries = state.laptop.entries.filter((e) => !goneDone.includes(e) && !goneDropped.includes(e));
-  // What the laptop now has becomes the new starting point for the next change.
-  for (const c of marked) {
-    const e = state.laptop.entries.find((x) => x.id === c.id);
-    if (e) e.base[c.field] = e[c.field];
+  const tasks = state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id));
+  if (!gone.length && !tasks.length) return;
+  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(" and ");
+  if (!(await ask(`Did the laptop show: ${what}? If it asked you to decide, answer Not yet.`, "Yes, it did", "Not yet"))) return;
+  // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
+  for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
+  const stamp = Math.floor(Date.now() / 1000);
+  for (const t of tasks) {
+    const e = state.laptop.entries.find((x) => x.id === t.id);
+    if (!e) continue;
+    // Done and dropped tasks are closed on the laptop now: they leave the phone unless changed again since.
+    if ((t.snap.state === "done" || t.snap.state === "dropped") && lapState(e) === t.snap.state) {
+      state.laptop.entries = state.laptop.entries.filter((x) => x !== e);
+      delete state.notes["laptop:" + e.id];
+      continue;
+    }
+    e.base = { status: t.snap.state, important: t.snap.important, snooze: t.snap.snooze, text: t.snap.text, note: t.snap.note };
+    e.mod = stamp; // the laptop's change time is now at or before this
   }
   state.sent = [];
-  state.sentDone = [];
-  state.sentMarks = [];
-  if (editingId && !state.lines.some((l) => l.id === editingId)) { editingId = null; els.field.value = ""; }
+  state.sentAt = {};
+  state.sentTasks = [];
   persist();
   render();
-  if (gone.length) toast(`${plural(gone.length, "line")} dropped.`, { label: "Undo", run: undoDrop });
-  else if (goneDone.length) toast(`${plural(goneDone.length, "done entry", "done entries")} cleared.`);
-  else toast(`${plural(markedIds.size, "entry", "entries")} updated.`);
+  toast(`${what} synced.`);
 }
 
 // Brings back the most recently dropped batch. They stay marked unsent, so a new scan sends them again
@@ -803,8 +800,8 @@ function undoDrop() {
 }
 
 function chipAction() {
-  const doneSent = state.sentDone.some((id) => state.laptop.entries.some((e) => e.id === id && e.done));
-  if (doneSent || state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
+  const pending = state.sentTasks.some((t) => state.laptop.entries.some((e) => e.id === t.id));
+  if (pending || state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
   else undoDrop();
 }
 
@@ -812,7 +809,7 @@ function chipAction() {
 let scanStream = null;
 let scanTimer = null;
 let scanBusy = false;
-const collector = new FrameCollector(["L1", "L2"]);
+const collector = new FrameCollector(["L1", "L2", "L3"]);
 
 async function openScan() {
   collector.reset();
@@ -877,10 +874,16 @@ function applyOutbox(o) {
   // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
   const incoming = o.entries.map((e) => {
     const was = old.get(e.id);
-    const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text };
+    const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text, note: e.note || "" };
     const cur = { ...base };
-    if (was) for (const k of Object.keys(base)) if (was[k] !== was.base[k]) cur[k] = was[k];
-    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base };
+    delete cur.note;
+    if (was) for (const k of Object.keys(cur)) if (was[k] !== was.base[k]) cur[k] = was[k];
+    // The note lives in state.notes: the laptop's wins unless the phone changed it and has not sent it yet.
+    if (!was || lapNote(was) === (was.base.note || "")) {
+      if (base.note) state.notes["laptop:" + e.id] = base.note;
+      else delete state.notes["laptop:" + e.id];
+    }
+    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0 };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
@@ -902,22 +905,10 @@ els.closeSheet.addEventListener("click", closeSheet);
 els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.clearSent.addEventListener("click", chipAction);
 
-// ---- own line text: an edited line that was already sent is new for the laptop (new id; its note moves along)
-function moveNote(from, to) {
-  if (state.notes[from] === undefined) return;
-  state.notes[to] = state.notes[from];
-  delete state.notes[from];
-}
-
+// ---- own line text: an edited line keeps its id; the laptop sees the newer change by its time stamp
 function setOwnText(l, text) {
   l.text = text;
-  if (!state.sent.includes(l.id)) return;
-  const old = l.id;
-  state.sent = state.sent.filter((x) => x !== old);
-  l.id = newId();
-  moveNote("own:" + old, "own:" + l.id);
-  if (focusKey === "own:" + old) focusKey = "own:" + l.id;
-  if (editingId === old) editingId = l.id;
+  l.at = Date.now();
 }
 
 // ---- focus view: one task, big, with its actions, tags and notes
@@ -1010,6 +1001,9 @@ els.fcNote.addEventListener("input", () => {
   if (!focusKey) return;
   if (els.fcNote.value.trim()) state.notes[focusKey] = els.fcNote.value;
   else delete state.notes[focusKey];
+  const [kind, id] = focusKey.split(":");
+  const item = kind === "own" ? state.lines.find((l) => l.id === id) : state.laptop.entries.find((e) => String(e.id) === id);
+  if (item) item.at = Date.now();
   persist();
   render();
 });

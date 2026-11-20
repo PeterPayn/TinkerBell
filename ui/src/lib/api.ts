@@ -199,8 +199,43 @@ export interface SettingValues {
 export interface Outbox {
   tags: { name: string; color: string | null }[];
   persons: { name: string; color: string | null }[];
-  entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null }[];
+  entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null; modified: number; note: string }[];
   private_skipped: number;
+}
+
+/** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done | dropped. */
+export interface PhoneVersion {
+  text: string;
+  state: string;
+  important: boolean;
+  snooze: number | null;
+  note: string;
+}
+/** One task the phone sent. `key` is `e:<entry id>` or `l:<phone line id>`; `base` the laptop change time the phone last agreed with. */
+export interface PhoneSyncItem {
+  key: string;
+  entry_id?: number;
+  phone_id?: string;
+  base: number;
+  at: number;
+  phone: PhoneVersion;
+}
+/** Changed on both sides and different: the user decides. Times in epoch seconds. */
+export interface PhoneConflict {
+  key: string;
+  entry_id: number;
+  pc: PhoneVersion;
+  phone: PhoneVersion;
+  pc_at: number;
+  phone_at: number;
+}
+export interface PhoneSyncOutcome {
+  applied: number;
+  same: number;
+  gone: number;
+  kept_pc: number;
+  skipped: number;
+  conflicts: PhoneConflict[];
 }
 
 export interface SettingsView {
@@ -317,6 +352,11 @@ export const api = {
   phoneCloseSeen: (phoneId: string, doneAt: number) => call<boolean>("phone_close_seen", { phone_id: phoneId, done_at: doneAt }),
   /** Entries ticked off on the phone: marked done here. Returns how many changed. */
   phoneDone: (ids: number[]) => call<number>("phone_done", { ids }),
+  /** Two-way sync: what the phone sent, checked against this side. `decisions` maps a conflict key to phone, pc or skip. A dry run writes nothing. */
+  phoneSync: (items: PhoneSyncItem[], decisions: Record<string, string> = {}, dryRun = false) =>
+    call<PhoneSyncOutcome>("phone_sync", { items, decisions, dry_run: dryRun }),
+  /** The phone and this side agree on this imported line now (after the import's last change to it). */
+  phoneBaseline: (phoneId: string) => call<void>("phone_baseline", { phone_id: phoneId }),
   /** Changes made on the phone to laptop entries (Waiting, Important, snooze). Returns how many marks were read. */
   phoneApply: (marks: { id: number; field: string; value: string }[]) => call<number>("phone_apply", { marks }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
