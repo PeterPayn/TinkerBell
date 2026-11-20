@@ -325,10 +325,14 @@ function render() {
         text.append(star);
       }
       text.append(...richText(it.text));
-      const meta = document.createElement("span");
-      meta.className = "time";
-      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "PC") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
-      text.append(meta);
+      // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
+      const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "note" : ""].filter(Boolean).join(" · ");
+      if (info) {
+        const meta = document.createElement("span");
+        meta.className = "time";
+        meta.textContent = info;
+        text.append(meta);
+      }
       const due = dueLabel(it.when, now);
       const when = document.createElement("span");
       when.className = "when" + (due.late && !it.done ? " late" : "");
@@ -341,10 +345,6 @@ function render() {
         more.textContent = "⋯";
         more.setAttribute("aria-label", "Waiting, important, snooze");
         li.append(more);
-      } else {
-        const gap = document.createElement("span");
-        gap.className = "more-gap";
-        li.append(gap);
       }
       return li;
   });
@@ -365,7 +365,8 @@ function render() {
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
   els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";
   const editing = editingId || editingLap;
-  els.label.textContent = editingLap ? "Editing a task" : editingId ? "Editing a line" : "New line";
+  els.label.textContent = editingLap ? "Editing a task" : "Editing a line";
+  els.label.parentElement.hidden = !editing; // the "New line" caption is gone; the row shows only while editing
   els.cancel.disabled = !editing;
   els.save.textContent = editing ? "Save" : "Add";
   if (focusKey) renderFocus();

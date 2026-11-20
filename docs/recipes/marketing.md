@@ -1,6 +1,6 @@
 # Recipe: marketing pack (screenshots and a chat pitch)
 
-Goal: when the owner says "pitch and screenshots", send a pack he can paste into Signal or WhatsApp: one pitch text and three PNGs. Run only on request (no UI runs unless asked).
+Goal: when the owner says "pitch and screenshots", send a pack he can paste into Signal or WhatsApp: one pitch text and three or four PNGs. Run only on request (no UI runs unless asked).
 This recipe holds the vision and the rules behind his corrections (owner rules, 2026-11-20), so the pack stays good when features change. The pitch wording below is his; the rules decide what changes when the app changes.
 
 ## Vision (what the pack must say)
@@ -46,10 +46,11 @@ PeterPain Studios
 
 ## The pictures
 
-Three dark-mode PNGs, in this order:
+Dark-mode PNGs, in this order:
 1. `tinkerbell-spark.png`: Spark mid-sentence with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open.
 2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
-3. `tinkerbell-phone.png`: Pocket Spark on the phone.
+3. `tinkerbell-phone.png`: Pocket Spark on the phone. Rows use the full width, no source label on phone-made lines, no "New line" caption, logo and title centered in the header.
+4. `tinkerbell-desktop.png` (optional, to show how Spark sits unintrusively): Spark floating over a Windows 11 style dark desktop with a document and a call open and the fairy in the tray. Spark is the real `spark-desk` shot; the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).
 
 ## Demo data rules
 
@@ -72,5 +73,6 @@ Three dark-mode PNGs, in this order:
 
 1. Laptop shots: `TB_NOW=<today>T09:00:00Z make shots-demo` (scenarios `spark` and `main` in `tools/shots/demo/scenarios.json`; shots land in `/tmp/tb-shots`). The first run often times out on the first page load: run it again.
 2. Phone shot: `python3 -I tools/phone/demo-shot.py /tmp/out/tinkerbell-phone.png`.
-3. Copy the three PNGs to `/tmp/out` under the names above, send with SendUserFile. Never commit PNGs.
-4. Send the pitch text in the reply, ready to paste.
+3. Desktop shot (optional): `make shots-demo NAMES=spark-desk`, then `python3 -I tools/shots/desktop.py /tmp/tb-shots/spark-desk.png /tmp/out/tinkerbell-desktop.png`.
+4. Copy the PNGs to `/tmp/out` under the names above, send with SendUserFile. Never commit PNGs.
+5. Send the pitch text in the reply, ready to paste.
