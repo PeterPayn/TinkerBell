@@ -82,7 +82,7 @@
     })().catch(() => {});
   });
   const dueDate = $derived(toInputDate(d?.follow_up_at ?? null));
-  const setDue = (date: string) => run(() => api.updateEntry(id, { follow_up_at: date ? fromInputDate(date) : null }));
+  const setDue = (date: string) => runUndo("Due date changed.", () => api.updateEntry(id, { follow_up_at: date ? fromInputDate(date) : null }));
 
   // Quiet hint when the snooze date is a public holiday. The date stays unless the owner moves it.
   $effect(() => {
@@ -122,7 +122,7 @@
     if (!d || locked || description === d.description) return;
     run(() => api.updateEntry(id, { description }));
   };
-  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => run(() => api.updateEntry(id, patch));
+  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => runUndo("Flag changed.", () => api.updateEntry(id, patch));
 
   const handOff = () => {
     if (!handedTo.trim()) return;
@@ -137,7 +137,7 @@
   });
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
-  const snap = (x: Detail) => ({ status: x.status, until: x.snooze_until, never: x.snooze_never, tags: x.tags.map((t) => t.id), persons: x.persons.map((p) => p.id) });
+  const snap = (x: Detail) => ({ priv: x.private, inbox: x.inbox, important: x.important, due: x.follow_up_at, status: x.status, until: x.snooze_until, never: x.snooze_never, tags: x.tags.map((t) => t.id), persons: x.persons.map((p) => p.id) });
 
   /** Like run, but offers Undo that puts back what the change altered: status, snooze, tags, people. */
   async function runUndo(label: string, change: () => Promise<unknown>) {
@@ -149,6 +149,9 @@
     if (JSON.stringify(before) === JSON.stringify(after)) return;
     onundo?.(label, async () => {
       if (before.status !== after.status) await api.setStatus(eid, before.status as Status);
+      if (before.priv !== after.priv || before.inbox !== after.inbox || before.important !== after.important)
+        await api.updateEntry(eid, { private: before.priv, inbox: before.inbox, important: before.important });
+      if (before.due !== after.due) await api.updateEntry(eid, { follow_up_at: before.due });
       if (before.until !== after.until || before.never !== after.never) await api.updateEntry(eid, { snooze_until: before.until, snooze_never: before.never });
       for (const t of after.tags.filter((x) => !before.tags.includes(x))) await api.detachTag(eid, t);
       for (const t of before.tags.filter((x) => !after.tags.includes(x))) await api.attachTag(eid, t);
