@@ -11,6 +11,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import Persons from "./Persons.svelte";
+  import Views from "./Views.svelte";
   import EyeButton from "./EyeButton.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
@@ -29,7 +30,7 @@
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
-  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -85,6 +86,8 @@
   let personFolders = $state<FolderNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color])));
   let filters = $state<number[]>([]);
+  // Saved views: named filters in the sidebar. They follow nothing; the list is loaded on refresh.
+  let views = $state<SavedView[]>([]);
   // People are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
   // The eye in a section header lists the hidden tags (or people) again, muted.
@@ -155,7 +158,7 @@
     } catch {
       // A failed run only means the copies come at the next try.
     }
-    await Promise.all([loadCounts(), loadTags(), loadPersons()]);
+    await Promise.all([loadCounts(), loadTags(), loadPersons(), loadViews()]);
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
     search?.focus();
@@ -590,6 +593,25 @@
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
   }
 
+  async function loadViews() {
+    try {
+      views = await api.listViews();
+    } catch {
+      // The sidebar keeps the last list; the next refresh tries again.
+    }
+  }
+
+  /** Applies a view: its status and filters replace the current ones. */
+  function applyView(spec: ViewSpec) {
+    list = spec.list;
+    filters = spec.tag_ids;
+    personFilters = spec.person_ids;
+    tagFolderFilters = spec.tag_folder_ids;
+    personFolderFilters = spec.person_folder_ids;
+    view("list");
+  }
+  const currentSpec = $derived<ViewSpec>({ list, tag_ids: filters, person_ids: personFilters, tag_folder_ids: tagFolderFilters, person_folder_ids: personFolderFilters });
+
   async function loadPersons() {
     persons = await api.personCounts(list);
     personFolders = await api.folderNodes("person", list);
@@ -604,6 +626,7 @@
     loadCounts();
     loadTags();
     loadPersons();
+    loadViews();
   }
 
   // A plain click in the sidebar selects just that one (a second click on the only one clears it);
@@ -843,6 +866,9 @@
           <span>{l.label}</span><span class="count">{counts[l.id] ?? ""}</span>
         </button>
       {/each}
+    </Section>
+    <Section id="views" title="Views" help="views">
+      <Views {views} current={currentSpec} onapply={applyView} onchange={refresh} onundo={offerUndo} />
     </Section>
     <Section id="folders" title="Tags" help="tags">
       {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}

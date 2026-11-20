@@ -77,6 +77,21 @@ export interface FolderNode extends Folder {
   count: number;
 }
 
+/** What a saved view remembers: the status list and the four filter sets. */
+export interface ViewSpec {
+  list: List;
+  tag_ids: number[];
+  person_ids: number[];
+  tag_folder_ids: number[];
+  person_folder_ids: number[];
+}
+
+/** A named filter listed in the sidebar. Gone tags, people and folders are already dropped. */
+export interface SavedView extends ViewSpec {
+  id: number;
+  name: string;
+}
+
 /** A person (`+Name`): a flat list, no tree. */
 export interface Person {
   id: number;
@@ -400,6 +415,12 @@ export const api = {
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
+  listViews: () => call<SavedView[]>("list_views"),
+  createView: (name: string, spec: ViewSpec) => call<SavedView>("create_view", { name, ...spec }),
+  renameView: (id: number, name: string) => call<SavedView>("rename_view", { id, name }),
+  updateView: (id: number, spec: ViewSpec) => call<SavedView>("update_view", { id, ...spec }),
+  deleteView: (id: number) => call<null>("delete_view", { id }),
+  restoreView: (id: number) => call<SavedView>("restore_view", { id }),
   folderNodes: (kind: "tag" | "person", list: List = "all") => call<FolderNode[]>("folder_nodes", { kind, list }),
   createFolder: (kind: "tag" | "person", name: string) => call<Folder>("create_folder", { kind, name }),
   renameFolder: (id: number, name: string) => call<Folder>("rename_folder", { id, name }),
