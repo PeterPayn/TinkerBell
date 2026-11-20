@@ -950,3 +950,37 @@ fn a_folder_can_be_hidden_and_shown_again() {
     let shown = call(&db, "set_folder_hidden", json!({"id": id, "hidden": false}));
     assert_eq!(shown["hidden"], json!(false));
 }
+
+#[test]
+fn saved_view_commands_round_trip() {
+    let db = db();
+    let tag = call(&db, "create_tag", json!({"name": "work"}));
+    let tag_id = tag["id"].as_i64().unwrap();
+    let v = call(
+        &db,
+        "create_view",
+        json!({"name": "Work open", "list": "open", "tag_ids": [tag_id]}),
+    );
+    assert_eq!(v["name"], "Work open");
+    assert_eq!(v["list"], "open");
+    assert_eq!(v["tag_ids"], json!([tag_id]));
+    assert_eq!(v["person_ids"], json!([]));
+
+    let id = v["id"].as_i64().unwrap();
+    let v = call(&db, "update_view", json!({"id": id, "list": "waiting"}));
+    assert_eq!(v["list"], "waiting");
+    assert_eq!(v["tag_ids"], json!([]));
+    let v = call(&db, "rename_view", json!({"id": id, "name": "Later"}));
+    assert_eq!(v["name"], "Later");
+
+    call(&db, "delete_view", json!({"id": id}));
+    assert_eq!(call(&db, "list_views", Value::Null), json!([]));
+    call(&db, "restore_view", json!({"id": id}));
+    assert_eq!(
+        call(&db, "list_views", Value::Null)
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
