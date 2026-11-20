@@ -83,7 +83,7 @@
    "age_days": 6,
    "status": "waiting",
    "handed_to": "Natasha",
-   "follow_up_days": 0
+   "follow_up_days": -1
   },
   {
    "text": "Review the Avengers Tower fit-out schedule with Bruce",
@@ -95,7 +95,7 @@
    ],
    "inbox": false,
    "age_days": 4,
-   "follow_up_days": 0,
+   "follow_up_days": -1,
    "important": true
   },
   {
