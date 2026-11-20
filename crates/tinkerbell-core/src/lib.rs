@@ -7,6 +7,7 @@ pub mod db;
 pub mod dbfile;
 pub mod detail;
 pub mod entry;
+pub mod folder;
 pub mod holidays;
 pub mod ics;
 pub mod import;

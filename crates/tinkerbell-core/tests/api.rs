@@ -777,3 +777,211 @@ fn hidden_tags_and_persons_leave_the_chips_but_stay_typeable() {
         1
     );
 }
+
+#[test]
+fn folders_group_tags_and_persons_and_deleting_keeps_the_members() {
+    let db = db();
+    let work = call(&db, "create_folder", json!({"kind": "tag", "name": "Work"}));
+    let wid = work["id"].as_i64().unwrap();
+    assert_eq!(work["collapsed"], json!(false));
+    // Same name again (any case) in the same kind is refused; another kind is fine.
+    assert!(dispatch(&db, "create_folder", json!({"kind": "tag", "name": "work"})).is_err());
+    let people = call(
+        &db,
+        "create_folder",
+        json!({"kind": "person", "name": "Work"}),
+    );
+    let pid = people["id"].as_i64().unwrap();
+
+    let a = call(&db, "create_tag", json!({"name": "a"}))["id"]
+        .as_i64()
+        .unwrap();
+    let b = call(&db, "create_tag", json!({"name": "b"}))["id"]
+        .as_i64()
+        .unwrap();
+    let ann = call(&db, "find_or_create_person", json!({"name": "Ann"}))["id"]
+        .as_i64()
+        .unwrap();
+    assert_eq!(
+        call(&db, "set_tag_folder", json!({"id": a, "folder_id": wid}))["folder_id"],
+        wid
+    );
+    call(&db, "set_tag_folder", json!({"id": b, "folder_id": wid}));
+    // A tag cannot go into a person folder and the other way round.
+    assert!(dispatch(&db, "set_tag_folder", json!({"id": a, "folder_id": pid})).is_err());
+    assert!(
+        dispatch(
+            &db,
+            "set_person_folder",
+            json!({"id": ann, "folder_id": wid})
+        )
+        .is_err()
+    );
+    call(
+        &db,
+        "set_person_folder",
+        json!({"id": ann, "folder_id": pid}),
+    );
+
+    // One entry with both tags counts once; the person folder counts it too.
+    let e = call(&db, "create_entry", json!({"text": "x"}))["id"]
+        .as_i64()
+        .unwrap();
+    call(&db, "attach_tag", json!({"entry_id": e, "tag_id": a}));
+    call(&db, "attach_tag", json!({"entry_id": e, "tag_id": b}));
+    call(
+        &db,
+        "attach_person",
+        json!({"entry_id": e, "person_id": ann}),
+    );
+    let nodes = call(&db, "folder_nodes", json!({"kind": "tag"}));
+    assert_eq!(nodes.as_array().unwrap().len(), 1);
+    assert_eq!(nodes[0]["count"], 1);
+    let pnodes = call(&db, "folder_nodes", json!({"kind": "person"}));
+    assert_eq!(pnodes[0]["count"], 1);
+    // The count follows the selected status.
+    call(&db, "set_status", json!({"id": e, "status": "done"}));
+    let done = call(&db, "folder_nodes", json!({"kind": "tag", "list": "open"}));
+    assert_eq!(done[0]["count"], 0);
+
+    // Open and closed is stored; rename works.
+    assert_eq!(
+        call(
+            &db,
+            "set_folder_collapsed",
+            json!({"id": wid, "collapsed": true})
+        )["collapsed"],
+        true
+    );
+    assert_eq!(
+        call(&db, "rename_folder", json!({"id": wid, "name": "Projects"}))["name"],
+        "Projects"
+    );
+
+    // Deleting the folder sends the members back to the top; the tags live on.
+    call(&db, "delete_folder", json!({"id": wid}));
+    let tags = call(&db, "list_tags", Value::Null);
+    assert_eq!(tags.as_array().unwrap().len(), 2);
+    assert!(
+        tags.as_array()
+            .unwrap()
+            .iter()
+            .all(|t| t["folder_id"].is_null())
+    );
+    assert_eq!(
+        call(&db, "folder_nodes", json!({"kind": "tag"}))
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    // Undo: restore, then refile.
+    call(&db, "restore_folder", json!({"id": wid}));
+    call(&db, "set_tag_folder", json!({"id": a, "folder_id": wid}));
+    let filed = call(&db, "list_tags", Value::Null);
+    assert!(
+        filed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["id"] == a && t["folder_id"] == wid)
+    );
+}
+
+#[test]
+fn folders_reorder_within_their_kind() {
+    let db = db();
+    let ids: Vec<i64> = ["one", "two", "three"]
+        .iter()
+        .map(|n| {
+            call(&db, "create_folder", json!({"kind": "tag", "name": n}))["id"]
+                .as_i64()
+                .unwrap()
+        })
+        .collect();
+    call(
+        &db,
+        "reorder_folder",
+        json!({"id": ids[2], "target_id": ids[0], "after": false}),
+    );
+    let names: Vec<String> = call(&db, "folder_nodes", json!({"kind": "tag"}))
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["name"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(names, ["three", "one", "two"]);
+    let other = call(&db, "create_folder", json!({"kind": "person", "name": "p"}))["id"]
+        .as_i64()
+        .unwrap();
+    assert!(
+        dispatch(
+            &db,
+            "reorder_folder",
+            json!({"id": other, "target_id": ids[0], "after": true})
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn a_folder_filter_matches_any_of_its_tags_and_combines_with_the_other_filters() {
+    let db = db();
+    let f = call(&db, "create_folder", json!({"kind": "tag", "name": "Work"}))["id"]
+        .as_i64()
+        .unwrap();
+    let a = call(&db, "create_tag", json!({"name": "a"}))["id"]
+        .as_i64()
+        .unwrap();
+    let b = call(&db, "create_tag", json!({"name": "b"}))["id"]
+        .as_i64()
+        .unwrap();
+    let outside = call(&db, "create_tag", json!({"name": "c"}))["id"]
+        .as_i64()
+        .unwrap();
+    for t in [a, b] {
+        call(&db, "set_tag_folder", json!({"id": t, "folder_id": f}));
+    }
+    let make = |text: &str, tags: &[i64]| {
+        let e = call(&db, "create_entry", json!({"text": text}))["id"]
+            .as_i64()
+            .unwrap();
+        for t in tags {
+            call(&db, "attach_tag", json!({"entry_id": e, "tag_id": t}));
+        }
+    };
+    make("only a", &[a]);
+    make("only b", &[b]);
+    make("a and c", &[a, outside]);
+    make("outside", &[outside]);
+    make("none", &[]);
+    let texts = |args: Value| -> Vec<String> {
+        let mut v: Vec<String> = call(&db, "browse", args)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["text"].as_str().unwrap().to_string())
+            .collect();
+        v.sort();
+        v
+    };
+    // Any tag in the folder.
+    assert_eq!(
+        texts(json!({"tag_folder_ids": [f]})),
+        ["a and c", "only a", "only b"]
+    );
+    // Together with a tag filter (AND).
+    assert_eq!(
+        texts(json!({"tag_folder_ids": [f], "tag_ids": [outside]})),
+        ["a and c"]
+    );
+    // An empty folder matches nothing.
+    let empty = call(
+        &db,
+        "create_folder",
+        json!({"kind": "tag", "name": "Empty"}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    assert!(texts(json!({"tag_folder_ids": [empty]})).is_empty());
+}

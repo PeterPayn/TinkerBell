@@ -58,6 +58,22 @@ export interface Tag {
   use_count: number;
   /** Out of the sidebar list and Spark's chips; typing it still works. */
   hidden: boolean;
+  /** The folder the tag sits in; null = top level. */
+  folder_id: number | null;
+}
+
+/** A folder groups tags, or persons (never both). Entries are not attached to it. */
+export interface Folder {
+  id: number;
+  kind: "tag" | "person";
+  name: string;
+  /** Closed: its members are folded away in the sidebar. */
+  collapsed: boolean;
+}
+
+/** A folder with the entries (selected status, each once) that carry one of its members. */
+export interface FolderNode extends Folder {
+  count: number;
 }
 
 /** A person (`+Name`): a flat list, no tree. */
@@ -67,6 +83,7 @@ export interface Person {
   use_count: number;
   color: string | null;
   hidden: boolean;
+  folder_id: number | null;
 }
 
 /** A person in the sidebar: how many live entries carry the person. */
@@ -246,8 +263,8 @@ export const api = {
   toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
-  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = []) =>
-    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = []) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content }),
@@ -338,8 +355,18 @@ export const api = {
   chipTags: (limit = 8) => call<Tag[]>("chip_tags", { limit }),
   findTags: (text: string, limit = 6) => call<Tag[]>("find_tags", { text, limit }),
   findOrCreateTag: (name: string) => call<Tag>("find_or_create_tag", { name }),
+  folderNodes: (kind: "tag" | "person", list: List = "all") => call<FolderNode[]>("folder_nodes", { kind, list }),
+  createFolder: (kind: "tag" | "person", name: string) => call<Folder>("create_folder", { kind, name }),
+  renameFolder: (id: number, name: string) => call<Folder>("rename_folder", { id, name }),
+  setFolderCollapsed: (id: number, collapsed: boolean) => call<Folder>("set_folder_collapsed", { id, collapsed }),
+  deleteFolder: (id: number) => call<null>("delete_folder", { id }),
+  restoreFolder: (id: number) => call<Folder>("restore_folder", { id }),
+  reorderFolder: (id: number, targetId: number, after: boolean) => call<null>("reorder_folder", { id, target_id: targetId, after }),
+  setTagFolder: (id: number, folderId: number | null) => call<Tag>("set_tag_folder", { id, folder_id: folderId }),
+  setPersonFolder: (id: number, folderId: number | null) => call<Person>("set_person_folder", { id, folder_id: folderId }),
   reorderPerson: (id: number, targetId: number, after: boolean) => call<null>("reorder_person", { id, target_id: targetId, after }),
   setPersonHidden: (id: number, hidden: boolean) => call<Person>("set_person_hidden", { id, hidden }),
+  listPersons: () => call<Person[]>("list_persons"),
   personCounts: (list: List = "all") => call<PersonCount[]>("person_counts", { list }),
   chipPersons: (limit = 8) => call<Person[]>("chip_persons", { limit }),
   findPersons: (text: string, limit = 6) => call<Person[]>("find_persons", { text, limit }),
