@@ -333,33 +333,12 @@
         </div>
       {/if}
 
-      <div class="chips d-actions" data-help="reminders">
-        <input class="d-date" type="date" value={dueDate} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" title="Due date" />
-        <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
-        {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
-      </div>
-      {#if calNote}<p class="d-note" role="status">{calNote}</p>{/if}
-      {#if showCal}
-        <div class="chips">
-          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
-          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
-          <select class="d-date" bind:value={calMinutes} aria-label="Length">
-            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
-          </select>
-          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
-          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
-        </div>
-      {/if}
-    </fieldset>
-
-    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
-    {#if showMore}
-    <fieldset class="d-body" disabled={deleted}>
       <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
       <div class="chips" data-help="reminders">
         {#each dueChoices as c (c.label)}
           <button type="button" class="chip" class:on={!!c.date && dueDate === c.date} aria-pressed={!!c.date && dueDate === c.date} onclick={() => setDue(dueDate === c.date ? "" : c.date)}>{c.label}</button>
         {/each}
+        <input class="d-date" type="date" value={dueDate} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" />
         <button type="button" class="chip" disabled={!dueDate} onclick={() => setDue("")}>Clear</button>
       </div>
       <span class="d-label" data-help="handoff">Handed to</span>
@@ -390,6 +369,27 @@
         {/if}
       </div>
 
+      <div class="chips d-actions" data-help="reminders">
+        <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
+        {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
+      </div>
+      {#if calNote}<p class="d-note" role="status">{calNote}</p>{/if}
+      {#if showCal}
+        <div class="chips">
+          <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
+          <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
+          <select class="d-date" bind:value={calMinutes} aria-label="Length">
+            {#each [15, 30, 45, 60, 90, 120] as m (m)}<option value={m}>{m} min</option>{/each}
+          </select>
+          <button type="button" class="chip on" onclick={addToCalendar} disabled={!calDate || !calTime}>Open in calendar</button>
+          <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
+        </div>
+      {/if}
+    </fieldset>
+
+    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
+    {#if showMore}
+    <fieldset class="d-body" disabled={deleted}>
       <dl class="d-dates">
         <dt>Created</dt><dd>{dateTime(d.created_at)}</dd>
         <dt>Modified</dt><dd>{dateTime(d.modified_at)}</dd>

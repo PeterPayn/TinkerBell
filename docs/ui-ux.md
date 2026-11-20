@@ -110,6 +110,6 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
 - Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
-- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, Persons, one row with Due date, Add to calendar and Delete, then More (quick due dates, Handed to, Repeat, dates, history).
+- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, Persons, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
 - The show-hidden eye in the Tags and Persons headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.
