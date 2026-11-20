@@ -334,7 +334,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .eod-day { margin: 10px 0 4px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); animation: eod-in 0.25s ease-out both; }
 .eod-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; animation: eod-in 0.25s ease-out both; }
 .eod-check { color: var(--status-done); font-weight: 700; animation: eod-pop 0.35s ease-out both; }
-.eod-private .eod-text { color: var(--muted); font-style: italic; }
+.eod-private .eod-text { color: var(--muted); }
 .eod-done { margin: 12px 0 4px; color: var(--accent); font-weight: 600; animation: eod-in 0.4s ease-out both; }
 .eod-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .eod-bit { position: absolute; top: -14px; left: var(--x); width: 8px; height: 14px; background: var(--c); opacity: 0; border-radius: 2px; animation: eod-fall var(--t) ease-in var(--d) forwards; }
@@ -655,4 +655,4 @@ textarea#line { display: block; width: 100%; height: 100%; box-sizing: border-bo
 textarea#line:focus { border-color: var(--accent); }
 textarea#line::placeholder { color: var(--muted); }
 .line-mirror.multi { padding: 6px 14px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: hidden; scrollbar-gutter: stable; color: var(--fg); }
-.line-mirror .desc { color: color-mix(in srgb, var(--fg) 58%, transparent); font-style: italic; }
+.line-mirror .desc { color: color-mix(in srgb, var(--fg) 58%, transparent); }
