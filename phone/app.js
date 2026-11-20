@@ -755,6 +755,8 @@ async function openSheet() {
   const { frames } = await encodeSync(
     lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
     tasks,
+    undefined,
+    { stamp: state.laptop.stamp, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })) },
   );
   const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
   state.sentWhat = what; // the PC answers Received with the same counts
@@ -921,6 +923,7 @@ function applyOutbox(o) {
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
+  state.laptop.stamp = o.stamp || null;
   state.laptop.tags = o.tags;
   state.laptop.persons = o.persons;
   state.laptop.entries = [...incoming, ...state.laptop.entries.filter((e) => !ids.has(e.id))];
