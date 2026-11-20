@@ -1,106 +1,62 @@
 {
-  "viewport": [
+ "viewport": [
+  1440,
+  860
+ ],
+ "scale": 1.25,
+ "shots": [
+  {
+   "name": "spark",
+   "path": "/bar.html",
+   "viewport": [
+    960,
+    125
+   ],
+   "steps": [
+    [
+     "wait",
+     600
+    ],
+    [
+     "click-if",
+     "button:has-text('Not today')"
+    ],
+    [
+     "wait",
+     300
+    ],
+    [
+     "type",
+     "#line",
+     "Ask Bruce to double-check the lab safety checklist #tower +bruce and please make sure nobody "
+    ],
+    [
+     "wait",
+     400
+    ]
+   ]
+  },
+  {
+   "name": "main",
+   "path": "/main.html",
+   "viewport": [
     1440,
-    860
-  ],
-  "scale": 1.25,
-  "shots": [
-    {
-      "name": "bar-brief-prompt",
-      "path": "/bar.html",
-      "viewport": [
-        960,
-        110
-      ],
-      "steps": [
-        [
-          "wait",
-          600
-        ]
-      ]
-    },
-    {
-      "name": "bar-typed",
-      "path": "/bar.html",
-      "viewport": [
-        960,
-        110
-      ],
-      "steps": [
-        [
-          "wait",
-          600
-        ],
-        [
-          "click",
-          "button:has-text('Not today')"
-        ],
-        [
-          "wait",
-          300
-        ],
-        [
-          "type",
-          "#line",
-          "Call Pepper about the Stark Expo budget #stark-expo +pepper"
-        ],
-        [
-          "wait",
-          300
-        ]
-      ]
-    },
-    {
-      "name": "main-all",
-      "path": "/main.html",
-      "viewport": [
-        1440,
-        860
-      ],
-      "steps": [
-        [
-          "wait",
-          700
-        ],
-        [
-          "click",
-          ".list:has-text('All open')"
-        ],
-        [
-          "wait",
-          700
-        ]
-      ]
-    },
-    {
-      "name": "main-detail",
-      "path": "/main.html",
-      "viewport": [
-        1440,
-        860
-      ],
-      "steps": [
-        [
-          "wait",
-          700
-        ],
-        [
-          "click",
-          ".list:has-text('Waiting')"
-        ],
-        [
-          "wait",
-          700
-        ],
-        [
-          "click",
-          ".row-hit:has-text('Waiting for Tony')"
-        ],
-        [
-          "wait",
-          500
-        ]
-      ]
-    }
-  ]
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ]
+   ]
+  }
+ ]
 }
