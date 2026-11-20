@@ -179,7 +179,7 @@
     });
   }
 
-  // Persons: type a name, Tab fills the top match, Enter saves. An unknown name is created.
+  // People: type a name, Tab fills the top match, Enter saves. An unknown name is created.
   const bare = (s: string) => s.trim().replace(/^\+/, "").replace(/^"(.*)"$/, "$1").trim();
   async function findPersons() {
     const q = bare(personText);
@@ -324,7 +324,7 @@
         </div>
       {/if}
 
-      <span class="d-label" data-help="persons">Persons</span>
+      <span class="d-label" data-help="persons">People</span>
       <div data-help="persons">
         <ChipPick kind="person" entryId={id} attached={d.persons} slots={6} onattach={(p) => run(() => api.attachPerson(id, p))} ondetach={(p) => run(() => api.detachPerson(id, p))} {onchange}>
           {#snippet tail()}<input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />{/snippet}

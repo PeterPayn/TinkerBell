@@ -70,14 +70,14 @@
   // A mass action waits here for the person's OK (more than one entry at once).
   let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
-  // Folders group tags, and separately persons, in the sidebar. Their numbers follow the status too.
+  // Folders group tags, and separately people, in the sidebar. Their numbers follow the status too.
   let tagFolders = $state<FolderNode[]>([]);
   let personFolders = $state<FolderNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color])));
   let filters = $state<number[]>([]);
-  // Persons are a flat list with their own filter. It combines with the tag filter (AND).
+  // People are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
-  // The eye in a section header lists the hidden tags (or persons) again, muted.
+  // The eye in a section header lists the hidden tags (or people) again, muted.
   let showHiddenTags = $state(false);
   let showHiddenPersons = $state(false);
   const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
@@ -457,7 +457,7 @@
     await tick();
     newInput?.focus();
   }
-  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and persons. */
+  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and people. */
   async function saveNew() {
     const text = newText.trim();
     if (text === "") return;
@@ -756,8 +756,8 @@
       {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}
       <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
-    <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person or folder" items={[{ label: "Person", placeholder: "Person name", onadd: addPerson }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("person", n) }]} />{/snippet}
+    <Section id="persons" title="People" help="persons">
+      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden people again" : "Show hidden people"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person or folder" items={[{ label: "Person", placeholder: "Person name", onadd: addPerson }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("person", n) }]} />{/snippet}
       <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} folderFilters={personFolderFilters} onfolder={(id, add) => toggleFolderFilter("person", id, add)} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
   </nav>

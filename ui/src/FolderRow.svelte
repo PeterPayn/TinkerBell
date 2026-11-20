@@ -6,7 +6,7 @@
   import { reorderable, reorderDrop } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
 
-  // The header row of a folder in the Tags or Persons section: caret, name, count and an inline
+  // The header row of a folder in the Tags or People section: caret, name, count and an inline
   // pencil edit (rename, delete, close), like the tag and person rows. The caret opens or closes the
   // folder; the name filters by any of its members (OR). A tag or person dragged onto it goes into the
   // folder; the row itself can be dragged to reorder the folders.
@@ -22,7 +22,7 @@
   }: {
     folder: FolderNode;
     kind: "tag" | "person";
-    /** Ids of the tags or persons inside, so Undo can put them back after a delete. */
+    /** Ids of the tags or people inside, so Undo can put them back after a delete. */
     members: number[];
     /** The folder is a filter right now. */
     on?: boolean;
@@ -70,7 +70,7 @@
     editing = false;
     const ids = [...members];
     if (!(await run(() => api.deleteFolder(folder.id)))) return;
-    onundo(`Folder "${folder.name}" deleted. Its ${kind === "tag" ? "tags" : "persons"} are back at the top.`, async () => {
+    onundo(`Folder "${folder.name}" deleted. Its ${kind === "tag" ? "tags" : "people"} are back at the top.`, async () => {
       await api.restoreFolder(folder.id);
       for (const id of ids) await (kind === "tag" ? api.setTagFolder(id, folder.id) : api.setPersonFolder(id, folder.id));
       onchange();

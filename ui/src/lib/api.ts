@@ -61,7 +61,7 @@ export interface Tag {
   folder_id: number | null;
 }
 
-/** A folder groups tags, or persons (never both). Entries are not attached to it. */
+/** A folder groups tags, or people (never both). Entries are not attached to it. */
 export interface Folder {
   id: number;
   kind: "tag" | "person";

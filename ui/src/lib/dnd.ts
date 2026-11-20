@@ -57,7 +57,7 @@ export function droppable(node: HTMLElement, opts: { ondrop?: (ids: number[]) =>
   };
 }
 
-// Reordering tags or persons in the sidebar: drag a row, drop it on the upper
+// Reordering tags or people in the sidebar: drag a row, drop it on the upper
 // half of another row (goes before) or the lower half (goes after).
 const REORDER = "application/x-tinkerbell-reorder";
 
