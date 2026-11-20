@@ -122,6 +122,7 @@ fn export_csv(state: State<AppState>) -> Result<String, String> {
         .db
         .lock()
         .map_err(|_| "database lock poisoned".to_string())?;
+    sync_local_offset(&db);
     db.export_csv_file(&state.dir.join("export"))
         .map(|p| p.display().to_string())
         .map_err(|e| e.to_string())
@@ -187,6 +188,8 @@ struct DbInfo {
     /// True for `data\tinkerbell.db` next to the exe.
     default: bool,
     read_only: bool,
+    /// Name of the sync service when the file sits in a synced folder (warning only).
+    synced: Option<&'static str>,
 }
 
 /// Answer of the open, create and move commands. `changed` is false when the
@@ -210,6 +213,7 @@ fn db_info(state: &AppState) -> Result<DbInfo, String> {
         .is_read_only();
     Ok(DbInfo {
         default: path == dbfile::resolve(&state.dir, ""),
+        synced: dbfile::synced_folder(&path),
         path: path.display().to_string(),
         read_only,
     })
@@ -288,7 +292,7 @@ fn switch_database(
             status.hide_spark = settings.hide_spark && can_hide;
             status.hide_main = settings.hide_main && can_hide;
             status.theme = settings.theme_name().to_string();
-            status.autostart = settings.autostart;
+            status.autostart = sync_autostart(&new, &settings);
         }
         // The old connection closes here, so the old file is free again.
         *current = new;
@@ -467,6 +471,7 @@ fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<(Db, PathBuf
 /// look. A failure goes to the log and never stops the app.
 fn backup_today(state: &AppState) {
     let Ok(db) = state.db.lock() else { return };
+    sync_local_offset(&db);
     let dir = state.dir.join("data").join("backups");
     if let Err(e) = tinkerbell_core::safety::daily_backup(&db, &dir) {
         log(&state.dir, &format!("daily backup failed: {e}"));
@@ -504,6 +509,36 @@ fn apply_autostart(enabled: bool) -> Result<(), String> {
 #[cfg(not(windows))]
 fn apply_autostart(_enabled: bool) -> Result<(), String> {
     Ok(())
+}
+
+/// Whether the Run entry exists. It is the source of truth for autostart; `None` where there is no registry.
+#[cfg(windows)]
+fn registry_autostart() -> Option<bool> {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+    let key = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")
+        .ok()?;
+    Some(key.get_value::<String, _>("TinkerBell").is_ok())
+}
+
+#[cfg(not(windows))]
+fn registry_autostart() -> Option<bool> {
+    None
+}
+
+/// Autostart as it really is: the registry decides and the database flag follows it,
+/// so a database switch can never show a state the registry does not have.
+fn sync_autostart(db: &Db, settings: &Settings) -> bool {
+    let on = registry_autostart().unwrap_or(settings.autostart);
+    if on != settings.autostart {
+        let _ = db.set_flag("autostart", on);
+    }
+    on
+}
+
+/// Local time zone, seconds east of UTC, handed to core for local days and CSV times.
+fn sync_local_offset(db: &Db) {
+    db.set_local_offset(chrono::Local::now().offset().local_minus_utc());
 }
 
 /// Switch autostart on or off: registry entry and settings file together.
@@ -652,7 +687,10 @@ fn watch_drop_folder(app: AppHandle) {
             let state = app.state::<AppState>();
             backup_today(&state);
             let report = match state.db.lock() {
-                Ok(db) => db.import_drop_folder(&state.dir.join(DROP_FOLDER)),
+                Ok(db) => {
+                    sync_local_offset(&db);
+                    db.import_drop_folder(&state.dir.join(DROP_FOLDER))
+                }
                 Err(_) => return,
             };
             if let Ok(r) = report
@@ -1165,9 +1203,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(dir.join(DROP_FOLDER))?;
     // Keeps the Run entry pointing at the current exe, also after a move.
     // A locked-down laptop may refuse the registry: only complain when the user asked for autostart.
-    if let Err(e) = apply_autostart(settings.autostart) {
+    let autostart_on = sync_autostart(&db, &settings);
+    if let Err(e) = apply_autostart(autostart_on) {
         log(&dir, &format!("autostart: {e}"));
-        if settings.autostart {
+        if autostart_on {
             notes.push(format!("Autostart could not be set: {e}"));
         }
     }
@@ -1296,7 +1335,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             hide_main: settings.hide_main && can_hide,
             capture_supported: can_hide,
             theme: settings.theme_name().to_string(),
-            autostart: settings.autostart,
+            autostart: autostart_on,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
         }),
         db: Mutex::new(db),

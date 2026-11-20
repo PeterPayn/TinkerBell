@@ -214,6 +214,9 @@ struct TagColor {
 struct ImportFile {
     name: String,
     content: String,
+    /// Local time zone of the caller, seconds east of UTC (the UI owns local time).
+    #[serde(default)]
+    offset_secs: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -517,6 +520,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "import_file" => {
             let a: ImportFile = args(name, value)?;
+            if let Some(o) = a.offset_secs {
+                db.set_local_offset(o);
+            }
             out(db.import_file(&a.name, &a.content)?)
         }
         "search" => out(db.search(&args::<Query>(name, value)?.query)?),

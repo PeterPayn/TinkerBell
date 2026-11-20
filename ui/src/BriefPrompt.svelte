@@ -4,7 +4,7 @@
   // "Morning brief now?" on the first open of the day (requirements §7). It fills the card area:
   // a greeting, what is waiting, and three big buttons across the full width.
   import { api, type BriefAnswer } from "./lib/api";
-  import { dayKey, endOfDay, SOON_DAYS } from "./lib/snooze";
+  import { dayKey, endOfDay, SOON_DAYS } from "../../phone/snooze.js";
 
   let { onclose }: { onclose: () => void } = $props();
 

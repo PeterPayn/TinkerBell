@@ -4056,6 +4056,7 @@ name = "tinkerbell-app"
 version = "0.2.7"
 dependencies = [
  "anyhow",
+ "chrono",
  "rfd",
  "serde",
  "serde_json",

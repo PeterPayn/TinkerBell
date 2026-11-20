@@ -78,6 +78,24 @@ pub fn save_choice(exe_dir: &Path, db_path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Name of the sync service when the path sits in a synced folder (OneDrive, Dropbox,
+/// Google Drive, iCloud). SQLite in such a folder can corrupt, so the Database screen warns.
+pub fn synced_folder(path: &Path) -> Option<&'static str> {
+    const SERVICES: [(&str, &str); 4] = [
+        ("onedrive", "OneDrive"),
+        ("dropbox", "Dropbox"),
+        ("google drive", "Google Drive"),
+        ("icloud", "iCloud"),
+    ];
+    path.components().find_map(|c| {
+        let part = c.as_os_str().to_string_lossy().to_lowercase();
+        SERVICES
+            .iter()
+            .find(|(key, _)| part.contains(key))
+            .map(|(_, name)| *name)
+    })
+}
+
 /// Look at a file without changing it.
 pub fn inspect(path: &Path) -> Result<FileKind> {
     let Ok(meta) = std::fs::metadata(path) else {
@@ -368,5 +386,18 @@ mod tests {
         assert!(future.is_read_only());
         assert!(move_to(&future, &d.path().join("copy.db")).is_err());
         assert!(!d.path().join("copy.db").exists());
+    }
+
+    #[test]
+    fn synced_folders_are_named() {
+        let p = |s: &str| synced_folder(Path::new(s));
+        assert_eq!(
+            p(r"C:\Users\me\OneDrive - Firma\tb\tinkerbell.db"),
+            Some("OneDrive")
+        );
+        assert_eq!(p("/home/me/Dropbox/tb/tinkerbell.db"), Some("Dropbox"));
+        assert_eq!(p("/home/me/Google Drive/x.db"), Some("Google Drive"));
+        assert_eq!(p("/home/me/iCloud Drive/x.db"), Some("iCloud"));
+        assert_eq!(p("/home/me/tinkerbell/data/tinkerbell.db"), None);
     }
 }

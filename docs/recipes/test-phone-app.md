@@ -9,7 +9,7 @@ Same rule as the laptop UI: run it only when the owner asks (`CLAUDE.md`, workfl
 
 | Tier | What | Command | Proves |
 |---|---|---|---|
-| T1 | JS unit tests (frame codec, snooze) | `node tools/frames.test.mjs`, `node tools/phone-snooze.test.mjs` | Transfer format, due words |
+| T1 | JS unit tests (frame codec, snooze) | `tools/js-test.sh` | Transfer format, due words |
 | T2 | The real page in headless Chrome, as a phone | `make phone-test` | Layout, swipes, taps, task view, menu, settings, themes, saved state |
 | T3 | Real phone (Android app or the page on the home screen) | the owner | Camera (Send and Get by QR), vibration, real finger feel, the Android shell |
 
@@ -24,7 +24,7 @@ Default is T1 + T2. Ask the owner only for T3 items.
 
 ## How the test works
 
-- Phone: 360×800 CSS px at 2× (a 1080×2400 phone is 3×; 2× keeps the PNGs light), touch screen, dark scheme, service worker blocked (no stale cache between runs).
+- Phone: 360×800 CSS px at 2× (a 1080×2400 phone is 3×; 2× keeps the PNGs light), touch screen, dark scheme.
 - State: a fixed fake data set (Avengers) is written into the page's local storage before the page starts (`seed()` in the script): 4 phone lines (one done), 2 laptop tasks (one waiting), settings. A fresh browser context per scenario, so scenarios never touch each other. Reload inside a scenario keeps the state (the seed only fills an empty storage).
 - Input: real pointer events. `swipe(page, text, dx)` presses on the row, moves by `dx` px in 10 steps and releases; `hold=True` keeps the finger down for a screenshot of the hint. Taps are `click` on the row's `.text`. The camera, `navigator.vibrate` and the home-screen install cannot be driven.
 - Checks read the DOM (rows, classes, toast text) and the saved state (`localStorage["pocketspark.v1"]`), so "dropped, not deleted" is proved in the data, not only on screen.

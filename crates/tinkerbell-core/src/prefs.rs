@@ -110,7 +110,7 @@ impl Db {
             let (lo, hi) = number_range(key);
             value.parse::<i64>().is_ok_and(|v| (lo..=hi).contains(&v))
         } else if key == "theme" {
-            matches!(value, "dark" | "light" | "system")
+            value == "dark"
         } else if key == "holiday_state" {
             crate::holidays::is_state(value)
         } else {
@@ -285,10 +285,10 @@ mod tests {
     #[test]
     fn settings_view_has_values_defaults_and_states() {
         let db = Db::open_in_memory().unwrap();
-        db.set_setting("theme", "light").unwrap();
+        db.write_setting("theme", "light").unwrap();
         db.set_setting("holiday_state", "NI").unwrap();
         let v = db.settings_view().unwrap();
-        assert_eq!(v["values"]["theme"], "light");
+        assert_eq!(v["values"]["theme"], "dark");
         assert_eq!(v["defaults"]["theme"], "dark");
         assert_eq!(v["values"]["holiday_state"], "NI");
         assert_eq!(v["states"].as_array().unwrap().len(), 16);
@@ -333,12 +333,12 @@ mod tests {
     fn tuning_values_load_from_the_table() {
         let db = Db::open_in_memory().unwrap();
         db.set_setting("hotkey", "Ctrl+Q").unwrap();
-        db.set_setting("theme", "light").unwrap();
+        db.write_setting("theme", "light").unwrap();
         db.set_setting("review_open_days", "30").unwrap();
         db.write_setting("brief_hour", "99").unwrap();
         let s = db.settings().unwrap();
         assert_eq!(s.hotkey, "Ctrl+Q");
-        assert_eq!(s.theme_name(), "light");
+        assert_eq!(s.theme_name(), "dark");
         assert_eq!(s.review_open_days, 30);
         assert_eq!(s.brief_hour, 23);
     }

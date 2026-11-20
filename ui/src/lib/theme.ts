@@ -6,9 +6,9 @@ const KEY = "tinkerbell-theme";
 const media = window.matchMedia("(prefers-color-scheme: light)");
 let choice: Choice = "dark";
 
+// Only Dark exists until skins (v1.1). Saved "light" or "system" values read as dark.
 function apply() {
-  const light = choice === "light" || (choice === "system" && media.matches);
-  document.documentElement.dataset.theme = light ? "light" : "dark";
+  document.documentElement.dataset.theme = "dark";
 }
 
 function remember(value: Choice) {

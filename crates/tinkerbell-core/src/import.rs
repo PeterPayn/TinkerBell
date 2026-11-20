@@ -1,8 +1,10 @@
 //! Import and export (text, CSV, drop folder).
 //!
-//! Every imported line or row is remembered in `import_item` under its
-//! normalized text, so running the same file twice adds nothing. That also
-//! holds when the entry was deleted since: a re-import never brings it back.
+//! Every imported line or row is remembered in `import_item` under its file
+//! name plus its normalized text, so running the same file twice adds nothing
+//! (also when the entry was deleted since), while a new file may repeat a line.
+//! CSV times are ISO 8601 with an offset (`2026-11-20T09:00:00+01:00`); a time
+//! without one is read as local time (`Db::local_offset`).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -115,19 +117,25 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// `2026-11-18T16:58:00Z` (UTC).
-fn format_time(secs: i64) -> String {
-    let (y, m, d) = civil_from_days(secs.div_euclid(86_400));
-    let t = secs.rem_euclid(86_400);
+fn format_time(secs: i64, offset: i32) -> String {
+    let local = secs + i64::from(offset);
+    let (y, m, d) = civil_from_days(local.div_euclid(86_400));
+    let t = local.rem_euclid(86_400);
+    let sign = if offset < 0 { '-' } else { '+' };
+    let off = offset.unsigned_abs();
     format!(
-        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}{sign}{:02}:{:02}",
         t / 3600,
         t % 3600 / 60,
-        t % 60
+        t % 60,
+        off / 3600,
+        off % 3600 / 60
     )
 }
 
-/// Reads Unix seconds, `YYYY-MM-DD[ T]HH:MM[:SS][Z]` (UTC) or `DD.MM.YYYY[ HH:MM[:SS]]`.
-fn parse_time(input: &str) -> Option<i64> {
+/// Reads Unix seconds, `YYYY-MM-DD[ T]HH:MM[:SS]` with an optional `Z` or `+HH:MM` / `-HH:MM`
+/// offset, or `DD.MM.YYYY[ HH:MM[:SS]]`. A time without an offset is `local_offset` (seconds east of UTC).
+fn parse_time(input: &str, local_offset: i32) -> Option<i64> {
     let s = input.trim();
     if s.is_empty() {
         return None;
@@ -135,10 +143,28 @@ fn parse_time(input: &str) -> Option<i64> {
     if s.bytes().all(|b| b.is_ascii_digit()) {
         return s.parse().ok();
     }
-    let s = s.trim_end_matches('Z');
     let (date, time) = match s.split_once(['T', ' ']) {
         Some((d, t)) => (d, t.trim()),
         None => (s, ""),
+    };
+    // Offset: `Z`, or a sign after the time (the date's own dashes are already split off).
+    let (time, offset) = if let Some(t) = time.strip_suffix('Z') {
+        (t, 0)
+    } else if let Some(i) = time.rfind(['+', '-']) {
+        let (t, o) = time.split_at(i);
+        let sign = if o.starts_with('-') { -1 } else { 1 };
+        let digits: String = o[1..].chars().filter(|c| *c != ':').collect();
+        let (hh, mm) = match digits.len() {
+            2 => (digits.parse::<i32>().ok()?, 0),
+            4 => (
+                digits[..2].parse::<i32>().ok()?,
+                digits[2..].parse::<i32>().ok()?,
+            ),
+            _ => return None,
+        };
+        (t, sign * (hh * 3600 + mm * 60))
+    } else {
+        (time, local_offset)
     };
     let nums = |part: &str, sep: char| -> Option<Vec<i64>> {
         part.split(sep).map(|n| n.trim().parse().ok()).collect()
@@ -169,7 +195,7 @@ fn parse_time(input: &str) -> Option<i64> {
         && (0..60).contains(&mi)
         && (0..60).contains(&sec)
         && (1970..=9999).contains(&y);
-    ok.then(|| days_from_civil(y, m, d) * 86_400 + h * 3600 + mi * 60 + sec)
+    ok.then(|| days_from_civil(y, m, d) * 86_400 + h * 3600 + mi * 60 + sec - i64::from(offset))
 }
 
 fn strip_bom(s: &str) -> &str {
@@ -177,12 +203,14 @@ fn strip_bom(s: &str) -> &str {
 }
 
 impl Db {
-    /// Adds one item unless it was imported before. `None` means duplicate.
-    fn import_one(&self, item: &Item) -> Result<Option<i64>> {
-        let key = normalize(&item.text);
-        if key.is_empty() {
+    /// Adds one item unless the same line of the same file was imported before. `None` means duplicate.
+    fn import_one(&self, file: &str, item: &Item) -> Result<Option<i64>> {
+        let text = normalize(&item.text);
+        if text.is_empty() {
             return Err(DbError::EmptyText);
         }
+        // Idempotency key: file name plus line text. A new file may repeat a line.
+        let key = format!("{file}\n{text}");
         let known: i64 = self.conn.query_row(
             "SELECT COUNT(*) FROM import_item WHERE source = ?1 AND source_key = ?2",
             params![SOURCE, key],
@@ -230,7 +258,11 @@ impl Db {
         Ok(Some(id))
     }
 
-    fn import_items(&self, items: impl Iterator<Item = Option<Item>>) -> Result<ImportReport> {
+    fn import_items(
+        &self,
+        file: &str,
+        items: impl Iterator<Item = Option<Item>>,
+    ) -> Result<ImportReport> {
         self.writable()?;
         let mut report = ImportReport::default();
         for item in items {
@@ -238,7 +270,7 @@ impl Db {
                 report.failed += 1;
                 continue;
             };
-            match self.import_one(&item) {
+            match self.import_one(file, &item) {
                 Ok(Some(_)) => report.added += 1,
                 Ok(None) => report.skipped += 1,
                 Err(DbError::EmptyText) => report.failed += 1,
@@ -249,7 +281,7 @@ impl Db {
     }
 
     /// One non-empty line = one entry.
-    pub fn import_text(&self, content: &str) -> Result<ImportReport> {
+    pub fn import_text(&self, file: &str, content: &str) -> Result<ImportReport> {
         let items = strip_bom(content)
             .lines()
             .map(str::trim)
@@ -261,13 +293,14 @@ impl Db {
                     ..Item::default()
                 })
             });
-        self.import_items(items)
+        self.import_items(file, items)
     }
 
     /// CSV with a header row. Columns (any order, any case): `text` (required),
     /// `description`, `tags` and `people` (each separated by `;`), `status`, `created_at`, `private`.
     /// Other columns, such as those of an export, are ignored.
-    pub fn import_csv(&self, content: &str) -> Result<ImportReport> {
+    pub fn import_csv(&self, file: &str, content: &str) -> Result<ImportReport> {
+        let offset = self.local_offset();
         let content = strip_bom(content);
         let first = content.lines().next().unwrap_or("");
         let delimiter = b";\t,"
@@ -325,7 +358,7 @@ impl Db {
                     status: parse_status(get(status))?,
                     created_at: match get(created) {
                         "" => None,
-                        s => Some(parse_time(s)?),
+                        s => Some(parse_time(s, offset)?),
                     },
                     private: truthy(get(private)),
                     raw: rec.iter().collect::<Vec<_>>().join(";"),
@@ -333,14 +366,14 @@ impl Db {
             })();
             Some(parsed)
         });
-        self.import_items(items)
+        self.import_items(file, items)
     }
 
     /// Imports a file by its name: `.csv` as CSV, `.txt` and `.md` as lines.
     pub fn import_file(&self, name: &str, content: &str) -> Result<ImportReport> {
         match extension(name).as_str() {
-            "csv" => self.import_csv(content),
-            "txt" | "md" => self.import_text(content),
+            "csv" => self.import_csv(name, content),
+            "txt" | "md" => self.import_text(name, content),
             _ => Err(DbError::BadImport(
                 "only .txt and .csv files can be imported".into(),
             )),
@@ -419,7 +452,8 @@ impl Db {
                 "closed_at",
             ])
             .map_err(bad)?;
-        let time = |t: Option<i64>| t.map(format_time).unwrap_or_default();
+        let offset = self.local_offset();
+        let time = |t: Option<i64>| t.map(|t| format_time(t, offset)).unwrap_or_default();
         let mut entries = self.list_entries(None)?;
         entries.sort_by_key(|e| (e.created_at, e.id));
         for e in entries {
@@ -446,8 +480,8 @@ impl Db {
                     if e.inbox { "yes" } else { "" },
                     e.handed_to.as_deref().unwrap_or(""),
                     time(e.follow_up_at).as_str(),
-                    format_time(e.created_at).as_str(),
-                    format_time(e.modified_at).as_str(),
+                    format_time(e.created_at, offset).as_str(),
+                    format_time(e.modified_at, offset).as_str(),
                     time(e.closed_at).as_str(),
                 ])
                 .map_err(bad)?;
@@ -463,7 +497,7 @@ impl Db {
     pub fn export_csv_file(&self, dir: &Path) -> Result<PathBuf> {
         let csv = self.export_csv()?;
         std::fs::create_dir_all(dir)?;
-        let day = &format_time(self.now())[..10];
+        let day = &format_time(self.now(), self.local_offset())[..10];
         let path = dir.join(format!("tinkerbell-export-{day}.csv"));
         std::fs::write(&path, csv)?;
         Ok(path)
@@ -506,28 +540,65 @@ mod tests {
 
     #[test]
     fn time_round_trip() {
-        for t in [0, 86_399, 1_795_000_000, 951_782_400] {
-            assert_eq!(parse_time(&format_time(t)), Some(t));
+        for offset in [0, 3600, -5 * 3600, 19_800] {
+            for t in [200_000, 1_795_000_000, 951_782_400] {
+                assert_eq!(parse_time(&format_time(t, offset), 0), Some(t), "{offset}");
+            }
         }
-        assert_eq!(format_time(0), "1970-01-01T00:00:00Z");
-        assert_eq!(parse_time("2026-11-18"), parse_time("18.11.2026"));
+        assert_eq!(format_time(0, 0), "1970-01-01T00:00:00+00:00");
+        assert_eq!(format_time(0, 3600), "1970-01-01T01:00:00+01:00");
+        assert_eq!(format_time(0, -19_800), "1969-12-31T18:30:00-05:30");
+        assert_eq!(parse_time("2026-11-18", 0), parse_time("18.11.2026", 0));
         assert_eq!(
-            parse_time("2026-11-18 17:58"),
-            parse_time("2026-11-18T17:58:00Z")
+            parse_time("2026-11-18 17:58", 0),
+            parse_time("2026-11-18T17:58:00Z", 0)
         );
-        assert_eq!(parse_time("1795000000"), Some(1_795_000_000));
-        assert_eq!(parse_time("2026-13-01"), None);
-        assert_eq!(parse_time("soon"), None);
+        assert_eq!(parse_time("1795000000", 0), Some(1_795_000_000));
+        assert_eq!(parse_time("2026-13-01", 0), None);
+        assert_eq!(parse_time("soon", 0), None);
+    }
+
+    #[test]
+    fn times_with_an_offset_or_local() {
+        // 09:00 at +01:00 is 08:00 UTC.
+        let utc = parse_time("2026-11-20T08:00:00Z", 0).unwrap();
+        assert_eq!(parse_time("2026-11-20T09:00+01:00", 0), Some(utc));
+        assert_eq!(parse_time("2026-11-20T09:00:00+0100", 0), Some(utc));
+        assert_eq!(parse_time("2026-11-20 03:00:00-05", 0), Some(utc));
+        // No offset: local time. The given offset only applies then.
+        assert_eq!(parse_time("2026-11-20 09:00", 3600), Some(utc));
+        assert_eq!(parse_time("2026-11-20T09:00:00Z", 3600), Some(utc + 3600));
+        assert_eq!(parse_time("2026-11-20T09:00+1", 0), None);
+    }
+
+    #[test]
+    fn export_writes_local_time_with_offset() {
+        let db = db();
+        db.set_local_offset(3600);
+        db.create_entry("x", "spark").unwrap();
+        let csv = db.export_csv().unwrap();
+        assert!(csv.contains("+01:00"), "{csv}");
+        assert!(!csv.contains('Z'), "{csv}");
+    }
+
+    #[test]
+    fn a_new_file_may_repeat_a_line() {
+        let db = db();
+        db.import_text("a.txt", "Call Anna").unwrap();
+        let same = db.import_text("a.txt", "Call Anna").unwrap();
+        assert_eq!((same.added, same.skipped), (0, 1));
+        let other = db.import_text("b.txt", "Call Anna").unwrap();
+        assert_eq!((other.added, other.skipped), (1, 0));
     }
 
     #[test]
     fn text_import_lines_and_twice() {
         let db = db();
         let r = db
-            .import_text("\u{feff}call Bob\n\n  buy  milk \ncall Bob\n")
+            .import_text("a.txt", "\u{feff}call Bob\n\n  buy  milk \ncall Bob\n")
             .unwrap();
         assert_eq!((r.added, r.skipped, r.failed), (2, 1, 0));
-        let again = db.import_text("buy milk\nnew thing").unwrap();
+        let again = db.import_text("a.txt", "buy milk\nnew thing").unwrap();
         assert_eq!((again.added, again.skipped), (1, 1));
         let all = db.list_entries(None).unwrap();
         assert_eq!(all.len(), 3);
@@ -537,10 +608,10 @@ mod tests {
     #[test]
     fn deleted_entry_does_not_come_back() {
         let db = db();
-        db.import_text("once").unwrap();
+        db.import_text("a.txt", "once").unwrap();
         let id = db.list_entries(None).unwrap()[0].id;
         db.delete_entry(id).unwrap();
-        let r = db.import_text("once").unwrap();
+        let r = db.import_text("a.txt", "once").unwrap();
         assert_eq!((r.added, r.skipped), (0, 1));
     }
 
@@ -554,12 +625,12 @@ mod tests {
                    bad status,,later,,,\n\
                    bad date,,,yesterday,,\n\
                    ,,,,,\n";
-        let r = db.import_csv(csv).unwrap();
+        let r = db.import_csv("a.csv", csv).unwrap();
         assert_eq!((r.added, r.skipped, r.failed), (2, 0, 3));
         let all = db.list_entries(None).unwrap();
         let bob = all.iter().find(|e| e.text == "Call Bob").unwrap();
         assert_eq!(bob.status, Status::Done);
-        assert_eq!(bob.created_at, parse_time("2026-11-01 09:30").unwrap());
+        assert_eq!(bob.created_at, parse_time("2026-11-01 09:30", 0).unwrap());
         assert!(!bob.inbox);
         assert_eq!(bob.description, "notes here");
         let mut tags: Vec<String> = db
@@ -573,7 +644,7 @@ mod tests {
         let quoted = all.iter().find(|e| e.text == "Quoted, text").unwrap();
         assert!(quoted.private && quoted.inbox);
         // Same file again: nothing new, nothing failed twice more than before.
-        let again = db.import_csv(csv).unwrap();
+        let again = db.import_csv("a.csv", csv).unwrap();
         assert_eq!((again.added, again.skipped), (0, 2));
     }
 
@@ -581,10 +652,12 @@ mod tests {
     fn csv_needs_a_text_column_and_reads_semicolons() {
         let db = db();
         assert!(matches!(
-            db.import_csv("name;tags\nx;y"),
+            db.import_csv("a.csv", "name;tags\nx;y"),
             Err(DbError::BadImport(_))
         ));
-        let r = db.import_csv("text;tags\nHallo;a\nWelt;b").unwrap();
+        let r = db
+            .import_csv("a.csv", "text;tags\nHallo;a\nWelt;b")
+            .unwrap();
         assert_eq!(r.added, 2);
         assert_eq!(db.list_tags().unwrap().len(), 2);
     }
