@@ -3,7 +3,7 @@
   import { api, type DbInfo } from "./lib/api";
   import { importFiles } from "./lib/drop";
 
-  let { onimported }: { onimported: (message: string) => void } = $props();
+  let { onimported, backup = null }: { onimported: (message: string) => void; backup?: string | null } = $props();
 
   let info = $state<DbInfo | null>(null);
   let message = $state("");
@@ -53,11 +53,11 @@
   }
 </script>
 
-<section class="content settings" data-help="database">
-  <h1 class="brief-title">Database</h1>
-      <h2 class="brief-h">Current file</h2>
+<div data-help="database">
+      <h2 class="brief-h">Database file</h2>
       {#if info}
         <p class="db-path">{info.path}</p>
+        <p class="d-note">Last backup: {backup ?? "none yet"}</p>
         <p class="d-note">
           {info.default ? "This is the standard place, next to the exe." : "Chosen by you. The exe remembers it."}
           {#if info.read_only}<strong class="db-warn"> Read-only: this file is newer than this TinkerBell. Please update.</strong>{/if}
@@ -84,4 +84,4 @@
         <li><strong>Import</strong> adds the entries of a .txt or .csv file. <strong>Export CSV</strong> saves all entries next to the exe.</li>
         <li>Spark and TinkerBell always use the same file. Both reload after a switch.</li>
       </ul>
-</section>
+</div>

@@ -34,6 +34,11 @@
   /* Dark focus outline contrasts with paper and supplied accent fills. */
   --focus-ring: #080706;
 
+  /* Scrollbars: quiet thumb, antique gold on hover. */
+  --scroll-thumb: #b0a493;
+  --scroll-thumb-hover: #785a00;
+  --scroll-track: transparent;
+
   /* Distinct status hues: vermilion, blue, green, plum, gold, burnt orange. */
   --status-open: #a83e2c;
   --status-waiting: #245f9c;

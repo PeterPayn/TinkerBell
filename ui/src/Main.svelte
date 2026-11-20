@@ -11,7 +11,6 @@
   import EyeButton from "./EyeButton.svelte";
   import Today from "./Today.svelte";
   import About from "./About.svelte";
-  import Database from "./Database.svelte";
   import { helpMode, setHelp, installHelpMode, describeClick } from "./lib/helpmode.svelte";
   import HelpNote from "./HelpNote.svelte";
   import EndOfDay from "./EndOfDay.svelte";
@@ -55,12 +54,12 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings, showDatabase, showAbout];
+    void [list, showBrief, showHelp, showSettings, showAbout];
     drawer = false;
   });
   let showBrief = $state(false);
   let showAbout = $state(false);
-  let showDatabase = $state(false);
+  let showPhoneMenu = $state(false);
   let showScan = $state(false);
   let showSend = $state(false);
   let showEndOfDay = $state(false);
@@ -189,13 +188,12 @@
 
   // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
   let helpTopic = $state("");
-  const inView = $derived(showBrief || showHelp || showSettings || showDatabase || showAbout);
+  const inView = $derived(showBrief || showHelp || showSettings || showAbout);
 
-  function view(v: "brief" | "help" | "settings" | "database" | "about" | "list") {
+  function view(v: "brief" | "help" | "settings" | "about" | "list") {
     showBrief = v === "brief";
     showHelp = v === "help";
     showSettings = v === "settings";
-    showDatabase = v === "database";
     showAbout = v === "about";
     if (v !== "help") helpTopic = "";
     selected = null;
@@ -204,7 +202,7 @@
   // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
   // something without one offers a small note box; saving it adds an Inbox entry for the developer.
   let note = $state<{ x: number; y: number; what: string } | null>(null);
-  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showDatabase ? "Database" : showAbout ? "About" : "Entry list");
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : "Entry list");
   onMount(() =>
     installHelpMode((topic, e) => {
       if (!topic) {
@@ -701,7 +699,7 @@
 
 </script>
 
-<svelte:window onkeydown={onKey} onblur={() => reveals.hideAll()} />
+<svelte:window onclick={(e) => showPhoneMenu && !(e.target as Element).closest(".tb-drop") && (showPhoneMenu = false)} onkeydown={onKey} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
 <header class="titlebar">
@@ -712,8 +710,15 @@
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
-      <button type="button" class="tb-btn" class:on={showScan} data-help="phone" onclick={() => (showScan = true)}>Scan phone</button>
-      <button type="button" class="tb-btn" class:on={showDatabase} data-help="database" onclick={() => view("database")}>Database</button>
+      <div class="tb-drop">
+        <button type="button" class="tb-btn" class:on={showPhoneMenu || showScan || showSend} data-help="phone" aria-haspopup="menu" aria-expanded={showPhoneMenu} onclick={() => (showPhoneMenu = !showPhoneMenu)}>Phone</button>
+        {#if showPhoneMenu}
+          <div class="tb-menu-pop" role="menu">
+            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showScan = true))}>Scan phone entries</button>
+            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showSend = true))}>Send to phone</button>
+          </div>
+        {/if}
+      </div>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
@@ -737,20 +742,12 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
       <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
       <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} folderFilters={personFolderFilters} onfolder={(id, add) => toggleFolderFilter("person", id, add)} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
-    </Section>
-    <Section id="phone" title="Phone" help="phone">
-      <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
-        <span>Scan phone entries</span>
-      </button>
-      <button type="button" class="list" class:on={showSend} onclick={() => (showSend = true)}>
-        <span>Send to phone</span>
-      </button>
     </Section>
   </nav>
 
@@ -759,9 +756,7 @@
   {:else if showHelp}
     <Help topic={helpTopic} onclear={() => (helpTopic = "")} />
   {:else if showSettings}
-    <Settings ondatabase={() => view("database")} />
-  {:else if showDatabase}
-    <Database onimported={imported} />
+    <Settings onimported={imported} />
   {:else if showAbout}
     <About />
   {:else}
