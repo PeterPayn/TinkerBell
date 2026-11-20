@@ -56,7 +56,7 @@
     <div class="ab-app">
       <img class="ab-app-logo" src={appLogo} alt="TinkerBell logo" />
       <div>
-        <div class="ab-name"><h2>TinkerBell</h2><span class="ab-pill">v{about.version}</span></div>
+        <div class="ab-name"><h2>TinkerBell</h2></div>
         <p class="ab-tag">Faster than forgetting.</p>
       </div>
     </div>

@@ -263,9 +263,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 /* About view: header, details with a support card, collapsible licences. */
 .about { max-width: 980px; }
 .ab-kicker { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.ab-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 32px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); }
-.ab-app, .ab-maker { display: flex; align-items: center; gap: 16px; }
-.ab-maker { padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+.ab-head { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); }
+.ab-app, .ab-maker { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.ab-maker { position: relative; align-self: stretch; }
+.ab-maker::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; border-left: 1px solid var(--border-subtle); }
 .ab-app-logo { width: 84px; height: 84px; border-radius: 50%; flex: none; }
 .ab-maker-logo { box-sizing: border-box; width: 81px; height: 81px; padding: 7px; object-fit: contain; flex: none; background: #080b12; border: 2px solid var(--gold); border-radius: 50%; }
 .ab-name { display: flex; align-items: center; gap: 12px; }
@@ -274,8 +275,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-pill { display: inline-block; padding: 1px 9px; font-size: 12px; font-weight: 500; color: var(--text-primary); background: var(--bg-field); border: 1px solid var(--border-control); border-radius: 8px; vertical-align: middle; }
 .ab-by { display: flex; flex-direction: column; gap: 1px; }
 .ab-by strong { font-size: 18px; font-weight: 600; color: var(--text-primary); }
-.ab-main { display: flex; align-items: flex-start; gap: 32px; flex-wrap: wrap; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
-.ab-details { flex: 1 1 440px; min-width: 0; }
+.ab-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
+.ab-details { min-width: 0; }
 .ab-details h3 { margin: 0 0 10px; font-size: 20px; font-weight: 600; color: var(--text-primary); }
 .ab-rows { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 0; font-size: 14px; align-items: center; }
 .ab-rows dt { display: flex; align-items: center; gap: 12px; color: var(--muted); }
@@ -285,7 +286,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-path code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .ab-copy { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .ab-copy:hover { color: var(--text-primary); background: var(--bg-control-hover); }
-.ab-support { flex: 0 0 280px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 20px; background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: 10px; }
+.ab-support { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 20px; background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: 10px; }
 .ab-cup { width: 40px; height: 40px; color: var(--gold); }
 .ab-support-text { display: flex; flex-direction: column; }
 .ab-support-text strong { font-size: 17px; color: var(--text-primary); }
