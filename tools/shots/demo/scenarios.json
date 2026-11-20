@@ -57,6 +57,37 @@
      700
     ]
    ]
+  },
+  {
+   "name": "spark-desk",
+   "path": "/bar.html",
+   "viewport": [
+    960,
+    125
+   ],
+   "steps": [
+    [
+     "wait",
+     600
+    ],
+    [
+     "click-if",
+     "button:has-text('Not today')"
+    ],
+    [
+     "wait",
+     300
+    ],
+    [
+     "type",
+     "#line",
+     "Ask Pepper for the final Q4 numbers #expo +pepper and also remind Tony to "
+    ],
+    [
+     "wait",
+     400
+    ]
+   ]
   }
  ]
 }
