@@ -61,7 +61,7 @@
       <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone</button>
       <button type="button" class="chip on" aria-pressed={mode === "scan"} onclick={() => (mode = "scan")}>Scan phone entries</button>
     </div>
-    <p class="d-note phone-last">{last ? `Last transfer, ${when(last.at)}: ${last.text}` : "No transfer yet."}</p>
+    {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
   </div>
 
   <div class="phone-stage">
