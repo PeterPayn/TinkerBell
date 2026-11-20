@@ -681,9 +681,15 @@
     refresh();
   }
 
+  // Undo history: every offered Undo also goes on a stack, so Ctrl+Z keeps stepping back after the toast is gone.
+  const UNDO_DEPTH = 50;
+  const undoStack: { label: string; run: () => Promise<void> }[] = [];
+
   function offerUndo(label: string, run: () => Promise<void>) {
     surface();
     undo = { label, run };
+    undoStack.push(undo);
+    if (undoStack.length > UNDO_DEPTH) undoStack.shift();
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => (undo = null), 8000);
   }
@@ -736,11 +742,17 @@
     refresh();
   }
 
+  /** The toast button and Ctrl+Z: undo the latest change, then the one before it, and so on. */
   async function undoDelete() {
-    if (undo === null) return;
-    const job = undo;
+    const job = undoStack.pop();
     undo = null;
-    await job.run();
+    if (!job) return;
+    try {
+      await job.run();
+      say(`Undone: ${job.label}`);
+    } catch (e) {
+      alert = String(e);
+    }
     refresh();
   }
 
@@ -760,7 +772,10 @@
 
   function onKey(e: KeyboardEvent) {
     if (ask !== null) return;
-    if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
+    if (e.key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !typing(e.target)) {
+      e.preventDefault();
+      void undoDelete();
+    } else if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
@@ -966,7 +981,7 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={reviewNext} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
