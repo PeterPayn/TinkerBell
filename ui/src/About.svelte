@@ -6,7 +6,6 @@
   import about from "./lib/about.generated.json";
   import appLogo from "./assets/tinkerbell-large.png";
   import logo from "./assets/peterpain.png";
-  import kofi from "./assets/kofi.png";
 
   const KOFI_URL = "https://ko-fi.com/peterpain";
 
@@ -14,6 +13,7 @@
   let dbPath = $state("");
   let filter = $state("");
   let copied = $state(false);
+  let pathCopied = $state(false);
 
   const all = [...about.js, ...about.rust];
   const shown = $derived.by(() => {
@@ -25,6 +25,17 @@
     call<number>("schema_version").then((v) => (schema = v)).catch(() => {});
     api.databaseInfo().then((i) => (dbPath = i.path)).catch(() => {});
   });
+
+  /** Copies the database path. */
+  async function copyPath() {
+    try {
+      await navigator.clipboard.writeText(dbPath);
+      pathCopied = true;
+      setTimeout(() => (pathCopied = false), 1500);
+    } catch {
+      pathCopied = false;
+    }
+  }
 
   /** Copies the licences that are listed right now, one package per line. */
   async function copyList() {
@@ -39,38 +50,88 @@
   }
 </script>
 
-<section class="content settings" data-help="about">
-  <div class="about-head">
-    <h1 class="brief-title">About TinkerBell {about.version}</h1>
-    <img class="about-app" src={appLogo} alt="TinkerBell logo" />
-    <img class="about-logo" src={logo} alt="PeterPain Studios logo" />
-    <div class="about-by"><span class="muted">Made by</span><strong>PeterPain Studios</strong></div>
+<section class="content settings about" data-help="about">
+  <h1 class="ab-kicker">About</h1>
+  <div class="ab-head">
+    <div class="ab-app">
+      <img class="ab-app-logo" src={appLogo} alt="TinkerBell logo" />
+      <div>
+        <div class="ab-name"><h2>TinkerBell</h2></div>
+        <p class="ab-tag">Faster than forgetting.</p>
+      </div>
+    </div>
+    <div class="ab-maker">
+      <img class="ab-maker-logo" src={logo} alt="PeterPain Studios logo" />
+      <div class="ab-by"><span class="muted">Made by</span><strong>PeterPain Studios</strong></div>
+    </div>
   </div>
-      <dl class="keys">
-        <dt>Version</dt><dd>{about.version}</dd>
-        {#if schema !== null}<dt>Database format</dt><dd>Version {schema}</dd>{/if}
-        {#if dbPath}<dt>Database file</dt><dd>{dbPath}</dd>{/if}
-        <dt>Built with AI</dt><dd>TinkerBell was written with the help of AI directed and tested by PeterPain.</dd>
-        <dt>Support</dt>
-        <dd>
-          If TinkerBell helps you, maybe you want to <a class="kofi-link" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>chip in for a coffee for the developer <img class="kofi" src={kofi} alt="Ko-fi" /></a>?
-        </dd>
-      </dl>
 
-      <details class="lic-box">
-        <summary>Licences ({all.length} packages)</summary>
-        <p class="d-note">TinkerBell is built from these open source packages. The licence is named after each one.</p>
-        <div class="lic-tools">
-          <input class="d-input lic-filter" type="search" placeholder="Filter licences" aria-label="Filter licences" bind:value={filter} />
-          <span class="lic-count muted">{shown.length === all.length ? "" : `${shown.length} of ${all.length}`}</span>
-          <button type="button" class="chip lic-copy" onclick={copyList} disabled={shown.length === 0}>{copied ? "Copied" : "Copy"}</button>
-        </div>
-        <ul class="lic">
-          {#each shown as p (p.name + p.version)}
-            <li transition:slide|local={{ duration: ms() }}><span>{p.name} {p.version}</span><span class="muted">{p.license}</span></li>
-          {:else}
-            <li class="muted">No licence matches.</li>
-          {/each}
-        </ul>
-      </details>
+  <div class="ab-main">
+    <div class="ab-details">
+      <h3>Application details</h3>
+      <dl class="ab-rows">
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4h8.5L21 13.5 13.5 21 3 12.5Z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>
+          Version
+        </dt>
+        <dd>{about.version}</dd>
+        {#if schema !== null}
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg>
+            Database format
+          </dt>
+          <dd>Version {schema}</dd>
+        {/if}
+        {#if dbPath}
+          <dt>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg>
+            Database file
+          </dt>
+          <dd>
+            <span class="ab-path">
+              <code title={dbPath}>{dbPath}</code>
+              <button type="button" class="ab-copy" onclick={copyPath} aria-label={pathCopied ? "Copied" : "Copy database path"} title={pathCopied ? "Copied" : "Copy"}>
+                {#if pathCopied}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                {:else}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></svg>
+                {/if}
+              </button>
+            </span>
+          </dd>
+        {/if}
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3Z"/></svg>
+          Built with AI
+        </dt>
+        <dd>Written with AI assistance. Directed and tested by PeterPain.</dd>
+      </dl>
+    </div>
+
+    <aside class="ab-support">
+      <svg class="ab-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
+      <div class="ab-support-text"><strong>Enjoying TinkerBell?</strong><span class="muted">Help fuel its development.</span></div>
+      <a class="ab-coffee" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>Chip in for a coffee</a>
+    </aside>
+  </div>
+
+  <details class="lic-box">
+    <summary>
+      <svg class="ab-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      Third-party licences <span class="ab-pill">{all.length} packages</span>
+    </summary>
+    <p class="d-note">TinkerBell is built from these open source packages. The licence is named after each one.</p>
+    <div class="lic-tools">
+      <input class="d-input lic-filter" type="search" placeholder="Filter licences" aria-label="Filter licences" bind:value={filter} />
+      <span class="lic-count muted">{shown.length === all.length ? "" : `${shown.length} of ${all.length}`}</span>
+      <button type="button" class="chip lic-copy" onclick={copyList} disabled={shown.length === 0}>{copied ? "Copied" : "Copy"}</button>
+    </div>
+    <ul class="lic">
+      {#each shown as p (p.name + p.version)}
+        <li transition:slide|local={{ duration: ms() }}><span>{p.name} {p.version}</span><span class="muted">{p.license}</span></li>
+      {:else}
+        <li class="muted">No licence matches.</li>
+      {/each}
+    </ul>
+  </details>
 </section>
