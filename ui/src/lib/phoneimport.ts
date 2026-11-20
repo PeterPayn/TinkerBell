@@ -24,18 +24,6 @@ export type ImportResult = { titles: string[]; imported: number; importedDone: n
 export type PhoneChange = { id: number; field: string; value: string };
 export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] };
 
-/** The big box after a scan. The counts are what arrived; the phone names the same counts before it sends. */
-export function receivedOf(r: ImportResult, lines: number, tasks: number): Received {
-  const n = (c: number, one: string, many = `${one}s`) => `${c} ${c === 1 ? one : many}`;
-  const parts = [lines ? n(lines, "line") : "", tasks ? n(tasks, "PC task") : ""].filter(Boolean);
-  const what = parts.length ? parts.join(", ") : importMessage(r);
-  const problems: string[] = [];
-  if (r.skipped > 0) problems.push(`${r.skipped} left undecided.`);
-  if (r.failed > 0) problems.push(`${r.failed} could not be saved, scan again.`);
-  if (problems.length) return { ok: false, headline: "Incomplete", problem: `${problems.join(" ")} Answer Not yet on the phone.`, titles: r.titles };
-  return { ok: true, headline: `Received: ${what}`, problem: "", titles: r.titles };
-}
-
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
   if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0 && r.changed === 0 && r.kept === 0 && r.skipped === 0)) {
