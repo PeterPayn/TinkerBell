@@ -267,6 +267,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .about-logo { box-sizing: border-box; padding: 14px; border: 2px solid var(--gold); border-radius: 50%; }
 .about-by { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .about-by strong { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.kofi { height: 1.5em; width: auto; margin-left: 4px; vertical-align: -0.4em; }
 .lic-box { margin-top: 14px; }
 .lic-box summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 4px 0; }
 .lic-box summary:hover { color: var(--fg); }

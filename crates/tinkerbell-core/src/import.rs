@@ -265,7 +265,7 @@ impl Db {
     }
 
     /// CSV with a header row. Columns (any order, any case): `text` (required),
-    /// `description`, `tags` and `people` (each separated by `;`; the old name `persons` still imports), `status`, `created_at`, `private`.
+    /// `description`, `tags` and `people` (each separated by `;`), `status`, `created_at`, `private`.
     /// Other columns, such as those of an export, are ignored.
     pub fn import_csv(&self, content: &str) -> Result<ImportReport> {
         let content = strip_bom(content);
@@ -294,7 +294,7 @@ impl Db {
         let (desc, tags, persons, status, created, private) = (
             col("description"),
             col("tags"),
-            col("people").or_else(|| col("persons")),
+            col("people"),
             col("status"),
             col("created_at"),
             col("private"),
