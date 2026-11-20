@@ -40,6 +40,7 @@ The exe finds its own folder at start and creates missing folders.
 
 - `tinkerbell-core`: domain types, database, migrations, queries, review rules, import/export. No UI. Fully unit-tested.
 - `tinkerbell-devserver`: dev and test only (never shipped). Serves `ui/dist` and the same commands over HTTP, seeded and with a fixed clock.
+- `phone/` and `android-app/`: Pocket Spark, the phone side (no Rust). `phone/` is a plain HTML/JS page; `android-app/` is a Capacitor shell that ships it inside the Android app `app.tinkerbell.pocketspark`. Built by the manual workflow `android-app` (debug APK, signed bundle with the upload key). Phone and laptop talk only through QR frames (`phone/frames.js`, `tools/frames.test.mjs`); the laptop reads them with its camera and imports through the Spark parser (`phone_import`). Details: `phone-capture.md`, `android-app.md`.
 - `tinkerbell-app`: the Tauri exe. Windows, hotkey, tray, timers, commands the UI calls. Calls `tinkerbell-core`.
 - `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window (`bar.html` now, `main.html` in C4). Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
 
@@ -62,6 +63,7 @@ The exe finds its own folder at start and creates missing folders.
 - `history`: id, entry_id, at, field, old, new.
 - `import_item`: source, source_key (unique pair), raw, imported_at, entry_id.
 - `phone_import`: phone_id (unique), entry_id, imported_at: lines already imported from Pocket Spark (migration 008).
+- `person.color` (migration 009). `tag.hidden` and `person.hidden` (migration 010): out of the sidebar and off Spark's chips; typing them still works. Migration 011 removes a hand-made `review` tag (its entries land in the Inbox).
 - `meta`: schema_version and app keys.
 - Full-text search via SQLite FTS5 on text and description.
 - Migrations: numbered SQL files in `crates/tinkerbell-core/migrations/`, embedded in the exe, run at start, backup taken before each migration. Version lives in `meta.schema_version`.
@@ -144,4 +146,5 @@ Each chunk is small enough for one session and ends with something you can run. 
 - **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
 - **C10 Robustness**: single instance (second start opens TinkerBell), daily backup (first start of a UTC day, checked every minute, keep 14, SQLite online backup), tray icon (TinkerBell icon), `autostart` setting (HKCU Run entry, off by default, chip in TinkerBell), settings file (broken file kept as `tinkerbell.toml.broken`), error and panic log to `data\tinkerbell.log`, startup failures shown in a message box. Startup notes (broken settings, read-only database) show as a banner in TinkerBell.
 - **C11 Polish for v1**: default dark skin, window position memory, keyboard shortcuts pass, About with licences. Release v1.0.
-- **Later**: phone producer (v1.1), skins pass (v1.1), SQLCipher password (v2), smart folders (v2).
+- **P1–P13 Pocket Spark**: phone capture, QR hand-off both ways, Android app (see `tracker.md`).
+- **Later**: skins pass (v1.1), SQLCipher password (v2), smart folders (v2).
