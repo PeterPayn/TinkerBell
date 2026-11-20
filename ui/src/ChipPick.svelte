@@ -2,12 +2,11 @@
   import type { Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import { ms } from "./lib/motion";
-  import { api, type FolderNode } from "./lib/api";
+  import { api } from "./lib/api";
   import { clickOutside, focusSelect } from "./lib/outside";
 
   // The tag or person row of the detail panel, the way Spark does it: the most common ones as chips,
-  // a click switches one on or off, "+N" opens the full list, "Move to folder" files the entry's own
-  // tags (or persons) into folders. The pool is read once per entry, so a chip never jumps when it is
+  // a click switches one on or off, "+N" opens the full list. The pool is read once per entry, so a chip never jumps when it is
   // switched on. Selected chips always show; the rest fill the free slots in the usual order.
   type Item = { id: number; name: string; color: string | null; hidden?: boolean; folder_id: number | null };
   let {
@@ -69,57 +68,14 @@
 
   const flip = (it: Item) => (on.has(it.id) ? ondetach(it.id) : onattach(it.id));
 
-  // Popovers: the full list and the folder mover. Only one is open; they sit under their button and do not push the row.
-  let open = $state<"list" | "folder" | null>(null);
+  // Popover: the full list. It sits under its button and does not push the row.
+  let open = $state<"list" | null>(null);
   let filter = $state("");
-  let folders = $state<FolderNode[]>([]);
-  let newFolder = $state("");
-  let error = $state("");
   const shownAll = $derived(filter.trim() ? all.filter((a) => a.name.toLowerCase().includes(filter.trim().toLowerCase())) : all);
 
   function openList() {
     filter = "";
     open = open === "list" ? null : "list";
-  }
-  async function openFolder() {
-    if (open === "folder") {
-      open = null;
-      return;
-    }
-    error = "";
-    newFolder = "";
-    try {
-      folders = await api.folderNodes(kind);
-    } catch (e) {
-      error = String(e);
-    }
-    open = "folder";
-  }
-
-  async function moveTo(it: Item, value: string) {
-    const folder = value === "" ? null : Number(value);
-    try {
-      await (kind === "tag" ? api.setTagFolder(it.id, folder) : api.setPersonFolder(it.id, folder));
-      it.folder_id = folder;
-      error = "";
-      onchange();
-    } catch (e) {
-      error = String(e);
-    }
-  }
-
-  async function makeFolder() {
-    const name = newFolder.trim();
-    if (!name) return;
-    try {
-      await api.createFolder(kind, name);
-      folders = await api.folderNodes(kind);
-      newFolder = "";
-      error = "";
-      onchange();
-    } catch (e) {
-      error = String(e);
-    }
   }
 </script>
 
@@ -130,7 +86,6 @@
     {/each}
     <button type="button" class="chip more" aria-expanded={open === "list"} aria-label="All {word}" onclick={openList}>{hiddenCount > 0 ? `+${hiddenCount}` : "…"}</button>
     {@render tail?.()}
-    <button type="button" class="chip folderbtn" aria-expanded={open === "folder"} disabled={attached.length === 0} title={attached.length === 0 ? `Switch on a ${kind} first` : "Move to folder"} onclick={openFolder}>📁 Move to folder</button>
   </div>
   {#if open === "list"}
     <div class="pick-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label="All {word}">
@@ -142,20 +97,6 @@
           <span class="info">No {word} found</span>
         {/each}
       </div>
-    </div>
-  {:else if open === "folder"}
-    <div class="pick-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label="Move to folder">
-      {#each attached as it (it.id)}
-        <label class="pick-move">
-          <span class="f-text">{it.name}</span>
-          <select class="d-input" value={it.folder_id === null ? "" : String(it.folder_id)} onchange={(e) => moveTo(it, e.currentTarget.value)}>
-            <option value="">No folder</option>
-            {#each folders as f (f.id)}<option value={String(f.id)}>{f.name}</option>{/each}
-          </select>
-        </label>
-      {/each}
-      <input class="d-input" placeholder="New folder…" aria-label="New folder name" bind:value={newFolder} onkeydown={(e) => (e.key === "Enter" ? makeFolder() : e.key === "Escape" && (open = null))} />
-      {#if error}<p class="info">{error}</p>{/if}
     </div>
   {/if}
 </div>

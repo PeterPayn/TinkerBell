@@ -297,6 +297,7 @@
         <button type="button" class="chip smart" class:on={d.important} aria-pressed={d.important} data-help="smart" onclick={() => flag({ important: !d!.important })}>Important</button>
       </div>
 
+      <div class="d-sep" role="separator"></div>
       <label class="d-label" for="d-text">Text</label>
       <textarea id="d-text" class="d-input" rows="2" bind:value={text} onblur={saveText} readonly={locked}></textarea>
 
@@ -310,6 +311,7 @@
         </div>
       {/if}
 
+      <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>
       <div data-help="tags">
         <ChipPick kind="tag" entryId={id} attached={d.tags} slots={8} onattach={(t) => run(() => api.attachTag(id, t))} ondetach={(t) => run(() => api.detachTag(id, t))} {onchange}>
@@ -334,6 +336,7 @@
         </div>
       {/if}
 
+      <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
       <div class="chips" data-help="reminders">
         {#each dueChoices as c (c.label)}
@@ -370,6 +373,7 @@
         {/if}
       </div>
 
+      <div class="d-sep" role="separator"></div>
       <div class="chips d-actions" data-help="reminders">
         <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
         {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
