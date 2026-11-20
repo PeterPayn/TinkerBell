@@ -36,7 +36,7 @@
   async function finish(batch: PhoneBatch, decisions: Record<string, string>) {
     status = "Importing…";
     try {
-      const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions);
+      const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions, batch);
       ondone(importMessage(res), receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, importMessage(res)));
       onclose();
     } catch (e) {

@@ -53,6 +53,27 @@ pub struct Outbox {
     pub entries: Vec<OutEntry>,
     /// Private entries left out because the setting is off.
     pub private_skipped: usize,
+    /// Fingerprint of the tag and person lists as sent. The phone sends it back, so the laptop can tell
+    /// whether the phone's copy is out of date (`Db::phone_stale`).
+    pub stamp: String,
+}
+
+/// Fingerprint of the shared lists (FNV-1a, 40 bits as hex). Same lists, same stamp.
+fn list_stamp(tags: &[OutName], persons: &[OutName]) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut eat = |s: &str| {
+        for b in s.bytes().chain(std::iter::once(0u8)) {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    for (kind, list) in [("T", tags), ("P", persons)] {
+        for n in list {
+            eat(kind);
+            eat(&n.name);
+            eat(n.color.as_deref().unwrap_or(""));
+        }
+    }
+    format!("{:010x}", h & 0xff_ffff_ffff)
 }
 
 impl Db {
@@ -156,7 +177,7 @@ impl Db {
         let skip = |n: &str| {
             n.eq_ignore_ascii_case(TO_PHONE_TAG) || n.eq_ignore_ascii_case(PHONE_DROP_TAG)
         };
-        let tags = self
+        let tags: Vec<OutName> = self
             .list_tags()?
             .into_iter()
             .filter(|t| !t.hidden && !skip(&t.name))
@@ -165,7 +186,7 @@ impl Db {
                 color: t.color,
             })
             .collect();
-        let persons = self
+        let persons: Vec<OutName> = self
             .list_persons()?
             .into_iter()
             .filter(|p| !p.hidden)
@@ -196,12 +217,32 @@ impl Db {
                 }
             }
         }
+        let stamp = list_stamp(&tags, &persons);
         Ok(Outbox {
             tags,
             persons,
             entries,
             private_skipped,
+            stamp,
         })
+    }
+
+    /// Is the phone's copy of the laptop data out of date? `stamp` is the list stamp the phone last
+    /// received (None: an older phone page, nothing to compare). `held` are the laptop entries the phone
+    /// holds, as (id, modified_at as the laptop sent it). Out of date means: the tag or person lists
+    /// differ, an entry the laptop would send now is missing on the phone, or one changed since.
+    /// Entries the laptop no longer lists are fine: the phone keeps them until they are confirmed.
+    pub fn phone_stale(&self, stamp: Option<&str>, held: &[(i64, i64)]) -> Result<bool> {
+        let Some(stamp) = stamp else { return Ok(false) };
+        let now = self.phone_outbox()?;
+        if now.stamp != stamp {
+            return Ok(true);
+        }
+        Ok(now.entries.iter().any(|e| {
+            held.iter()
+                .find(|(id, _)| *id == e.id)
+                .is_none_or(|(_, m)| *m != e.modified)
+        }))
     }
 
     fn to_phone_tag(&self) -> Result<Option<i64>> {
@@ -521,5 +562,56 @@ mod tests {
         db.set_status(a, Status::Done).unwrap();
         assert_eq!(db.phone_apply(&[mk(a, "status", "waiting")]).unwrap(), 0);
         assert_eq!(db.get_entry(a).unwrap().status, Status::Done);
+    }
+    fn held_of(db: &Db) -> Vec<(i64, i64)> {
+        db.phone_outbox()
+            .unwrap()
+            .entries
+            .iter()
+            .map(|e| (e.id, e.modified))
+            .collect()
+    }
+
+    #[test]
+    fn the_phone_is_stale_when_the_laptop_changed_what_it_sent() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        db.find_or_create_tag("Work").unwrap();
+        let a = tagged(&db, "buy milk");
+        let sent = db.phone_outbox().unwrap();
+        let held = held_of(&db);
+        // An older phone page sends no stamp: nothing to compare.
+        assert!(!db.phone_stale(None, &[]).unwrap());
+        assert!(!db.phone_stale(Some(&sent.stamp), &held).unwrap());
+        // A new tag on the laptop.
+        db.find_or_create_tag("Home").unwrap();
+        assert!(db.phone_stale(Some(&sent.stamp), &held).unwrap());
+        // A laptop entry the phone does not have yet.
+        let db2 = Db::open_in_memory().unwrap();
+        let x = tagged(&db2, "one");
+        let s2 = db2.phone_outbox().unwrap().stamp;
+        let held2 = held_of(&db2);
+        tagged(&db2, "two");
+        assert!(db2.phone_stale(Some(&s2), &held2).unwrap());
+        // The laptop changed an entry after it was sent.
+        let mut db3 = Db::open_in_memory().unwrap();
+        db3.set_clock(|| 1_000);
+        let y = tagged(&db3, "three");
+        let s3 = db3.phone_outbox().unwrap().stamp;
+        let held3 = held_of(&db3);
+        db3.set_clock(|| 2_000);
+        db3.set_status(y, Status::Waiting).unwrap();
+        assert!(db3.phone_stale(Some(&s3), &held3).unwrap());
+        let _ = (a, x);
+    }
+
+    #[test]
+    fn an_entry_that_left_the_laptop_list_does_not_make_the_phone_stale() {
+        let db = Db::open_in_memory().unwrap();
+        let a = tagged(&db, "buy milk");
+        let stamp = db.phone_outbox().unwrap().stamp;
+        let held = held_of(&db);
+        db.phone_confirm(&[a], false).unwrap();
+        assert!(!db.phone_stale(Some(&stamp), &held).unwrap());
     }
 }

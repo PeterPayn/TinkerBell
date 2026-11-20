@@ -259,6 +259,13 @@ struct PhoneSyncArgs {
 }
 
 #[derive(Deserialize)]
+struct PhoneStale {
+    stamp: Option<String>,
+    #[serde(default)]
+    held: Vec<(i64, i64)>,
+}
+
+#[derive(Deserialize)]
 struct PhoneBaseline {
     phone_id: String,
 }
@@ -443,6 +450,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "phone_sync" => {
             let a: PhoneSyncArgs = args(name, value)?;
             out(db.phone_sync(&a.items, &a.decisions, a.dry_run)?)
+        }
+        "phone_stale" => {
+            let a: PhoneStale = args(name, value)?;
+            out(db.phone_stale(a.stamp.as_deref(), &a.held)?)
         }
         "phone_baseline" => {
             let a: PhoneBaseline = args(name, value)?;
