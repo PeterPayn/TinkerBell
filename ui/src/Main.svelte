@@ -701,7 +701,7 @@
 
 </script>
 
-<svelte:window onclick={(e) => showPhoneMenu && !(e.target as Element).closest(".tb-drop") && (showPhoneMenu = false)} onkeydown={onKey} onblur={() => reveals.hideAll()} />
+<svelte:window onclick={(e) => showPhoneMenu && !(e.target as Element).closest(".tb-drop") && (showPhoneMenu = false)} onkeydown={(e) => { if (e.key === "Escape") showPhoneMenu = false; onKey(e); }} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
 <header class="titlebar">
