@@ -5,6 +5,8 @@ members = ["crates/tinkerbell-core", "crates/tinkerbell-app", "crates/tinkerbell
 [workspace.package]
 version = "0.2.7"
 edition = "2024"
+rust-version = "1.88"
+license = "MIT"
 
 [profile.release]
 opt-level = "s"

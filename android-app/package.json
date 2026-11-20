@@ -1,6 +1,7 @@
 {
   "name": "tinkerbell-pocket-spark-android",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "sync": "cap sync android"
   },

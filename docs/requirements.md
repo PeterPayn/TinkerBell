@@ -67,7 +67,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - Created → Open. Handing off sets Waiting. Closing sets Done or Dropped and fills the closed date.
 - Every change updates modified and writes a history row.
-- Nothing is erased: delete is a soft delete, recoverable.
+- Nothing is erased by a user action: delete is a soft delete, recoverable. A migration may merge or remove rows the owner asked to retire (e.g. retired tags).
 
 ## 7. Reminders and cleanup
 

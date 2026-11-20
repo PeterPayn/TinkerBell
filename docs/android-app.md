@@ -17,7 +17,7 @@ App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capa
    `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. Base64 it (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore")) | Set-Clipboard`
 3. TinkerBell repo, Settings, Secrets and variables, Actions, four secrets: `ANDROID_KEYSTORE_BASE64` (the clipboard), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
-4. Play Console: create app "TinkerBell Pocket Spark" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone).
+4. Play Console: create app "TinkerBell Pocket Spark" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone). Privacy policy URL: the GitHub link to `docs/privacy.md`, once the repo is public. The app asks for no INTERNET permission; check the page and the camera on the first APK.
 5. Tell Claude "key is in". Claude runs the workflow once; you upload the `.aab` to open testing and share the opt-in link.
 
 ## Not covered
