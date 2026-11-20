@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TinkerBell",
-  "version": "1.0.0",
   "identifier": "app.tinkerbell",
   "build": { "frontendDist": "../../ui/dist" },
   "app": {
