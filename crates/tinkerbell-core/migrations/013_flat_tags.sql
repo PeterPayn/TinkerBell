@@ -1,7 +1,8 @@
 -- Tags are a flat list: no tag inside a tag (folders group them instead).
 -- 1. A child tag without a color takes its parent's, so nothing changes in the look.
--- 2. Tags that would now share a name (same name under different parents) get
---    their id in brackets; the first of each name keeps it.
+-- 2. The same name under different parents was the same tag all along: the later
+--    ones are merged into the first of that name (entry links, use count and
+--    pin move over; no entry loses its tag).
 -- 3. The table is rebuilt without `parent_id`. SQLite cannot drop a column that
 --    sits in an index and a foreign key.
 UPDATE tag SET color = (SELECT p.color FROM tag p WHERE p.id = tag.parent_id)
@@ -11,9 +12,20 @@ UPDATE tag SET color = (SELECT p.color FROM tag p WHERE p.id = tag.parent_id)
 UPDATE tag SET color = (SELECT p.color FROM tag p WHERE p.id = tag.parent_id)
  WHERE color IS NULL AND parent_id IS NOT NULL;
 
-UPDATE tag SET name = name || ' (' || id || ')'
- WHERE deleted_at IS NULL
-   AND id NOT IN (SELECT min(id) FROM tag WHERE deleted_at IS NULL GROUP BY lower(name));
+CREATE TEMP TABLE tag_merge AS
+SELECT t.id AS dupe,
+       (SELECT min(k.id) FROM tag k WHERE k.deleted_at IS NULL AND lower(k.name) = lower(t.name)) AS keep
+  FROM tag t
+ WHERE t.deleted_at IS NULL
+   AND t.id != (SELECT min(k.id) FROM tag k WHERE k.deleted_at IS NULL AND lower(k.name) = lower(t.name));
+INSERT OR IGNORE INTO entry_tag (entry_id, tag_id)
+SELECT et.entry_id, m.keep FROM entry_tag et JOIN tag_merge m ON m.dupe = et.tag_id;
+UPDATE tag SET use_count = use_count + ifnull((SELECT sum(d.use_count) FROM tag d JOIN tag_merge m ON m.dupe = d.id WHERE m.keep = tag.id), 0),
+               pinned = max(pinned, ifnull((SELECT max(d.pinned) FROM tag d JOIN tag_merge m ON m.dupe = d.id WHERE m.keep = tag.id), 0))
+ WHERE id IN (SELECT keep FROM tag_merge);
+DELETE FROM entry_tag WHERE tag_id IN (SELECT dupe FROM tag_merge);
+DELETE FROM tag WHERE id IN (SELECT dupe FROM tag_merge);
+DROP TABLE tag_merge;
 
 CREATE TABLE tag_flat (
     id         INTEGER PRIMARY KEY,
