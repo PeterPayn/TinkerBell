@@ -11,15 +11,18 @@ export const PHONE_DROP_TAG = "PhoneDrop";
 /** `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox). */
 export type PhoneLine = { id: string; text: string; created: number; done?: number | null };
 /** `importedDone`: how many of the imported lines arrived already done. */
-export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number };
+/** `changed`: how many laptop entries the phone set to Waiting, Important or a snooze time. */
+export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number; changed: number };
+export type PhoneChange = { id: number; field: string; value: string };
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
-  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0)) {
+  if (r.imported > 0 || (r.already === 0 && r.failed === 0 && r.done === 0 && r.changed === 0)) {
     parts.push(`${r.imported} imported` + (r.importedDone > 0 ? ` (${r.importedDone} done)` : ""));
   }
   if (r.already > 0) parts.push(`${r.already} already there`);
   if (r.done > 0) parts.push(`${r.done} marked done`);
+  if (r.changed > 0) parts.push(`${r.changed} ${r.changed === 1 ? "entry" : "entries"} updated`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
   return parts.join(", ");
 }
@@ -64,10 +67,10 @@ async function importLine(l: PhoneLine): Promise<boolean> {
 }
 
 /** `done`: ids of laptop entries the phone ticked off; they are marked done here. */
-export async function importPhoneLines(lines: PhoneLine[], done: number[] = []): Promise<ImportResult> {
+export async function importPhoneLines(lines: PhoneLine[], done: number[] = [], changes: PhoneChange[] = []): Promise<ImportResult> {
   const unique = lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0 };
+  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0 };
   for (const l of unique) {
     if (seen.has(l.id)) {
       // Imported before. If it was ticked off since, the imported entry is closed now.
@@ -85,5 +88,6 @@ export async function importPhoneLines(lines: PhoneLine[], done: number[] = []):
     }
   }
   if (done.length > 0) result.done = await api.phoneDone(done);
+  if (changes.length > 0) result.changed = await api.phoneApply(changes);
   return result;
 }

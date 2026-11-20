@@ -3,7 +3,7 @@
 const VERSION = "dev";
 const CACHE = "pocket-spark-" + VERSION;
 const FILES = [
-  "./", "index.html", "style.css", "app.js", "frames.js", "qr.js", "jsqr.js",
+  "./", "index.html", "style.css", "app.js", "frames.js", "snooze.js", "qr.js", "jsqr.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
 ];
 

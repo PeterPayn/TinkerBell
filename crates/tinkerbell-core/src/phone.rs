@@ -3,10 +3,10 @@
 //! stored, so scanning the same batch twice does nothing.
 
 use rusqlite::{OptionalExtension, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, Result};
-use crate::entry::Status;
+use crate::entry::{EntryPatch, Status};
 
 /// The tag that marks an entry for the phone. A normal tag, made on first use.
 pub const TO_PHONE_TAG: &str = "ToPhone";
@@ -26,6 +26,19 @@ pub struct OutEntry {
     pub id: i64,
     pub text: String,
     pub due: Option<i64>,
+    pub waiting: bool,
+    pub important: bool,
+    pub snooze: Option<i64>,
+}
+
+/// One change made on the phone to a laptop entry. `field` is `status`
+/// (`waiting` or `open`), `important` (`1` or `0`) or `snooze` (unix seconds,
+/// empty clears it).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct PhoneMark {
+    pub id: i64,
+    pub field: String,
+    pub value: String,
 }
 
 /// Everything the laptop shows to the phone as QR codes.
@@ -148,6 +161,9 @@ impl Db {
                         id: e.id,
                         text: e.text,
                         due: e.follow_up_at,
+                        waiting: e.status == Status::Waiting,
+                        important: e.important,
+                        snooze: e.snooze_until,
                     });
                 }
             }
@@ -184,6 +200,74 @@ impl Db {
             }
             if delete {
                 self.delete_entry(id)?;
+            }
+            n += 1;
+        }
+        Ok(n)
+    }
+
+    /// Changes made on the phone to laptop entries: Waiting or Open, Important
+    /// on or off, a snooze time. Unknown, deleted and closed entries are
+    /// skipped. Setting a value an entry already has changes nothing, so
+    /// scanning the same batch twice is safe. Returns how many marks were read.
+    pub fn phone_apply(&self, marks: &[PhoneMark]) -> Result<usize> {
+        self.writable()?;
+        let mut n = 0;
+        for m in marks {
+            let Ok(e) = self.get_entry(m.id) else {
+                continue;
+            };
+            if e.deleted_at.is_some() || e.status.is_closed() {
+                continue;
+            }
+            match m.field.as_str() {
+                "status" => {
+                    let want = match m.value.as_str() {
+                        "waiting" => Status::Waiting,
+                        "open" => Status::Open,
+                        _ => continue,
+                    };
+                    if e.status != want {
+                        self.set_status(m.id, want)?;
+                    }
+                }
+                "important" => {
+                    let want = match m.value.as_str() {
+                        "1" => true,
+                        "0" => false,
+                        _ => continue,
+                    };
+                    if e.important != want {
+                        self.update_entry(
+                            m.id,
+                            &EntryPatch {
+                                important: Some(want),
+                                ..EntryPatch::default()
+                            },
+                        )?;
+                    }
+                }
+                "snooze" => {
+                    let want = if m.value.is_empty() {
+                        None
+                    } else {
+                        match m.value.parse::<i64>() {
+                            Ok(t) if t > 0 => Some(t),
+                            _ => continue,
+                        }
+                    };
+                    if e.snooze_until != want || e.snooze_never {
+                        self.update_entry(
+                            m.id,
+                            &EntryPatch {
+                                snooze_until: Some(want),
+                                snooze_never: Some(false),
+                                ..EntryPatch::default()
+                            },
+                        )?;
+                    }
+                }
+                _ => continue,
             }
             n += 1;
         }
@@ -339,5 +423,50 @@ mod tests {
         assert_eq!(db.get_entry(a).unwrap().status, Status::Done);
         assert_eq!(db.phone_done(&[a]).unwrap(), 0);
         assert!(db.tags_of_entry(a).unwrap().is_empty());
+    }
+
+    #[test]
+    fn phone_marks_set_waiting_important_and_snooze_once() {
+        let db = Db::open_in_memory().unwrap();
+        let a = tagged(&db, "a");
+        let b = tagged(&db, "b");
+        let mk = |id, field: &str, value: &str| PhoneMark {
+            id,
+            field: field.into(),
+            value: value.into(),
+        };
+        let marks = [
+            mk(a, "status", "waiting"),
+            mk(a, "important", "1"),
+            mk(a, "snooze", "99999"),
+            mk(b, "status", "bogus"),
+            mk(4242, "important", "1"),
+        ];
+        assert_eq!(db.phone_apply(&marks).unwrap(), 3);
+        let e = db.get_entry(a).unwrap();
+        assert_eq!(e.status, Status::Waiting);
+        assert!(e.important);
+        assert_eq!(e.snooze_until, Some(99999));
+        // The outbox carries the three values back.
+        let o = db.phone_outbox().unwrap();
+        let out = o.entries.iter().find(|x| x.id == a).unwrap();
+        assert!(out.waiting && out.important);
+        assert_eq!(out.snooze, Some(99999));
+        // The same batch twice changes nothing; the reverse marks undo it.
+        assert_eq!(db.phone_apply(&marks).unwrap(), 3);
+        let back = [
+            mk(a, "status", "open"),
+            mk(a, "important", "0"),
+            mk(a, "snooze", ""),
+        ];
+        db.phone_apply(&back).unwrap();
+        let e = db.get_entry(a).unwrap();
+        assert_eq!(e.status, Status::Open);
+        assert!(!e.important);
+        assert_eq!(e.snooze_until, None);
+        // Closed entries are left alone.
+        db.set_status(a, Status::Done).unwrap();
+        assert_eq!(db.phone_apply(&[mk(a, "status", "waiting")]).unwrap(), 0);
+        assert_eq!(db.get_entry(a).unwrap().status, Status::Done);
     }
 }
