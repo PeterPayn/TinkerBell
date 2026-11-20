@@ -15,6 +15,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
 | `phone-capture.md` | 20 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P16. |
 | `android-app.md` | 3 | Pocket Spark as an Android app: Capacitor shell, build workflow, tomorrow's key and Play Console steps (P8, P9). |
+| `todo-consistency.md` | 16 | Work orders N35–N38 from the 2026-11-20 consistency check, with pointers. Delete when empty. |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 5 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
