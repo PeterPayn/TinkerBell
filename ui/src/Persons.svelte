@@ -65,6 +65,9 @@
   const fileInto = (folderId: number) => (dragId: number) => {
     if (byId.get(dragId)?.folder_id !== folderId) run(() => api.setPersonFolder(dragId, folderId));
   };
+  const folderHider = createHider((id, hidden) => api.setFolderHidden(id, hidden), () => onchange());
+  // Hidden folders (and with them their people) drop out unless the eye lists them again.
+  const shownFolders = $derived(showHidden ? folders : folders.filter((f) => !f.hidden));
   const folderIds = $derived(new Set(folders.map((f) => f.id)));
   const loose = $derived(shown.filter((p) => p.folder_id === null || !folderIds.has(p.folder_id)));
 
@@ -107,7 +110,7 @@
             <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
               use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
               <EyeButton off={p.hidden || hider.isPending(p.id)} label={p.hidden ? `Show person ${p.name}` : hider.isPending(p.id) ? `Keep person ${p.name}` : `Hide person ${p.name}`} onclick={() => hider.press(p.id, p.hidden)} />
-              <button type="button" class="f-name" onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
+              <button type="button" class="f-name" title={p.name} onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
                 <span class="f-dot" style:background={p.color ?? "transparent"}></span>
                 <span class="f-text">{p.name}</span>
                 {#key p.count}<span class="count" in:fade={{ duration: ms() }}>{p.count || ""}</span>{/key}
@@ -121,14 +124,16 @@
 
 {#if shown.length > 0 || folders.length > 0}
   <div class="folders persons" data-help="persons">
-    {#each folders as f (f.id)}
-      <div class="f-group">
-        <FolderRow folder={f} kind="person" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={persons.filter((p) => p.folder_id === f.id).map((p) => p.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
-        {#if !f.collapsed}
-          <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
-            {#each shown.filter((p) => p.folder_id === f.id) as p (p.id)}{@render row(p)}{/each}
-          </ul>
-        {/if}
+    {#each shownFolders as f (f.id)}
+      <div class="f-item f-group" class:fading={folderHider.isFading(f.id)} class:is-hidden={f.hidden}>
+        <div class="f-collapse">
+          <FolderRow folder={f} kind="person" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={persons.filter((p) => p.folder_id === f.id).map((p) => p.id)} {onchange} {onundo} onfile={fileInto(f.id)} onhide={() => folderHider.press(f.id, f.hidden)} hidePending={folderHider.isPending(f.id)} />
+          {#if !f.collapsed}
+            <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
+              {#each shown.filter((p) => p.folder_id === f.id) as p (p.id)}{@render row(p)}{/each}
+            </ul>
+          {/if}
+        </div>
       </div>
     {/each}
     <ul class="f-tree">

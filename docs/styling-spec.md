@@ -166,7 +166,7 @@ Below 760px, use an accessible sidebar drawer and full-width list/detail replace
 
 ### Sidebar
 
-Single vertical navigation: Morning brief, Inbox, Review, Open, Waiting, Done, All, Deleted. Use existing names, ordering and counts if the product already differs.
+Single vertical navigation: Morning brief, Review, Review, Open, Waiting, Done, All, Deleted. Use existing names, ordering and counts if the product already differs.
 
 Each row: 36px minimum height, icon at left, label, right-aligned count. Active row: vermilionSoft fill, 7px radius, primary text and a visible selected state accessible to assistive technology. Hover on inactive rows: controlHover.
 
@@ -200,7 +200,7 @@ Order:
 3. Attached category-colored Tags and Add tag.
 4. Done primary button, Dropped secondary action, current status selector.
 5. Follow-up section: Handed to, Hand off action, Date and Snooze.
-6. Private and Inbox controls.
+6. Private and Review controls.
 7. Collapsed Details & history.
 8. Existing subdued Delete action where applicable.
 
@@ -208,7 +208,7 @@ Field labels remain visible. At wide sizes use a 96px label column and flexible 
 
 Done uses gold fill and dark text. Dropped is a neutral outlined button, not an error state. Current status combines its colored dot with a label. Hand off is an actual button.
 
-Checked checkboxes use vermilion with a dark check; unchecked boxes use a visible neutral border. Keep the independent meanings of Private and Inbox. Follow-up/history sections retain existing expand/collapse behavior.
+Checked checkboxes use vermilion with a dark check; unchecked boxes use a visible neutral border. Keep the independent meanings of Private and Review. Follow-up/history sections retain existing expand/collapse behavior.
 
 If action rows overflow, wrap with an 8px gap. Do not shrink labels or clip fields to maintain the composition.
 
@@ -221,7 +221,7 @@ Sizes and rows: see `next-iteration.md` N3 and N13 (default 960 × 90, one two-r
 Structure:
 - Header/grip region, approximately 36px: gold Spark mark and name at left, drag grip, Open TinkerBell / Minimize / Close at right.
 - Capture field: 56px high, 16px horizontal window insets.
-- Bottom area: colored tag suggestions, Due count, Inbox, Private, and short save/recent hints.
+- Bottom area: colored tag suggestions, Due count, Review, Private, and short save/recent hints.
 - 8px vertical gaps; at least 12px bottom inset. Measure actual content rather than clipping to a hardcoded height.
 
 The focused capture field receives a gold ring. Unfocused input has a neutral control border. An inline #spec token remains lavender according to its identity; surrounding plain text is off-white. Keep the caret visible and scroll long input horizontally.

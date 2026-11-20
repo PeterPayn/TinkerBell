@@ -624,6 +624,281 @@
           300
         ]
       ]
+    },
+    {
+      "name": "main-row-actions",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "main-row-done-mid",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".row.sel .act.ok"
+        ],
+        [
+          "wait",
+          120
+        ]
+      ]
+    },
+    {
+      "name": "main-row-delete-mid",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".row.sel .act.del"
+        ],
+        [
+          "wait",
+          190
+        ]
+      ]
+    },
+    {
+      "name": "main-tag-edit",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".folders .f-edit >> nth=0"
+        ],
+        [
+          "wait",
+          300
+        ]
+      ]
+    },
+    {
+      "name": "main-folder-eye",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          "[aria-label='Add tag or folder']"
+        ],
+        [
+          "click",
+          ".pop-item >> text=Folder"
+        ],
+        [
+          "type",
+          ".name-pop input",
+          "Clients"
+        ],
+        [
+          "press",
+          "Enter"
+        ],
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".f-folder .f-edit"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          ".f-folder .f-icon >> text=\u2715"
+        ],
+        [
+          "hover",
+          ".f-folder"
+        ],
+        [
+          "click",
+          ".f-folder .f-hide"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
+    },
+    {
+      "name": "main-row-done-after",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "wait",
+          500
+        ],
+        [
+          "click",
+          ".row.sel .act.ok"
+        ],
+        [
+          "wait",
+          1600
+        ]
+      ]
+    },
+    {
+      "name": "main-phone",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".tb-btn >> text=Phone"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "main-phone-send",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".tb-btn >> text=Phone"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          ".phone-actions .chip >> nth=0"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ]
+    },
+    {
+      "name": "main-bulk",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "hover",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "click",
+          ".row .row-check >> nth=1"
+        ],
+        [
+          "click",
+          ".row .row-check >> nth=2"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
     }
   ]
 }

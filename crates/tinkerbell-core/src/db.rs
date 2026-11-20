@@ -28,6 +28,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/012_folders.sql"),
     include_str!("../migrations/013_flat_tags.sql"),
     include_str!("../migrations/014_phone_sync.sql"),
+    include_str!("../migrations/015_folder_hidden.sql"),
+    include_str!("../migrations/016_from_phone_tag.sql"),
 ];
 
 /// Schema version this exe writes.

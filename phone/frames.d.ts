@@ -18,3 +18,6 @@ export class FrameCollector {
   readonly got: number;
   add(text: string): Promise<CollectResult>;
 }
+
+/** The 4-character receipt code both devices show after a transfer, made from the batch id. */
+export function receiptCode(batch: string): string;

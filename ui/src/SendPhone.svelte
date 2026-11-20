@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import qrcode from "../../phone/qr.js";
-  import { encodeOutbox } from "../../phone/frames.js";
+  import { encodeOutbox, receiptCode } from "../../phone/frames.js";
+  import { sendFx } from "./lib/phonefx";
   import { api, type Outbox } from "./lib/api";
 
   // Send to phone: shows the tag and person names and the entries tagged ToPhone as QR codes for
   // Pocket Spark's camera. The transfer is one way, so TinkerBell asks afterwards whether the phone
   // got the entries and what to do with them here (docs/phone-capture.md).
-  let { onclose, ondone }: { onclose: () => void; ondone: (message: string) => void } = $props();
+  let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string) => void; inline?: boolean } = $props();
+  let code = $state("");
 
   let box = $state<Outbox | null>(null);
   let svg = $state("");
@@ -23,7 +25,8 @@
     try {
       await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
       box = await api.phoneOutbox();
-      const { frames } = await encodeOutbox(box);
+      const { batch, frames } = await encodeOutbox(box);
+      code = receiptCode(batch);
       let i = 0;
       const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
       const show = () => {
@@ -35,6 +38,7 @@
         i = (i + 1) % frames.length;
       };
       show();
+      if (inline) setTimeout(() => sendFx(box!.entries.map((e) => e.text)), 150);
       if (frames.length > 1) timer = setInterval(show, 300);
     } catch (e) {
       failure = `Could not prepare the codes: ${e instanceof Error ? e.message : String(e)}`;
@@ -66,27 +70,42 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), onclose())} />
 
-<div class="modal-back" role="presentation" onclick={onclose}>
-  <div class="modal sendphone" role="dialog" aria-modal="true" aria-label="Send to phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-    <header class="d-head"><span class="d-title">Send to phone</span></header>
-    {#if step === "qr"}
-      <div class="qr-view" aria-hidden="true">{@html svg}</div>
-      <p class="d-note qr-info">{failure || info}</p>
-      {#if box && box.private_skipped > 0}
-        <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
-      {/if}
-      <p class="d-note">On the phone: Pocket Spark, Get from laptop, then point the camera at these codes.</p>
-      <div class="confirm-btns">
-        <button type="button" class="chip" onclick={onclose}>Close</button>
-        <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>
-      </div>
-    {:else}
-      <p class="d-note">Did the phone get {plural(entries.length, "entry", "entries")}?</p>
-      <div class="confirm-btns">
-        <button type="button" class="chip" onclick={onclose}>Not yet</button>
-        <button type="button" class="chip" onclick={() => confirm(false)}>Yes, keep them here</button>
-        <button type="button" class="chip on" onclick={() => confirm(true)}>Yes, delete them here</button>
+{#snippet panel()}
+  <header class="d-head"><span class="d-title">Send to phone</span></header>
+  {#if step === "qr"}
+    <div class="qr-view" aria-hidden="true">{@html svg}</div>
+    <p class="d-note qr-info">{failure || info}</p>
+    {#if code}
+      <div class="receipt-box">
+        <span class="receipt-label">Receipt code</span>
+        <b class="receipt-code">{code}</b>
+        <span class="receipt-hint">The phone shows the same code once it has everything.</span>
       </div>
     {/if}
+    {#if box && box.private_skipped > 0}
+      <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
+    {/if}
+    <p class="d-note qr-how">Phone: Pocket Spark, Get from laptop, point the camera here.</p>
+    <div class="confirm-btns qr-btns">
+      <button type="button" class="chip" onclick={onclose}>Close</button>
+      <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>
+    </div>
+  {:else}
+    <p class="d-note">Did the phone get {plural(entries.length, "entry", "entries")}? It should show the code <b>{code}</b>.</p>
+    <div class="confirm-btns">
+      <button type="button" class="chip" onclick={onclose}>Not yet</button>
+      <button type="button" class="chip" onclick={() => confirm(false)}>Yes, keep them here</button>
+      <button type="button" class="chip on" onclick={() => confirm(true)}>Yes, delete them here</button>
+    </div>
+  {/if}
+{/snippet}
+
+{#if inline}
+  <div class="phone-panel" role="region" aria-label="Send to phone">{@render panel()}</div>
+{:else}
+  <div class="modal-back" role="presentation" onclick={onclose}>
+    <div class="modal sendphone" role="dialog" aria-modal="true" aria-label="Send to phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+      {@render panel()}
+    </div>
   </div>
-</div>
+{/if}
