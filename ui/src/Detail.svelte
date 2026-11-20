@@ -13,6 +13,7 @@
     ondeleted,
     onclose,
     reviewNext,
+    onundo,
   }: {
     id: number;
     onchange: () => void;
@@ -20,6 +21,8 @@
     onclose: () => void;
     /** Removes the entry from the Inbox and opens the next one. Shown for every entry that is in the Inbox, in any list. */
     reviewNext?: () => void;
+    /** Offers the Undo toast for a single change. */
+    onundo?: (label: string, run: () => Promise<void>) => void;
   } = $props();
 
   let d = $state<Detail | null>(null);
@@ -134,12 +137,33 @@
   });
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
+  const snap = (x: Detail) => ({ status: x.status, until: x.snooze_until, never: x.snooze_never, tags: x.tags.map((t) => t.id), persons: x.persons.map((p) => p.id) });
+
+  /** Like run, but offers Undo that puts back what the change altered: status, snooze, tags, people. */
+  async function runUndo(label: string, change: () => Promise<unknown>) {
+    const eid = id;
+    const before = d ? snap(d) : null;
+    await run(change);
+    if (!before || !d || id !== eid) return;
+    const after = snap(d);
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    onundo?.(label, async () => {
+      if (before.status !== after.status) await api.setStatus(eid, before.status as Status);
+      if (before.until !== after.until || before.never !== after.never) await api.updateEntry(eid, { snooze_until: before.until, snooze_never: before.never });
+      for (const t of after.tags.filter((x) => !before.tags.includes(x))) await api.detachTag(eid, t);
+      for (const t of before.tags.filter((x) => !after.tags.includes(x))) await api.attachTag(eid, t);
+      for (const p of after.persons.filter((x) => !before.persons.includes(x))) await api.detachPerson(eid, p);
+      for (const p of before.persons.filter((x) => !after.persons.includes(x))) await api.attachPerson(eid, p);
+      if (id === eid) await load();
+    });
+  }
+
   async function snooze(choice: SnoozeChoice) {
     const until = snoozeUntil(choice, await api.now());
-    run(() => api.updateEntry(id, { snooze_until: until, snooze_never: choice === "never" }));
+    runUndo("Snooze changed.", () => api.updateEntry(id, { snooze_until: until, snooze_never: choice === "never" }));
   }
   const snoozeDate = (value: string) =>
-    run(() => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
+    runUndo("Snooze changed.", () => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
 
   async function setRepeat(spec: string) {
     const today = dayKey(await api.now());
@@ -166,12 +190,12 @@
   const addTag = (tag: Tag) => {
     tagText = "";
     suggest = [];
-    run(() => api.attachTag(id, tag.id));
+    runUndo("Tag added.", () => api.attachTag(id, tag.id));
   };
   function tagEnter() {
     const name = tagText.trim();
     if (!name) return;
-    run(async () => {
+    runUndo("Tag added.", async () => {
       const tag = suggest.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? (await api.findOrCreateTag(name));
       await api.attachTag(id, tag.id);
       tagText = "";
@@ -188,7 +212,7 @@
   const addPerson = (p: Person) => {
     personText = "";
     personSuggest = [];
-    run(() => api.attachPerson(id, p.id));
+    runUndo("Person added.", () => api.attachPerson(id, p.id));
   };
   function personKey(e: KeyboardEvent) {
     if (e.key === "Tab" && personSuggest.length) {
@@ -198,7 +222,7 @@
     } else if (e.key === "Enter") {
       const name = bare(personText);
       if (!name) return;
-      run(async () => {
+      runUndo("Person added.", async () => {
         const person = await api.findOrCreatePerson(name);
         await api.attachPerson(id, person.id);
         personText = "";
@@ -274,7 +298,7 @@
           <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
         {/each}
         <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
-        <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+        <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => runUndo("Snooze cleared.", () => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
       </div>
       {#if holiday}
         <div class="chips">
@@ -287,7 +311,7 @@
       <span class="d-label" data-help="sort">Status</span>
       <div class="chips" data-help="sort" role="group" aria-label="Status">
         {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"], ["dropped", "Dropped"]] as [st, label] (st)}
-          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && run(() => api.setStatus(id, st as Status))}>{label}</button>
+          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && runUndo(`Entry set to ${label}.`, () => api.setStatus(id, st as Status))}>{label}</button>
         {/each}
       </div>
 
@@ -314,7 +338,7 @@
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>
       <div data-help="tags">
-        <ChipPick kind="tag" entryId={id} attached={d.tags} slots={8} onattach={(t) => run(() => api.attachTag(id, t))} ondetach={(t) => run(() => api.detachTag(id, t))} {onchange}>
+        <ChipPick kind="tag" entryId={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", () => api.attachTag(id, t))} ondetach={(t) => runUndo("Tag removed.", () => api.detachTag(id, t))} {onchange}>
           {#snippet tail()}<input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />{/snippet}
         </ChipPick>
       </div>
@@ -326,7 +350,7 @@
 
       <span class="d-label" data-help="persons">People</span>
       <div data-help="persons">
-        <ChipPick kind="person" entryId={id} attached={d.persons} slots={6} onattach={(p) => run(() => api.attachPerson(id, p))} ondetach={(p) => run(() => api.detachPerson(id, p))} {onchange}>
+        <ChipPick kind="person" entryId={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", () => api.attachPerson(id, p))} ondetach={(p) => runUndo("Person removed.", () => api.detachPerson(id, p))} {onchange}>
           {#snippet tail()}<input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />{/snippet}
         </ChipPick>
       </div>

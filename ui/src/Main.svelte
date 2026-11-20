@@ -760,7 +760,10 @@
 
   function onKey(e: KeyboardEvent) {
     if (ask !== null) return;
-    if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
+    if (e.key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !typing(e.target) && undo !== null) {
+      e.preventDefault();
+      void undoDelete();
+    } else if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
@@ -966,7 +969,7 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onclose={() => (selected = null)} reviewNext={reviewNext} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}
