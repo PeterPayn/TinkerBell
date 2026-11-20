@@ -157,45 +157,75 @@ fn search_matches_prefix_description_and_survives_edits() {
 }
 
 #[test]
-fn tag_names_are_unique_per_parent_ignoring_case() {
+fn tag_names_are_unique_ignoring_case() {
     let db = db();
-    let work = db.create_tag("work", None).unwrap();
-    assert!(matches!(
-        db.create_tag("WORK", None),
-        Err(DbError::DuplicateTag)
-    ));
-    let home = db.create_tag("home", None).unwrap();
-    db.create_tag("misc", Some(work)).unwrap(); // same name under another parent is fine
-    db.create_tag("misc", Some(home)).unwrap();
-    assert!(matches!(
-        db.create_tag("misc", Some(work)),
-        Err(DbError::DuplicateTag)
-    ));
+    let work = db.create_tag("work").unwrap();
+    assert!(matches!(db.create_tag("WORK"), Err(DbError::DuplicateTag)));
+    let home = db.create_tag("home").unwrap();
     assert!(matches!(
         db.rename_tag(home, "Work"),
         Err(DbError::DuplicateTag)
     ));
     db.rename_tag(home, "private").unwrap();
     assert_eq!(db.get_tag(home).unwrap().name, "private");
+    // A deleted tag frees its name; restoring it then fails while the name is taken.
+    db.delete_tag(work).unwrap();
+    let again = db.create_tag("work").unwrap();
+    assert!(matches!(db.restore_tag(work), Err(DbError::DuplicateTag)));
+    db.delete_tag(again).unwrap();
+    db.restore_tag(work).unwrap();
 }
 
+/// Migration 013 on a database that still has nested tags: same names under
+/// different parents stay apart, a colorless child takes its parent's color,
+/// entries keep their tags, and `parent_id` is gone.
 #[test]
-fn move_tag_refuses_cycles() {
-    let db = db();
-    let a = db.create_tag("a", None).unwrap();
-    let b = db.create_tag("b", Some(a)).unwrap();
-    let c = db.create_tag("c", Some(b)).unwrap();
-    assert!(matches!(db.move_tag(a, Some(c)), Err(DbError::TagCycle)));
-    assert!(matches!(db.move_tag(a, Some(a)), Err(DbError::TagCycle)));
-    db.move_tag(c, None).unwrap();
-    assert_eq!(db.get_tag(c).unwrap().parent_id, None);
+fn flat_tags_migration_keeps_nested_data() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v1.db");
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("tinkerbell.db");
+    std::fs::copy(dir, &path).unwrap();
+    {
+        // v1 has `work` with a child `spec`; add more nesting by hand.
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "UPDATE tag SET color = '#112233' WHERE name = 'work';
+             INSERT INTO tag (name, parent_id) VALUES ('home', NULL);
+             INSERT INTO tag (name, parent_id)
+               VALUES ('misc', (SELECT id FROM tag WHERE name = 'work')),
+                      ('misc', (SELECT id FROM tag WHERE name = 'home'));",
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+    let tags = db.list_tags().unwrap();
+    let names: Vec<&str> = tags.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names.iter().filter(|n| n.starts_with("misc")).count(), 2);
+    let mut lower: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
+    lower.sort();
+    lower.dedup();
+    assert_eq!(lower.len(), names.len(), "names must stay unique");
+    let spec = tags.iter().find(|t| t.name == "spec").unwrap();
+    assert_eq!(spec.color.as_deref(), Some("#112233"));
+    let call = &db.search("christian").unwrap()[0];
+    assert_eq!(db.tags_of_entry(call.id).unwrap()[0].name, "spec");
+    drop(db);
+    let conn = Connection::open(&path).unwrap();
+    let has_parent: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM pragma_table_info('tag') WHERE name = 'parent_id'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(has_parent, 0);
 }
 
 #[test]
 fn attach_detach_counts_logs_and_ignores_repeats() {
     let db = db();
     let e = db.create_entry("a", "spark").unwrap();
-    let t = db.create_tag("work", None).unwrap();
+    let t = db.create_tag("work").unwrap();
     db.attach_tag(e, t).unwrap();
     db.attach_tag(e, t).unwrap();
     assert_eq!(db.get_tag(t).unwrap().use_count, 1);
@@ -213,31 +243,28 @@ fn attach_detach_counts_logs_and_ignores_repeats() {
 }
 
 #[test]
-fn folder_view_includes_child_tags() {
+fn entries_with_tag_lists_only_that_tag() {
     let db = db();
-    let work = db.create_tag("work", None).unwrap();
-    let spec = db.create_tag("spec", Some(work)).unwrap();
+    let work = db.create_tag("work").unwrap();
+    let spec = db.create_tag("spec").unwrap();
     let e1 = db.create_entry("one", "spark").unwrap();
     let e2 = db.create_entry("two", "spark").unwrap();
     db.attach_tag(e1, work).unwrap();
     db.attach_tag(e2, spec).unwrap();
-    assert_eq!(db.entries_with_tag(work, false).unwrap().len(), 1);
-    assert_eq!(db.entries_with_tag(work, true).unwrap().len(), 2);
-    assert_eq!(db.entries_with_tag(spec, true).unwrap().len(), 1);
+    assert_eq!(db.entries_with_tag(work).unwrap().len(), 1);
+    assert_eq!(db.entries_with_tag(spec).unwrap().len(), 1);
 }
 
 #[test]
-fn delete_tag_lifts_children_and_frees_the_name() {
+fn delete_tag_frees_the_name() {
     let db = db();
-    let work = db.create_tag("work", None).unwrap();
-    let spec = db.create_tag("spec", Some(work)).unwrap();
+    let work = db.create_tag("work").unwrap();
     let e = db.create_entry("one", "spark").unwrap();
     db.attach_tag(e, work).unwrap();
     db.delete_tag(work).unwrap();
-    assert_eq!(db.get_tag(spec).unwrap().parent_id, None);
     assert!(matches!(db.get_tag(work), Err(DbError::NotFound)));
     assert!(db.tags_of_entry(e).unwrap().is_empty());
-    db.create_tag("work", None).unwrap();
+    db.create_tag("work").unwrap();
 }
 
 #[test]
@@ -349,35 +376,32 @@ fn every_release_fixture_upgrades() {
 }
 
 #[test]
-fn top_level_tags_get_distinct_stored_colors() {
+fn new_tags_get_distinct_stored_colors() {
     let db = db();
-    let a = db.create_tag("alpha", None).unwrap();
-    let b = db.create_tag("beta", None).unwrap();
+    let a = db.create_tag("alpha").unwrap();
+    let b = db.create_tag("beta").unwrap();
     let (ca, cb) = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
     assert!(ca.is_some() && cb.is_some());
     assert_ne!(ca, cb);
-    // A child stays uncolored and inherits.
-    let c = db.create_tag("child", Some(a)).unwrap();
-    assert_eq!(db.get_tag(c).unwrap().color, None);
 }
 
 #[test]
 fn spec_names_take_their_own_color() {
     let db = db();
-    let w = db.create_tag("Work", None).unwrap();
+    let w = db.create_tag("Work").unwrap();
     assert_eq!(db.get_tag(w).unwrap().color.as_deref(), Some("#62B8E8"));
 }
 
 #[test]
 fn colors_do_not_move_on_rename_move_or_backfill() {
     let db = db();
-    let a = db.create_tag("alpha", None).unwrap();
-    let b = db.create_tag("beta", None).unwrap();
+    let a = db.create_tag("alpha").unwrap();
+    let b = db.create_tag("beta").unwrap();
     db.set_tag_color(b, Some("#010203")).unwrap();
     let before = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
     db.rename_tag(a, "zeta").unwrap();
     db.assign_missing_colors().unwrap();
-    db.tag_tree().unwrap();
+    db.tag_counts().unwrap();
     let after = (db.get_tag(a).unwrap().color, db.get_tag(b).unwrap().color);
     assert_eq!(before, after);
     assert_eq!(after.1.as_deref(), Some("#010203"));
@@ -386,8 +410,8 @@ fn colors_do_not_move_on_rename_move_or_backfill() {
 #[test]
 fn backfill_colors_old_tags_and_keeps_user_colors() {
     let db = db();
-    let a = db.create_tag("alpha", None).unwrap();
-    let b = db.create_tag("beta", None).unwrap();
+    let a = db.create_tag("alpha").unwrap();
+    let b = db.create_tag("beta").unwrap();
     db.set_tag_color(a, None).unwrap();
     db.set_tag_color(b, Some("#010203")).unwrap();
     db.assign_missing_colors().unwrap();
@@ -396,20 +420,11 @@ fn backfill_colors_old_tags_and_keeps_user_colors() {
 }
 
 #[test]
-fn child_lifted_to_top_level_gets_a_color_at_once() {
-    let db = db();
-    let a = db.create_tag("alpha", None).unwrap();
-    let c = db.create_tag("child", Some(a)).unwrap();
-    db.move_tag(c, None).unwrap();
-    assert!(db.get_tag(c).unwrap().color.is_some());
-}
-
-#[test]
 fn duplicate_colors_are_rechosen_once_and_the_most_used_keeps_its_own() {
     let db = db();
     let mut ids = Vec::new();
     for n in ["a", "b", "c", "d"] {
-        let id = db.create_tag(n, None).unwrap();
+        let id = db.create_tag(n).unwrap();
         db.set_tag_color(id, Some("#62B8E8")).unwrap();
         ids.push(id);
     }

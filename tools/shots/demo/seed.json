@@ -5,40 +5,33 @@
   },
   {
    "name": "helicarrier-refit",
-   "parent": "work",
    "pinned": true
   },
   {
    "name": "arc-reactor-rollout",
-   "parent": "work",
    "pinned": true
   },
   {
    "name": "avengers-tower",
-   "parent": "work",
    "pinned": true
   },
   {
    "name": "quinjet-fleet",
-   "parent": "work",
    "pinned": true
   },
   {
    "name": "stark-expo",
-   "parent": "work",
    "pinned": true
   },
   {
-   "name": "budget",
-   "parent": "work"
+   "name": "budget"
   },
   {
    "name": "home",
    "pinned": false
   },
   {
-   "name": "errands",
-   "parent": "home"
+   "name": "errands"
   },
   {
    "name": "ideas"

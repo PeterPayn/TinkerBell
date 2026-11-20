@@ -26,6 +26,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/010_hidden.sql"),
     include_str!("../migrations/011_drop_review_tag.sql"),
     include_str!("../migrations/012_folders.sql"),
+    include_str!("../migrations/013_flat_tags.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -56,12 +57,10 @@ pub enum DbError {
     DuplicateFolder,
     #[error("a person with this name already exists")]
     DuplicatePerson,
-    #[error("a tag with this name already exists here")]
+    #[error("a tag with this name already exists")]
     DuplicateTag,
     #[error("this phone line was already imported")]
     AlreadyImported,
-    #[error("a tag cannot move into itself or its own children")]
-    TagCycle,
     #[error("a color looks like #1a2b3c")]
     BadColor,
     #[error("import: {0}")]
@@ -109,6 +108,16 @@ pub(crate) fn read_version(conn: &Connection) -> Result<i64> {
 }
 
 fn run_migrations(conn: &mut Connection, from: i64) -> Result<()> {
+    // A migration may rebuild a table (SQLite cannot drop every column). That is only
+    // safe with foreign keys off, which cannot change inside a transaction. They come
+    // back on afterwards, whatever happened.
+    conn.pragma_update(None, "foreign_keys", "OFF")?;
+    let done = apply_migrations(conn, from);
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    done
+}
+
+fn apply_migrations(conn: &mut Connection, from: i64) -> Result<()> {
     let tx = conn.transaction()?;
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(from as usize) {
         let version = i as i64 + 1;
@@ -123,6 +132,22 @@ fn run_migrations(conn: &mut Connection, from: i64) -> Result<()> {
         };
         // Dropping `tx` on error rolls everything back.
         step().map_err(|source| DbError::Migration { version, source })?;
+    }
+    // A rebuilt table must not leave a link pointing at nothing.
+    let broken: i64 = tx.query_row(
+        "SELECT (SELECT count(*) FROM pragma_foreign_key_check('entry_tag'))
+              + (SELECT count(*) FROM pragma_foreign_key_check('tag'))",
+        [],
+        |r| r.get(0),
+    )?;
+    if broken > 0 {
+        return Err(DbError::Migration {
+            version: MIGRATIONS.len() as i64,
+            source: rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY),
+                Some("foreign key check failed after the migration".into()),
+            ),
+        });
     }
     tx.commit()?;
     Ok(())

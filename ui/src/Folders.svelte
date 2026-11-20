@@ -57,8 +57,6 @@
   }
 
   const byId = $derived(new Map(tags.map((t) => [t.id, t])));
-  // Tags change places only among their siblings (same parent).
-  const sibling = (of: TagNode) => (dragId: number) => byId.get(dragId)?.parent_id === of.parent_id;
   // A tag dropped between rows takes the folder of the row it lands next to (none at the top level).
   const reorder = (dragId: number, targetId: number, after: boolean) =>
     run(async () => {
@@ -105,7 +103,7 @@
             if (e.key === "Enter") finish(t);
             else if (e.key === "Escape") editId = null;
           }} />
-        <input type="color" class="f-color" aria-label="Color" value={t.color_effective ?? "#888888"}
+        <input type="color" class="f-color" aria-label="Color" value={t.color ?? "#888888"}
           onchange={(e) => run(() => api.setTagColor(t.id, e.currentTarget.value))} />
         <button type="button" class="f-icon" class:on={t.pinned} aria-pressed={t.pinned} aria-label="Pin tag" title="Pin"
           onclick={() => run(() => api.setTagPinned(t.id, !t.pinned))}>★</button>
@@ -114,10 +112,10 @@
       </div>
     {:else}
       <div class="f-row" class:on={filters.includes(t.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}
-        use:reorderable={{ kind: "tag", id: t.id, accept: sibling(t), onreorder: reorder }}>
+        use:reorderable={{ kind: "tag", id: t.id, onreorder: reorder }}>
         <EyeButton off={t.hidden || hider.isPending(t.id)} label={t.hidden ? `Show tag ${t.name}` : hider.isPending(t.id) ? `Keep tag ${t.name}` : `Hide tag ${t.name}`} onclick={() => hider.press(t.id, t.hidden)} />
         <button type="button" class="f-name" onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
-          <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
+          <span class="f-dot" style:background={t.color ?? "transparent"}></span>
           <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
           {#key t.count}<span class="count" in:fade={{ duration: ms() }}>{t.count || ""}</span>{/key}
         </button>
