@@ -869,6 +869,36 @@
           500
         ]
       ]
+    },
+    {
+      "name": "main-bulk",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "hover",
+          ".row-hit >> nth=1"
+        ],
+        [
+          "click",
+          ".row .row-check >> nth=1"
+        ],
+        [
+          "click",
+          ".row .row-check >> nth=2"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
     }
   ]
 }
