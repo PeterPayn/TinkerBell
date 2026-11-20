@@ -803,6 +803,29 @@ fn list_pick(app: AppHandle, kind: String, id: i64) {
     );
 }
 
+/// Spark lost focus. True when that was a click into the list window itself (the cursor is over
+/// it), so Spark keeps the list open instead of closing it the moment it is clicked.
+#[tauri::command]
+fn list_keep_open(app: AppHandle) -> bool {
+    let Some(list) = app.get_webview_window(LIST) else {
+        return false;
+    };
+    if !list.is_visible().unwrap_or(false) {
+        return false;
+    }
+    let (Ok(cursor), Ok(pos), Ok(size)) = (
+        list.cursor_position(),
+        list.outer_position(),
+        list.outer_size(),
+    ) else {
+        return false;
+    };
+    cursor.x >= pos.x as f64
+        && cursor.x < (pos.x + size.width as i32) as f64
+        && cursor.y >= pos.y as f64
+        && cursor.y < (pos.y + size.height as i32) as f64
+}
+
 /// Hide the list popup.
 #[tauri::command]
 fn list_close(app: AppHandle) {
@@ -1315,7 +1338,8 @@ fn main() {
             list_show,
             list_place,
             list_pick,
-            list_close
+            list_close,
+            list_keep_open
         ])
         .setup(setup)
         .run(tauri::generate_context!())
