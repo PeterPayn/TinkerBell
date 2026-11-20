@@ -3,6 +3,7 @@
   let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Person, type Tag } from "./lib/api";
+  import ChipPick from "./ChipPick.svelte";
   import { SNOOZE_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
@@ -281,11 +282,10 @@
       {/if}
 
       <span class="d-label" data-help="tags">Tags</span>
-      <div class="chips" data-help="tags">
-        {#each d.tags as t (t.id)}
-          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} title="Remove tag" onclick={() => run(() => api.detachTag(id, t.id))}>{t.name} ×</button>
-        {/each}
-        <input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />
+      <div data-help="tags">
+        <ChipPick kind="tag" entryId={id} attached={d.tags} slots={8} onattach={(t) => run(() => api.attachTag(id, t))} ondetach={(t) => run(() => api.detachTag(id, t))} {onchange}>
+          {#snippet tail()}<input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />{/snippet}
+        </ChipPick>
       </div>
       {#if suggest.length}
         <div class="chips">
@@ -294,11 +294,10 @@
       {/if}
 
       <span class="d-label" data-help="persons">Persons</span>
-      <div class="chips" data-help="persons">
-        {#each d.persons as p (p.id)}
-          <button type="button" class="chip personchip on" style:--tag-color={p.color ?? undefined} title="Remove person" onclick={() => run(() => api.detachPerson(id, p.id))}>{p.name} ×</button>
-        {/each}
-        <input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />
+      <div data-help="persons">
+        <ChipPick kind="person" entryId={id} attached={d.persons} slots={6} onattach={(p) => run(() => api.attachPerson(id, p))} ondetach={(p) => run(() => api.detachPerson(id, p))} {onchange}>
+          {#snippet tail()}<input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />{/snippet}
+        </ChipPick>
       </div>
       {#if personSuggest.length}
         <div class="chips">

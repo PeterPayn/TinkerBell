@@ -12,6 +12,7 @@ use thiserror::Error;
 use crate::browse::{List, Sort};
 use crate::db::{Db, DbError};
 use crate::entry::{EntryPatch, Status};
+use crate::folder::FolderKind;
 use crate::review::BriefAnswer;
 
 #[derive(Debug, Error)]
@@ -195,6 +196,11 @@ struct Browse {
     tag_ids: Vec<i64>,
     #[serde(default)]
     person_ids: Vec<i64>,
+    /// Folder filters: any tag (or person) inside the folder matches.
+    #[serde(default)]
+    tag_folder_ids: Vec<i64>,
+    #[serde(default)]
+    person_folder_ids: Vec<i64>,
 }
 
 #[derive(Deserialize)]
@@ -282,6 +288,39 @@ struct Reorder {
 struct MoveTag {
     id: i64,
     parent_id: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct FolderNodes {
+    kind: FolderKind,
+    #[serde(default)]
+    list: List,
+}
+
+#[derive(Deserialize)]
+struct NewFolder {
+    kind: FolderKind,
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct RenameFolder {
+    id: i64,
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct CollapseFolder {
+    id: i64,
+    collapsed: bool,
+}
+
+/// Files a tag or person in a folder; no `folder_id` means the top level.
+#[derive(Deserialize)]
+struct FileItem {
+    id: i64,
+    #[serde(default)]
+    folder_id: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -442,7 +481,15 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
-            out(db.browse_with(a.list, &a.query, a.sort, &a.tag_ids, &a.person_ids)?)
+            out(db.browse_filtered(
+                a.list,
+                &a.query,
+                a.sort,
+                &a.tag_ids,
+                &a.person_ids,
+                &a.tag_folder_ids,
+                &a.person_folder_ids,
+            )?)
         }
         "import_file" => {
             let a: ImportFile = args(name, value)?;
@@ -511,6 +558,49 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let id = args::<Id>(name, value)?.id;
             db.restore_tag(id)?;
             out(db.get_tag(id)?)
+        }
+        "folder_nodes" => {
+            let a: FolderNodes = args(name, value)?;
+            out(db.folder_nodes(a.kind, a.list)?)
+        }
+        "create_folder" => {
+            let a: NewFolder = args(name, value)?;
+            let id = db.create_folder(a.kind, &a.name)?;
+            out(db.get_folder(id)?)
+        }
+        "rename_folder" => {
+            let a: RenameFolder = args(name, value)?;
+            db.rename_folder(a.id, &a.name)?;
+            out(db.get_folder(a.id)?)
+        }
+        "set_folder_collapsed" => {
+            let a: CollapseFolder = args(name, value)?;
+            db.set_folder_collapsed(a.id, a.collapsed)?;
+            out(db.get_folder(a.id)?)
+        }
+        "delete_folder" => {
+            db.delete_folder(args::<Id>(name, value)?.id)?;
+            Ok(Value::Null)
+        }
+        "restore_folder" => {
+            let id = args::<Id>(name, value)?.id;
+            db.restore_folder(id)?;
+            out(db.get_folder(id)?)
+        }
+        "reorder_folder" => {
+            let a: Reorder = args(name, value)?;
+            db.reorder_folder(a.id, a.target_id, a.after)?;
+            Ok(Value::Null)
+        }
+        "set_tag_folder" => {
+            let a: FileItem = args(name, value)?;
+            db.set_tag_folder(a.id, a.folder_id)?;
+            out(db.get_tag(a.id)?)
+        }
+        "set_person_folder" => {
+            let a: FileItem = args(name, value)?;
+            db.set_person_folder(a.id, a.folder_id)?;
+            out(db.get_person(a.id)?)
         }
         "tag_tree" => out(db.tag_tree_for(list_arg(name, value)?)?),
         "list_persons" => out(db.list_persons()?),
