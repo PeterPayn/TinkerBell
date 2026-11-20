@@ -1215,11 +1215,15 @@ function renderDrawer() {
 }
 
 function openAbout() {
-  // The deploy names the offline cache after the commit, so that is the version.
-  globalThis.caches?.keys().then((keys) => {
-    const k = keys.find((x) => x.startsWith("pocket-spark-"));
-    if (k) els.aboutVersion.textContent = k.slice("pocket-spark-".length).slice(0, 7);
-  }).catch(() => {});
+  // The release build writes version.json; the web preview has none and shows the commit of the offline cache.
+  fetch("version.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
+    els.aboutVersion.textContent = j.version;
+  }).catch(() => {
+    globalThis.caches?.keys().then((keys) => {
+      const k = keys.find((x) => x.startsWith("pocket-spark-"));
+      if (k) els.aboutVersion.textContent = k.slice("pocket-spark-".length).slice(0, 7);
+    }).catch(() => {});
+  });
   els.about.hidden = false;
 }
 

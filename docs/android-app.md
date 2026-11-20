@@ -5,6 +5,7 @@ App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capa
 ## How it is built
 
 - Workflow `android-app` (manual, Actions tab; metered, ask first). It runs the frame test, syncs `phone/` into the shell and builds.
+- Version (owner rule, 2026-11-20): a run takes the highest of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds 1 to the third number, writes its own file and commits to `main`. The desktop build does the same (`tools/next-version.sh`), so builds started together get the same number. The APK build writes `phone/version.json` for the About screen.
 - Always: debug APK (`pocket-spark-debug-apk`). Sideload it to test; it is not for Play.
 - With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
 - A change to `phone/` needs no shell change: the next run picks it up.
