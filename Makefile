@@ -9,6 +9,7 @@ check: ui-build
 	npm run check --prefix ui
 	node tools/contrast.mjs
 	node --experimental-strip-types --test tools/snooze.test.mjs
+	node --experimental-strip-types --test tools/phone-snooze.test.mjs
 	node --test tools/frames.test.mjs
 	node --test tools/qr-roundtrip.test.mjs
 

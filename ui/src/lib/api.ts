@@ -182,7 +182,7 @@ export interface SettingValues {
 export interface Outbox {
   tags: { name: string; color: string | null }[];
   persons: { name: string; color: string | null }[];
-  entries: { id: number; text: string; due: number | null }[];
+  entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null }[];
   private_skipped: number;
 }
 
@@ -300,6 +300,8 @@ export const api = {
   phoneCloseSeen: (phoneId: string, doneAt: number) => call<boolean>("phone_close_seen", { phone_id: phoneId, done_at: doneAt }),
   /** Entries ticked off on the phone: marked done here. Returns how many changed. */
   phoneDone: (ids: number[]) => call<number>("phone_done", { ids }),
+  /** Changes made on the phone to laptop entries (Waiting, Important, snooze). Returns how many marks were read. */
+  phoneApply: (marks: { id: number; field: string; value: string }[]) => call<number>("phone_apply", { marks }),
   /** "YYYY-MM-DD" for a due word (today, tomorrow, fri, a date), or null. `today` is the local date. */
   holidayHint: (date: string) => call<{ name: string; before: string; after: string } | null>("holiday_hint", { date }),
   parseDue: (spec: string, today: string) => call<string | null>("parse_due", { spec, today }),

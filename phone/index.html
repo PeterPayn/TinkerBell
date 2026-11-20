@@ -18,10 +18,14 @@
 
   <nav id="filters" aria-label="Filter">
     <button id="f-open" type="button" class="tab on">Open</button>
+    <button id="f-waiting" type="button" class="tab">Waiting</button>
     <button id="f-done" type="button" class="tab">Done</button>
     <button id="f-all" type="button" class="tab">All</button>
     <button id="f-more" type="button" class="tab">Filter</button>
   </nav>
+  <div id="searchbar">
+    <input id="search" type="search" placeholder="Search" aria-label="Search" autocomplete="off" enterkeyhint="search">
+  </div>
 
   <main>
     <ul id="list" aria-label="Entries"></ul>
@@ -87,8 +91,22 @@
           <option value="due">Due today or overdue</option>
         </select>
       </label>
+      <label>Importance
+        <select id="f-imp">
+          <option value="any">Any</option>
+          <option value="important">Important only</option>
+        </select>
+      </label>
       <button id="f-clear" type="button" class="wide secondary">Clear filter</button>
       <button id="f-close" type="button" class="wide">Close</button>
+    </div>
+  </div>
+
+  <div id="act-sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Entry actions" hidden>
+    <div class="card">
+      <h2 id="act-title"></h2>
+      <div id="act-body"></div>
+      <button id="act-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
