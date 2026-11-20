@@ -11,12 +11,12 @@ def lap(i,t,due=None,status="open",imp=False):
     return {"id":i,"due":due,"done":False,**cur,"base":dict(cur)}
 data={"settings":{"theme":"dark","celebrate":True,"vibrate":False,"start":"open"},"notes":{},"sent":[],"sentDone":[],"sentMarks":[],"dropped":[],
  "lines":[own(1,"Anniversary dinner +pepper #personal #important"),own(2,"Call Nick Fury back about the budget #helicarrier"),
-  own(3,"Pick up Thor's cape from the dry cleaner +thor #personal #due:fri"),own(4,"Ask Bruce to NOT smash anything in the lab +bruce #tower"),
+  own(3,"Pick up Thor's cape from the dry cleaner +thor #personal #due:fri"),own(4,"Make Parker sign the lab insurance +parker #safety"),
   own(5,"Order shawarma for the team #personal",done=NOW_MS)],
- "laptop":{"tags":["personal","helicarrier","tower","expo"],"persons":["pepper","thor","bruce","fury","tony"],"entries":[
+ "laptop":{"tags":["personal","helicarrier","tower","expo","safety"],"persons":["pepper","thor","parker","fury","tony"],"entries":[
   lap(101,"Waiting for Fury's budget approval for the Helicarrier refit",now-2*D,"waiting",True),
   lap(102,"Renew the parking permit for the Iron Man suit",now+4*D),
-  lap(103,"Lab safety refresher for Bruce",now-D),
+  lap(103,"Walk Steve through his new phone, again",now-D),
   lap(104,"Review the Stark Expo demo schedule",now+2*D)]}}
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass

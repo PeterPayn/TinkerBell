@@ -103,7 +103,7 @@ select {
   background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
 }
 .pair { display: flex; gap: 8px; }
-.pair .wide { flex: 1; width: auto; }
+.pair .wide { flex: 1; width: auto; white-space: nowrap; }
 /* Type-ahead floats above the input, so it never moves the input or the list. */
 footer { position: relative; }
 #suggest { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); transition: opacity var(--fade) ease, visibility var(--fade); }

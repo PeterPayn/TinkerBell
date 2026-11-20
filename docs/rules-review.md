@@ -67,3 +67,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Spark: the full tag and person list opens in its own window outside Spark; Spark never resizes for it | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Pitch text leaves out theme and "not a replacement for ..." lines | recipes/marketing.md | Unconfirmed |
 | 2026-11-20 | Pitch puts offline, portable, no account, local file, lightweight first | recipes/marketing.md | Unconfirmed |
+| 2026-11-20 | Marketing recipe: vision, pitch rules, demo-data rules (mixed topics, one joke once, private entry, no "in 1 min"), fix UI flaws in source before shooting | recipes/marketing.md | Unconfirmed |
