@@ -4,7 +4,7 @@ From the deep consistency check of 2026-11-20: things that are odd inside the re
 
 ## How to work this file
 
-- Each section is one chunk in `tracker.md` (N35–N38). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
+- Each section is one chunk in `tracker.md` (N35, N37, N38). Take it the normal way: plan, his OK, tracker claim, implement, `make check`.
 - Line numbers are from 2026-11-20 and drift: grep for the quoted text first, then read the range.
 - Delete an item when it is done. Delete the file and its index line when it is empty (git keeps it).
 - Items marked **Ask** change behaviour Gunther will notice: put them in the plan as numbered questions with the default given here.
@@ -23,20 +23,6 @@ From the deep consistency check of 2026-11-20: things that are odd inside the re
 9. **Ask** (default: keep in the DB, read autostart from the registry). Autostart, hotkey and window positions are machine settings stored in the database. After a database switch (N6) the Autostart switch can show a state the registry does not have. Default: Settings reads autostart from the registry (source of truth) and writes both; hotkey and positions stay in the DB.
 10. **Ask** (default: warn, do not block). Requirements §10 says the database never lives in a synced folder; architecture §2 names a synced folder as the N6 example, and nothing warns. SQLite in OneDrive/Dropbox can corrupt. Default: `dbfile::inspect` flags paths containing `OneDrive`, `Dropbox`, `Google Drive`, `iCloud`; the Database block shows a quiet warning. Fix architecture §2's example.
 11. **Snooze maths exists twice.** `ui/src/lib/snooze.ts` and `phone/snooze.js` (tests `tools/snooze.test.mjs`, `tools/phone-snooze.test.mjs`). The UI already imports shared code from `phone/` (`frames.js`, `qr.js`). Fix: keep `phone/snooze.js` with a `snooze.d.ts`, import it in the UI, delete the TS copy, merge the two tests, update the Makefile.
-
-## N36 — Against common standards
-
-1. **Ask** (default MIT). No licence: add `LICENSE`, `license = "MIT"` in `[workspace.package]` (and `license.workspace = true` per crate), `"license"` in `ui/package.json` and `android-app/package.json`. SignPath Foundation (planned free signing) needs an OSI licence.
-2. README is two lines. Add: what it is (tagline "Faster than forgetting."), download (Actions artifact for now), build (`make check`, `docs/recipes/build-tauri-linux.md`), licence, AI note as in About. Short.
-3. Third-party notices. Pocket Spark ships jsQR (Apache-2.0, copied in `phone/jsqr.js` without its notice), qr.js (MIT, `phone/qr.js`) and Capacitor, and lists no licences. Add a Licences part to the phone About (`phone/app.js`, grep `About`) and a `phone/THIRD-PARTY.txt`. Desktop About (`ui/scripts/gen-about.mjs`) misses the copied `phone/qr.js`: add it by hand there.
-4. jsQR twice: npm `jsqr` in `ui/package.json` and the copy `phone/jsqr.js`. Default: keep the npm one as the source and copy it into `phone/` in a script (or `npx cap sync` step), so the versions cannot drift.
-5. **Ask** (default: `docs/privacy.md` in the repo, linked once the repo is public). Play needs a privacy-policy URL for an app with camera permission; `docs/android-app.md` step 4 only names the data safety form. Text: no account, no data leaves the phone except as QR codes the user shows, camera only for scanning. No GitHub Pages (his rule): a GitHub file link works for Play once public.
-6. Android shell: `INTERNET` permission in `AndroidManifest.xml` for an offline app (hurts the data safety form). Capacitor serves the page locally; remove it and check the page and camera still work (needs an APK: metered, ask). Template leftovers: `app/src/androidTest/.../com/getcapacitor/myapp/ExampleInstrumentedTest.java`, `app/src/test/.../ExampleUnitTest.java` (delete), and the FileProvider `<provider>` block plus `res/xml/file_paths.xml` if unused (grep `FileProvider` in `phone/`).
-7. Tauri: `"csp": null` with `"withGlobalTauri": true` in `tauri.conf.json`. Set a CSP: `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:` (camera for Scan). Check every window still loads and the camera works on Windows (Gunther).
-8. No minimum Rust version. Edition 2024 plus `if let` chains (`main.rs`, grep `&& let Some`) need Rust 1.88. Add `rust-version = "1.88"` to `[workspace.package]`.
-9. Actions are pinned to tags (`@v4`). Common hardening: pin to commit hashes with the tag as a comment. Low priority; do it with N35.3.
-10. Migrations 011 and 013 delete tag rows for good, against requirements §6 "nothing is erased". Never edit a shipped migration. Fix the doc: §6 covers user actions; migrations may merge or remove rows Gunther asked to retire.
-11. Unused core commands in `api.rs` dispatch: `entries_with_tag`, `get_entry`, `persons_of_entry`, `schema_version`, `search`, `tags_of_entry`, and `review` (UI wrapper `api.review` in `ui/src/lib/api.ts` unused). Remove from dispatch and the UI wrapper unless a test or the devserver needs them (`grep -rn` each first).
 
 ## N37 — Docs say one thing, code or other docs another
 

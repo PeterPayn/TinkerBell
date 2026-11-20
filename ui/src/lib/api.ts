@@ -351,7 +351,6 @@ export const api = {
   addToCalendar: (id: number, date: string, time: string, minutes: number) => call<null>("add_to_calendar", { id, date, time, minutes }),
   /** Done entries not celebrated yet, newest first. Marks them celebrated. */
   endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
-  review: () => call<ReviewRow[]>("review"),
   reviewCount: () => call<number>("review_count"),
   brief: (todayEnd: number, soonEnd: number) =>
     call<Brief>("brief", { today_end: todayEnd, soon_end: soonEnd }),
