@@ -947,7 +947,7 @@ els.get.addEventListener("click", openScan);
 els.scanClose.addEventListener("click", closeScan);
 
 els.send.addEventListener("click", openSheet);
-els.closeSheet.addEventListener("click", closeSheet);
+els.closeSheet.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.clearSent.addEventListener("click", chipAction);
 
