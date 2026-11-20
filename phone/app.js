@@ -332,7 +332,7 @@ function render() {
       }
       text.append(...richText(it.text));
       // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
-      const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "note" : ""].filter(Boolean).join(" · ");
+      const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "description" : ""].filter(Boolean).join(" · ");
       if (info) {
         const meta = document.createElement("span");
         meta.className = "time";
@@ -947,7 +947,7 @@ els.get.addEventListener("click", openScan);
 els.scanClose.addEventListener("click", closeScan);
 
 els.send.addEventListener("click", openSheet);
-els.closeSheet.addEventListener("click", closeSheet);
+els.closeSheet.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.clearSent.addEventListener("click", chipAction);
 
@@ -1094,13 +1094,47 @@ els.fcStatus.addEventListener("click", (ev) => {
   if (b && it) setStatusOf(it, b.dataset.st);
 });
 
-els.fcEdit.addEventListener("click", () => {
+// The title edits in place: tap it (or Edit text), type, Enter or tap away to keep, Escape to cancel.
+function editTitle() {
   const it = focusItem();
-  if (!it) return;
-  closeFocus();
-  if (it.kind === "own") startEdit(it.id);
-  else startEditLap(it.id);
-});
+  if (!it || it.dropped || (it.kind === "laptop" && it.done) || els.fcText.querySelector("textarea")) return;
+  const raw = it.kind === "own" ? state.lines.find((l) => l.id === it.id)?.text : state.laptop.entries.find((e) => String(e.id) === it.id)?.text;
+  if (raw === undefined) return;
+  const box = document.createElement("textarea");
+  box.className = "fc-title-edit";
+  box.value = raw;
+  box.rows = 2;
+  box.enterKeyHint = "done";
+  box.setAttribute("aria-label", "Task title");
+  let finished = false;
+  const finish = (keep) => {
+    if (finished) return;
+    finished = true;
+    const text = clean(box.value);
+    if (keep && text && text !== raw) {
+      if (it.kind === "own") {
+        const l = state.lines.find((x) => x.id === it.id);
+        if (l) setOwnText(l, text);
+      } else {
+        const e = state.laptop.entries.find((x) => String(x.id) === it.id);
+        if (e) { e.text = text; e.at = Date.now(); }
+      }
+      persist();
+      render();
+    }
+    renderFocus();
+  };
+  box.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+    else if (ev.key === "Escape") finish(false);
+  });
+  box.addEventListener("blur", () => finish(true));
+  els.fcText.replaceChildren(box);
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+els.fcText.addEventListener("click", editTitle);
+els.fcEdit.addEventListener("click", editTitle);
 
 els.fcImp.addEventListener("click", () => {
   const it = focusItem();
