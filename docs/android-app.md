@@ -11,7 +11,7 @@ App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capa
 - A change to `phone/` needs no shell change: the next run picks it up.
 - The manifest declares the camera permission (Get from PC needs it). Android asks once on first use.
 
-## Tomorrow: The owner (P9)
+## Play Console steps: The owner (P9)
 
 1. Create the upload key once, on your PC (keep the file and passwords safe; losing it means a Play reset request):
    `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
