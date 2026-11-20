@@ -79,7 +79,7 @@
         "Review holds what is not sorted yet. Open the entry, fix its tags, set a due date, then click \"Reviewed, next item\". The entry fades out and the next one opens, so you can work through Review with few clicks.",
         "Private, Review and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
-        "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
+        "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list. Changing the status, snooze, tags or people of one entry also shows an Undo for 8 seconds.",
         "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and people count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list. The + in the Tags header opens a menu with + Tag and + Folder; the caret opens or closes a folder, click its name to filter by any of its tags (Ctrl+click adds it to the other filters), drag a tag onto it to file it, and the pencil renames or deletes it (the tags stay, back at the top, with Undo). In the detail panel the tag row works like Spark: common tags as chips, a click switches one on or off, +N opens all tags.",
         "People on the left list everyone you have used. Click one to filter by it alone (this also drops any selected tags); Ctrl+click adds it to or removes it from the selection. It combines with tags. People are a flat list, not part of the tag tree. The + at the right end of the People header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
         "In the detail panel the People row works like Spark: the most common people are chips, a click switches one on or off, +N opens the full list, and you can still type a name (Tab fills the top match, Enter saves).",
@@ -244,6 +244,7 @@
     ["/ or Ctrl+F", "Search"],
     ["Up / Down", "Select the previous or next entry"],
     ["Delete", "Delete the selected entry. Undo stays for 8 seconds"],
+    ["Ctrl+Z", "Undo the last change while the Undo toast shows (status, snooze, tags, people, delete)"],
     ["Esc", "Clear the search, then close the panel"],
     ["?", "Open this help"],
   ];

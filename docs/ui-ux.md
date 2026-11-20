@@ -44,6 +44,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - (owner rule, 2026-11-20) Checkboxes are switches everywhere (muted when off, the accent when on, the knob in the middle for "some ticked"); no square boxes.
 - (owner rule, 2026-11-20) The bar above the list has no status buttons: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). The bar holds only the All box, the "N selected" count (nothing when none), Delete or Restore, and Clear. The All box sits exactly above the boxes in the rows. Rows keep inner padding.
+- A change to one entry in the detail panel (status, snooze, tags, people) shows the Undo toast for 8 seconds, like delete. Ctrl+Z (outside text fields) runs the Undo while it shows. No confirm popup.
 - Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
 ## Tags and people in the sidebar (owner rule, 2026-11-19)
