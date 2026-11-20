@@ -52,6 +52,11 @@ const SPARK_MAX_HEIGHT: f64 = 380.0;
 /// When the layout last set Spark's height itself (ms since the epoch). A resize that follows
 /// at once is the layout, not the user: only the user's size is remembered.
 static SPARK_AUTO_RESIZE_MS: AtomicU64 = AtomicU64::new(0);
+/// When the list popup was last shown or moved. Showing it can pull focus off Spark; that blur
+/// is not a reason to close the list.
+static LIST_SHOWN_MS: AtomicU64 = AtomicU64::new(0);
+/// How long after showing the list a Spark blur is ignored.
+const LIST_BLUR_GRACE_MS: u64 = 600;
 const AUTO_RESIZE_WINDOW_MS: u64 = 600;
 
 fn now_ms() -> u64 {
@@ -790,8 +795,15 @@ fn list_place(app: AppHandle, height: f64) {
     }
     let _ = list.set_size(PhysicalSize::new(w as u32, h as u32));
     let _ = list.set_position(PhysicalPosition::new(x, y));
+    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
+    let spark_had_focus = spark.is_focused().unwrap_or(false);
     let _ = list.show();
     let _ = list.set_always_on_top(true);
+    // Typing stays in Spark's line: if showing the list took the focus, give it back.
+    if spark_had_focus && !spark.is_focused().unwrap_or(true) {
+        let _ = spark.set_focus();
+    }
+    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
 }
 
 /// An item of the list was clicked: Spark switches it on or off.
@@ -804,7 +816,7 @@ fn list_pick(app: AppHandle, kind: String, id: i64) {
 }
 
 /// Spark lost focus. True when that was a click into the list window itself (the cursor is over
-/// it), so Spark keeps the list open instead of closing it the moment it is clicked.
+/// it) or the list was only just shown, so Spark keeps the list open instead of closing it at once.
 #[tauri::command]
 fn list_keep_open(app: AppHandle) -> bool {
     let Some(list) = app.get_webview_window(LIST) else {
@@ -812,6 +824,9 @@ fn list_keep_open(app: AppHandle) -> bool {
     };
     if !list.is_visible().unwrap_or(false) {
         return false;
+    }
+    if now_ms().saturating_sub(LIST_SHOWN_MS.load(Ordering::Relaxed)) < LIST_BLUR_GRACE_MS {
+        return true;
     }
     let (Ok(cursor), Ok(pos), Ok(size)) = (
         list.cursor_position(),

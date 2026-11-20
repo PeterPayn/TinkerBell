@@ -41,6 +41,14 @@
     api.listTags().then((all: Tag[]) => (tagColors = Object.fromEntries(all.map((t) => [t.name, t.color])))).catch(() => {});
   });
 
+  // How many open tasks Send to phone would carry now, shown on the button. Read again whenever the stage changes.
+  let outCount = $state<number | null>(null);
+  const refreshCount = () => api.phoneOutbox().then((box) => (outCount = box.entries.length)).catch(() => {});
+  $effect(() => {
+    void mode;
+    refreshCount();
+  });
+
   // Test tasks for the transfer: one click adds the next one, tagged ToPhone, so Send to phone has something to carry.
   const TESTS = [
     "Teach the stapler to whistle",
@@ -86,6 +94,7 @@
       await api.createEntry(text, [tag.id]);
       say(`Test task added with the tag ToPhone: ${text}`);
       onchange();
+      refreshCount();
     } catch {
       say("The test task could not be added.");
     }
@@ -127,7 +136,7 @@
       <p class="d-note">Get the phone app: scan this with the phone camera.</p>
     </div>
     <div class="phone-actions">
-      <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone</button>
+      <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone{#if outCount !== null} ({outCount} {outCount === 1 ? "task" : "tasks"}){/if}</button>
       <button type="button" class="chip on" aria-pressed={mode === "scan"} onclick={() => (mode = "scan")}>Scan phone entries</button>
       <button type="button" class="chip phone-test" onclick={addTest}>Create test task for phone transfer</button>
     </div>
