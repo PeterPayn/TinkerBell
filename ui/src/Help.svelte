@@ -62,6 +62,16 @@
       ],
     },
     {
+      id: "views",
+      cat: "Entries and lists",
+      title: "Saved views",
+      steps: [
+        "A view is a named filter: a status plus the tags, people and folders you picked. Set the filters you want, then click + Save current filters in the Views section of the sidebar and type a name. Enter saves.",
+        "Click a view to apply it. It replaces the current status and filters, and it stays lit as long as the filters match it exactly.",
+        "The pencil ✎ on a view turns the row into a name field. Enter or a click outside saves a new name. ⟳ replaces what the view remembers with the filters that are on now. The bin deletes it, with an Undo. A tag, person or folder that was deleted drops out of the view by itself.",
+      ],
+    },
+    {
       id: "persons",
       cat: "Tags and people",
       title: "People on Spark",

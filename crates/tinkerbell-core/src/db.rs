@@ -30,6 +30,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/014_phone_sync.sql"),
     include_str!("../migrations/015_folder_hidden.sql"),
     include_str!("../migrations/016_from_phone_tag.sql"),
+    include_str!("../migrations/017_saved_view.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -58,6 +59,8 @@ pub enum DbError {
     PrivateEntry,
     #[error("a folder with this name already exists")]
     DuplicateFolder,
+    #[error("a saved view with this name already exists")]
+    DuplicateView,
     #[error("a person with this name already exists")]
     DuplicatePerson,
     #[error("a tag with this name already exists")]
