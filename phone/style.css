@@ -1,4 +1,5 @@
 :root {
+  --fade: 200ms; /* every appear, disappear and state change fades in about this time */
   --bg: #17181a; --panel: #1c1d20; --card: #282a2e; --field: #222428;
   --line: #393c42; --text: #f2eee7; --muted: #acadb3;
   --gold: #ffc94d; --on-gold: #191b20; --vermilion: #de6855;
@@ -18,19 +19,19 @@ header {
 h1 { margin: 0; font-size: 18px; color: var(--gold); }
 main { flex: 1; overflow-y: auto; padding: 8px 12px; overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; margin-top: 40px; }
-#empty[hidden] { display: none; }
+#empty { transition: opacity var(--fade) ease, max-height var(--fade) ease, margin var(--fade) ease, visibility var(--fade); max-height: 6em; overflow: hidden; }
+#empty[hidden] { display: block; opacity: 0; visibility: hidden; max-height: 0; margin-top: 0; }
 
 ul { list-style: none; margin: 0; padding: 0; }
 li {
-  position: relative; display: flex; align-items: center; gap: 8px;
+  position: relative; display: flex; align-items: center; gap: 6px;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-  padding: 12px; margin: 8px 0; touch-action: pan-y; user-select: none;
-  transition: transform .15s;
+  padding: 10px; margin: 8px 0; touch-action: pan-y; user-select: none;
+  transition: transform .15s, background-color var(--fade) ease, border-color var(--fade) ease, color var(--fade) ease;
 }
 li.dragging { transition: none; }
 li.editing { border-color: var(--gold); }
 li .text { flex: 1; overflow-wrap: anywhere; }
-li .mark { width: 20px; text-align: center; color: var(--gold); flex: none; }
 li .time { display: block; color: var(--muted); font-size: 12px; }
 
 footer {
@@ -56,13 +57,15 @@ button.link { background: none; color: var(--gold); padding: 4px 8px; min-height
 button.link:disabled { visibility: hidden; }
 button.chip { min-height: 36px; padding: 6px 12px; font-size: 14px; min-width: 120px; }
 button.chip:disabled { visibility: hidden; }
+button { transition: background-color var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, .75);
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
-.overlay[hidden] { display: none; }
+.overlay { transition: opacity var(--fade) ease, visibility var(--fade); }
+.overlay[hidden] { display: flex; opacity: 0; visibility: hidden; pointer-events: none; }
 .card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .card.small p { margin-top: 0; }
 .card h2 { margin: 0 0 12px; font-size: 17px; }
@@ -74,11 +77,12 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   position: fixed; left: 12px; right: 12px; bottom: 200px; display: flex;
   align-items: center; justify-content: space-between; gap: 8px;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
-#toast[hidden], #toast:empty { display: none; }
+#toast.on { opacity: 1; visibility: visible; pointer-events: auto; }
 
 nav#filters { display: flex; gap: 8px; padding: 8px 12px 0; }
-.tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 8px; }
+.tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 4px; font-size: 14px; }
 .tab.on { background: var(--gold); color: var(--on-gold); }
 #f-more { flex: 1.2; border: 2px solid transparent; }
 #f-more.active { border-color: var(--gold); color: var(--gold); }
@@ -89,8 +93,10 @@ select {
 }
 .pair { display: flex; gap: 8px; }
 .pair .wide { flex: 1; width: auto; }
-#suggest { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; }
-#suggest[hidden] { display: none; }
+/* Type-ahead floats above the input, so it never moves the input or the list. */
+footer { position: relative; }
+#suggest { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); transition: opacity var(--fade) ease, visibility var(--fade); }
+#suggest[hidden] { display: flex; opacity: 0; visibility: hidden; pointer-events: none; }
 #suggest button { flex: none; min-height: 36px; padding: 4px 12px; font-size: 14px; background: var(--card); color: var(--text); border-left: 6px solid var(--line); }
 li .box {
   flex: none; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 8px;
@@ -102,3 +108,38 @@ li.done .text { color: var(--muted); text-decoration: line-through; }
 #scan-bar { height: 8px; background: var(--card); border-radius: 4px; margin-top: 10px; overflow: hidden; }
 #scan-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width .15s; }
 #scan-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
+
+/* Status dot: the default (Open) shows none, the slot stays so rows line up. Colours follow the laptop's theme. */
+li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+li .dot.waiting { background: #6aa9ff; }
+li .dot.done { background: #80c896; }
+li .star { color: var(--gold); margin-right: 4px; }
+/* Due time in plain words, fixed width at the end of the row. */
+li .when { flex: none; width: 72px; text-align: right; font-size: 12px; color: var(--muted); }
+li .when.late { color: #ff9b3c; font-weight: 600; }
+li .more { flex: none; width: 32px; min-height: 32px; height: 32px; padding: 0; background: var(--field); color: var(--text); font-size: 18px; line-height: 1; }
+li .more-gap { flex: none; width: 32px; }
+#searchbar { padding: 8px 12px 0; }
+#search {
+  width: 100%; font-size: 16px; color: var(--text);
+  background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+#search:focus { outline: 2px solid var(--gold); border-color: transparent; }
+#act-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#act-body button { width: 100%; margin-top: 8px; background: var(--card); color: var(--text); text-align: left; }
+#act-body button.on { border: 2px solid var(--gold); }
+#act-body h3 { margin: 14px 0 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+
+/* Rows fade in; a removed row fades first, then its space closes. The dot, box and due time change colour smoothly. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+li.entering, li .star, li .time, li .when.flash { animation: fade-in var(--fade) ease both; }
+li .dot { transition: background-color var(--fade) ease; }
+li .box { transition: background-color var(--fade) ease, border-color var(--fade) ease; }
+li .when { transition: color var(--fade) ease; }
+li.leaving {
+  pointer-events: none; opacity: 0; height: 0 !important; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; overflow: hidden;
+  transition: opacity var(--fade) ease, height var(--fade) ease var(--fade), margin var(--fade) ease var(--fade), padding var(--fade) ease var(--fade), border-width var(--fade) ease var(--fade);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; }
+}

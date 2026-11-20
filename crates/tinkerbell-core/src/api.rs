@@ -244,6 +244,11 @@ struct PhoneCloseSeen {
 }
 
 #[derive(Deserialize)]
+struct PhoneApply {
+    marks: Vec<crate::phone::PhoneMark>,
+}
+
+#[derive(Deserialize)]
 struct PhoneConfirm {
     ids: Vec<i64>,
     delete: bool,
@@ -391,6 +396,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a = args::<PhoneConfirm>(name, value)?;
             out(db.phone_confirm(&a.ids, a.delete)?)
         }
+        "phone_apply" => out(db.phone_apply(&args::<PhoneApply>(name, value)?.marks)?),
         "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
         "phone_close_seen" => {
             let a = args::<PhoneCloseSeen>(name, value)?;
