@@ -31,7 +31,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
-- (owner rule, 2026-11-19) "+N" on tags and "+N" on people each open their own vertical list above Spark, outside its window (tags A-Z, people most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
+- (owner rule, 2026-11-19) "+N" on tags and "+N" on people each open their own vertical list above Spark, outside its window (tags A-Z, people most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N".
 - (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, people and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
@@ -43,16 +43,16 @@ Binding for every agent and every UI change, current and future. All are Gunther
 ## Mass actions (owner rule, 2026-11-19)
 
 - (owner rule, 2026-11-20) Checkboxes are switches everywhere (muted when off, the accent when on, the knob in the middle for "some ticked"); no square boxes.
-- (owner rule, 2026-11-20) The bar above the list has no status buttons: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). The bar holds only the All box, the "N selected" count (nothing when none), Delete or Restore, and Clear. The All box sits exactly above the boxes in the rows. Rows keep inner padding.
+- (owner rule, 2026-11-20) There are no status buttons above the list: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). Ticked rows are acted on with the two gutter buttons in the filter row (see Row actions). The All box sits exactly above the boxes in the rows. Rows keep inner padding.
 - A change to one entry in the detail panel (status, snooze, due date, flags, tags, people) shows the Undo toast for 8 seconds, like delete. Every offered Undo also goes on an undo history (last 50); Ctrl+Z (outside text fields) steps back through it, newest first, with a short "Undone: ..." note. Text typing keeps the field's own undo. No confirm popup.
 - Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
 ## Tags and people in the sidebar (owner rule, 2026-11-19)
 
 - Tags are called tags, never folders. A folder is its own thing: it groups tags (or, separately, people).
-- Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
+- Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places among all tags. The order is kept in the database.
 
-- (owner rule, 2026-11-19) No nesting: a tag never sits inside a tag (gone from the database since N34); folders group tags. Adding is a "+" at the right end of the section header (Tags, People); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
+- (owner rule, 2026-11-19) No nesting: a tag never sits inside a tag (gone from the database since N34); folders group tags. Adding is a "+" at the right end of the section header (Tags, People); it opens a small menu ("+ Tag" or "+ Person", and "+ Folder"), and picking one turns it into a name field over the list that takes the focus; Enter adds and closes it.
 - (owner rule, 2026-11-19) The pencil turns that one row into an edit row, same height: name field, delete and close in the line (tags also color and pin). A click outside the row closes it and saves a changed name; Esc drops the change.
 
 ## Folders (owner rule, 2026-11-20)
@@ -62,7 +62,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Folders live inside the Tags and People sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. Entries are never attached to a folder. The caret opens or closes it (the state is kept). Clicking the name filters by any tag (or person) inside it (OR); it combines with the other filters (AND). Like tags: a plain click selects only that folder, Ctrl+click adds it to the other filters. It shows as a folder-icon chip in the filter row. The "+" in the Tags and People headers opens a small menu: "+ Tag" (or "+ Person"), a divider, "+ Folder". The menu stays inside the window.
 - Tags are a flat list: no tag inside a tag, nowhere in the UI.
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
-- Add: the folder button next to the "+" in the section header opens the usual name popover. Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
+- Add: "+ Folder" in the "+" menu of the section header (same name field as a tag). Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
 - Folders come first, loose tags and people after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
 - Entry panel: the Tags and People rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. Filing into folders happens in the sidebar (drag), not in the entry panel. Groups of the entry panel (status, text, tags and people, dates, actions) are split by a thin fading divider.
 
@@ -73,12 +73,12 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Screens and help (owner rule, 2026-11-19)
 
-- TinkerBell title bar menu order, left to right: Settings, Phone, Help, About (owner rule, 2026-11-20). Phone opens a small menu with Scan phone entries and Send to phone; there is no Phone block in the sidebar. The Database is the last block of Settings, not its own screen.
+- TinkerBell title bar menu order, left to right: Tasks, Settings, Phone, Help, About (owner rule, 2026-11-20). Phone opens a small menu with Scan phone entries and Send to phone; there is no Phone block in the sidebar. The Database is the last block of Settings, not its own screen.
 - Settings, Help and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
 - The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).
-- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Review entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Review entry.
+- Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds a Review entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Review entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
 - The Phone tab is a screen (owner rule, 2026-11-20, updated 2026-11-20): an explainer with roomy spacing, the QR code that opens the phone app's Play Store internal-test page (centered, with space all around), the buttons Send to phone and Scan phone entries, and a small button "Create test task for phone transfer". The explainer names the two tags as real tag chips: Send to phone carries every open task tagged ToPhone, Scan phone entries tags new tasks FromPhone. The stage on the right is only as big as its content and fades in when Send or Scan is chosen; idle shows no empty box. Scan and Send do not open popups. After a scan the received tasks are listed on the stage under a big green Received box with the counts (a red Incomplete box with the reason when something was left out; the phone shows the same Received) and a Show in Tasks button (filter FromPhone). The camera is off when the import is done or the stage is closed.
@@ -130,21 +130,21 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Hotkey with Spark closed and TinkerBell open: TinkerBell launches Spark again.
 - Both closed: the app is gone and the hotkey does nothing. That is fine.
 
-## Entry panel and Review review (owner rule, 2026-11-19)
+## Entry panel and Review (owner rule, 2026-11-19)
 
-- Private, Review and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
+- Private, Review and Important are smart tags (selected or not), never checkboxes; their place is in the entry panel order below. The due date (Today, Tomorrow, Monday, a date) sits in the Due row.
 - (owner rule, 2026-11-20) The button shows for every entry that is in Review, whatever list or filter is open, and fades and folds smoothly in and out when moving between entries with and without it. In Review list, a large inline button reads "Reviewed, next item". It fades in. A click removes Review flag, fades the row out, closes the gap smoothly and opens the next entry, so Review is worked through with few clicks.
-- Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
+- Every checkbox (a switch, see Mass actions) looks and acts the same: hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
 
 ## Scrollbars and entry panel (owner rule, 2026-11-20)
 
 - A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
 - Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
-- Entry panel order: Remove from inbox button, Snooze, Status, Private/Review/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
+- Entry panel order: "Reviewed, next item" button, Snooze, Status, Private/Review/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
 - The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.
 
-- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Inbox and the due date sit behind one fixed-width "▾" chip that opens a list above Spark (Inbox, Due today, Due tomorrow, Due Monday). The "▾" lights up while one is set, dashed while one is only typed. This frees room for tags and people; the row never changes width with a selection.
+- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Review and the due date sit behind one fixed-width "▾" chip that opens a list above Spark (Review, Due today, Due tomorrow, Due Monday). The "▾" lights up while one is set, dashed while one is only typed. This frees room for tags and people; the row never changes width with a selection.
 - (owner rule, 2026-11-20) One overflow button per group, each at the end of its own group: the smart tags end in "▾" (a dropdown of options), the tags in "+N" (all tags, N = those not shown), the people in "+N" (all people). Nothing else in the row opens a list.
 
 - (owner rule, 2026-11-20) Switching tag, status or search: rows that go fade out where they stand, rows that stay glide, new rows fade in. No hard cut.

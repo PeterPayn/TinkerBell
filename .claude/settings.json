@@ -13,7 +13,6 @@
       "Bash(git status:*)",
       "Bash(git ls-remote:*)",
       "Bash(make check:*)",
-      "Bash(make shots:*)",
       "Bash(cargo test:*)",
       "Bash(cargo clippy:*)",
       "Bash(cargo fmt:*)"
