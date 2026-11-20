@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
+use crate::folder::FolderKind;
 use crate::review::Reason;
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
@@ -107,6 +108,31 @@ impl Db {
         tag_ids: &[i64],
         person_ids: &[i64],
     ) -> Result<Vec<Row>> {
+        self.browse_filtered(list, query, sort, tag_ids, person_ids, &[], &[])
+    }
+
+    /// Like `browse_with`, plus folder filters. A folder filter is an OR over the
+    /// tags (or persons) inside the folder: the entry must carry at least one of
+    /// them. Several folders, tags and persons all combine with AND.
+    #[allow(clippy::too_many_arguments)]
+    pub fn browse_filtered(
+        &self,
+        list: List,
+        query: &str,
+        sort: Sort,
+        tag_ids: &[i64],
+        person_ids: &[i64],
+        tag_folder_ids: &[i64],
+        person_folder_ids: &[i64],
+    ) -> Result<Vec<Row>> {
+        let tag_groups: Vec<HashSet<i64>> = tag_folder_ids
+            .iter()
+            .map(|&f| self.folder_member_ids(FolderKind::Tag, f))
+            .collect::<Result<_>>()?;
+        let person_groups: Vec<HashSet<i64>> = person_folder_ids
+            .iter()
+            .map(|&f| self.folder_member_ids(FolderKind::Person, f))
+            .collect::<Result<_>>()?;
         let wanted: Vec<HashSet<i64>> = tag_ids
             .iter()
             .map(|&id| Ok(self.tag_subtree(id)?.into_iter().collect()))
@@ -135,10 +161,22 @@ impl Db {
             {
                 continue;
             }
+            if !tag_groups
+                .iter()
+                .all(|set| of_entry.iter().any(|t| set.contains(&t.id)))
+            {
+                continue;
+            }
             let persons = self.persons_of_entry(entry.id)?;
             if !person_ids
                 .iter()
                 .all(|id| persons.iter().any(|p| p.id == *id))
+            {
+                continue;
+            }
+            if !person_groups
+                .iter()
+                .all(|set| persons.iter().any(|p| set.contains(&p.id)))
             {
                 continue;
             }

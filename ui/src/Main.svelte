@@ -27,7 +27,7 @@
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
-  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode } from "./lib/api";
+  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -70,6 +70,9 @@
   // A mass action waits here for the person's OK (more than one entry at once).
   let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
+  // Folders group tags, and separately persons, in the sidebar. Their numbers follow the status too.
+  let tagFolders = $state<FolderNode[]>([]);
+  let personFolders = $state<FolderNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color_effective])));
   let filters = $state<number[]>([]);
   // Persons are a flat list with their own filter. It combines with the tag filter (AND).
@@ -79,6 +82,9 @@
   let showHiddenPersons = $state(false);
   const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
   let personFilters = $state<number[]>([]);
+  // A folder as a filter: any tag (or person) inside it matches. It combines with everything else (AND).
+  let tagFolderFilters = $state<number[]>([]);
+  let personFolderFilters = $state<number[]>([]);
   let undoTimer: ReturnType<typeof setTimeout>;
   let search = $state<HTMLInputElement>();
   let notice = $state("");
@@ -95,7 +101,7 @@
   async function load() {
     const mine = ++seq;
     try {
-      const found = await api.browse(list, query, sort, filters, personFilters);
+      const found = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters);
       if (mine === seq) {
         rows = found;
         error = "";
@@ -107,19 +113,19 @@
 
   async function loadCounts() {
     for (const l of lists) {
-      counts[l.id] = (await api.browse(l.id, "", "created", filters, personFilters)).length;
+      counts[l.id] = (await api.browse(l.id, "", "created", filters, personFilters, tagFolderFilters, personFolderFilters)).length;
     }
   }
 
   $effect(() => {
     // Re-run when any of the choices change.
-    void [list, sort, query, filters, personFilters];
+    void [list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters];
     load();
   });
 
   $effect(() => {
     // The list counts only follow the tag filter, not each keystroke.
-    void [filters, personFilters];
+    void [filters, personFilters, tagFolderFilters, personFolderFilters];
     loadCounts();
   });
 
@@ -500,6 +506,8 @@
 
   async function loadTags() {
     tags = await api.tagTree(list);
+    tagFolders = await api.folderNodes("tag", list);
+    if (tagFolderFilters.some((id) => !tagFolders.some((f) => f.id === id))) tagFolderFilters = tagFolderFilters.filter((id) => tagFolders.some((f) => f.id === id));
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
     if (filters.some((id) => !live.has(id))) filters = filters.filter((id) => live.has(id));
@@ -507,6 +515,8 @@
 
   async function loadPersons() {
     persons = await api.personCounts(list);
+    personFolders = await api.folderNodes("person", list);
+    if (personFolderFilters.some((id) => !personFolders.some((f) => f.id === id))) personFolderFilters = personFolderFilters.filter((id) => personFolders.some((f) => f.id === id));
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));
     if (personFilters.some((id) => !live.has(id))) personFilters = personFilters.filter((id) => live.has(id));
@@ -525,23 +535,54 @@
     return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
   }
   // A plain click keeps only that one, tag or person alike; the status stays.
+  const noFolders = () => !tagFolderFilters.length && !personFolderFilters.length;
   function togglePersonFilter(id: number, additive = true) {
-    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0;
-    if (!additive) filters = [];
+    const only = personFilters.length === 1 && personFilters[0] === id && filters.length === 0 && noFolders();
+    if (!additive) {
+      filters = [];
+      tagFolderFilters = [];
+      personFolderFilters = [];
+    }
     personFilters = additive ? pickFilter(personFilters, id) : only ? [] : [id];
-    selected = null;
   }
 
   function toggleFilter(id: number, additive = true) {
-    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0;
-    if (!additive) personFilters = [];
+    const only = filters.length === 1 && filters[0] === id && personFilters.length === 0 && noFolders();
+    if (!additive) {
+      personFilters = [];
+      tagFolderFilters = [];
+      personFolderFilters = [];
+    }
     filters = additive ? pickFilter(filters, id) : only ? [] : [id];
-    selected = null;
+  }
+
+  /** A folder as a filter. Plain click: just this folder (like a tag); Ctrl+click: add it to the other filters. */
+  function toggleFolderFilter(kind: "tag" | "person", id: number, additive = true) {
+    const mine = kind === "tag" ? tagFolderFilters : personFolderFilters;
+    const only = mine.length === 1 && mine[0] === id && filters.length === 0 && personFilters.length === 0 && (kind === "tag" ? personFolderFilters : tagFolderFilters).length === 0;
+    if (!additive) {
+      filters = [];
+      personFilters = [];
+      tagFolderFilters = [];
+      personFolderFilters = [];
+    }
+    const next = additive ? pickFilter(mine, id) : only ? [] : [id];
+    if (kind === "tag") tagFolderFilters = next;
+    else personFolderFilters = next;
   }
 
   async function addTag(name: string) {
     try {
       await api.createTag(name, null);
+    } catch (e) {
+      say(String(e));
+    }
+    refresh();
+  }
+
+  async function addFolder(kind: "tag" | "person", name: string) {
+    try {
+      await api.createFolder(kind, name);
     } catch (e) {
       say(String(e));
     }
@@ -704,12 +745,12 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
-      <Folders showHidden={showHiddenTags} {tags} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
-      <Persons showHidden={showHiddenPersons} {persons} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
+      {#snippet action()}<EyeButton head off pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+      <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} folderFilters={personFolderFilters} onfolder={(id, add) => toggleFolderFilter("person", id, add)} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
     <Section id="phone" title="Phone" help="phone">
       <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
@@ -758,14 +799,22 @@
           <button type="button" class="chip tagchip on" style:--tag-color={t.color_effective ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
         {/if}
       {/each}
+      {#each tagFolderFilters as id (id)}
+        {@const f = tagFolders.find((x) => x.id === id)}
+        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}>📁 {f.name} ✕</button>{/if}
+      {/each}
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
         {#if p}
           <button type="button" class="chip on personchip" style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
         {/if}
       {/each}
-      {#if list !== "all" || filters.length || personFilters.length}
-        <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []))}>Clear</button>
+      {#each personFolderFilters as id (id)}
+        {@const f = personFolders.find((x) => x.id === id)}
+        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}>📁 {f.name} ✕</button>{/if}
+      {/each}
+      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
+        <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
       {/if}
     </div>
 
