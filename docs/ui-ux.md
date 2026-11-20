@@ -97,7 +97,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Empty lists
 
-- An empty list shows a small outlined check mark and one friendly line for that list (Review, Open, Waiting, Done, Deleted, All open); search and filters say what found nothing. It fades in and out like every swap.
+- An empty list shows a small outlined check mark and one friendly line for that list (Review, Open, Waiting, Done, Deleted, All open); search and filters say what found nothing. It fades in; it leaves at once so it never overlaps the rows that replace it.
 
 ## Row actions: Done and Delete (owner rule, 2026-11-20)
 
