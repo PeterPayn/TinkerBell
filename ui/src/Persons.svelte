@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { fade } from "svelte/transition";
+  import { fade, slide } from "svelte/transition";
   import { ms } from "./lib/motion";
-  import { slide } from "svelte/transition";
   import { api, type FolderNode, type PersonCount } from "./lib/api";
   import FolderRow from "./FolderRow.svelte";
   import { droppable, reorderable } from "./lib/dnd";
@@ -12,6 +11,8 @@
   let {
     persons,
     folders,
+    folderFilters,
+    onfolder,
     filters,
     ontoggle,
     onchange,
@@ -21,6 +22,9 @@
   }: {
     persons: PersonCount[];
     folders: FolderNode[];
+    /** Folders that filter right now (any person inside matches). */
+    folderFilters: number[];
+    onfolder: (id: number, additive: boolean) => void;
     filters: number[];
     ontoggle: (id: number, additive: boolean) => void;
     onchange: () => void;
@@ -119,7 +123,7 @@
   <div class="folders persons" data-help="persons">
     {#each folders as f (f.id)}
       <div class="f-group">
-        <FolderRow folder={f} kind="person" members={persons.filter((p) => p.folder_id === f.id).map((p) => p.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
+        <FolderRow folder={f} kind="person" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={persons.filter((p) => p.folder_id === f.id).map((p) => p.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
         {#if !f.collapsed}
           <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
             {#each shown.filter((p) => p.folder_id === f.id) as p (p.id)}{@render row(p)}{/each}

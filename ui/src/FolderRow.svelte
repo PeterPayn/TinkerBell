@@ -6,12 +6,15 @@
   import { clickOutside, focusSelect } from "./lib/outside";
 
   // The header row of a folder in the Tags or Persons section: caret, name, count and an inline
-  // pencil edit (rename, delete, close), like the tag and person rows. A tag or person dragged onto
-  // it goes into the folder; the row itself can be dragged to reorder the folders.
+  // pencil edit (rename, delete, close), like the tag and person rows. The caret opens or closes the
+  // folder; the name filters by any of its members (OR). A tag or person dragged onto it goes into the
+  // folder; the row itself can be dragged to reorder the folders.
   let {
     folder,
     kind,
     members,
+    on = false,
+    ontoggle,
     onchange,
     onundo,
     onfile,
@@ -20,6 +23,10 @@
     kind: "tag" | "person";
     /** Ids of the tags or persons inside, so Undo can put them back after a delete. */
     members: number[];
+    /** The folder is a filter right now. */
+    on?: boolean;
+    /** Name clicked: filter by any tag (or person) inside. Ctrl+click adds it to the other filters. */
+    ontoggle: (additive: boolean) => void;
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
     /** A tag or person (by id) was dropped on the folder. */
@@ -81,9 +88,9 @@
     <button type="button" class="f-icon" aria-label="Close" title="Close" onclick={finish}>✕</button>
   </div>
 {:else}
-  <div class="f-row f-folder" use:reorderable={{ kind: `folder-${kind}`, id: folder.id, onreorder: reorder }} use:reorderDrop={{ kind, onfile }}>
+  <div class="f-row f-folder" class:on use:reorderable={{ kind: `folder-${kind}`, id: folder.id, onreorder: reorder }} use:reorderDrop={{ kind, onfile }}>
     <button type="button" class="f-open" aria-label={folder.collapsed ? "Open folder" : "Close folder"} aria-expanded={!folder.collapsed} onclick={toggle}>{folder.collapsed ? "▸" : "▾"}</button>
-    <button type="button" class="f-name" onclick={toggle}>
+    <button type="button" class="f-name" aria-pressed={on} title={kind === "tag" ? "Filter by any tag in this folder" : "Filter by any person in this folder"} onclick={(e) => ontoggle(e.ctrlKey || e.metaKey)}>
       <span class="f-glyph" aria-hidden="true">📁</span>
       <span class="f-text">{folder.name}</span>
       {#key folder.count}<span class="count" in:fade={{ duration: ms() }}>{folder.count || ""}</span>{/key}

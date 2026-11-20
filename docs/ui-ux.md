@@ -52,7 +52,8 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Folders (owner rule, 2026-11-20)
 
-- Folders live inside the Tags and Persons sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. A folder is not a tag or filter: entries are never attached to it, and clicking its name only opens or closes it (the state is kept).
+- Folders live inside the Tags and Persons sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. Entries are never attached to a folder. The caret opens or closes it (the state is kept). Clicking the name filters by any tag (or person) inside it (OR); it combines with the other filters (AND). Like tags: a plain click selects only that folder, Ctrl+click adds it to the other filters. It shows as a 📁 chip in the filter row.
+- Tags are a flat list: no tag inside a tag, nowhere in the UI.
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
 - Add: the folder button next to the "+" in the section header opens the usual name popover. Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
 - Folders come first, loose tags and persons after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
