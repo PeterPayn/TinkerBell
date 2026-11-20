@@ -21,13 +21,14 @@ const els = {
 // state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
 // dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
-// ({id, text, due, snooze, waiting, important, done, base}); base = the values as the laptop last sent them, so what
-// the phone changed since (Waiting, Important, snooze) is the difference;
+// ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
+// the phone changed since (status, Important, snooze, text) is the difference;
 // sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
 // sentMarks = "id:field" of changed laptop entries shown in the last QR batch
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 let state = load();
 let editingId = null;
+let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 // The list filter lives only in memory: every start shows the open entries again.
 const filter = { status: "open", source: "all", tag: "", due: false, imp: false, q: "" };
 
@@ -56,9 +57,14 @@ function load() {
 }
 
 // A laptop entry as kept on the phone. Older saves lack the new fields.
+// status: open | waiting | dropped (done is the tick, kept apart); text: the task line.
 function normEntry(e) {
-  const cur = { waiting: !!e.waiting, important: !!e.important, snooze: e.snooze || null };
-  return { id: e.id, text: e.text, due: e.due ?? null, done: e.done === true, ...cur, base: e.base ?? { ...cur } };
+  const cur = { status: e.status ?? (e.waiting ? "waiting" : "open"), important: !!e.important, snooze: e.snooze || null, text: e.text };
+  const b = e.base;
+  const base = b
+    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text }
+    : { ...cur };
+  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base };
 }
 
 function persist() {
@@ -117,6 +123,12 @@ function ask(text, yesLabel, noLabel = "Cancel") {
 }
 
 // ---- list: phone-made lines and entries from the laptop, one list
+const lingering = new Set();
+function linger(key) {
+  lingering.add(key);
+  setTimeout(() => { lingering.delete(key); render(); }, 1600);
+}
+
 const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
 const SMART = new Set(["important", "private", "inbox"]);
 function tagsOf(text) {
@@ -135,17 +147,20 @@ function endOfToday() {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, important: isImportant(l.text), when: null }));
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: false, important: isImportant(l.text), when: null }));
   // The time shown is the follow-up date, else the snooze time (same as the laptop list).
-  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.waiting, important: e.important }));
+  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
   return [...own, ...lap];
 }
 
 function passes(it) {
   // Open shows the open and the waiting entries; Waiting only the waiting ones.
-  if (filter.status === "open" && it.done) return false;
-  if (filter.status === "waiting" && (it.done || !it.waiting)) return false;
-  if (filter.status === "done" && !it.done) return false;
+  // A row just finished (done or dropped) stays a moment, so the tick is seen and can be undone.
+  const finished = it.done || it.dropped;
+  const stay = lingering.has(it.kind + ":" + it.id);
+  if (filter.status === "open" && finished && !stay) return false;
+  if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
+  if (filter.status === "done" && !(it.done && !it.dropped)) return false;
   if (filter.q && !it.text.toLowerCase().includes(filter.q)) return false;
   if (filter.imp && !it.important) return false;
   if (filter.source === "phone" && it.kind !== "own") return false;
@@ -161,7 +176,7 @@ function filterActive() { return filter.source !== "all" || filter.tag !== "" ||
 // removed rows fade out and then close their space.
 let firstRender = true;
 function patchRow(old, fresh) {
-  for (const c of ["done", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
+  for (const c of ["done", "dropped", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
   for (const sel of [".dot", ".when"]) {
     const o = old.querySelector(sel);
     const n = fresh.querySelector(sel);
@@ -209,21 +224,24 @@ function syncList(rows) {
 }
 
 function render() {
+  if (editingLap && !state.laptop.entries.some((e) => String(e.id) === editingLap)) { editingLap = null; els.field.value = ""; }
   const sent = new Set(state.sent);
   const now = Math.floor(Date.now() / 1000);
   const items = allItems();
   const shown = items.filter(passes);
   // Open entries first, ticked ones below (only matters for "All").
-  shown.sort((x, y) => Number(x.done) - Number(y.done));
+  const rank = (x) => Number((x.done || x.dropped) && !lingering.has(x.kind + ":" + x.id)); // a row that just finished keeps its place
+  shown.sort((x, y) => rank(x) - rank(y));
   const rows = shown.map((it) => {
       const li = document.createElement("li");
       li.dataset.kind = it.kind;
       li.dataset.id = it.id;
       li.dataset.key = it.kind + ":" + it.id;
-      li.className = (it.done ? "done " : "") + (it.kind === "own" && it.id === editingId ? "editing" : "");
-      // Status dot: none while Open (the slot stays), blue Waiting, green Done.
+      const editingThis = (it.kind === "own" && it.id === editingId) || (it.kind === "laptop" && it.id === editingLap);
+      li.className = (it.done ? "done " : "") + (it.dropped ? "dropped " : "") + (editingThis ? "editing" : "");
+      // Status dot: none while Open (the slot stays), blue Waiting, green Done, grey Dropped.
       const dot = document.createElement("span");
-      dot.className = "dot" + (it.done ? " done" : it.waiting ? " waiting" : "");
+      dot.className = "dot" + (it.dropped ? " dropped" : it.done ? " done" : it.waiting ? " waiting" : "");
       const box = document.createElement("span");
       box.className = "box";
       box.textContent = it.done ? "✓" : "";
@@ -279,9 +297,10 @@ function render() {
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
   els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";
-  els.label.textContent = editingId ? "Editing a line" : "New line";
-  els.cancel.disabled = !editingId;
-  els.save.textContent = editingId ? "Save" : "Add";
+  const editing = editingId || editingLap;
+  els.label.textContent = editingLap ? "Editing a task" : editingId ? "Editing a line" : "New line";
+  els.cancel.disabled = !editing;
+  els.save.textContent = editing ? "Save" : "Add";
 }
 
 // Tick or untick. A change after sending means the laptop has to hear it again.
@@ -292,8 +311,15 @@ function toggleOwn(id) {
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
+  if (l.done) finish("own:" + id, () => toggleOwn(id));
   render();
   renderSuggest();
+}
+
+// A finished row stays visible for a moment (struck through), with an Undo; then it fades out.
+function finish(key, undo, message = "Marked done.") {
+  linger(key);
+  toast(message, { label: "Undo", run: undo });
 }
 
 function toggleLaptop(id) {
@@ -302,26 +328,28 @@ function toggleLaptop(id) {
   e.done = !e.done;
   state.sentDone = state.sentDone.filter((x) => x !== e.id);
   persist();
+  if (e.done) finish("laptop:" + id, () => toggleLaptop(id));
   render();
 }
 
 // What the phone changed on laptop entries since the laptop last sent them: Waiting, Important, snooze.
-const FIELD = { waiting: "status", important: "important", snooze: "snooze" };
 function lapChanges() {
   const out = [];
   for (const e of state.laptop.entries) {
     if (e.done) continue; // a ticked entry is closed on the laptop; its other changes do not matter
-    if (e.waiting !== e.base.waiting) out.push({ id: e.id, field: "status", value: e.waiting ? "waiting" : "open" });
+    // Status goes last: a dropped entry is closed on the laptop, which then skips later changes to it.
+    if (e.text !== e.base.text) out.push({ id: e.id, field: "text", value: e.text });
     if (e.important !== e.base.important) out.push({ id: e.id, field: "important", value: e.important ? "1" : "0" });
     if ((e.snooze || null) !== (e.base.snooze || null)) out.push({ id: e.id, field: "snooze", value: e.snooze ? String(e.snooze) : "" });
+    if (e.status !== e.base.status) out.push({ id: e.id, field: "status", value: e.status });
   }
   return out;
 }
 
-// ---- actions on a laptop entry: Waiting, Important, snooze (the row's ⋯ button)
+// ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
 function change(e, prop, value) {
   e[prop] = value;
-  const key = `${e.id}:${FIELD[prop]}`;
+  const key = `${e.id}:${prop}`;
   state.sentMarks = state.sentMarks.filter((k) => k !== key); // changed after sending: the laptop has to hear it again
   persist();
   render();
@@ -331,10 +359,11 @@ function change(e, prop, value) {
 function openActions(id) {
   const e = state.laptop.entries.find((x) => String(x.id) === id);
   if (!e) return;
-  const button = (label, on, run) => {
+  const button = (label, on, run, cls = "") => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label;
+    b.className = cls;
     b.classList.toggle("on", on);
     b.addEventListener("click", run);
     return b;
@@ -342,15 +371,45 @@ function openActions(id) {
   const head = document.createElement("h3");
   head.textContent = "Snooze";
   const nowSecs = Math.floor(Date.now() / 1000);
+  const dropped = e.status === "dropped";
   els.actTitle.textContent = e.text;
+  const doneButton = button(e.done ? "Done (tap to reopen)" : "Mark done", e.done, () => { els.actSheet.hidden = true; toggleLaptop(id); }, e.done ? "" : "primary");
+  // A done entry is closed on the laptop, so only reopening makes sense.
+  if (e.done) {
+    els.actBody.replaceChildren(doneButton);
+    els.actSheet.hidden = false;
+    return;
+  }
   els.actBody.replaceChildren(
-    button(e.waiting ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.waiting, () => change(e, "waiting", !e.waiting)),
+    doneButton,
+    button("Edit text", false, () => startEditLap(id)),
+    ...(dropped ? [button("Dropped (tap to bring back)", true, () => change(e, "status", "open"))] : [
+      button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting")),
+    ]),
     button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important)),
     head,
     ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
     ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
+    ...(dropped ? [] : [button("Drop task", false, () => {
+      const was = e.status;
+      linger("laptop:" + id);
+      change(e, "status", "dropped");
+      toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
+    }, "danger")]),
   );
   els.actSheet.hidden = false;
+}
+
+function startEditLap(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e) return;
+  editingId = null;
+  editingLap = id;
+  els.actSheet.hidden = true;
+  els.field.value = e.text;
+  render();
+  els.field.focus();
+  renderSuggest();
 }
 els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 
@@ -396,7 +455,8 @@ function lastToken() {
 }
 
 function renderSuggest() {
-  const t = lastToken();
+  const t = editingLap ? null : lastToken(); // a laptop task line has no tag syntax
+
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
   const hits = t
     ? pool.filter((n) => !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
@@ -433,6 +493,7 @@ function startEdit(id) {
 
 function stopEdit() {
   editingId = null;
+  editingLap = null;
   els.field.value = "";
   render();
   renderSuggest();
@@ -442,6 +503,19 @@ els.form.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = clean(els.field.value);
   if (!text) return;
+  if (editingLap) {
+    const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
+    if (e && e.text !== text) {
+      e.text = text;
+      state.sentMarks = state.sentMarks.filter((k) => k !== `${e.id}:text`);
+    }
+    editingLap = null;
+    persist();
+    els.field.value = "";
+    render();
+    renderSuggest();
+    return;
+  }
   if (editingId) {
     const l = state.lines.find((x) => x.id === editingId);
     if (l) {
@@ -480,8 +554,9 @@ els.list.addEventListener("pointermove", (e) => {
   if (!drag.moved && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
   if (Math.abs(dx) > 8) {
     drag.moved = true;
-    drag.dx = Math.min(0, dx);
+    drag.dx = dx;
     drag.li.classList.add("dragging");
+    drag.li.classList.toggle("swipe-ready", dx > 90 && !drag.li.classList.contains("done"));
     drag.li.style.transform = `translateX(${drag.dx}px)`;
   }
 });
@@ -489,7 +564,7 @@ function endDrag(cancelled) {
   if (!drag) return;
   const { li, dx, moved, box, more } = drag;
   drag = null;
-  li.classList.remove("dragging");
+  li.classList.remove("dragging", "swipe-ready");
   li.style.transform = "";
   if (cancelled) return;
   const own = li.dataset.kind === "own";
@@ -499,6 +574,10 @@ function endDrag(cancelled) {
     else if (box || li.classList.contains("done")) toggleOwn(li.dataset.id);
     else startEdit(li.dataset.id);
   } else if (dx < -90 && own) removeLine(li.dataset.id);
+  else if (dx > 90 && !li.classList.contains("done") && !li.classList.contains("dropped")) {
+    if (own) toggleOwn(li.dataset.id);
+    else toggleLaptop(li.dataset.id);
+  }
 }
 els.list.addEventListener("pointerup", () => endDrag(false));
 els.list.addEventListener("pointercancel", () => endDrag(true));
@@ -565,6 +644,8 @@ async function dropSent() {
   const sentMarks = new Set(state.sentMarks);
   const marked = lapChanges().filter((c) => sentMarks.has(`${c.id}:${c.field}`));
   const markedIds = new Set(marked.map((c) => c.id));
+  // A dropped task leaves the phone once the laptop has it.
+  const goneDropped = state.laptop.entries.filter((e) => e.status === "dropped" && marked.some((c) => c.id === e.id && c.field === "status"));
   if (!gone.length && !goneDone.length && !marked.length) return;
   const ticked = gone.filter((l) => l.done).length;
   const what = [gone.length ? plural(gone.length, "line") + " imported" + (ticked ? ` (${ticked} done)` : "") : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : "", markedIds.size ? plural(markedIds.size, "entry") + " updated" : ""].filter(Boolean).join(" and ");
@@ -572,11 +653,11 @@ async function dropSent() {
   const at = Date.now();
   state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
   state.lines = state.lines.filter((l) => !sent.has(l.id));
-  state.laptop.entries = state.laptop.entries.filter((e) => !goneDone.includes(e));
+  state.laptop.entries = state.laptop.entries.filter((e) => !goneDone.includes(e) && !goneDropped.includes(e));
   // What the laptop now has becomes the new starting point for the next change.
   for (const c of marked) {
     const e = state.laptop.entries.find((x) => x.id === c.id);
-    if (e) for (const prop of Object.keys(FIELD)) if (FIELD[prop] === c.field) e.base[prop] = e[prop];
+    if (e) e.base[c.field] = e[c.field];
   }
   state.sent = [];
   state.sentDone = [];
@@ -678,10 +759,10 @@ function applyOutbox(o) {
   // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
   const incoming = o.entries.map((e) => {
     const was = old.get(e.id);
-    const base = { waiting: !!e.waiting, important: !!e.important, snooze: e.snooze || null };
+    const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text };
     const cur = { ...base };
     if (was) for (const k of Object.keys(base)) if (was[k] !== was.base[k]) cur[k] = was[k];
-    return { id: e.id, text: e.text, due: e.due, done: was?.done === true, ...cur, base };
+    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));

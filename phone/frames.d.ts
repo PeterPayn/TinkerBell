@@ -2,7 +2,7 @@ export const FRAME_DATA_CHARS: number;
 export type PhoneLine = { id: string; text: string; created: number; done?: number | null };
 export type OutName = { name: string; color: string | null };
 export type OutEntry = { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null };
-export type PhoneChange = { id: number; field: "status" | "important" | "snooze"; value: string };
+export type PhoneChange = { id: number; field: "status" | "important" | "snooze" | "text"; value: string };
 export type Outbox = { tags: OutName[]; persons: OutName[]; entries: OutEntry[] };
 export function encodeBatch(lines: PhoneLine[], dataChars?: number, done?: number[], changes?: PhoneChange[]): Promise<{ batch: string; frames: string[] }>;
 export function encodeOutbox(outbox: Outbox, dataChars?: number): Promise<{ batch: string; frames: string[] }>;
