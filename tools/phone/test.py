@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Test the Pocket Spark phone page in headless Chrome, as a phone: touch screen, 360x800 CSS px (a 1080x2400 phone at 3x).
+
+Usage: python3 -I tools/phone/test.py [OUT_DIR]        (default OUT_DIR /tmp/ps-shots)
+
+What it does: serves phone/ on a free local port, seeds the page's local storage with fixed fake data
+(Avengers, same as the demo data), drives real pointer events (taps, swipes), checks the result in the
+DOM and in the saved state, and saves screenshots. Exit code 1 if a check fails or the page raised an error.
+The camera (Send and Get by QR) cannot run here; see docs/recipes/test-phone-app.md.
+"""
+import functools, http.server, json, os, shutil, sys, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "phone")
+OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/ps-shots"
+KEY = "pocketspark.v1"
+NOW = 1_800_000_000_000  # a fixed "created" time (ms); the page's own clock is the real one
+
+SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open"}
+
+
+def seed():
+    def own(i, text, done=None):
+        return {"id": f"line000{i}", "text": text, "created": NOW + i, "done": done}
+    def lap(i, text, status="open", imp=False):
+        cur = {"status": status, "important": imp, "snooze": None, "text": text}
+        return {"id": i, "due": None, "done": False, **cur, "base": dict(cur)}
+    return {
+        "settings": SETTINGS, "notes": {}, "sent": [], "sentDone": [], "sentMarks": [], "dropped": [],
+        "lines": [
+            own(1, "Call Nick Fury about the briefing #shield"),
+            own(2, "Buy shawarma for the team #home #important"),
+            own(3, "Plan the Q1 review +tony #due:fri"),
+            own(4, "Order new shield polish #shield", done=NOW),
+        ],
+        "laptop": {"tags": ["shield", "home"], "persons": ["tony"],
+                   "entries": [lap(101, "Send invoice to Stark Industries", imp=True), lap(102, "Wait for Thor to answer", "waiting")]},
+    }
+
+
+failures = []
+page_errors = []
+
+
+def check(name, ok, extra=""):
+    print(("ok   " if ok else "FAIL ") + name + (f"  [{extra}]" if extra and not ok else ""))
+    if not ok:
+        failures.append(name)
+
+
+def state(page):
+    return page.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))")
+
+
+def texts(page):
+    return page.eval_on_selector_all("#list li", "els => els.filter(e => !e.classList.contains('leaving')).map(e => e.querySelector('.text').innerText.replace(/\\s+/g,' ').trim())")
+
+
+def row(page, text):
+    return page.locator("#list li:not(.leaving)", has_text=text).first
+
+
+def swipe(page, text, dx, hold=False):
+    """Drag a row sideways with real pointer events. hold=True leaves the finger down (for a screenshot)."""
+    box = row(page, text).bounding_box()
+    x, y = box["x"] + box["width"] * 0.5, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y, steps=10)
+    if not hold:
+        page.mouse.up()
+
+
+def shot(page, name):
+    os.makedirs(OUT, exist_ok=True)
+    page.screenshot(path=os.path.join(OUT, name + ".png"))
+
+
+def menu(page, label):
+    page.click("#menu-btn")
+    page.wait_for_timeout(300)
+    page.locator("#drawer-body button", has_text=label).first.click()
+    page.wait_for_timeout(350)
+
+
+def fresh(browser, base, settings=None):
+    ctx = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True,
+                              color_scheme="dark", service_workers="block")
+    data = seed()
+    if settings:
+        data["settings"] = {**SETTINGS, **settings}
+    ctx.add_init_script(f"if (!localStorage.getItem('{KEY}')) localStorage.setItem('{KEY}', {json.dumps(json.dumps(data))});")
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and page_errors.append(m.text))
+    page.goto(base)
+    page.wait_for_timeout(400)
+    return ctx, page
+
+
+def main():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    handler = functools.partial(Quiet, directory=ROOT)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+    chrome = next((shutil.which(c) for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
+
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+
+        # --- list, header
+        ctx, page = fresh(b, base)
+        t = texts(page)
+        check("list: 3 open phone lines + 2 laptop tasks", len(t) == 5, str(t))
+        check("header: logo and menu button", page.is_visible(".logo") and page.is_visible("#menu-btn"))
+        shot(page, "01-list")
+        check("header: the title stays on one line", page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 30)
+        ctx.close()
+
+        # --- header with the "Sent: did it work?" chip (the longest thing the header can hold)
+        ctx, page = fresh(b, base)
+        page.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); s.sent = ['line0001', 'line0002']; localStorage.setItem('{KEY}', JSON.stringify(s)); }})()")
+        page.reload()
+        page.wait_for_timeout(400)
+        check("header with chip: title on one line, nothing overflows",
+              page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 30
+              and page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        shot(page, "14-header-sent-chip")
+
+        # --- menu order and views
+        page.click("#menu-btn")
+        page.wait_for_timeout(350)
+        heads = page.eval_on_selector_all("#drawer-body h3", "e => e.map(x => x.textContent)")
+        check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Tags", "Laptop"], str(heads))
+        items = page.eval_on_selector_all("#drawer-body .item", "e => e.map(x => x.firstChild.textContent)")
+        check("menu has Dropped, Settings, Help, About", all(x in items for x in ("Dropped", "Settings", "Help", "About")), str(items))
+        check("menu: Settings, Help and About are on screen without scrolling",
+              page.evaluate("[...document.querySelectorAll('.drawer-foot .item')].every(b => b.getBoundingClientRect().bottom <= innerHeight)"))
+        shot(page, "02-menu")
+        page.locator("#drawer-body button", has_text="Done").first.click()
+        page.wait_for_timeout(350)
+        check("menu: Done view shows the done line", texts(page) == ["Order new shield polish #shield Phone"] or len(texts(page)) == 1, str(texts(page)))
+        ctx.close()
+
+        # --- swipe right = done, with joy
+        ctx, page = fresh(b, base)
+        swipe(page, "Buy shawarma", 120, hold=True)
+        page.wait_for_timeout(250)
+        check("swipe right hint: row is ready", page.locator("li.swipe-ready").count() == 1)
+        shot(page, "03-swipe-right-hint")
+        page.mouse.up()
+        page.wait_for_timeout(200)
+        st = state(page)
+        check("swipe right: line is done", next(l for l in st["lines"] if "shawarma" in l["text"])["done"])
+        check("swipe right: sparks", page.locator(".spark").count() > 0)
+        toast = page.inner_text("#toast")
+        check("swipe right: friendly toast with Undo", "Undo" in toast and "Marked done" not in toast, toast)
+        shot(page, "04-celebrate")
+        page.wait_for_timeout(2300)
+        check("swipe right: row leaves the Open view", not any("shawarma" in x for x in texts(page)))
+        ctx.close()
+
+        # --- swipe left = drop (phone line), undo
+        ctx, page = fresh(b, base)
+        before = page.inner_text("#send")
+        swipe(page, "Call Nick Fury", -120, hold=True)
+        page.wait_for_timeout(250)
+        check("swipe left hint: row is ready", page.locator("li.drop-ready").count() == 1)
+        shot(page, "05-swipe-left-hint")
+        page.mouse.up()
+        page.wait_for_timeout(700)
+        st = state(page)
+        line = next(l for l in st["lines"] if "Nick Fury" in l["text"])
+        check("swipe left: phone line dropped, not deleted", bool(line.get("drop")) and len(st["lines"]) == 4)
+        check("swipe left: row gone from Open", not any("Nick Fury" in x for x in texts(page)))
+        check("swipe left: not counted for sending", page.inner_text("#send") != before, f"{before} -> {page.inner_text('#send')}")
+        menu(page, "Dropped")
+        check("Dropped view lists it", any("Nick Fury" in x for x in texts(page)), str(texts(page)))
+        shot(page, "06-dropped-view")
+        # bring it back through the task view
+        row(page, "Nick Fury").locator(".text").click()
+        page.wait_for_timeout(350)
+        check("task view of a dropped line: bring-back button", "bring back" in page.inner_text("#fc-done"), page.inner_text("#fc-done"))
+        page.click("#fc-done")
+        page.wait_for_timeout(300)
+        check("bring back: line is open again", not next(l for l in state(page)["lines"] if "Nick Fury" in l["text"]).get("drop"))
+        ctx.close()
+
+        # --- swipe left on a laptop task = drop, travels as status
+        ctx, page = fresh(b, base)
+        swipe(page, "Send invoice", -120)
+        page.wait_for_timeout(500)
+        e = next(x for x in state(page)["laptop"]["entries"] if x["id"] == 101)
+        check("swipe left on laptop task: status dropped", e["status"] == "dropped", e["status"])
+        check("swipe left on laptop task: Undo offered", "Undo" in page.inner_text("#toast"))
+        page.locator("#toast button").click()
+        page.wait_for_timeout(300)
+        e = next(x for x in state(page)["laptop"]["entries"] if x["id"] == 101)
+        check("Undo: laptop task open again", e["status"] == "open", e["status"])
+        ctx.close()
+
+        # --- task view: tags, notes, done, edit
+        ctx, page = fresh(b, base)
+        row(page, "Plan the Q1 review").locator(".text").click()
+        page.wait_for_timeout(350)
+        check("tap row opens the task view", page.is_visible("#focus") and "Plan the Q1 review" in page.inner_text("#fc-text"))
+        page.fill("#fc-tag", "work")
+        page.click("#fc-tagform button")
+        page.wait_for_timeout(200)
+        check("task view: tag added", page.locator("#fc-tags .chip-tag", has_text="#work").count() == 1)
+        check("task view: tag is in the saved line", "#work" in next(l for l in state(page)["lines"] if "Q1" in l["text"])["text"])
+        page.locator("#fc-tags .chip-tag", has_text="#work").click()
+        page.wait_for_timeout(200)
+        check("task view: tag removed", page.locator("#fc-tags .chip-tag").count() == 0)
+        page.fill("#fc-note", "Agenda: budget, hiring")
+        page.wait_for_timeout(200)
+        shot(page, "07-task-view-own")
+        page.reload()
+        page.wait_for_timeout(400)
+        check("note survives a reload", any("note" in x for x in texts(page)), str(texts(page)))
+        row(page, "Plan the Q1 review").locator(".text").click()
+        page.wait_for_timeout(350)
+        check("note text is back in the task view", page.input_value("#fc-note") == "Agenda: budget, hiring")
+        page.click("#fc-done")
+        page.wait_for_timeout(350)
+        check("Mark done in the task view: view closes, line is done", not page.is_visible("#focus") and next(l for l in state(page)["lines"] if "Q1" in l["text"])["done"])
+        ctx.close()
+
+        ctx, page = fresh(b, base)
+        row(page, "Wait for Thor").locator(".text").click()
+        page.wait_for_timeout(350)
+        shot(page, "08-task-view-laptop")
+        check("laptop task view: Waiting and snooze shown, no tag field", page.is_visible("#fc-wait") and not page.is_visible("#fc-tagform"))
+        ctx.close()
+
+        # --- settings: theme
+        ctx, page = fresh(b, base)
+        menu(page, "Settings")
+        check("settings screen opens", page.is_visible("#settings") and "Settings" in page.inner_text("#settings h2"))
+        shot(page, "09-settings-dark")
+        page.click('#st-theme button[data-theme="light"]')
+        page.wait_for_timeout(300)
+        check("light theme is set", page.evaluate("document.documentElement.dataset.theme") == "light")
+        shot(page, "10-settings-light")
+        page.click("#st-back")
+        page.wait_for_timeout(300)
+        shot(page, "11-list-light")
+        page.reload()
+        page.wait_for_timeout(400)
+        check("theme survives a reload", page.evaluate("document.documentElement.dataset.theme") == "light")
+        # celebration off: plain word, no sparks
+        menu(page, "Settings")
+        page.uncheck("#st-celebrate")
+        page.click("#st-back")
+        page.wait_for_timeout(300)
+        swipe(page, "Buy shawarma", 120)
+        page.wait_for_timeout(250)
+        check("celebration off: plain toast, no sparks", "Marked done" in page.inner_text("#toast") and page.locator(".spark").count() == 0, page.inner_text("#toast"))
+        ctx.close()
+
+        # --- delete dropped lines (settings)
+        ctx, page = fresh(b, base)
+        swipe(page, "Call Nick Fury", -120)
+        page.wait_for_timeout(600)
+        menu(page, "Settings")
+        page.click("#st-clear-dropped")
+        page.wait_for_timeout(300)
+        page.click("#ask-yes")
+        page.wait_for_timeout(300)
+        check("Delete dropped lines removes only them", len(state(page)["lines"]) == 3)
+        ctx.close()
+
+        # --- help and about
+        ctx, page = fresh(b, base)
+        menu(page, "Help")
+        check("help opens", "drop a task" in page.inner_text("#help").lower())
+        shot(page, "12-help")
+        page.click("#help-close")
+        page.wait_for_timeout(300)
+        menu(page, "About")
+        check("about names the maker", "PeterPain Studios - Gunther Berthold" in page.inner_text("#about"))
+        shot(page, "13-about")
+        ctx.close()
+
+        b.close()
+
+    srv.shutdown()
+    for e in page_errors:
+        print("PAGE ERROR", e)
+    print(f"\n{len(failures)} failed, {len(page_errors)} page errors. Screenshots: {OUT}")
+    sys.exit(1 if failures or page_errors else 0)
+
+
+main()

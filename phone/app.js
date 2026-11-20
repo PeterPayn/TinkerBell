@@ -1138,23 +1138,34 @@ function renderDrawer() {
   const tags = [...tagCount].sort((a, b) => a[0].localeCompare(b[0]));
   const toSend = Number(/\((\d+)\)/.exec(els.send.textContent)?.[1] || 0);
 
-  els.drawerBody.replaceChildren(
-    top,
-    head("Task list"),
+  // The task list is a compact grid; the App section stays pinned at the bottom, so Settings, Help and About never scroll away.
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  grid.append(
     ...views.map(([v, label, n]) => item(label, n, pure && !filter.imp && filter.status === v, () => showView({ status: v }))),
     item("Important", items.filter((it) => open(it) && it.important).length, filter.imp && !filter.tag && filter.source === "all" && !filter.due && !filter.q, () => showView({ imp: true })),
+  );
+  const scroll = document.createElement("div");
+  scroll.className = "drawer-scroll";
+  scroll.append(
+    head("Task list"),
+    grid,
     head("Tags"),
     ...(tags.length
       ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
       : [Object.assign(document.createElement("p"), { className: "none", textContent: "No tags yet. Type #tag in a line." })]),
     head("Laptop"),
-    item(toSend ? `Send to laptop` : "Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
+    item("Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
     item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
-    head("App"),
+  );
+  const foot = document.createElement("div");
+  foot.className = "drawer-foot";
+  foot.append(
     item("Settings", null, false, () => { closeDrawer(); openSettings(); }),
     item("Help", null, false, () => { closeDrawer(); els.help.hidden = false; }),
     item("About", null, false, () => { closeDrawer(); openAbout(); }),
   );
+  els.drawerBody.replaceChildren(top, scroll, foot);
 }
 
 function openAbout() {
