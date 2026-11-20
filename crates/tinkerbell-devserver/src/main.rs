@@ -16,6 +16,7 @@ use time::format_description::well_known::Rfc3339;
 use tinkerbell_core::Db;
 use tinkerbell_core::api::dispatch;
 use tinkerbell_core::entry::{EntryPatch, Status};
+use tinkerbell_core::folder::FolderKind;
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const SEED: &str = include_str!("../seed.json");
@@ -25,6 +26,16 @@ const DAY: i64 = 86_400;
 struct Seed {
     tags: Vec<SeedTag>,
     entries: Vec<SeedEntry>,
+    #[serde(default)]
+    folders: Vec<SeedFolder>,
+}
+
+/// A sidebar folder with the names of the tags or persons filed in it.
+#[derive(Deserialize)]
+struct SeedFolder {
+    kind: FolderKind,
+    name: String,
+    members: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -101,6 +112,23 @@ fn seed(db: &mut Db, text: &str, now: i64) -> Result<()> {
         )?;
         if let Some(status) = e.status {
             db.set_status(id, status)?;
+        }
+    }
+    for f in &seed.folders {
+        let folder = db.create_folder(f.kind, &f.name)?;
+        for name in &f.members {
+            match f.kind {
+                FolderKind::Tag => {
+                    let tag = *tag_ids
+                        .get(name)
+                        .with_context(|| format!("unknown tag {name}"))?;
+                    db.set_tag_folder(tag, Some(folder))?;
+                }
+                FolderKind::Person => {
+                    let person = db.find_or_create_person(name)?;
+                    db.set_person_folder(person.id, Some(folder))?;
+                }
+            }
         }
     }
     db.set_clock(move || now);

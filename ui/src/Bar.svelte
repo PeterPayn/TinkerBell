@@ -31,7 +31,7 @@
   let due = $state<string | null>(null);
   // The full tag or person list opens from its "+N" button in its own small window above Spark
   // (popup.html), so Spark's window never changes size or moves (owner rule, 2026-11-19).
-  let popup = $state<{ kind: "tags" | "persons"; left: number } | null>(null);
+  let popup = $state<{ kind: "tags" | "persons" | "extras"; left: number } | null>(null);
   let allTags = $state<Tag[]>([]);
 
   // People work like tags, with a flat list. Chips switched on stay on for the
@@ -178,7 +178,7 @@
     return true;
   }
   const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
-  async function openPopup(kind: "tags" | "persons", event: MouseEvent) {
+  async function openPopup(kind: "tags" | "persons" | "extras", event: MouseEvent) {
     if (popup?.kind === kind) {
       closePopup();
       return;
@@ -186,6 +186,7 @@
     const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
     // Load first, so the list window opens at its real size, not empty.
     if (kind === "tags") allTags = (await api.listTags().catch(() => [])).filter((x) => !x.hidden);
+    if (kind === "extras") await loadDueSteps();
     popup = { kind, left };
     sendList(left);
   }
@@ -197,16 +198,24 @@
   }
   // What the list window shows: every tag or person, the active ones lit.
   const listItems = () =>
-    popup?.kind === "tags"
-      ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t) }))
-      : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
+    popup?.kind === "extras"
+      ? [
+          { id: 1, name: "Review", color: null, on: onInbox },
+          ...EXTRA_DUES.map((d, i) => ({ id: i + 2, name: d.label, color: null, on: dueSteps[i] != null && shownDue === dueSteps[i] })),
+        ]
+      : popup?.kind === "tags"
+        ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t) }))
+        : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
   const sendList = (left?: number) => {
     if (popup) api.listShow(popup.kind, listItems(), left).catch(() => {});
   };
   // A click in the list window switches that tag or person; the list then shows the new state.
   onMount(() =>
     onListPick((p) => {
-      if (p.kind === "tags") {
+      if (p.kind === "extras") {
+        if (p.id === 1) toggleInbox();
+        else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
+      } else if (p.kind === "tags") {
         const t = allTags.find((x) => x.id === p.id);
         if (t) toggle(t);
       } else {
@@ -216,25 +225,30 @@
     }),
   );
   $effect(() => {
-    void [popup, allTags, personChips, activeTags, activePersons];
+    void [popup, allTags, personChips, activeTags, activePersons, onInbox, shownDue, dueSteps];
     sendList();
   });
 
-  // The local date, then the due choices the Due chip walks through.
-  const DUE_STEPS = ["today", "tomorrow", "mon"];
-  async function cycleDue() {
-    input?.focus();
+  // The due choices of the "▾" list: Today, Tomorrow, Monday, as dates for the local day.
+  const EXTRA_DUES = [{ label: "Due today", word: "today" }, { label: "Due tomorrow", word: "tomorrow" }, { label: "Due Monday", word: "mon" }];
+  let dueSteps = $state<(string | null)[]>([]);
+  async function loadDueSteps() {
     const today = dayKey(await api.now());
-    const steps = await Promise.all(DUE_STEPS.map((w) => api.parseDue(w, today)));
+    dueSteps = await Promise.all(EXTRA_DUES.map((d) => api.parseDue(d.word, today)));
+  }
+  // Sets (or clears, with null) the due date: of the entry shown, else of the next entry.
+  function setDue(date: string | null) {
+    input?.focus();
     if (viewing) {
-      const cur = shownDue;
-      const k = cur === null ? -1 : steps.indexOf(cur);
-      const next = cur === null ? steps[0] : k >= 0 && k < steps.length - 1 ? steps[k + 1] : null;
-      onEntry((id) => api.updateEntry(id, { follow_up_at: next === null ? null : fromInputDate(next) }));
+      onEntry((id) => api.updateEntry(id, { follow_up_at: date === null ? null : fromInputDate(date) }));
       return;
     }
-    const at = due === null ? -1 : steps.indexOf(due);
-    due = due === null ? steps[0] : at >= 0 && at < steps.length - 1 ? steps[at + 1] : null;
+    due = date;
+  }
+  function toggleInbox() {
+    if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return;
+    inbox = !inbox;
+    input?.focus();
   }
   function dueText(date: string): string {
     const [y, m, d] = date.split("-").map(Number);
@@ -791,20 +805,15 @@
   });
 </script>
 
-<!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
+<!-- Smart tags: fixed, left of the topic tags, each with an icon. Private and Important stay on until clicked off. Inbox and the due date sit behind the "▾" button (a list above Spark), which lights up while one is set; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" data-help="smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in Review" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Review
-  </button>
   <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
   </button>
   <button type="button" class="chip smart" data-help="smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
-  <button type="button" class="chip smart duechip" data-help="smart" class:on={shownDue !== null && (viewing || due !== null)} class:once={!viewing && typedDue !== null && due === null} title="Due date for the next entry: click to step Today, Tomorrow, Monday, off. Or type #due:fri" onmousedown={(e) => e.preventDefault()} onclick={cycleDue}>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{shownDue ? dueText(shownDue) : "Due"}
-  </button>
+  <button type="button" class="chip smart plus" data-help="smart" class:on={onInbox || shownDue !== null} class:once={(typedInbox && !onInbox) || (!viewing && typedDue !== null && due === null)} title={onInbox || shownDue !== null ? `More: ${[onInbox ? "Inbox" : "", shownDue ? "due " + dueText(shownDue) : ""].filter(Boolean).join(", ")}` : "More: Inbox, due date"} aria-label="More: Inbox, due date" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("extras", e)}>▾</button>
   {#if typedEvery}
     <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
   {/if}
@@ -888,8 +897,8 @@
         {#each visibleRow as t (t.id)}
           <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if visibleRow.length < row.length}
-          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{row.length - visibleRow.length}</button>
+        {#if visibleRow.length < chips.length}
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{chips.length - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
@@ -907,7 +916,6 @@
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
         {/each}
-        <button type="button" class="chip more" data-help="capture" title="All tags" aria-label="All tags" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>▾</button>
       </div>
     {/if}
     <div class="flags">
