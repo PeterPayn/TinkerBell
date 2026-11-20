@@ -8,8 +8,8 @@ import { dayKey, fromInputDate } from "./snooze";
 /** Every imported phone line gets this tag and the Review flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "FromPhone";
 
-/** What the Phone screen shows after a scan: the receipt code (the phone shows the same one) and the new tasks. */
-export type Received = { code: string; titles: string[] };
+/** What the Phone screen shows after a scan: a big green Received with the counts, or a red Incomplete with the reason, plus the new tasks. */
+export type Received = { ok: boolean; headline: string; problem: string; titles: string[] };
 
 /**
  * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).

@@ -1,5 +1,5 @@
 import qrcode from "./qr.js";
-import { encodeSync, FrameCollector, receiptCode } from "./frames.js";
+import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
 
 const KEY = "pocketspark.v1";
@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   list: $("list"), empty: $("empty"), form: $("form"), field: $("field"), save: $("save"),
   label: $("mode-label"), cancel: $("cancel-edit"), send: $("send"), clearSent: $("clear-sent"),
-  toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrInfo: $("qr-info"),
+  toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrCount: $("qr-count"), qrInfo: $("qr-info"),
   done: $("done"), closeSheet: $("close-sheet"),
   get: $("get"), suggest: $("suggest"),
   fOpen: $("f-open"), fWaiting: $("f-waiting"), fDone: $("f-done"), fAll: $("f-all"), fMore: $("f-more"), fSheet: $("filter-sheet"),
@@ -15,7 +15,7 @@ const els = {
   actSheet: $("act-sheet"), actTitle: $("act-title"), actBody: $("act-body"), actClose: $("act-close"), fClear: $("f-clear"), fClose: $("f-close"),
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
   scanInfo: $("scan-info"), scanClose: $("scan-close"),
-  ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
+  ask: $("ask"), askHead: $("ask-head"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
   menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
@@ -73,7 +73,7 @@ function load() {
       notes,
       lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
-      sentCode: typeof o?.sentCode === "string" ? o.sentCode : "",
+      sentWhat: typeof o?.sentWhat === "string" ? o.sentWhat : "",
       sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
       sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
@@ -138,8 +138,11 @@ function hideToast() {
 }
 
 // ---- confirm popup (no browser dialogs)
-function ask(text, yesLabel, noLabel = "Cancel") {
+function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
   return new Promise((resolve) => {
+    els.askHead.textContent = head;
+    els.askHead.hidden = !head;
+    els.askHead.className = tone;
     els.askText.textContent = text;
     els.askText.style.whiteSpace = "pre-line";
     els.askYes.textContent = yesLabel;
@@ -749,11 +752,12 @@ async function openSheet() {
   const lines = sendable();
   const tasks = lapTasks();
   if (!lines.length && !tasks.length) return;
-  const { batch, frames } = await encodeSync(
+  const { frames } = await encodeSync(
     lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
     tasks,
   );
-  state.sentCode = receiptCode(batch); // the laptop shows the same code when it has everything
+  const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
+  state.sentWhat = what; // the PC answers Received with the same counts
   state.sent = lines.map((l) => l.id);
   state.sentAt = Object.fromEntries(lines.map((l) => [l.id, lineAt(l)]));
   state.sentTasks = tasks.map(({ id, text, state: st, important, snooze, note }) => ({ id, snap: { text, state: st, important, snooze, note } }));
@@ -765,9 +769,8 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
-    els.qrInfo.textContent = `${what} · code ${state.sentCode} · ` +
-      (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
+    els.qrCount.textContent = what;
+    els.qrInfo.textContent = frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code";
     i = (i + 1) % frames.length;
   };
   show();
@@ -790,8 +793,8 @@ async function dropSent() {
   const gone = state.lines.filter((l) => sent.has(l.id));
   const tasks = state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id));
   if (!gone.length && !tasks.length) return;
-  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(" and ");
-  if (!(await ask(`The PC should show code ${state.sentCode}: ${what}.\nIf it asked you to decide, answer Not yet.`, "Yes, same code", "Not yet"))) return;
+  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
+  if (!(await ask("Did the PC say Received with these counts?\nIf it said Incomplete or asked you to decide, answer Not yet.", "Yes, it did", "Not yet", `Sent: ${state.sentWhat || what}`))) return;
   // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
   for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
   const stamp = Math.floor(Date.now() / 1000);
@@ -808,7 +811,7 @@ async function dropSent() {
     e.mod = stamp; // the laptop's change time is now at or before this
   }
   state.sent = [];
-  state.sentCode = "";
+  state.sentWhat = "";
   state.sentAt = {};
   state.sentTasks = [];
   persist();
@@ -891,7 +894,7 @@ async function scanTick() {
       els.scanInfo.textContent = "That code was damaged or not from the PC. Keep pointing, it tries again.";
     } else if (r.status === "done") {
       closeScan();
-      applyOutbox(r.outbox, receiptCode(r.batch));
+      applyOutbox(r.outbox);
     }
   } finally {
     scanBusy = false;
@@ -900,7 +903,7 @@ async function scanTick() {
 
 // The laptop's lists replace the phone's. Entries stay on the phone until ticked and confirmed,
 // so one the laptop no longer lists (confirmed there) is kept; ticks are kept too.
-function applyOutbox(o, code) {
+function applyOutbox(o) {
   const old = new Map(state.laptop.entries.map((e) => [e.id, e]));
   // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
   const incoming = o.entries.map((e) => {
@@ -925,13 +928,15 @@ function applyOutbox(o, code) {
   if (incoming.length && filter.status === "done") filter.status = "open";
   render();
   renderSuggest();
-  // A summary of what arrived, with the code the laptop shows too.
+  // A big green Received with the entry count the PC showed before, then a short summary.
   const newOnes = incoming.filter((e) => !old.has(e.id)).map((e) => `• ${e.text.length > 40 ? e.text.slice(0, 39) + "…" : e.text}`);
   const more = fresh > 5 ? [`… and ${fresh - 5} more`] : [];
   ask(
-    [`Received from the PC, code ${code}:`, `${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more].join("\n"),
+    [`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more].join("\n"),
     "Got it",
     "",
+    `Received: ${plural(o.entries.length, "entry", "entries")}`,
+    "ok",
   );
 }
 

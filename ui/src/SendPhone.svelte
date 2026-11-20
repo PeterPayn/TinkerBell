@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import qrcode from "../../phone/qr.js";
-  import { encodeOutbox, receiptCode } from "../../phone/frames.js";
+  import { encodeOutbox } from "../../phone/frames.js";
   import { sendFx } from "./lib/phonefx";
   import { api, type Outbox } from "./lib/api";
 
@@ -9,7 +9,6 @@
   // Pocket Spark's camera. The transfer is one way, so TinkerBell asks afterwards whether the phone
   // got the entries and what to do with them here (docs/phone-capture.md).
   let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string) => void; inline?: boolean } = $props();
-  let code = $state("");
 
   let box = $state<Outbox | null>(null);
   let svg = $state("");
@@ -25,8 +24,7 @@
     try {
       await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
       box = await api.phoneOutbox();
-      const { batch, frames } = await encodeOutbox(box);
-      code = receiptCode(batch);
+      const { frames } = await encodeOutbox(box);
       let i = 0;
       const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
       const show = () => {
@@ -75,11 +73,11 @@
   {#if step === "qr"}
     <div class="qr-view" aria-hidden="true">{@html svg}</div>
     <p class="d-note qr-info">{failure || info}</p>
-    {#if code}
-      <div class="receipt-box">
-        <span class="receipt-label">Receipt code</span>
-        <b class="receipt-code">{code}</b>
-        <span class="receipt-hint">The phone shows the same code once it has everything.</span>
+    {#if box}
+      <div class="count-box">
+        <span class="count-label">Sending</span>
+        <b class="count-big">{plural(entries.length, "entry", "entries")}</b>
+        <span class="count-hint">The phone answers Received with the same number.</span>
       </div>
     {/if}
     {#if box && box.private_skipped > 0}
@@ -91,7 +89,7 @@
       <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>
     </div>
   {:else}
-    <p class="d-note">Did the phone get {plural(entries.length, "entry", "entries")}? It should show the code <b>{code}</b>.</p>
+    <p class="d-note">Did the phone get {plural(entries.length, "entry", "entries")}? It should say <b>Received: {plural(entries.length, "entry", "entries")}</b>.</p>
     <div class="confirm-btns">
       <button type="button" class="chip" onclick={onclose}>Not yet</button>
       <button type="button" class="chip" onclick={() => confirm(false)}>Yes, keep them here</button>

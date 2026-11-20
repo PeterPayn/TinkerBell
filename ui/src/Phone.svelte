@@ -18,8 +18,8 @@
   })();
 
   // The Phone screen: what the phone link does, the two ways to use it, and a big stage where the QR code
-  // or the camera shows. After a scan the received tasks stay here for review, with the receipt code the
-  // phone shows too, so you know when it is safe to delete them there.
+  // or the camera shows. After a scan the received tasks stay here for review, under a big green Received
+  // (or a red Incomplete), so you know at a glance whether the phone may answer Yes.
   let { onchange, say, onshow }: { onchange: () => void; say: (message: string) => void; onshow: () => void } = $props();
 
   const KEY = "tinkerbell.phone.last";
@@ -136,8 +136,8 @@
       <p class="d-note">Get the phone app: scan this with the phone camera.</p>
     </div>
     <div class="phone-actions">
-      <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone{#if outCount !== null} ({outCount} {outCount === 1 ? "task" : "tasks"}){/if}</button>
-      <button type="button" class="chip on" aria-pressed={mode === "scan"} onclick={() => (mode = "scan")}>Scan phone entries</button>
+      <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => ((got = null), (mode = "send"))}>Send to phone{#if outCount !== null} ({outCount} {outCount === 1 ? "task" : "tasks"}){/if}</button>
+      <button type="button" class="chip on" aria-pressed={mode === "scan"} onclick={() => ((got = null), (mode = "scan"))}>Scan phone entries</button>
       <button type="button" class="chip phone-test" onclick={addTest}>Create test task for phone transfer</button>
     </div>
     {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
@@ -152,7 +152,10 @@
     {:else if mode === "result" && got}
       <div class="phone-panel recv">
         <header class="d-head"><span class="d-title">Received from the phone</span></header>
-        <p class="receipt">Receipt code <b>{got.code}</b>. The phone should show the same code. Then you can delete them there.</p>
+        <div class="got-box" class:bad={!got.ok} role="status">
+          <b class="got-head">{got.headline}</b>
+          <span class="got-note">{got.problem || "Answer Yes on the phone."}</span>
+        </div>
         <p class="d-note">{got.message}.</p>
         <ul class="recv-list" bind:this={list}>
           {#each got.titles as t, i (i)}<li class="recv-item" style:animation-delay="{i * 120}ms">{t}</li>{/each}
