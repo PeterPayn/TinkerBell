@@ -23,6 +23,7 @@
   import AddPopover from "./AddPopover.svelte";
   import Confirm from "./Confirm.svelte";
   import Scan from "./Scan.svelte";
+  import SendPhone from "./SendPhone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
@@ -61,6 +62,7 @@
   let showAbout = $state(false);
   let showDatabase = $state(false);
   let showScan = $state(false);
+  let showSend = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let showSettings = $state(false);
@@ -129,6 +131,8 @@
   });
 
   onMount(async () => {
+    // The tag for entries that go to the phone exists from the start, so it can be picked and typed.
+    api.findOrCreateTag("ToPhone").then(() => refresh()).catch(() => {});
     // Repeating entries that came due while the app was closed.
     try {
       await api.runRecurrences(dayKey(await api.now()));
@@ -711,6 +715,9 @@
       <button type="button" class="list" class:on={showScan} onclick={() => (showScan = true)}>
         <span>Scan phone entries</span>
       </button>
+      <button type="button" class="list" class:on={showSend} onclick={() => (showSend = true)}>
+        <span>Send to phone</span>
+      </button>
     </Section>
   </nav>
 
@@ -836,6 +843,9 @@
 
 {#if note}
   <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
+{/if}
+{#if showSend}
+  <SendPhone onclose={() => (showSend = false)} ondone={(message) => { say(message); refresh(); }} />
 {/if}
 {#if showScan}
   <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
