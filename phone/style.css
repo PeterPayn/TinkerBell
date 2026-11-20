@@ -229,7 +229,7 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .ab-rows dt { color: var(--muted); font-size: 14px; }
 .ab-rows dd { margin: 0; overflow-wrap: anywhere; }
 .ab-ai h3, .ab-data strong { margin: 0 0 2px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
-.ab-maker .ab-logo { box-sizing: border-box; padding: 8px; object-fit: contain; border: 2px solid var(--gold); background: #f1ead8; }
+.ab-maker .ab-logo { box-sizing: border-box; padding: 3px; object-fit: contain; border: 2px solid var(--gold); background: #080b12; }
 .ab-data p { font-size: 14px; }
 .ab-ai p, .ab-data p { margin: 0; color: var(--muted); }
 .ab-ai p { color: var(--text); }
