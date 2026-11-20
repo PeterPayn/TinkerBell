@@ -176,9 +176,9 @@ fn tag_names_are_unique_ignoring_case() {
     db.restore_tag(work).unwrap();
 }
 
-/// Migration 013 on a database that still has nested tags: same names under
-/// different parents stay apart, a colorless child takes its parent's color,
-/// entries keep their tags, and `parent_id` is gone.
+/// Migration 013 on a database that still has nested tags: the same name under
+/// different parents becomes one tag that both entries keep, a colorless child
+/// takes its parent's color, and `parent_id` is gone.
 #[test]
 fn flat_tags_migration_keeps_nested_data() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v1.db");
@@ -193,22 +193,31 @@ fn flat_tags_migration_keeps_nested_data() {
              INSERT INTO tag (name, parent_id) VALUES ('home', NULL);
              INSERT INTO tag (name, parent_id)
                VALUES ('misc', (SELECT id FROM tag WHERE name = 'work')),
-                      ('misc', (SELECT id FROM tag WHERE name = 'home'));",
+                      ('misc', (SELECT id FROM tag WHERE name = 'home'));
+             INSERT INTO entry_tag (entry_id, tag_id) VALUES
+               ((SELECT id FROM entry WHERE text = 'Buy coffee'),
+                (SELECT t.id FROM tag t JOIN tag p ON p.id = t.parent_id WHERE t.name = 'misc' AND p.name = 'work')),
+               ((SELECT id FROM entry WHERE text = 'Call Christian about the spec'),
+                (SELECT t.id FROM tag t JOIN tag p ON p.id = t.parent_id WHERE t.name = 'misc' AND p.name = 'home'));",
         )
         .unwrap();
     }
     let db = Db::open(&path).unwrap();
     let tags = db.list_tags().unwrap();
     let names: Vec<&str> = tags.iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names.iter().filter(|n| n.starts_with("misc")).count(), 2);
-    let mut lower: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
-    lower.sort();
-    lower.dedup();
-    assert_eq!(lower.len(), names.len(), "names must stay unique");
+    assert_eq!(names.iter().filter(|n| **n == "misc").count(), 1);
+    let misc = tags.iter().find(|t| t.name == "misc").unwrap();
+    assert_eq!(db.entries_with_tag(misc.id).unwrap().len(), 2);
     let spec = tags.iter().find(|t| t.name == "spec").unwrap();
     assert_eq!(spec.color.as_deref(), Some("#112233"));
     let call = &db.search("christian").unwrap()[0];
-    assert_eq!(db.tags_of_entry(call.id).unwrap()[0].name, "spec");
+    let of_call: Vec<String> = db
+        .tags_of_entry(call.id)
+        .unwrap()
+        .into_iter()
+        .map(|t| t.name)
+        .collect();
+    assert!(of_call.contains(&"spec".to_string()) && of_call.contains(&"misc".to_string()));
     drop(db);
     let conn = Connection::open(&path).unwrap();
     let has_parent: i64 = conn
