@@ -10,6 +10,7 @@ check: ui-build
 	node tools/contrast.mjs
 	node --experimental-strip-types --test tools/snooze.test.mjs
 	node --experimental-strip-types --test tools/phone-snooze.test.mjs
+	node --experimental-strip-types --test tools/received.test.mjs
 	node --test tools/frames.test.mjs
 	node --test tools/qr-roundtrip.test.mjs
 

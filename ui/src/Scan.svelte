@@ -4,7 +4,8 @@
   import { FrameCollector } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
   import type { PhoneConflict } from "./lib/api";
-  import { importMessage, importPhoneLines, planPhoneBatch, receivedOf, type PhoneBatch, type Received } from "./lib/phoneimport";
+  import { receivedOf } from "./lib/received";
+  import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
 
   // Scan from phone: the webcam reads the QR codes that Pocket Spark shows, collects the frames,
   // and imports the lines when the batch is complete. The camera is off as soon as it is done or closed.
@@ -36,7 +37,7 @@
     status = "Importing…";
     try {
       const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions);
-      ondone(importMessage(res), receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0));
+      ondone(importMessage(res), receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, importMessage(res)));
       onclose();
     } catch (e) {
       failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
