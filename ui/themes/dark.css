@@ -367,7 +367,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .set-reset { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The reset slot always exists, so showing the link moves nothing (ui-ux.md: Layout stays put). */
 .set-reset, .set-reset-slot { height: 18px; min-height: 18px; font-size: 12px; line-height: 18px; }
-.settings .set-row { min-height: 40px; box-sizing: border-box; }
+.settings .set-row { min-height: 40px; box-sizing: border-box; flex: none; } /* flex: none, or a scrolling flex column squeezes the rows below their text */
 .set-reset:hover { text-decoration: underline; }
 .settings .set-msg { min-height: 1.4em; }
 @media (max-width: 560px) { .settings .set-row { grid-template-columns: 1fr; } .set-reset { justify-self: start; } }
