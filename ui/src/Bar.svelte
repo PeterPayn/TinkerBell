@@ -190,6 +190,12 @@
     popup = { kind, left };
     sendList(left);
   }
+  // Clicking the list window takes focus from Spark. That is not a reason to close the list.
+  async function onWindowBlur() {
+    if (!popup) return;
+    if (await api.listKeepOpen().catch(() => false)) return;
+    closePopup();
+  }
   function closePopup() {
     if (!popup) return;
     popup = null;
@@ -820,7 +826,7 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more")) closePopup(); }} onblur={closePopup} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more")) closePopup(); }} onblur={onWindowBlur} />
 
 <div class="spark-root" class:card class:multi>
 <div class="grid" bind:this={grid}>

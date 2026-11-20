@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fly, fade } from "svelte/transition";
+  import { fly, fade, slide } from "svelte/transition";
   import { ms, rowOut } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
@@ -893,8 +893,8 @@
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
 
     {#if adding}
-      <div class="newrow">
-        <input bind:this={newInput} bind:value={newText} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
+      <div class="newrow" transition:slide={{ duration: fadeMs() }}>
+        <input transition:fade={{ duration: fadeMs() }} bind:this={newInput} bind:value={newText} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
           onkeydown={(e) => {
             if (e.key === "Enter") saveNew();
             else if (e.key === "Escape") {
