@@ -261,13 +261,20 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .lic { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .lic li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
 .muted { color: var(--muted); }
-.about-head { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
-.about-head .brief-title { margin: 0; flex: 1; }
-.about-app, .about-logo { flex: none; width: 112px; height: 112px; object-fit: contain; }
+.about-head { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 14px; }
+.about-head .brief-title { margin: 0; flex: none; }
+.about-app, .about-logo { flex: none; width: 96px; height: 96px; object-fit: contain; }
+.about-logo { box-sizing: border-box; padding: 14px; border: 2px solid var(--gold); border-radius: 50%; }
 .about-by { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .about-by strong { font-size: 16px; font-weight: 600; color: var(--text-primary); }
 .lic-box { margin-top: 14px; }
-.lic-box summary { cursor: pointer; font-weight: 600; color: var(--gold); padding: 4px 0; }
+.lic-box summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.lic-box summary:hover { color: var(--fg); }
+.lic-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.lic-filter { flex: 1; min-width: 0; font-size: 13px; padding: 5px 8px; }
+.lic-count { flex: none; font-size: 12px; white-space: nowrap; }
+.lic-copy { flex: none; min-width: 64px; text-align: center; }
+.lic-copy:disabled { opacity: .4; cursor: default; }
 
 /* Help view */
 .help { overflow-y: auto; }
