@@ -139,6 +139,9 @@ test("phone changes to laptop entries ride in v5, with ticks and lines", async (
     { id: 12, field: "important", value: "1" },
     { id: 40, field: "snooze", value: "1800100000" },
     { id: 41, field: "snooze", value: "" },
+    { id: 43, field: "status", value: "dropped" },
+    { id: 44, field: "text", value: "Call Müller about the 🎉 order" },
+    { id: 45, field: "text", value: "   " },
     { id: 42, field: "status", value: "bogus" },
   ];
   const r = await run((await encodeBatch(lines, undefined, [7], changes)).frames);
@@ -146,7 +149,7 @@ test("phone changes to laptop entries ride in v5, with ticks and lines", async (
   assert.equal(r.lines.length, 1);
   assert.equal(r.lines[0].done, null);
   assert.deepEqual(r.done, [7]);
-  assert.deepEqual(r.changes, changes.slice(0, 4));
+  assert.deepEqual(r.changes, changes.slice(0, 6));
 });
 
 test("without changes a batch stays on the old heads and reports none", async () => {
