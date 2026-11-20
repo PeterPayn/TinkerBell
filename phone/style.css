@@ -1,7 +1,7 @@
 :root {
   --fade: 200ms; /* every appear, disappear and state change fades in about this time */
   --bg: #17181a; --panel: #1c1d20; --card: #282a2e; --field: #222428;
-  --line: #393c42; --text: #f2eee7; --muted: #acadb3;
+  --line: #393c42; --text: #f1ead8; --muted: #acadb3;
   --gold: #ffc94d; --on-gold: #191b20; --vermilion: #de6855;
   --accent: var(--gold); --ok: #80c896; --blue: #6aa9ff; --orange: #ff9b3c; --grey: #8a8f98;
   --ok-bg: #243329; --drop-bg: #35302a;
