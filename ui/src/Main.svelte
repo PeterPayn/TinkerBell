@@ -366,6 +366,8 @@
   }
 
   const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
+  // The Delete and Restore buttons act on the ticked entries, or on the open one when nothing is ticked.
+  const targets = $derived(checked.size > 0 ? ticked() : rows.some((r) => r.id === selected) && selected !== null ? [selected] : []);
 
   /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
@@ -785,6 +787,7 @@
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
     <div class="filters" role="group" aria-label="Filters" data-help="tags">
+      <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
       {/if}
@@ -811,6 +814,15 @@
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
         <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
       {/if}
+      <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
+      <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
+      <span class="selact" role="group" aria-label="Act on selected entries">
+        {#if list === "deleted"}
+          <button type="button" class="chip" disabled={targets.length === 0} onclick={() => dropRestore(targets)}>Restore</button>
+        {:else}
+          <button type="button" class="chip danger" disabled={targets.length === 0} onclick={() => dropDelete(targets)}>Delete</button>
+        {/if}
+      </span>
     </div>
 
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
@@ -825,22 +837,6 @@
               adding = false;
             }
           }} />
-      </div>
-    {/if}
-
-    {#if rows.length > 0}
-      <div class="selbar" data-help="move">
-        <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
-        <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
-        <span class="selact" role="group" aria-label="Act on selected entries">
-          {#if list === "deleted"}
-            <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
-          {:else}
-            <button type="button" class="chip danger" disabled={checked.size === 0} onclick={() => dropDelete(ticked())}>Delete</button>
-          {/if}
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
-        </span>
       </div>
     {/if}
 
