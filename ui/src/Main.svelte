@@ -20,6 +20,7 @@
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
   import AddPopover from "./AddPopover.svelte";
+  import FolderIcon from "./FolderIcon.svelte";
   import Confirm from "./Confirm.svelte";
   import Scan from "./Scan.svelte";
   import SendPhone from "./SendPhone.svelte";
@@ -69,14 +70,14 @@
   // A mass action waits here for the person's OK (more than one entry at once).
   let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
-  // Folders group tags, and separately persons, in the sidebar. Their numbers follow the status too.
+  // Folders group tags, and separately people, in the sidebar. Their numbers follow the status too.
   let tagFolders = $state<FolderNode[]>([]);
   let personFolders = $state<FolderNode[]>([]);
   const colorOf = $derived(new Map(tags.map((t) => [t.name, t.color])));
   let filters = $state<number[]>([]);
-  // Persons are a flat list with their own filter. It combines with the tag filter (AND).
+  // People are a flat list with their own filter. It combines with the tag filter (AND).
   let persons = $state<PersonCount[]>([]);
-  // The eye in a section header lists the hidden tags (or persons) again, muted.
+  // The eye in a section header lists the hidden tags (or people) again, muted.
   let showHiddenTags = $state(false);
   let showHiddenPersons = $state(false);
   const personColor = $derived(new Map(persons.map((p) => [p.name, p.color])));
@@ -366,6 +367,8 @@
   }
 
   const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
+  // The Delete and Restore buttons act on the ticked entries, or on the open one when nothing is ticked.
+  const targets = $derived(checked.size > 0 ? ticked() : rows.some((r) => r.id === selected) && selected !== null ? [selected] : []);
 
   /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
@@ -454,7 +457,7 @@
     await tick();
     newInput?.focus();
   }
-  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and persons. */
+  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and people. */
   async function saveNew() {
     const text = newText.trim();
     if (text === "") return;
@@ -750,11 +753,11 @@
       {/each}
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover folder glyph="📁" label="Add tag folder" placeholder="Folder name" onadd={(n) => addFolder("tag", n)} /><AddPopover label="Add tag" placeholder="Tag name" onadd={addTag} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}
       <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
-    <Section id="persons" title="Persons" help="persons">
-      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden persons again" : "Show hidden persons"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover folder glyph="📁" label="Add person folder" placeholder="Folder name" onadd={(n) => addFolder("person", n)} /><AddPopover label="Add person" placeholder="Person name" onadd={addPerson} />{/snippet}
+    <Section id="persons" title="People" help="persons">
+      {#snippet action()}<EyeButton head off={!showHiddenPersons} pressed={showHiddenPersons} label={showHiddenPersons ? "Hide the hidden people again" : "Show hidden people"} onclick={() => (showHiddenPersons = !showHiddenPersons)} /><AddPopover label="Add person or folder" items={[{ label: "Person", placeholder: "Person name", onadd: addPerson }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("person", n) }]} />{/snippet}
       <Persons showHidden={showHiddenPersons} {persons} folders={personFolders} folderFilters={personFolderFilters} onfolder={(id, add) => toggleFolderFilter("person", id, add)} filters={personFilters} ontoggle={togglePersonFilter} onchange={refresh} onundo={offerUndo} ondropto={dropPerson} />
     </Section>
   </nav>
@@ -785,6 +788,7 @@
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
     <div class="filters" role="group" aria-label="Filters" data-help="tags">
+      <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
       {/if}
@@ -796,7 +800,7 @@
       {/each}
       {#each tagFolderFilters as id (id)}
         {@const f = tagFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}>📁 {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
@@ -806,11 +810,20 @@
       {/each}
       {#each personFolderFilters as id (id)}
         {@const f = personFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}>📁 {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
         <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
       {/if}
+      <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
+      <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
+      <span class="selact" role="group" aria-label="Act on selected entries">
+        {#if list === "deleted"}
+          <button type="button" class="chip" disabled={targets.length === 0} onclick={() => dropRestore(targets)}>Restore</button>
+        {:else}
+          <button type="button" class="chip danger" disabled={targets.length === 0} onclick={() => dropDelete(targets)}>Delete</button>
+        {/if}
+      </span>
     </div>
 
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
@@ -825,22 +838,6 @@
               adding = false;
             }
           }} />
-      </div>
-    {/if}
-
-    {#if rows.length > 0}
-      <div class="selbar" data-help="move">
-        <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
-        <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
-        <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
-        <span class="selact" role="group" aria-label="Act on selected entries">
-          {#if list === "deleted"}
-            <button type="button" class="chip" disabled={checked.size === 0} onclick={() => dropRestore(ticked())}>Restore</button>
-          {:else}
-            <button type="button" class="chip danger" disabled={checked.size === 0} onclick={() => dropDelete(ticked())}>Delete</button>
-          {/if}
-          <button type="button" class="chip" disabled={checked.size === 0} onclick={() => (checked = new Set())}>Clear</button>
-        </span>
       </div>
     {/if}
 

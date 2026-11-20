@@ -1,16 +1,22 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { ms } from "./lib/motion";
+  import FolderIcon from "./FolderIcon.svelte";
   import { clickOutside, focusSelect } from "./lib/outside";
 
-  // A "+" button for a section header. It opens a small name field right under it, over the
-  // list (fixed position, so nothing moves). Enter adds and closes; Esc or a click outside closes.
-  let { label, placeholder, onadd, glyph = "+", folder = false }: { label: string; placeholder: string; onadd: (name: string) => void; glyph?: string; folder?: boolean } = $props();
+  // The "+" of a section header. It opens a small menu right under it with two entries, "+ Tag"
+  // (or "+ Person") and "+ Folder", split by a divider. Picking one turns the menu into a name
+  // field. Enter adds and closes; Esc or a click outside closes. Fixed position and clamped to the
+  // window, so nothing moves and nothing runs off the left edge.
+  type Item = { label: string; placeholder: string; onadd: (name: string) => void; folder?: boolean };
+  let { label, items }: { label: string; items: [Item, Item] } = $props();
 
+  const WIDTH = 200;
   let open = $state(false);
+  let picked = $state<number | null>(null);
   let value = $state("");
   let top = $state(0);
-  let right = $state(0);
+  let left = $state(0);
   let button: HTMLButtonElement;
 
   function toggle() {
@@ -20,28 +26,39 @@
     }
     const r = button.getBoundingClientRect();
     top = r.bottom + 4;
-    right = window.innerWidth - r.right;
+    left = Math.max(8, Math.min(r.right - WIDTH, window.innerWidth - WIDTH - 8));
+    picked = null;
     value = "";
     open = true;
   }
 
   function submit() {
     const name = value.trim();
+    const item = picked === null ? null : items[picked];
     open = false;
-    if (name) onadd(name);
+    if (name && item) item.onadd(name);
   }
 </script>
 
-<button type="button" class="sec-add" class:folder aria-label={label} aria-expanded={open} bind:this={button} onclick={toggle}>{glyph}</button>
+<button type="button" class="sec-add" aria-label={label} aria-expanded={open} aria-haspopup="menu" title={label} bind:this={button} onclick={toggle}>+</button>
 {#if open}
-  <div class="name-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label={label} style:top="{top}px" style:right="{right}px" use:clickOutside={(e) => {
+  <div class="name-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label={label} style:top="{top}px" style:left="{left}px" style:width="{WIDTH}px" use:clickOutside={(e) => {
     // A press on the plus itself is the toggle's job.
     if (!button.contains(e.target as Node)) open = false;
   }}>
-    <input class="d-input" bind:value {placeholder} aria-label={placeholder} use:focusSelect
-      onkeydown={(e) => {
-        if (e.key === "Enter") submit();
-        else if (e.key === "Escape") open = false;
-      }} />
+    {#if picked === null}
+      {#each items as it, i (it.label)}
+        {#if i > 0}<div class="pop-divider" role="separator"></div>{/if}
+        <button type="button" class="pop-item" onclick={() => (picked = i)}>
+          {#if it.folder}<FolderIcon size={13} />{:else}<span class="pop-plus" aria-hidden="true">+</span>{/if}{it.label}
+        </button>
+      {/each}
+    {:else}
+      <input class="d-input" bind:value placeholder={items[picked].placeholder} aria-label={items[picked].placeholder} use:focusSelect
+        onkeydown={(e) => {
+          if (e.key === "Enter") submit();
+          else if (e.key === "Escape") open = false;
+        }} />
+    {/if}
   </div>
 {/if}

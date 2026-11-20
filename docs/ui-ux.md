@@ -7,7 +7,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
-- A list of "all of them" (all tags, all persons) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20).
+- A list of "all of them" (all tags, all people) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20).
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
 ## Transitions are always smooth (owner rule, 2026-11-19)
@@ -21,23 +21,23 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Not selected: dark background (dark mode), muted font.
 - Selected: fully opaque tag, lighter font.
-- Applies to topic tags, smart tags, persons and status chips alike.
+- Applies to topic tags, smart tags, people and status chips alike.
 
 ## People
 
 - A person is named "Ivan" in tags, lists and chips, never "+Ivan".
 - `+` and `-` are only typing commands: add or remove that word as a person.
-- (owner rule, 2026-11-19) Every person has their own color, picked like a tag color (distinct from the other persons) and shown on person chips, list tags and the sidebar dot.
+- (owner rule, 2026-11-19) Every person has their own color, picked like a tag color (distinct from the other people) and shown on person chips, list tags and the sidebar dot.
 
 ## Spark
 - (owner rule, 2026-11-19) Selected tags clearly differ from unselected ones. A selected tag is always in the visible row; when there is no room, "+N" lights up to show that something selected is inside. Every item on the top line sits on the same middle line.
-- (owner rule, 2026-11-19) "+N" on tags and "+N" on persons each open their own vertical list above Spark, outside its window (tags A-Z, persons most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
-- (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, persons and flags as on or off. A click on a chip there changes that entry at once.
+- (owner rule, 2026-11-19) "+N" on tags and "+N" on people each open their own vertical list above Spark, outside its window (tags A-Z, people most recent first). Clicking an item switches it on or off, the list stays open. It closes with Esc, a click outside, or a second click on the same "+N". The ▾ button opens the tags list too.
+- (owner rule, 2026-11-19) Up (an earlier entry) shows that entry's tags, people and flags as on or off. A click on a chip there changes that entry at once.
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
 - (owner rule, 2026-11-19) A finished word (space after it) takes the casing of the tag, smart tag (always lower case) or person it names, also for `-Name`. New names stay as typed.
 - (owner rule, 2026-11-20) Spark remembers only the size the user dragged. Automatic height changes (a card, a popover, folded chips) are never saved, and the window has no empty chin: it is as tall as its content unless the user pulled it taller.
-- (owner rule, 2026-11-20) Pull Spark taller and the input becomes a multi-line field that fills the space; with less room than two lines it is a single-line input again (the lines are joined with spaces). Enter saves, Shift+Enter adds a line. The first line is the title, the rest the description, drawn greyer (no italics: the field underneath is not italic, so its caret would drift from the drawn text). Tags and persons typed in the description count for the whole entry.
+- (owner rule, 2026-11-20) Pull Spark taller and the input becomes a multi-line field that fills the space; with less room than two lines it is a single-line input again (the lines are joined with spaces). Enter saves, Shift+Enter adds a line. The first line is the title, the rest the description, drawn greyer (no italics: the field underneath is not italic, so its caret would drift from the drawn text). Tags and people typed in the description count for the whole entry.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
 ## Mass actions (owner rule, 2026-11-19)
@@ -46,22 +46,22 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-20) The bar above the list has no status buttons: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). The bar holds only the All box, the "N selected" count (nothing when none), Delete or Restore, and Clear. The All box sits exactly above the boxes in the rows. Rows keep inner padding.
 - Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
-## Tags and persons in the sidebar (owner rule, 2026-11-19)
+## Tags and people in the sidebar (owner rule, 2026-11-19)
 
-- Tags are called tags, never folders. A folder is its own thing: it groups tags (or, separately, persons).
+- Tags are called tags, never folders. A folder is its own thing: it groups tags (or, separately, people).
 - Drag a tag or person onto another to put it before (upper half) or after (lower half). Tags change places only among their siblings. The order is kept in the database.
 
-- (owner rule, 2026-11-19) No nesting: a tag never sits inside a tag (gone from the database since N34); folders group tags. Adding is a "+" at the right end of the section header (Tags, Persons); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
+- (owner rule, 2026-11-19) No nesting: a tag never sits inside a tag (gone from the database since N34); folders group tags. Adding is a "+" at the right end of the section header (Tags, People); it opens a small name popover over the list that takes the focus, and Enter adds and closes it.
 - (owner rule, 2026-11-19) The pencil turns that one row into an edit row, same height: name field, delete and close in the line (tags also color and pin). A click outside the row closes it and saves a changed name; Esc drops the change.
 
 ## Folders (owner rule, 2026-11-20)
 
-- Folders live inside the Tags and Persons sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. Entries are never attached to a folder. The caret opens or closes it (the state is kept). Clicking the name filters by any tag (or person) inside it (OR); it combines with the other filters (AND). Like tags: a plain click selects only that folder, Ctrl+click adds it to the other filters. It shows as a 📁 chip in the filter row.
+- Folders live inside the Tags and People sections. A tag or person sits in at most one folder; tag folders and person folders are separate sets. Entries are never attached to a folder. The caret opens or closes it (the state is kept). Clicking the name filters by any tag (or person) inside it (OR); it combines with the other filters (AND). Like tags: a plain click selects only that folder, Ctrl+click adds it to the other filters. It shows as a folder-icon chip in the filter row. The "+" in the Tags and People headers opens a small menu: "+ Tag" (or "+ Person"), a divider, "+ Folder". The menu stays inside the window.
 - Tags are a flat list: no tag inside a tag, nowhere in the UI.
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
 - Add: the folder button next to the "+" in the section header opens the usual name popover. Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
-- Folders come first, loose tags and persons after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
-- Entry panel: the Tags and Persons rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. "Move to folder" (a popover under the button, no layout change) files the entry's own tags or persons.
+- Folders come first, loose tags and people after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
+- Entry panel: the Tags and People rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. Filing into folders happens in the sidebar (drag), not in the entry panel. Groups of the entry panel (status, text, tags and people, dates, actions) are split by a thin fading divider.
 
 ## List header (owner rule, 2026-11-19)
 
@@ -80,7 +80,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Scan phone entries (Phone menu in the title bar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
 
-- (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and Persons headers lists the hidden ones again, muted. Hidden tags and persons are not offered on Spark (chips, +N), but typing them works as always.
+- (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and People headers lists the hidden ones again, muted. Hidden tags and people are not offered on Spark (chips, +N), but typing them works as always.
 
 ## List rows (owner rule, 2026-11-19)
 
@@ -92,7 +92,7 @@ Binding for every agent and every UI change, current and future. All are the own
 ## Filters
 
 - Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person and drops every other tag and person selection; the status stays (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
-- The numbers next to tags and persons count only the entries of the selected status (done and deleted only count when selected) (owner rule, 2026-11-19).
+- The numbers next to tags and people count only the entries of the selected status (done and deleted only count when selected) (owner rule, 2026-11-19).
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
 - (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
 
@@ -114,6 +114,6 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
 - Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
-- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, Persons, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
-- The show-hidden eye in the Tags and Persons headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
+- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
+- The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.

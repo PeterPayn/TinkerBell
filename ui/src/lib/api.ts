@@ -61,7 +61,7 @@ export interface Tag {
   folder_id: number | null;
 }
 
-/** A folder groups tags, or persons (never both). Entries are not attached to it. */
+/** A folder groups tags, or people (never both). Entries are not attached to it. */
 export interface Folder {
   id: number;
   kind: "tag" | "person";
@@ -257,7 +257,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
+const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -451,4 +451,10 @@ export function onDatabaseChanged(cb: () => void): () => void {
   }).__TAURI__;
   const off = t?.event?.listen("tinkerbell-database-changed", cb);
   return () => void off?.then((f) => f());
+}
+
+/** Opens a web link in the default browser (the real app) or a new tab (dev server). */
+export async function openUrl(url: string): Promise<void> {
+  if (tauri()) await call("open_url", { url });
+  else window.open(url, "_blank", "noopener,noreferrer");
 }

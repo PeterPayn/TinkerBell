@@ -34,7 +34,7 @@
   let popup = $state<{ kind: "tags" | "persons"; left: number } | null>(null);
   let allTags = $state<Tag[]>([]);
 
-  // Persons work like tags, with a flat list. Chips switched on stay on for the
+  // People work like tags, with a flat list. Chips switched on stay on for the
   // next entry. A typed `+Name` counts for this entry only and never turns a chip
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
@@ -63,7 +63,7 @@
     for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false);
     return items;
   });
-  // Persons that do not fit in the slots: they fold into "+N".
+  // People that do not fit in the slots: they fold into "+N".
   let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
   function togglePerson(p: Person) {
     const on = activePersons.some((x) => x.id === p.id);
@@ -87,7 +87,7 @@
   let effDue = $derived(typedDue ?? due);
 
   // `#` type-ahead. `hint` is the text after the `#` being typed, or null.
-  // `hintKind`: `#` tags, `+` persons, `-` an active person to switch off.
+  // `hintKind`: `#` tags, `+` people, `-` an active person to switch off.
   let hint = $state<string | null>(null);
   let hintKind = $state<"tag" | "plus" | "minus">("tag");
   let suggestions = $state<(Tag | Person)[]>([]);
@@ -349,7 +349,7 @@
   let draft = "";
   let walk: Promise<void> = Promise.resolve();
   let editing = $derived(at >= 0);
-  // Active persons switched off for this entry by a typed `-Name`.
+  // Active people switched off for this entry by a typed `-Name`.
   let offNames = $derived(minusNames(editing ? "" : line, false, pickedPersons.map((p) => p.name)).map((n) => n.toLowerCase()));
 
   // The saved-text ghost that fades out above the line. `saves` restarts it.
@@ -457,7 +457,7 @@
     const activeNames = pickedPersons.map((p) => p.name);
     const plus = editing ? [] : plusNames(raw, true);
     const off = editing ? [] : minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
-    // The first line is the title. Further lines are the description. Tags and persons anywhere count for the whole entry.
+    // The first line is the title. Further lines are the description. Tags and people anywhere count for the whole entry.
     const cut = raw.indexOf("\n");
     const titleRaw = cut < 0 ? raw : raw.slice(0, cut);
     const description = cut < 0 ? "" : raw.slice(cut + 1).split("\n").map((l) => (editing ? l : composeText(stripTokens(l), activeNames))).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -465,7 +465,7 @@
     closeHint();
     if (!text) {
       // Tags apply to the entry being saved, so a line of only tags saves nothing.
-      if (names.length > 0 || off.length > 0) flash("Tags and persons go with an entry: add some text first");
+      if (names.length > 0 || off.length > 0) flash("Tags and people go with an entry: add some text first");
       else line = "";
       return;
     }
@@ -595,7 +595,7 @@
     const listOpen = hint !== null && suggestions.length > 0;
     // Tab completes the name in the line. Enter completes it only when the typed
     // part is not already a whole tag name; otherwise Enter saves the entry.
-    // Persons: Enter always saves (an unknown name is created), except in `-`,
+    // People: Enter always saves (an unknown name is created), except in `-`,
     // where a partial name has nothing to create and is completed first.
     const partial = listOpen && hintKind !== "plus" && hint !== "" && suggestions[sel].name.toLowerCase() !== hint!.toLowerCase();
     if (listOpen && (event.key === "Tab" || (event.key === "Enter" && partial))) {
@@ -659,7 +659,7 @@
     return out;
   });
   // Everything after the first line is the description: drawn greyer and in italics. Tags and
-  // persons there still count for the whole entry and are drawn as chips like on the first line.
+  // people there still count for the whole entry and are drawn as chips like on the first line.
   type DescSeg = Seg & { desc: boolean };
   let drawn = $derived.by((): DescSeg[] => {
     const out: DescSeg[] = [];
@@ -749,7 +749,7 @@
     personCap = PERSON_MAX;
     await tick();
     const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
-    // Spare width shows more persons; when short, persons shrink to their minimum first, then tags fold.
+    // Spare width shows more people; when short, people shrink to their minimum first, then tags fold.
     while (over() && personCap > PERSON_ROW) {
       personCap--;
       await tick();
@@ -902,7 +902,7 @@
           {/each}
         {/if}
         {#if pHidden > 0}
-          <button type="button" class="chip more" data-help="capture" title="Show all persons" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
+          <button type="button" class="chip more" data-help="capture" title="Show all people" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
         {/if}
         {#each loose as p (p.name.toLowerCase())}
           <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>

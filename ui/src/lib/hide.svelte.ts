@@ -1,4 +1,4 @@
-// Hide and unhide for sidebar rows (tags and persons).
+// Hide and unhide for sidebar rows (tags and people).
 //
 // Pressing the eye on a shown row starts a 2 second pending state: the row stays, the icon
 // turns into the struck eye and can be pressed again to cancel. When the time is up the row
