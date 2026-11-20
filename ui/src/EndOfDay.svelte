@@ -62,7 +62,7 @@
         failed = String(e);
       }
       loaded = true;
-      burst += 1;
+      if (total > 0) burst += 1;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || total === 0) {
         shown = total;
@@ -76,7 +76,7 @@
         shown = Math.min(total, shown + per);
         if (shown >= total) {
           stop();
-          burst += 1;
+          if (total > 0) burst += 1;
         }
       }, step);
     })();
