@@ -4053,7 +4053,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-app"
-version = "0.2.7"
+version = "0.2.9"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4072,7 +4072,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-core"
-version = "0.2.7"
+version = "0.2.9"
 dependencies = [
  "csv",
  "rusqlite",
@@ -4085,7 +4085,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-devserver"
-version = "0.2.7"
+version = "0.2.9"
 dependencies = [
  "anyhow",
  "serde",
