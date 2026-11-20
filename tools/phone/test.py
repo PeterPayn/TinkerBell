@@ -183,8 +183,8 @@ def main():
         # bring it back through the task view
         row(page, "Nick Fury").locator(".text").click()
         page.wait_for_timeout(350)
-        check("task view of a dropped line: bring-back button", "bring back" in page.inner_text("#fc-done"), page.inner_text("#fc-done"))
-        page.click("#fc-done")
+        check("task view: status row shows Dropped lit", "on" in (page.get_attribute("#fc-status [data-st=dropped]", "class") or ""))
+        page.click("#fc-status [data-st=open]")
         page.wait_for_timeout(300)
         check("bring back: line is open again", not next(l for l in state(page)["lines"] if "Nick Fury" in l["text"]).get("drop"))
         ctx.close()
@@ -224,16 +224,16 @@ def main():
         row(page, "Plan the Q1 review").locator(".text").click()
         page.wait_for_timeout(350)
         check("note text is back in the task view", page.input_value("#fc-note") == "Agenda: budget, hiring")
-        page.click("#fc-done")
+        page.click("#fc-status [data-st=done]")
         page.wait_for_timeout(350)
-        check("Mark done in the task view: view closes, line is done", not page.is_visible("#focus") and next(l for l in state(page)["lines"] if "Q1" in l["text"])["done"])
+        check("Done in the task view: view closes, line is done", not page.is_visible("#focus") and next(l for l in state(page)["lines"] if "Q1" in l["text"])["done"])
         ctx.close()
 
         ctx, page = fresh(b, base)
         row(page, "Wait for Thor").locator(".text").click()
         page.wait_for_timeout(350)
         shot(page, "08-task-view-laptop")
-        check("laptop task view: Waiting and snooze shown, no tag field", page.is_visible("#fc-wait") and not page.is_visible("#fc-tagform"))
+        check("laptop task view: Waiting and snooze shown, no tag field", page.is_visible("#fc-status [data-st=waiting]") and not page.is_visible("#fc-tagform"))
         ctx.close()
 
         # --- settings: theme
