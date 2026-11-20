@@ -12,8 +12,8 @@
 //   v4  phone -> laptop: like v3, but a line row has a fourth column: id TAB seconds TAB done-seconds(base36, empty = open) TAB text.
 //       Sent only when a phone-made line is ticked off, so the common batch still reads as v1 or v3 on an older laptop.
 //   v5  phone -> laptop: like v4 (line rows always have the four columns), plus rows
-//       "M TAB laptop entry id TAB field TAB value": field status (waiting | open), important (1 | 0),
-//       snooze (seconds, base36, empty = no snooze). Sent only when the phone changed a laptop entry that way.
+//       "M TAB laptop entry id TAB field TAB value": field status (waiting | open | dropped), important (1 | 0),
+//       snooze (seconds, base36, empty = no snooze), text (the new task line). Sent only when the phone changed a laptop entry that way.
 //   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
 //       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
 //   L2  laptop -> phone: like L1, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB text":
@@ -63,7 +63,7 @@ async function encodePayload(rows, dataChars) {
 /**
  * Phone -> laptop. lines: [{ id, text, created (epoch ms), done (epoch ms when ticked off, else null/absent) }],
  * done: laptop entry ids ticked off on the phone,
- * changes: [{ id, field: "status" | "important" | "snooze", value }] (snooze value in epoch seconds, "" clears).
+ * changes: [{ id, field: "status" | "important" | "snooze" | "text", value }] (snooze value in epoch seconds, "" clears).
  */
 export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = [], changes = []) {
   const v5 = changes.length > 0;
@@ -75,7 +75,7 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []
       : `${l.id}\t${secs(l.created)}\t${clean(l.text)}`,
   );
   const marks = done.map((id) => `D\t${id}`);
-  const edits = changes.map((c) => `M\t${c.id}\t${c.field}\t${c.field === "snooze" && c.value !== "" ? Number(c.value).toString(36) : c.value}`);
+  const edits = changes.map((c) => `M\t${c.id}\t${c.field}\t${c.field === "snooze" && c.value !== "" ? Number(c.value).toString(36) : c.field === "text" ? clean(c.value) : c.value}`);
   const head = v5 ? "v5" : v4 ? "v4" : done.length ? "v3" : "v1";
   return encodePayload([head, ...rows, ...marks, ...edits], dataChars);
 }
@@ -164,7 +164,8 @@ export class FrameCollector {
         const [, idText, field, value = ""] = row.split("\t");
         const id = Number(idText);
         if (!Number.isInteger(id) || id <= 0) continue;
-        if (field === "status" && (value === "waiting" || value === "open")) changes.push({ id, field, value });
+        if (field === "status" && (value === "waiting" || value === "open" || value === "dropped")) changes.push({ id, field, value });
+        else if (field === "text" && value.trim()) changes.push({ id, field, value: value.trim() });
         else if (field === "important" && (value === "1" || value === "0")) changes.push({ id, field, value });
         else if (field === "snooze") {
           const t = value === "" ? null : parseInt(value, 36);

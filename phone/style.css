@@ -143,3 +143,14 @@ li.leaving {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; }
 }
+
+/* Done: a bigger tap area for the tick box, a pop when it is ticked, a hint while swiping right; Dropped is grey. */
+li .box { position: relative; }
+li .box::after { content: ""; position: absolute; inset: -10px; }
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+li.done .box { animation: pop var(--fade) ease both; }
+li.swipe-ready .box { background: var(--gold); border-color: var(--gold); }
+li .dot.dropped { background: #8a8f98; }
+li.dropped .text { color: var(--muted); text-decoration: line-through; }
+#act-body button.primary { background: var(--gold); color: #1a1a1a; font-weight: 700; }
+#act-body button.danger { color: #ff9b3c; margin-top: 18px; }
