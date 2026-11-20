@@ -66,6 +66,7 @@
     <div class="card">
       <h2>Hold up to the PC camera</h2>
       <div id="qr" aria-hidden="true"></div>
+      <p id="qr-count"></p>
       <p id="qr-info"></p>
       <button id="done" type="button" class="wide">Done, did it work?</button>
       <button id="close-sheet" type="button" class="wide secondary">Close</button>
@@ -250,6 +251,7 @@
 
   <div id="ask" class="overlay" role="alertdialog" aria-modal="true" hidden>
     <div class="card small">
+      <p id="ask-head" hidden></p>
       <p id="ask-text"></p>
       <button id="ask-yes" type="button" class="wide"></button>
       <button id="ask-no" type="button" class="wide secondary">Cancel</button>

@@ -8,8 +8,8 @@ import { dayKey, fromInputDate } from "./snooze";
 /** Every imported phone line gets this tag and the Review flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "FromPhone";
 
-/** What the Phone screen shows after a scan: the receipt code (the phone shows the same one) and the new tasks. */
-export type Received = { code: string; titles: string[] };
+/** What the Phone screen shows after a scan: a big green Received with the counts, or a red Incomplete with the reason, plus the new tasks. */
+export type Received = { ok: boolean; headline: string; problem: string; titles: string[] };
 
 /**
  * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).
@@ -23,6 +23,18 @@ export type PhoneTask = { id: number; base: number; at: number; state: string; i
 export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number };
 export type PhoneChange = { id: number; field: string; value: string };
 export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] };
+
+/** The big box after a scan. The counts are what arrived; the phone names the same counts before it sends. */
+export function receivedOf(r: ImportResult, lines: number, tasks: number): Received {
+  const n = (c: number, one: string, many = `${one}s`) => `${c} ${c === 1 ? one : many}`;
+  const parts = [lines ? n(lines, "line") : "", tasks ? n(tasks, "PC task") : ""].filter(Boolean);
+  const what = parts.length ? parts.join(", ") : importMessage(r);
+  const problems: string[] = [];
+  if (r.skipped > 0) problems.push(`${r.skipped} left undecided.`);
+  if (r.failed > 0) problems.push(`${r.failed} could not be saved, scan again.`);
+  if (problems.length) return { ok: false, headline: "Incomplete", problem: `${problems.join(" ")} Answer Not yet on the phone.`, titles: r.titles };
+  return { ok: true, headline: `Received: ${what}`, problem: "", titles: r.titles };
+}
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];

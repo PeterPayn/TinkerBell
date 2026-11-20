@@ -1,15 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import jsQR from "jsqr";
-  import { FrameCollector, receiptCode } from "../../phone/frames.js";
+  import { FrameCollector } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
   import type { PhoneConflict } from "./lib/api";
-  import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
+  import { importMessage, importPhoneLines, planPhoneBatch, receivedOf, type PhoneBatch, type Received } from "./lib/phoneimport";
 
   // Scan from phone: the webcam reads the QR codes that Pocket Spark shows, collects the frames,
   // and imports the lines when the batch is complete. The camera is off as soon as it is done or closed.
   let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string, got?: Received) => void; inline?: boolean } = $props();
-  let receipt = "";
 
   let video: HTMLVideoElement;
   let canvas: HTMLCanvasElement;
@@ -37,7 +36,7 @@
     status = "Importing…";
     try {
       const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions);
-      ondone(importMessage(res), { code: receipt, titles: res.titles });
+      ondone(importMessage(res), receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0));
       onclose();
     } catch (e) {
       failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
@@ -112,7 +111,6 @@
         status = "That code was damaged. Keep the phone up, it tries again.";
       } else if (r.status === "done") {
         got = count = r.count;
-        receipt = receiptCode(r.batch);
         stop();
         status = "Checking…";
         const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [] };
