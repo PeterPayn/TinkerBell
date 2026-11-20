@@ -152,18 +152,32 @@
   </div>
 
   <div id="about" class="overlay" role="dialog" aria-modal="true" aria-label="About" hidden>
-    <div class="card page">
-      <div class="about-head">
-        <img class="about-logo" src="icon-192.png" width="64" height="64" alt="">
-        <h2>About Pocket Spark</h2>
+    <div class="card page about">
+      <div class="ab-kicker">About</div>
+      <div class="ab-top">
+        <img class="ab-logo" src="icon-192.png" width="64" height="64" alt="">
+        <div><h2>Pocket Spark</h2><div class="ab-sub">Faster than forgetting.</div></div>
       </div>
-      <dl class="keys">
+      <div class="ab-maker">
+        <img class="ab-logo" src="peterpain.png" width="64" height="64" alt="">
+        <div><div class="ab-sub">Made by</div><strong>PeterPain Studios</strong><div class="ab-sub">Gunther Berthold</div></div>
+      </div>
+      <dl class="ab-rows">
         <dt>Version</dt><dd id="about-version">dev</dd>
-        <dt>Made by</dt><dd>PeterPain Studios - Gunther Berthold</dd>
         <dt>Works with</dt><dd>TinkerBell on your PC</dd>
-        <dt>Built with AI</dt><dd>Pocket Spark was written with the help of AI (Claude by Anthropic), directed and tested by Gunther.</dd>
-        <dt>Your data</dt><dd>Stays on this phone. It leaves only as a QR code you show to the PC.</dd>
       </dl>
+      <div class="ab-ai">
+        <h3>Built with AI</h3>
+        <p>Written with AI assistance. Directed and tested by PeterPain.</p>
+      </div>
+      <div class="ab-data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6L12 3Z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        <div><strong>Your data</strong><p>Stays on this phone. Shared with your PC only through a QR code you choose to show.</p></div>
+      </div>
+      <a id="about-coffee" class="ab-coffee" href="https://ko-fi.com/peterpain" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
+        Chip in for a coffee
+      </a>
       <button id="about-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
