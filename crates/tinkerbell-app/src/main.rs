@@ -5,8 +5,9 @@
 mod focus;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -32,13 +33,24 @@ const WELCOME_WIDTH: f64 = 460.0;
 const WELCOME_HEIGHT: f64 = 580.0;
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 960.0;
-const SPARK_HEIGHT: f64 = 90.0;
+const SPARK_HEIGHT: f64 = 64.0;
 const SPARK_MIN_WIDTH: f64 = 760.0;
 const SPARK_MIN_HEIGHT: f64 = 56.0;
 const SPARK_MAX_HEIGHT: f64 = 380.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
+/// When the layout last set Spark's height itself (ms since the epoch). A resize that follows
+/// at once is the layout, not the user: only the user's size is remembered.
+static SPARK_AUTO_RESIZE_MS: AtomicU64 = AtomicU64::new(0);
+const AUTO_RESIZE_WINDOW_MS: u64 = 600;
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0))
+}
+
 static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
 static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 /// Spark was hidden or minimized when the hotkey or tray summoned it. Esc on an
@@ -688,6 +700,7 @@ fn set_spark_height(app: AppHandle, height: f64) {
         return;
     }
     let dy = i32::try_from(size.height).unwrap_or(0) - i32::try_from(new_h).unwrap_or(0);
+    SPARK_AUTO_RESIZE_MS.store(now_ms(), Ordering::Relaxed);
     let _ = window.set_size(PhysicalSize::new(size.width, new_h));
     let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
 }
@@ -1043,6 +1056,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 && size.width > 0
                 && size.height > 0
                 && !areas_window.is_minimized().unwrap_or(false)
+                && now_ms().saturating_sub(SPARK_AUTO_RESIZE_MS.load(Ordering::Relaxed))
+                    > AUTO_RESIZE_WINDOW_MS
             {
                 let size = Size {
                     width: size.width,

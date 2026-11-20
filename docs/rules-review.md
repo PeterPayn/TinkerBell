@@ -62,3 +62,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Unconfirmed |
 | 2026-11-20 | Checkboxes are switches (muted off, accent on) | ui-ux.md (List rows) | Unconfirmed |
 | 2026-11-20 | Opening the morning brief in TinkerBell counts as done; Spark stops asking | requirements.md §7, Help | Unconfirmed |
+| 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Unconfirmed |
