@@ -4,6 +4,16 @@
   import SendPhone from "./SendPhone.svelte";
   import { receiveFx } from "./lib/phonefx";
   import { PHONE_DROP_TAG, type Received } from "./lib/phoneimport";
+  import qrcode from "../../phone/qr.js";
+
+  // Play Store internal-test link for Pocket Spark. Scan it with the phone to install the app.
+  const APP_URL = "https://play.google.com/apps/internaltest/4698942447217553525";
+  const appQr = (() => {
+    const q = qrcode(0, "M");
+    q.addData(APP_URL, "Byte");
+    q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  })();
 
   // The Phone screen: what the phone link does, the two ways to use it, and a big stage where the QR code
   // or the camera shows. After a scan the received tasks stay here for review, with the receipt code the
@@ -55,7 +65,8 @@
     <p><b>Send to phone</b> shows codes here. Open Pocket Spark on the phone, choose Get from PC and point the camera at them.</p>
     <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag {PHONE_DROP_TAG}.</p>
     <div class="phone-app" aria-label="Phone app">
-      <div class="phone-app-qr" aria-hidden="true">QR code to the phone app<br /><small>comes later</small></div>
+      <div class="phone-app-qr" role="img" aria-label="QR code to install the phone app">{@html appQr}</div>
+      <p class="d-note">Get the phone app: scan this with the phone camera.</p>
     </div>
     <div class="phone-actions">
       <button type="button" class="chip on" aria-pressed={mode === "send"} onclick={() => (mode = "send")}>Send to phone</button>
