@@ -36,6 +36,21 @@ function confetti(x: number, y: number) {
   }
 }
 
+/** A check mark draws itself at the left of the row (a short stroke, then the long one). */
+async function drawTick(li: HTMLElement) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "fx-tick");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M5 12.5l4.5 4.5L19 7");
+  path.setAttribute("pathLength", "1");
+  path.style.strokeDasharray = "1";
+  svg.appendChild(path);
+  li.appendChild(svg);
+  await finished(path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 240, easing: "ease-out", fill: "forwards" }));
+  await new Promise((r) => setTimeout(r, 90));
+}
+
 /** A soft green wash passes over the row from left to right, then the row fades away calmly (with a little confetti for Done). */
 async function sweep(li: HTMLElement, fx: Fx) {
   li.classList.add("fx-green");
@@ -45,7 +60,10 @@ async function sweep(li: HTMLElement, fx: Fx) {
   li.appendChild(veil);
   await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 380, easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }));
   const box = li.getBoundingClientRect();
-  if (fx === "done") confetti(box.left + box.width / 2, box.top + box.height / 2);
+  if (fx === "done") {
+    await drawTick(li);
+    confetti(box.left + box.width / 2, box.top + box.height / 2);
+  }
   await finished(
     li.animate(
       [
@@ -122,6 +140,7 @@ export function resetRows(ids: number[]) {
     li.getAnimations().forEach((a) => a.cancel());
     li.querySelectorAll(".act").forEach((b) => (b as HTMLElement).getAnimations().forEach((a) => a.cancel()));
     li.querySelector(".fx-veil")?.remove();
+    li.querySelector(".fx-tick")?.remove();
     li.style.overflow = "";
     li.classList.remove("fx-green", "fx-red", "fx-delete", "fx-pass");
   }
