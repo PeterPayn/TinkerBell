@@ -1,281 +1,261 @@
 {
  "tags": [
   {
-   "name": "work"
-  },
-  {
-   "name": "helicarrier-refit",
+   "name": "personal",
    "pinned": true
   },
   {
-   "name": "arc-reactor-rollout",
+   "name": "helicarrier",
    "pinned": true
   },
   {
-   "name": "avengers-tower",
+   "name": "tower",
    "pinned": true
   },
   {
-   "name": "quinjet-fleet",
+   "name": "expo",
    "pinned": true
   },
   {
-   "name": "stark-expo",
-   "pinned": true
+   "name": "safety"
+  },
+  {
+   "name": "suits"
   },
   {
    "name": "budget"
-  },
-  {
-   "name": "home",
-   "pinned": false
-  },
-  {
-   "name": "errands"
-  },
-  {
-   "name": "ideas"
-  },
-  {
-   "name": "learning"
   }
  ],
  "entries": [
   {
-   "text": "Waiting for Tony's sign-off on the reactor rollout plan",
+   "text": "Waiting for Fury's budget approval for the Helicarrier refit",
    "tags": [
-    "arc-reactor-rollout"
-   ],
-   "persons": [
-    "tony"
-   ],
-   "inbox": false,
-   "age_days": 9,
-   "status": "waiting",
-   "handed_to": "Tony",
-   "description": "Plan v3 sent. He wants to rework the risk section, again.",
-   "follow_up_days": -3,
-   "important": true
-  },
-  {
-   "text": "Ask Steve for the final crew list for the Helicarrier refit",
-   "tags": [
-    "helicarrier-refit"
-   ],
-   "persons": [
-    "steve"
-   ],
-   "inbox": false,
-   "age_days": 8,
-   "status": "waiting",
-   "handed_to": "Steve",
-   "follow_up_days": -1
-  },
-  {
-   "text": "Send Natasha the updated vendor matrix",
-   "tags": [
-    "quinjet-fleet"
-   ],
-   "persons": [
-    "natasha"
-   ],
-   "inbox": false,
-   "age_days": 6,
-   "status": "waiting",
-   "handed_to": "Natasha",
-   "follow_up_days": 0
-  },
-  {
-   "text": "Review the Avengers Tower fit-out schedule with Bruce",
-   "tags": [
-    "avengers-tower"
-   ],
-   "persons": [
-    "bruce"
-   ],
-   "inbox": false,
-   "age_days": 4,
-   "follow_up_days": 0,
-   "important": true
-  },
-  {
-   "text": "Prepare the Stark Expo demo budget for Pepper",
-   "tags": [
-    "stark-expo",
-    "budget"
-   ],
-   "persons": [
-    "pepper"
-   ],
-   "inbox": false,
-   "age_days": 3,
-   "description": "Sections 4 and 7 still open. Reuse the numbers from last year.",
-   "follow_up_days": 2
-  },
-  {
-   "text": "Book Thor's hammer-handling safety briefing",
-   "tags": [
-    "avengers-tower"
-   ],
-   "persons": [
-    "thor"
-   ],
-   "inbox": false,
-   "age_days": 5,
-   "follow_up_days": 4
-  },
-  {
-   "text": "Clarify Clint's quinjet maintenance window",
-   "tags": [
-    "quinjet-fleet"
-   ],
-   "persons": [
-    "clint"
-   ],
-   "inbox": false,
-   "age_days": 7,
-   "follow_up_days": 6
-  },
-  {
-   "text": "Collect supplier quotes for the Helicarrier engines",
-   "tags": [
-    "helicarrier-refit",
-    "budget"
-   ],
-   "persons": [],
-   "inbox": false,
-   "age_days": 12,
-   "follow_up_days": 9
-  },
-  {
-   "text": "Update the project status report template",
-   "tags": [
-    "work"
-   ],
-   "persons": [],
-   "inbox": false,
-   "age_days": 2
-  },
-  {
-   "text": "Estimate the Quinjet fleet upgrade, phase 2",
-   "tags": [
-    "quinjet-fleet",
-    "ideas"
-   ],
-   "persons": [
-    "natasha",
-    "clint"
-   ],
-   "inbox": false,
-   "age_days": 5,
-   "description": "Rough numbers. Re-estimate once the spec is in."
-  },
-  {
-   "text": "Budget talk notes with Fury",
-   "tags": [
-    "work",
+    "helicarrier",
     "budget"
    ],
    "persons": [
     "fury"
    ],
    "inbox": false,
-   "age_days": 8,
-   "private": true
+   "age_days": 0,
+   "status": "waiting",
+   "handed_to": "Fury",
+   "description": "He said \"we'll see\". That is not a yes.",
+   "follow_up_days": -2,
+   "important": true
   },
   {
-   "text": "Idea: weekly review reminder on Friday, only when something is overdue",
+   "text": "Anniversary dinner with Pepper. Do NOT forget this one",
    "tags": [
-    "ideas"
+    "personal"
+   ],
+   "persons": [
+    "pepper"
+   ],
+   "inbox": false,
+   "age_days": 1,
+   "description": "Table for two. Not the one the Quinjet ruined last year.",
+   "follow_up_days": 1,
+   "important": true
+  },
+  {
+   "text": "Hawkeye needs more arrows. Budget code: office supplies",
+   "tags": [
+    "budget"
+   ],
+   "persons": [
+    "clint"
+   ],
+   "inbox": false,
+   "age_days": 2
+  },
+  {
+   "text": "Review the Stark Expo demo schedule",
+   "tags": [
+    "expo"
+   ],
+   "persons": [
+    "tony"
+   ],
+   "inbox": false,
+   "age_days": 3,
+   "follow_up_days": 2
+  },
+  {
+   "text": "Pick up Thor's red cape from the dry cleaner",
+   "tags": [
+    "personal"
+   ],
+   "persons": [
+    "thor"
+   ],
+   "inbox": false,
+   "age_days": 4,
+   "follow_up_days": 1
+  },
+  {
+   "text": "Make Parker sign the lab insurance",
+   "tags": [
+    "safety"
+   ],
+   "persons": [
+    "parker"
+   ],
+   "inbox": false,
+   "age_days": 5,
+   "follow_up_days": 3,
+   "description": "Third time he has \"lost\" the form."
+  },
+  {
+   "text": "Renew the parking permit for the Iron Man suit",
+   "tags": [
+    "suits",
+    "personal"
    ],
    "persons": [],
    "inbox": false,
-   "age_days": 20
+   "age_days": 6,
+   "follow_up_days": 4
   },
   {
-   "text": "Read the chapter on risk management in agile projects",
+   "text": "Waiting for Pepper's sign-off on the Expo budget",
    "tags": [
-    "learning"
+    "expo",
+    "budget"
+   ],
+   "persons": [
+    "pepper"
+   ],
+   "inbox": false,
+   "age_days": 7,
+   "status": "waiting",
+   "handed_to": "Pepper",
+   "follow_up_days": -1
+  },
+  {
+   "text": "Ask Thor to stop charging his phone with lightning",
+   "tags": [
+    "tower"
+   ],
+   "persons": [
+    "thor"
+   ],
+   "inbox": false,
+   "age_days": 8,
+   "follow_up_days": 2
+  },
+  {
+   "text": "Surprise party for Steve. He thinks it's a mission briefing",
+   "tags": [
+    "personal"
+   ],
+   "persons": [
+    "natasha",
+    "clint"
+   ],
+   "inbox": false,
+   "age_days": 9,
+   "private": true,
+   "follow_up_days": 4
+  },
+  {
+   "text": "Update the cover identity list. Not for HR",
+   "tags": [
+    "helicarrier"
+   ],
+   "persons": [
+    "natasha"
+   ],
+   "inbox": false,
+   "age_days": 10,
+   "follow_up_days": 5
+  },
+  {
+   "text": "Birthday gift for Happy",
+   "tags": [
+    "personal"
+   ],
+   "persons": [
+    "happy"
+   ],
+   "inbox": false,
+   "age_days": 11,
+   "follow_up_days": 6
+  },
+  {
+   "text": "Lab safety refresher for Bruce. Before the next \"incident\"",
+   "tags": [
+    "tower"
+   ],
+   "persons": [
+    "bruce"
+   ],
+   "inbox": false,
+   "age_days": 12,
+   "description": "Green is not a PPE colour.",
+   "follow_up_days": -1
+  },
+  {
+   "text": "Walk Steve through his new phone, again",
+   "tags": [
+    "tower"
+   ],
+   "persons": [
+    "steve"
+   ],
+   "inbox": false,
+   "age_days": 13,
+   "follow_up_days": 3
+  },
+  {
+   "text": "Quote the repair for the Quinjet parking incident",
+   "tags": [
+    "budget",
+    "helicarrier"
    ],
    "persons": [],
    "inbox": false,
    "age_days": 14
   },
   {
-   "text": "Buy coffee beans for the team kitchen",
+   "text": "Idea: weekly stand-up. No flying",
+   "tags": [],
+   "persons": [],
+   "inbox": true,
+   "age_days": 26
+  },
+  {
+   "text": "Order shawarma for the team",
    "tags": [
-    "errands"
+    "personal"
    ],
    "persons": [],
    "inbox": false,
-   "age_days": 1
-  },
-  {
-   "text": "Pick up the parcel from the post office",
-   "tags": [
-    "errands"
-   ],
-   "persons": [],
-   "inbox": false,
-   "age_days": 2,
-   "follow_up_days": 1
-  },
-  {
-   "text": "Book the conference room for the Stark Expo kickoff",
-   "tags": [
-    "stark-expo"
-   ],
-   "persons": [
-    "pepper"
-   ],
-   "inbox": false,
-   "age_days": 9,
+   "age_days": 1,
    "status": "done"
+  }
+ ],
+ "folders": [
+  {
+   "kind": "tag",
+   "name": "Projects",
+   "members": [
+    "helicarrier",
+    "tower",
+    "expo"
+   ]
   },
   {
-   "text": "Send the Helicarrier risk list to Steve",
-   "tags": [
-    "helicarrier-refit"
-   ],
-   "persons": [
-    "steve"
-   ],
-   "inbox": false,
-   "age_days": 7,
-   "status": "done"
-  },
-  {
-   "text": "Old plan that got dropped",
-   "tags": [
-    "ideas"
-   ],
-   "persons": [],
-   "inbox": false,
-   "age_days": 40,
-   "status": "dropped"
-  },
-  {
-   "text": "Check the contract wording on the penalty clause",
-   "tags": [],
-   "persons": [],
-   "inbox": true,
-   "age_days": 0
-  },
-  {
-   "text": "Ask Bruce about the lab safety training records",
-   "tags": [],
-   "persons": [
-    "bruce"
-   ],
-   "inbox": true,
-   "age_days": 0
-  },
-  {
-   "text": "Renew parking permit",
-   "tags": [],
-   "persons": [],
-   "inbox": true,
-   "age_days": 1
+   "kind": "person",
+   "name": "Team",
+   "members": [
+    "steve",
+    "natasha",
+    "clint",
+    "thor",
+    "bruce",
+    "parker"
+   ]
   }
  ]
 }

@@ -30,7 +30,7 @@ const els = {
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
 // the phone changed since (status, Important, snooze, text) is the difference;
-// Two-way sync: every line and changed laptop task carries the time of its last change (`at`, epoch ms).
+// Two-way sync: every line and changed PC task carries the time of its last change (`at`, epoch ms).
 // line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
 // entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
@@ -150,6 +150,32 @@ function ask(text, yesLabel, noLabel = "Cancel") {
     els.askYes.onclick = () => end(true);
     els.askNo.onclick = () => end(false);
   });
+}
+
+// ---- #tag and +person words shown as coloured pills, in the colour the PC sent (same look as TinkerBell: tags filled, people outlined)
+function nameColor(mark, name) {
+  const key = name.toLowerCase();
+  const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
+  return hit?.color || null;
+}
+function richText(text) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)/g)) {
+    const start = m.index + m[1].length;
+    if (start > last) out.push(text.slice(last, start));
+    const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
+    const span = document.createElement("span");
+    span.textContent = word;
+    const special = mark === "#" && /^(due:|important$)/i.test(name);
+    span.className = "tok" + (mark === "+" ? " person" : "") + (special ? " meta" : "");
+    const color = special ? null : nameColor(mark, name);
+    if (color) span.style.setProperty("--c", color);
+    out.push(span);
+    last = start + word.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
 }
 
 // ---- list: phone-made lines and entries from the laptop, one list
@@ -301,11 +327,15 @@ function render() {
         star.textContent = "★";
         text.append(star);
       }
-      text.append(it.text);
-      const meta = document.createElement("span");
-      meta.className = "time";
-      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
-      text.append(meta);
+      text.append(...richText(it.text));
+      // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
+      const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "note" : ""].filter(Boolean).join(" · ");
+      if (info) {
+        const meta = document.createElement("span");
+        meta.className = "time";
+        meta.textContent = info;
+        text.append(meta);
+      }
       const due = dueLabel(it.when, now);
       const when = document.createElement("span");
       when.className = "when" + (due.late && !it.done ? " late" : "");
@@ -318,10 +348,6 @@ function render() {
         more.textContent = "⋯";
         more.setAttribute("aria-label", "Waiting, important, snooze");
         li.append(more);
-      } else {
-        const gap = document.createElement("span");
-        gap.className = "more-gap";
-        li.append(gap);
       }
       return li;
   });
@@ -331,18 +357,19 @@ function render() {
   els.fMore.classList.toggle("active", filterActive());
   els.empty.hidden = shown.length > 0;
   els.empty.textContent = items.length === 0
-    ? "Nothing here. Type a line below, or tap Get from laptop."
+    ? "Nothing here. Type a line below, or tap Get from PC."
     : "Nothing matches this filter.";
   const toSend = sendable().length + lapTasks().length;
   els.send.disabled = toSend === 0;
-  els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
+  els.send.textContent = toSend ? `Send to PC (${toSend})` : "Send to PC";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
   // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
   els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";
   const editing = editingId || editingLap;
-  els.label.textContent = editingLap ? "Editing a task" : editingId ? "Editing a line" : "New line";
+  els.label.textContent = editingLap ? "Editing a task" : "Editing a line";
+  els.label.parentElement.hidden = !editing; // the "New line" caption is gone; the row shows only while editing
   els.cancel.disabled = !editing;
   els.save.textContent = editing ? "Save" : "Add";
   if (focusKey) renderFocus();
@@ -420,7 +447,7 @@ function cheer(key) {
   setTimeout(() => burst.remove(), 800);
 }
 
-// ---- drop: "I will not do this". The row goes grey and can be brought back. A phone line never goes to the laptop; a laptop task is closed there.
+// ---- drop: "I will not do this". The row goes grey and can be brought back. A phone line never goes to the laptop; a PC task is closed there.
 function slideOut(li) {
   li.classList.add("slide-out");
   li.style.transform = "translateX(-110%)";
@@ -567,7 +594,7 @@ function lastToken() {
 }
 
 function renderSuggest() {
-  const t = editingLap ? null : lastToken(); // a laptop task line has no tag syntax
+  const t = editingLap ? null : lastToken(); // a PC task line has no tag syntax
 
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
   const hits = t
@@ -738,7 +765,7 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(", ");
+    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · code ${state.sentCode} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -763,8 +790,8 @@ async function dropSent() {
   const gone = state.lines.filter((l) => sent.has(l.id));
   const tasks = state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id));
   if (!gone.length && !tasks.length) return;
-  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(" and ");
-  if (!(await ask(`The laptop should show code ${state.sentCode}: ${what}.\nIf it asked you to decide, answer Not yet.`, "Yes, same code", "Not yet"))) return;
+  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(" and ");
+  if (!(await ask(`The PC should show code ${state.sentCode}: ${what}.\nIf it asked you to decide, answer Not yet.`, "Yes, same code", "Not yet"))) return;
   // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
   for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
   const stamp = Math.floor(Date.now() / 1000);
@@ -861,7 +888,7 @@ async function scanTick() {
       els.scanInfo.textContent = `${r.got} of ${r.count} codes.`;
     } else if (r.status === "error") {
       els.scanBar.style.width = "0";
-      els.scanInfo.textContent = "That code was damaged or not from the laptop. Keep pointing, it tries again.";
+      els.scanInfo.textContent = "That code was damaged or not from the PC. Keep pointing, it tries again.";
     } else if (r.status === "done") {
       closeScan();
       applyOutbox(r.outbox, receiptCode(r.batch));
@@ -902,7 +929,7 @@ function applyOutbox(o, code) {
   const newOnes = incoming.filter((e) => !old.has(e.id)).map((e) => `• ${e.text.length > 40 ? e.text.slice(0, 39) + "…" : e.text}`);
   const more = fresh > 5 ? [`… and ${fresh - 5} more`] : [];
   ask(
-    [`Received from the laptop, code ${code}:`, `${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more].join("\n"),
+    [`Received from the PC, code ${code}:`, `${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more].join("\n"),
     "Got it",
     "",
   );
@@ -949,10 +976,10 @@ function renderFocus() {
   const it = focusItem();
   if (!it) { closeFocus(); return; }
   const own = it.kind === "own";
-  const closed = it.dropped || (!own && it.done); // a dropped task, or a done laptop task, can only be reopened
+  const closed = it.dropped || (!own && it.done); // a dropped task, or a done PC task, can only be reopened
   const now = Math.floor(Date.now() / 1000);
-  els.fcSource.textContent = own ? "Made on this phone" : "From the laptop";
-  els.fcText.textContent = (it.important ? "★ " : "") + it.text;
+  els.fcSource.textContent = own ? "Made on this phone" : "From the PC";
+  els.fcText.replaceChildren(...richText((it.important ? "★ " : "") + it.text));
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
@@ -976,7 +1003,7 @@ function renderFocus() {
   if (!chips.length) {
     const hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = own ? "No tags yet." : "Tags of laptop tasks are edited on the laptop.";
+    hint.textContent = own ? "No tags yet." : "Tags of PC tasks are edited on the PC.";
     chips.push(hint);
   }
   els.fcTags.replaceChildren(...chips);
@@ -1173,9 +1200,9 @@ function renderDrawer() {
     ...(tags.length
       ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
       : [Object.assign(document.createElement("p"), { className: "none", textContent: "No tags yet. Type #tag in a line." })]),
-    head("Laptop"),
-    item("Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
-    item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
+    head("PC"),
+    item("Send to PC", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
+    item("Get from PC", null, false, () => { closeDrawer(); openScan(); }),
   );
   const foot = document.createElement("div");
   foot.className = "drawer-foot";
@@ -1211,7 +1238,7 @@ function renderSettings() {
   els.stVibrate.checked = state.settings.vibrate;
   els.stStart.value = state.settings.start;
   const n = state.lines.filter((l) => l.drop).length;
-  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped laptop tasks are not counted here.` : "No dropped phone lines.";
+  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped PC tasks are not counted here.` : "No dropped phone lines.";
   els.stClearDropped.disabled = n === 0;
 }
 

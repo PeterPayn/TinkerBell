@@ -225,7 +225,7 @@
     </div>
 
     <div class="set-row">
-      <label class="set-label" for="set-phone_private">Send private entries to the phone<small>Private entries tagged ToPhone. Off: they stay on the laptop.</small></label>
+      <label class="set-label" for="set-phone_private">Send private entries to the phone<small>Private entries tagged ToPhone. Off: they stay on the PC.</small></label>
       <span class="set-field"><input id="set-phone_private" type="checkbox" checked={v.phone_private} onchange={(e) => setPlain("phone_private", e.currentTarget.checked ? "1" : "0")} aria-label="Send private entries to the phone" /></span>
       {@render resetLink("phone_private")}
     </div>
