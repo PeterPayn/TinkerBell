@@ -20,7 +20,7 @@
       title: "Move entries together",
       steps: [
         "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
-        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Open, Waiting, Done, Drop, Delete or Restore, Clear) act on all ticked entries. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half).",
+        "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Delete or Restore, Clear) act on all ticked entries. A status is set in the entry panel for one entry, or by dragging (below) for several. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half).",
         "Dropping on a tag takes the entries out of the tag you are viewing. A person is added. Undo stays for 8 seconds.",
         "+ New entry adds one in the list; the tags and persons you filter by are attached.",
       ],
