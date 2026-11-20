@@ -327,7 +327,7 @@
       "steps": [
         [
           "click",
-          "button.list:has-text('About')"
+          "button.tb-btn:has-text('About')"
         ],
         [
           "wait",
