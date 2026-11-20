@@ -29,6 +29,10 @@ pub struct OutEntry {
     pub waiting: bool,
     pub important: bool,
     pub snooze: Option<i64>,
+    /// The entry's `modified_at`: the phone keeps it as the point both sides agreed on.
+    pub modified: i64,
+    /// The entry's description, shown on the phone as its note.
+    pub note: String,
 }
 
 /// One change made on the phone to a laptop entry. `field` is `status`
@@ -83,6 +87,27 @@ impl Db {
             )?;
         }
         tx.commit()?;
+        self.phone_baseline_entry(entry_id)?;
+        Ok(())
+    }
+
+    /// The laptop and the phone agree on this entry right now: its `modified_at`
+    /// becomes the starting point for the next change check.
+    pub(crate) fn phone_baseline_entry(&self, entry_id: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE phone_import SET synced_at = (SELECT modified_at FROM entry WHERE id = ?1) WHERE entry_id = ?1",
+            params![entry_id],
+        )?;
+        Ok(())
+    }
+
+    /// Same, by the phone's line id (the import calls it after its last change to the new entry).
+    pub fn phone_baseline(&self, phone_id: &str) -> Result<()> {
+        self.writable()?;
+        self.conn.execute(
+            "UPDATE phone_import SET synced_at = (SELECT modified_at FROM entry WHERE id = phone_import.entry_id) WHERE phone_id = ?1",
+            params![phone_id],
+        )?;
         Ok(())
     }
 
@@ -95,6 +120,7 @@ impl Db {
             "UPDATE entry SET closed_at = ?1 WHERE id = ?2",
             params![at, entry_id],
         )?;
+        self.phone_baseline_entry(entry_id)?;
         Ok(())
     }
 
@@ -164,6 +190,8 @@ impl Db {
                         waiting: e.status == Status::Waiting,
                         important: e.important,
                         snooze: e.snooze_until,
+                        modified: e.modified_at,
+                        note: e.description,
                     });
                 }
             }

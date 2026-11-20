@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeBatch, encodeOutbox, parseFrame, FrameCollector } from "../phone/frames.js";
+import { encodeBatch, encodeOutbox, encodeSync, parseFrame, FrameCollector } from "../phone/frames.js";
 
 const mk = (n, len = 40) =>
   Array.from({ length: n }, (_, i) => ({
@@ -79,22 +79,22 @@ const outbox = {
   tags: [{ name: "Work", color: "#4c8bf5" }, { name: "Home", color: null }],
   persons: [{ name: "Frank", color: "#e07a5f" }],
   entries: [
-    { id: 12, text: "Buy milk\tand eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000 },
-    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null },
+    { id: 12, text: "Buy milk\tand eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000, modified: 1_800_200_000, note: "Agenda:\n- budget\n- hiring\tTab \\ slash" },
+    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null, modified: 1_800_300_000, note: "" },
   ],
 };
 
 test("laptop outbox round-trips for the phone, and the laptop refuses it", async () => {
   const { frames } = await encodeOutbox(outbox);
-  const phone = new FrameCollector(["L1", "L2"]);
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
   let r;
   for (const f of frames) r = await phone.add(f);
   assert.equal(r.status, "done");
   assert.deepEqual(r.outbox.tags, outbox.tags);
   assert.deepEqual(r.outbox.persons, outbox.persons);
   assert.deepEqual(r.outbox.entries, [
-    { id: 12, text: "Buy milk and eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000 },
-    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null },
+    { id: 12, text: "Buy milk and eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000, modified: 1_800_200_000, note: "Agenda:\n- budget\n- hiring\tTab \\ slash" },
+    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null, modified: 1_800_300_000, note: "" },
   ]);
   const laptop = new FrameCollector();
   let bad;
@@ -126,7 +126,7 @@ test("a ticked phone line rides in v4 with its done time, next to done marks", a
 });
 
 test("the phone does not take a phone batch", async () => {
-  const phone = new FrameCollector(["L1", "L2"]);
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
   let r;
   for (const f of (await encodeBatch(mk(1))).frames) r = await phone.add(f);
   assert.equal(r.status, "error");
@@ -155,4 +155,29 @@ test("phone changes to laptop entries ride in v5, with ticks and lines", async (
 test("without changes a batch stays on the old heads and reports none", async () => {
   const r = await run((await encodeBatch(mk(2))).frames);
   assert.deepEqual(r.changes, []);
+});
+
+test("two-way sync (v6): lines and changed laptop tasks carry their change time, state and notes", async () => {
+  const lines = [
+    { id: "aaaa1111", text: "Call Fury #shield", created: 1_800_000_000_000, state: "dropped", at: 1_800_000_500_000, note: "a\tb\nc \\ d" },
+    { id: "bbbb2222", text: "Buy shawarma", created: 1_800_000_100_000, state: "done", at: 1_800_000_600_000, note: "" },
+  ];
+  const tasks = [{ id: 7, base: 1_800_000_000, at: 1_800_000_700_000, state: "waiting", important: true, snooze: 1_800_100_000, note: "line 1\nline 2", text: "Send invoice" }];
+  const r = await run((await encodeSync(lines, tasks)).frames);
+  assert.equal(r.status, "done");
+  assert.deepEqual(r.lines.map(({ done, ...x }) => x), lines.map((l) => ({ ...l })));
+  assert.equal(r.lines[1].done, 1_800_000_600_000, "the old done field stays for a done line");
+  assert.equal(r.lines[0].done, null);
+  assert.deepEqual(r.tasks, tasks);
+});
+
+test("v6 is refused by the phone, and a bad state row is dropped", async () => {
+  const { frames } = await encodeSync([], [{ id: 7, base: 1, at: 1000, state: "open", important: false, snooze: null, note: "", text: "x" }]);
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
+  let r;
+  for (const f of frames) r = await phone.add(f);
+  assert.equal(r.status, "error");
+  const bad = await encodeSync([{ id: "cccc3333", text: "x", created: 1000, state: "weird", at: 1000, note: "" }], []);
+  const ok = await run(bad.frames);
+  assert.equal(ok.lines.length, 0);
 });
