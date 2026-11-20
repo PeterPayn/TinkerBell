@@ -636,11 +636,11 @@ label.set-label { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .dpair .dside, .dwrap { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 
 /* Spark's morning brief prompt: fills the card area. */
-.brief-card { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 10px 8px 8px; }
+.brief-card { display: flex; flex-direction: column; gap: 14px; padding: 10px 8px 8px; }
 .bc-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--text-primary); }
 .bc-sub { display: flex; gap: 16px; margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
 .bc-sub b { color: var(--accent); font-weight: 600; }
-.bc-actions { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-top: auto; }
+.bc-actions { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
 .bc-btn { height: 44px; padding: 0 14px; font: inherit; font-size: 15px; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); cursor: pointer; transition: background var(--fade) ease, border-color var(--fade) ease; }
 .bc-btn:hover { background: var(--bg-card-hover); border-color: var(--accent); }
 .bc-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

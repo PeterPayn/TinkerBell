@@ -187,13 +187,13 @@
     }
     const left = (event.currentTarget as HTMLElement).getBoundingClientRect().left;
     if (kind === "tags") api.listTags().then((t) => (allTags = t.filter((x) => !x.hidden))).catch(() => {});
-    if (!popup) await api.setSparkHeight(window.innerHeight + POP_H).catch(() => {});
+    if (!popup) await setHeight(window.innerHeight + POP_H).catch(() => {});
     popup = { kind, left };
   }
   function closePopup() {
     if (!popup) return;
     popup = null;
-    api.setSparkHeight(window.innerHeight - POP_H).catch(() => {});
+    setHeight(window.innerHeight - POP_H).catch(() => {});
     input?.focus();
   }
 
@@ -653,16 +653,35 @@
   // "+N" lights up when a selected tag is hidden in it.
   let hiddenSelected = $derived(row.some((t) => isPicked(t) && !visibleRow.some((v) => v.id === t.id)));
 
+  // The height the layout needs. The long empty chin below the line was an automatic size
+  // (the card used to ask for the maximum). Now only the content decides, plus whatever
+  // taller size the user dragged (`userH`).
+  let userH = 0;
   function needed(): number {
-    if (card) return MAX_H;
-    return Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)) + (popup ? POP_H : 0);
+    const content = Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
+    return Math.max(content, userH) + (popup ? POP_H : 0);
   }
+  const natural = () => Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
+  // A resize the layout did not ask for (within 600 ms of its own) is the user dragging the edge:
+  // that height is kept. Dragging back down to the content's height clears it.
+  let autoAt = 0;
+  function setHeight(h: number) {
+    autoAt = Date.now();
+    return api.setSparkHeight(h);
+  }
+  function noteUserSize() {
+    if (Date.now() - autoAt < 600) return;
+    const h = window.innerHeight - (popup ? POP_H : 0);
+    userH = h > natural() + 6 ? h : 0;
+  }
+  // At start a window taller than its content was restored from the user's saved size.
+  setTimeout(() => { if (!autoAt && window.innerHeight > natural() + 6) userH = window.innerHeight; }, 300);
   function fit(snap: boolean) {
     const need = needed();
     if (snap ? Math.abs(window.innerHeight - need) > 1 : window.innerHeight < need) {
-      api.setSparkHeight(need).catch(() => {});
+      setHeight(need).catch(() => {});
     }
   }
   async function fold() {
@@ -720,7 +739,7 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".popover, .chip.more")) closePopup(); }} />
 
 <div class="spark-root" class:card style:padding-top={popup ? `${POP_H}px` : undefined}>
 {#if popup}

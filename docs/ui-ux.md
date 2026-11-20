@@ -36,6 +36,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
 - (owner rule, 2026-11-19) A finished word (space after it) takes the casing of the tag, smart tag (always lower case) or person it names, also for `-Name`. New names stay as typed.
+- (owner rule, 2026-11-20) Spark remembers only the size the user dragged. Automatic height changes (a card, a popover, folded chips) are never saved, and the window has no empty chin: it is as tall as its content unless the user pulled it taller.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 
 ## Mass actions (owner rule, 2026-11-19)
