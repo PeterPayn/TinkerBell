@@ -31,7 +31,7 @@
     tail?: Snippet;
   } = $props();
 
-  const word = $derived(kind === "tag" ? "tags" : "persons");
+  const word = $derived(kind === "tag" ? "tags" : "people");
   let pool = $state<Item[]>([]);
   let all = $state<Item[]>([]);
   let loadedFor = -1;

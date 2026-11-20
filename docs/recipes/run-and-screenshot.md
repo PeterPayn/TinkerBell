@@ -26,7 +26,7 @@ Default is T1 + T2 for every chunk. Ask the owner only for T4 items.
 
 ## Rules for scenarios
 
-- Demo data (`tools/shots/demo/`) is a project manager with the Avengers as persons and matching projects, clearly fake. Keep it that way for every demo shot (owner rule, 2026-11-19).
+- Demo data (`tools/shots/demo/`) is a project manager with the Avengers as people and matching projects, clearly fake. Keep it that way for every demo shot (owner rule, 2026-11-19).
 - Every UI chunk adds its shots to `tools/shots/scenarios.json`, named `<window>-<state>` (`bar-empty`, `main-overdue`).
 - Default sizes: bar 960×96, main window 1100×720, scale 1.25 (Windows 11 usual). Change them in `architecture.md` §7b if the owner's laptop differs.
 - Cover the worst case of each state: empty, many entries, long text, long tag names, private (blurred and revealed), overdue.

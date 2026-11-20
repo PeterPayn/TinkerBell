@@ -1,5 +1,5 @@
 // The Spark line syntax, shared by the capture bar and the phone import so both read a line the same way.
-//   #tag  #inbox  #private  #important  #due:fri  #every:mon     (persons: see persons.ts)
+//   #tag  #inbox  #private  #important  #due:fri  #every:mon     (people: see people.ts)
 import { api, type Rule, type Tag } from "./api";
 import { dayKey } from "./snooze";
 

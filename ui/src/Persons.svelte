@@ -30,7 +30,7 @@
     onchange: () => void;
     onundo: (label: string, run: () => Promise<void>) => void;
     ondropto?: (ids: number[], personId: number) => void;
-    /** Hidden persons are listed (muted, with the struck eye) while this is on. */
+    /** Hidden people are listed (muted, with the struck eye) while this is on. */
     showHidden?: boolean;
   } = $props();
 

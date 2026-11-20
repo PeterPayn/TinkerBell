@@ -22,7 +22,7 @@
         "Tick the box left of an entry (Shift+click ticks a range), or tick the box above the list for all.",
         "With entries ticked, a click anywhere on a row ticks or unticks it. The buttons above the list (Delete or Restore, Clear) act on all ticked entries. A status is set in the entry panel for one entry, or by dragging (below) for several. Any change to more than one entry (status, Delete, Drop, Restore, moving to a tag, adding a person) asks first and says how many entries change. You can also drag one entry, or any ticked one, onto a Status (Open, Waiting, Done, Deleted), a tag or a person in the sidebar. Drag a tag or a person onto another one to put it before it (upper half) or after it (lower half).",
         "Dropping on a tag takes the entries out of the tag you are viewing. A person is added. Undo stays for 8 seconds.",
-        "+ New entry adds one in the list; the tags and persons you filter by are attached.",
+        "+ New entry adds one in the list; the tags and people you filter by are attached.",
       ],
     },
     {
@@ -43,7 +43,7 @@
       steps: [
         `Press ${hotkey} anywhere. Spark, the bar at the bottom, takes focus.`,
         "Type the thought and press Enter. It is saved and the bar stays ready for the next one.",
-        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it; Spark remembers the size you chose. Pull it taller and the line becomes a multi-line field: Enter saves, Shift+Enter adds a line. The first line is the title, the rest becomes the description (greyer); tags and persons typed there still apply to the whole entry. Make it shorter again and it is a single line. Tags and persons that do not fit fold into +N; click it to open a list of all tags (or all persons) above the line. Click an item to switch it on or off. Esc, a click outside, or a second click on +N closes the list. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
+        "Spark is wide and flat: a thin grip on top, the chips and buttons in one line, then the field. Drag its edges to resize it; Spark remembers the size you chose. Pull it taller and the line becomes a multi-line field: Enter saves, Shift+Enter adds a line. The first line is the title, the rest becomes the description (greyer); tags and people typed there still apply to the whole entry. Make it shorter again and it is a single line. Tags and people that do not fit fold into +N; click it to open a list of all tags (or all people) above the line. Click an item to switch it on or off. Esc, a click outside, or a second click on +N closes the list. The same four buttons sit top right in Spark and TinkerBell. Eye: hides that window from screenshots, screen recordings and Teams sharing (it shows black there); a crossed eye means hidden. Each window has its own eye, and it is remembered. Hand-over (the TinkerBell icon in Spark): Spark calls TinkerBell (full view, Spark hides into the tray); TinkerBell hands over to Spark (TinkerBell minimizes, its taskbar button stays). Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon. The hotkey brings Spark back, and so does Hand-over in TinkerBell. If TinkerBell is open and Spark is closed, the hotkey opens Spark again. The app ends when both are closed; tray menu Quit ends it at once. After that no file of TinkerBell is in use, so the whole folder can be moved.",
         "In a narrow TinkerBell window an open entry fills the window: Close brings the list back with your search and filters intact. When it is very narrow, the ☰ button opens the sidebar.",
         "Esc clears the line. Esc on an empty line hands focus back to the app you came from. If Spark was hidden or minimized when you pressed the hotkey, Esc puts it away again.",
         "Up and Down walk through your newest entries. Change the text and press Enter to save the fix. A private entry stays blurred until you press Enter, Backspace or Space; that key press only unblurs.",
@@ -63,11 +63,11 @@
     },
     {
       id: "persons",
-      cat: "Tags and persons",
-      title: "Persons on Spark",
+      cat: "Tags and people",
+      title: "People on Spark",
       steps: [
         "Type +Name in the line to link a person to this one entry. A name with spaces goes in quotes: +\"Anna Meier\". Prediction starts at the +, Tab fills the top match, Enter saves. A new name creates a new person on the spot. The name stays in the text, without the +.",
-        "The person chips sit right of the tags. Click one to keep that person on for the next entries. The row shows the persons that are on, then the ones you typed, then the most recent. A typed +Name never turns a chip on for later entries.",
+        "The person chips sit right of the tags. Click one to keep that person on for the next entries. The row shows the people that are on, then the ones you typed, then the most recent. A typed +Name never turns a chip on for later entries.",
         "Type -Name to switch an active person off for this one entry. It disappears from the text; the chip stays on for the next entry.",
       ],
     },
@@ -80,21 +80,21 @@
         "Private, Inbox and Important sit at the top of an open entry as tags. Click one to switch it on or off.",
         "Open an entry to edit its text, description, tags and links. Changes save by themselves.",
         "Done and Dropped close an entry. Reopen brings it back. Delete is soft: use Undo, or Restore from the Deleted list.",
-        "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and persons count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list. The + in the Tags header opens a menu with + Tag and + Folder; the caret opens or closes a folder, click its name to filter by any of its tags (Ctrl+click adds it to the other filters), drag a tag onto it to file it, and the pencil renames or deletes it (the tags stay, back at the top, with Undo). In the detail panel the tag row works like Spark: common tags as chips, a click switches one on or off, +N opens all tags.",
-        "Persons on the left list everyone you have used. Click one to filter by it alone (this also drops any selected tags); Ctrl+click adds it to or removes it from the selection. It combines with tags. Persons are a flat list, not part of the tag tree. The + at the right end of the Persons header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
-        "In the detail panel the Persons row works like Spark: the most common persons are chips, a click switches one on or off, +N opens the full list, and you can still type a name (Tab fills the top match, Enter saves).",
-        "Folders group persons: the + in the Persons header opens a menu with + Person and + Folder. The caret opens or closes a folder; click its name to filter by any of its persons (Ctrl+click adds it to the other filters); the number is how many entries carry one of its persons. Drag a person onto a folder to file it, or between rows to put it where that row is. The pencil renames or deletes the folder; deleting keeps the persons, they go back to the top.",
+        "Click a tag in the sidebar to filter by it alone; this drops any other tag or person selection, and the status stays. A second click on it clears the filter. The numbers next to tags and people count the entries of the selected status. Ctrl+click adds a tag to the selection or removes it from it. Several tags narrow the list. The + in the Tags header opens a menu with + Tag and + Folder; the caret opens or closes a folder, click its name to filter by any of its tags (Ctrl+click adds it to the other filters), drag a tag onto it to file it, and the pencil renames or deletes it (the tags stay, back at the top, with Undo). In the detail panel the tag row works like Spark: common tags as chips, a click switches one on or off, +N opens all tags.",
+        "People on the left list everyone you have used. Click one to filter by it alone (this also drops any selected tags); Ctrl+click adds it to or removes it from the selection. It combines with tags. People are a flat list, not part of the tag tree. The + at the right end of the People header adds a person. The pencil ✎ turns the row into a name field with delete and close in the line; Enter or a click outside saves the new name. Delete has an Undo. On a private entry the list does not show the person.",
+        "In the detail panel the People row works like Spark: the most common people are chips, a click switches one on or off, +N opens the full list, and you can still type a name (Tab fills the top match, Enter saves).",
+        "Folders group people: the + in the People header opens a menu with + Person and + Folder. The caret opens or closes a folder; click its name to filter by any of its people (Ctrl+click adds it to the other filters); the number is how many entries carry one of its people. Drag a person onto a folder to file it, or between rows to put it where that row is. The pencil renames or deletes the folder; deleting keeps the people, they go back to the top.",
       ],
     },
     {
       id: "tags",
-      cat: "Tags and persons",
+      cat: "Tags and people",
       title: "Tags",
       steps: [
         "Tags on the left is your list of tags. Click the + at the right end of the Tags header: a small name field opens, type the name and press Enter.",
         "Click the pencil ✎ next to a tag: its row turns into a name field with color, pin, delete and close right in the line. Enter or a click outside the row saves the change; Esc drops it.",
         "Delete tag has an Undo. Pinned tags come first on Spark.",
-        "Hide: hover a tag or person and click the eye left of its dot. After 2 seconds it fades away; click the struck eye before that to keep it. The eye left of the + in the header lists hidden ones again (muted); click their struck eye to bring them back. Hidden tags and persons are not offered on Spark, but typing them still works.",
+        "Hide: hover a tag or person and click the eye left of its dot. After 2 seconds it fades away; click the struck eye before that to keep it. The eye left of the + in the header lists hidden ones again (muted); click their struck eye to bring them back. Hidden tags and people are not offered on Spark, but typing them still works.",
       ],
     },
     {
@@ -199,7 +199,7 @@
         "Open Phone in the top row and click Scan phone entries and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes. The lines stay on the phone, so a later change on either side syncs again. Scanning the same lines again adds nothing twice. If a task changed on both the laptop and the phone, a Decide window opens: click the version to keep, or use Keep all PC, Keep all latest or Keep all phone. Abort offers to stop the whole transfer or only the tasks you did not decide. On the phone answer Not yet if you aborted.",
         "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Open Phone in the top row and click Send to phone. TinkerBell shows codes with your tag and person names and the tagged entries.",
-        "On the phone tap Get from laptop and point the camera at the codes. Your tags and persons then appear as suggestions while you type # or +, and the entries join your phone's list (a small label says Phone or Laptop).",
+        "On the phone tap Get from laptop and point the camera at the codes. Your tags and people then appear as suggestions while you type # or +, and the entries join your phone's list (a small label says Phone or Laptop).",
         "Back at the laptop, click Done. TinkerBell asks whether the phone got the entries: keep them here (the ToPhone tag comes off) or delete them here (they go to Deleted). Not yet leaves them tagged.",
         "The phone has one list. Tick any row, phone-made or from the laptop. Open (open and waiting), Waiting, Done and All switch what shows; Search finds text in every row; Filter narrows by source, tag (phone-made lines), due and importance. Each row shows its due time in plain words (the follow-up date, else the snooze time); the status dot is blue for Waiting, green for Done and empty for Open. Everything ticked travels back in one Send to laptop: phone-made lines arrive here already done (tag PhoneDrop, not in the Inbox, with the time you ticked them) and laptop entries are marked done here. The phone asks once whether it worked. On yes, everything it sent leaves the phone; laptop entries you did not tick stay. If you want a phone-made task on the phone again, tag it ToPhone here and send it.",
         "On a laptop entry the ⋯ button offers Mark done, Edit text, Waiting, Important, a snooze time (Later today, Tomorrow morning, In 3 working days, Next Monday, or clear it) and Drop task. To finish a row fast: swipe it to the right, tap its box, or open it and tap Mark done. Swipe left to drop it: the row goes grey and Undo is offered. It stays a moment, struck through, with an Undo, then fades out. These changes, the edited text and a dropped task travel back with the next Send to laptop and are applied here, like ticks (a dropped task leaves the phone once the laptop has it). Phone-made lines get Important by typing #important. Entries ticked off on the phone travel back with the next Send to laptop and are marked done here. Private entries stay on the laptop unless you turn on Send private entries to the phone in Settings.",
@@ -253,7 +253,7 @@
     { id: "keys-main", cat: "Shortcuts", title: "Shortcuts: main window", keys: main },
     ...workflows,
   ]);
-  const CATS = ["Shortcuts", "Capture on Spark", "Entries and lists", "Tags and persons", "Reminders and dates", "App and data"];
+  const CATS = ["Shortcuts", "Capture on Spark", "Entries and lists", "Tags and people", "Reminders and dates", "App and data"];
 
   let query = $state("");
   let openCats = $state<Set<string>>(new Set());
