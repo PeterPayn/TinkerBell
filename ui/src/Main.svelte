@@ -809,7 +809,7 @@
             onclick={(e) => rowClick(e, r, i)}>
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
-            <span class="dot {r.status}" title={r.status}></span>
+            <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta">
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
