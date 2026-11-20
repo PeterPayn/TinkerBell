@@ -5,8 +5,11 @@ import { composeText, plusNames } from "./persons";
 import { smartOf, stripTokens, tokenNames } from "./spark";
 import { dayKey, fromInputDate } from "./snooze";
 
-/** Every imported phone line gets this tag and the Inbox flag, so it is reviewed before it is trusted. */
-export const PHONE_DROP_TAG = "PhoneDrop";
+/** Every imported phone line gets this tag and the Review flag, so it is reviewed before it is trusted. */
+export const PHONE_DROP_TAG = "FromPhone";
+
+/** What the Phone screen shows after a scan: the receipt code (the phone shows the same one) and the new tasks. */
+export type Received = { code: string; titles: string[] };
 
 /**
  * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).
@@ -17,7 +20,7 @@ export type PhoneLine = { id: string; text: string; created: number; done?: numb
 export type PhoneTask = { id: number; base: number; at: number; state: string; important: boolean; snooze: number | null; note: string; text: string };
 /** `importedDone`: how many of the imported lines arrived already done. */
 /** `changed`: how many tasks were updated from the phone. `kept`: decided for the laptop version. `skipped`: left undecided. */
-export type ImportResult = { imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number };
+export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number };
 export type PhoneChange = { id: number; field: string; value: string };
 export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] };
 
@@ -129,7 +132,7 @@ export async function importPhoneLines(
 ): Promise<ImportResult> {
   const unique = uniqueLines(lines);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0 };
+  const result: ImportResult = { titles: [], imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0 };
   for (const l of unique) {
     if (seen.has(l.id)) {
       if (l.state) continue; // payload v6: the two-way check below handles it
@@ -141,6 +144,7 @@ export async function importPhoneLines(
     try {
       if (await importLine(l)) {
         result.imported += 1;
+        result.titles.push(lineText(l.text));
         if (l.done) result.importedDone += 1;
       }
     } catch {

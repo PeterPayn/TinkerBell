@@ -15,13 +15,13 @@ const finished = (a: Animation) => a.finished.then(() => undefined, () => undefi
 /** A tiny burst of confetti at a point. It lives on the page, so it outlasts the row. */
 function confetti(x: number, y: number) {
   const colors = ["var(--done)", "var(--gold)", "var(--accent)", "var(--status-waiting)", "#fff"];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 10; i++) {
     const bit = document.createElement("span");
     bit.className = "confetti";
     bit.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]}`;
     document.body.appendChild(bit);
-    const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
-    const dist = 34 + Math.random() * 38;
+    const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.5;
+    const dist = 22 + Math.random() * 24;
     const dx = Math.cos(angle) * dist;
     const dy = Math.sin(angle) * dist - 14;
     const a = bit.animate(
@@ -30,30 +30,29 @@ function confetti(x: number, y: number) {
         { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 540 - 270}deg)`, opacity: 0.9, offset: 0.6 },
         { transform: `translate(${dx * 1.1}px,${dy + 26}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: 0 },
       ],
-      { duration: 620, easing: "cubic-bezier(.2,.7,.4,1)" },
+      { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)" },
     );
     void finished(a).then(() => bit.remove());
   }
 }
 
-/** Green takes the row over from left to right, then it pops and vanishes (with confetti for Done). */
+/** A soft green wash passes over the row from left to right, then the row fades away calmly (with a little confetti for Done). */
 async function sweep(li: HTMLElement, fx: Fx) {
   li.classList.add("fx-green");
   const veil = document.createElement("div");
   veil.className = "fx-veil";
-  veil.style.background = tone(fx);
+  veil.style.background = `linear-gradient(90deg, color-mix(in srgb, ${tone(fx)} 26%, transparent), color-mix(in srgb, ${tone(fx)} 16%, transparent))`;
   li.appendChild(veil);
-  await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 280, easing: "ease-in-out", fill: "forwards" }));
+  await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 380, easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }));
   const box = li.getBoundingClientRect();
   if (fx === "done") confetti(box.left + box.width / 2, box.top + box.height / 2);
   await finished(
     li.animate(
       [
-        { transform: "scale(1)", opacity: 1 },
-        { transform: "scale(1.04)", opacity: 1, offset: 0.4 },
-        { transform: "scale(.9)", opacity: 0 },
+        { transform: "translateY(0) scale(1)", opacity: 1 },
+        { transform: "translateY(-3px) scale(.985)", opacity: 0 },
       ],
-      { duration: 220, easing: "ease-out", fill: "forwards" },
+      { duration: 280, easing: "ease-out", fill: "forwards" },
     ),
   );
 }
@@ -68,18 +67,18 @@ async function intoTrash(li: HTMLElement) {
   const swallow = li.animate(
     [
       { transform: "translateX(0) scale(1)", opacity: 1 },
-      { transform: `translateX(${dx * 0.9}px) scale(.35)`, opacity: 0.85, offset: 0.8 },
-      { transform: `translateX(${dx}px) scale(.08)`, opacity: 0 },
+      { transform: `translateX(${dx * 0.8}px) scale(.55)`, opacity: 0.75, offset: 0.75 },
+      { transform: `translateX(${dx}px) scale(.12)`, opacity: 0 },
     ],
-    { duration: 380, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" },
+    { duration: 460, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" },
   );
   const grow = can?.animate(
     [
       { transform: "scale(1)", opacity: 1 },
-      { transform: "scale(1.3)", opacity: 1, offset: 0.7 },
-      { transform: "scale(1.3)", opacity: 0 },
+      { transform: "scale(1.15)", opacity: 1, offset: 0.7 },
+      { transform: "scale(1.15)", opacity: 0 },
     ],
-    { duration: 460, easing: "ease-out", fill: "forwards" },
+    { duration: 520, easing: "ease-out", fill: "forwards" },
   );
   await Promise.all([finished(swallow), grow ? finished(grow) : Promise.resolve()]);
 }

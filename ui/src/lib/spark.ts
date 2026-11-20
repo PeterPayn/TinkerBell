@@ -8,7 +8,8 @@ export type Pending = { name: string; tag: Tag | null; smart?: "inbox" | "privat
 // A `#word` that is a smart tag (`#inbox`, `#private`, `#important`, `#due:fri`, `#every:mon`), or null.
 export async function smartOf(name: string): Promise<Pending | null> {
   const low = name.toLowerCase();
-  if (low === "inbox" || low === "private" || low === "important") return { name, tag: null, smart: low };
+  if (low === "inbox" || low === "review") return { name, tag: null, smart: "inbox" }; // #review is the new name, #inbox still works
+  if (low === "private" || low === "important") return { name, tag: null, smart: low };
   if (low.startsWith("due:")) {
     const date = await api.parseDue(low.slice(4), dayKey(await api.now()));
     if (date) return { name, tag: null, smart: "due", date };

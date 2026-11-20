@@ -469,3 +469,43 @@ fn persons_get_distinct_colors_and_old_ones_are_filled_in() {
     colors.dedup();
     assert_eq!(colors.len(), 4);
 }
+
+/// Migration 016: the phone tag PhoneDrop becomes FromPhone; when both exist the links move to FromPhone.
+#[test]
+fn migration_16_renames_phonedrop_or_merges_it_into_fromphone() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v1.db");
+    for with_new in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("tinkerbell.db");
+        std::fs::copy(&fixture, &path).unwrap();
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "INSERT INTO tag (name) VALUES ('PhoneDrop');
+                 INSERT INTO entry_tag (entry_id, tag_id)
+                   VALUES ((SELECT id FROM entry WHERE text = 'Buy coffee'), (SELECT id FROM tag WHERE name = 'PhoneDrop'));",
+            )
+            .unwrap();
+            if with_new {
+                conn.execute_batch("INSERT INTO tag (name) VALUES ('FromPhone');")
+                    .unwrap();
+            }
+        }
+        let db = Db::open(&path).unwrap();
+        let tags = db.list_tags().unwrap();
+        assert!(!tags.iter().any(|t| t.name == "PhoneDrop"));
+        let from = tags.iter().find(|t| t.name == "FromPhone").unwrap();
+        let coffee = &db.search("coffee").unwrap()[0];
+        let of_coffee: Vec<String> = db
+            .tags_of_entry(coffee.id)
+            .unwrap()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert!(
+            of_coffee.contains(&"FromPhone".to_string()),
+            "merged={with_new}"
+        );
+        assert_eq!(db.entries_with_tag(from.id).unwrap().len(), 1);
+    }
+}

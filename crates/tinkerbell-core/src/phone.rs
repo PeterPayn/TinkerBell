@@ -11,7 +11,7 @@ use crate::entry::{EntryPatch, Status};
 /// The tag that marks an entry for the phone. A normal tag, made on first use.
 pub const TO_PHONE_TAG: &str = "ToPhone";
 /// The tag phone lines carry until reviewed. It means nothing on the phone.
-const PHONE_DROP_TAG: &str = "PhoneDrop";
+const PHONE_DROP_TAG: &str = "FromPhone";
 
 /// A tag or person name with its color, as the phone shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

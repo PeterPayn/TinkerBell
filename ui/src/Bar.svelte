@@ -381,7 +381,7 @@
     try {
       const tag = await api.findOrCreateTag("help-request");
       await api.createEntry(`Contact the developer: please explain ${n.what} (screen: Spark). I wrote: ${text}`, [tag.id], false, true);
-      flash("Noted in your Inbox (help-request).");
+      flash("Noted in Review (help-request).");
     } catch (e) {
       flash(`Could not save the note: ${e}`);
     }
@@ -793,8 +793,8 @@
 
 <!-- Smart tags: fixed, left of the topic tags, each with an icon. Inbox and Private stay on until clicked off; Due is for the next entry only. -->
 {#snippet smartChips()}
-  <button type="button" class="chip smart" data-help="smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in the Inbox" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Inbox
+  <button type="button" class="chip smart" data-help="smart" class:on={onInbox} class:once={typedInbox && !onInbox} title="Keep in Review" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { inbox: !onInbox }))) return; inbox = !inbox; input?.focus(); }}>
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Review
   </button>
   <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
