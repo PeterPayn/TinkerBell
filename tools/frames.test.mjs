@@ -79,22 +79,22 @@ const outbox = {
   tags: [{ name: "Work", color: "#4c8bf5" }, { name: "Home", color: null }],
   persons: [{ name: "Frank", color: "#e07a5f" }],
   entries: [
-    { id: 12, text: "Buy milk\tand eggs 🎉", due: 1_800_000_000 },
-    { id: 40, text: "Call Müller", due: null },
+    { id: 12, text: "Buy milk\tand eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000 },
+    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null },
   ],
 };
 
 test("laptop outbox round-trips for the phone, and the laptop refuses it", async () => {
   const { frames } = await encodeOutbox(outbox);
-  const phone = new FrameCollector(["L1"]);
+  const phone = new FrameCollector(["L1", "L2"]);
   let r;
   for (const f of frames) r = await phone.add(f);
   assert.equal(r.status, "done");
   assert.deepEqual(r.outbox.tags, outbox.tags);
   assert.deepEqual(r.outbox.persons, outbox.persons);
   assert.deepEqual(r.outbox.entries, [
-    { id: 12, text: "Buy milk and eggs 🎉", due: 1_800_000_000 },
-    { id: 40, text: "Call Müller", due: null },
+    { id: 12, text: "Buy milk and eggs 🎉", due: 1_800_000_000, waiting: true, important: true, snooze: 1_800_100_000 },
+    { id: 40, text: "Call Müller", due: null, waiting: false, important: false, snooze: null },
   ]);
   const laptop = new FrameCollector();
   let bad;
@@ -126,8 +126,30 @@ test("a ticked phone line rides in v4 with its done time, next to done marks", a
 });
 
 test("the phone does not take a phone batch", async () => {
-  const phone = new FrameCollector(["L1"]);
+  const phone = new FrameCollector(["L1", "L2"]);
   let r;
   for (const f of (await encodeBatch(mk(1))).frames) r = await phone.add(f);
   assert.equal(r.status, "error");
+});
+
+test("phone changes to laptop entries ride in v5, with ticks and lines", async () => {
+  const lines = mk(1);
+  const changes = [
+    { id: 12, field: "status", value: "waiting" },
+    { id: 12, field: "important", value: "1" },
+    { id: 40, field: "snooze", value: "1800100000" },
+    { id: 41, field: "snooze", value: "" },
+    { id: 42, field: "status", value: "bogus" },
+  ];
+  const r = await run((await encodeBatch(lines, undefined, [7], changes)).frames);
+  assert.equal(r.status, "done");
+  assert.equal(r.lines.length, 1);
+  assert.equal(r.lines[0].done, null);
+  assert.deepEqual(r.done, [7]);
+  assert.deepEqual(r.changes, changes.slice(0, 4));
+});
+
+test("without changes a batch stays on the old heads and reports none", async () => {
+  const r = await run((await encodeBatch(mk(2))).frames);
+  assert.deepEqual(r.changes, []);
 });
