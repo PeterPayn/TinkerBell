@@ -15,7 +15,7 @@ nothing extra installed on the laptop.
 
 1. On the phone, open "Pocket Spark" from the home screen.
 2. Type a line, press Enter. It is saved on the phone. The field stays open for the next line.
-3. Back at the laptop, tap **Send to laptop** on the phone. The phone shows a QR code.
+3. Back at the laptop, tap **Send to PC** on the phone. The phone shows a QR code.
    If the lines don't fit in one code, it cycles through several codes on its own.
 4. In Spark or TinkerBell, click **Scan from phone**. A small camera pane opens.
 5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in Review.
@@ -28,7 +28,7 @@ nothing extra installed on the laptop.
 3. On the phone: **Get from laptop**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
 4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
 5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). The entries join the phone's one list (label **Laptop**); tap one to tick it off.
-6. Ticked laptop entries ride in the next **Send to laptop** (rows `D<TAB>id`). The laptop marks them done and takes the tag off. Scanning twice does nothing, entries already closed or deleted are skipped.
+6. Ticked laptop entries ride in the next **Send to PC** (rows `D<TAB>id`). The laptop marks them done and takes the tag off. Scanning twice does nothing, entries already closed or deleted are skipped.
 
 ## One list, two-way (P11, P12)
 
@@ -60,7 +60,7 @@ The laptop is the system of record. The phone only carries entries.
 - One list of phone-made lines and laptop entries: tick, filter, swipe right to finish, swipe left to drop, tap to open the task (see "One list, two-way" and "App shell").
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
-- Screen: pending lines newest first, input and **Send to laptop** at the bottom. Lines marked sent show a check.
+- Screen: pending lines newest first, input and **Send to PC** at the bottom. Lines marked sent show a check.
   One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
   otherwise **Undo drop (N)** while dropped lines exist.
 - Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
@@ -78,7 +78,7 @@ The laptop is the system of record. The phone only carries entries.
   A closed laptop task shows only the reopen button.
 - Tags live inside the line text. On a phone line a chip removes its tag, the field adds one (`#tag` is appended); both go through the same path as a text edit, so a line that was already sent gets a new ID. Laptop tasks carry no tags on the phone: the view says they are edited on the laptop.
 - **Notes**: free text per row, saved on every keystroke, kept in `state.notes` under `own:<id>` or `laptop:<id>` (moved along when a sent line gets a new ID). Notes never leave the phone: the laptop has no notes field, and no payload carries one. A row with a note shows "· note" next to its source label. A note is deleted at the next page start when its row is gone.
-- **Menu** (left drawer, order top to bottom): Task list (Open, Waiting, Done, Dropped, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to laptop with the count, Get from laptop), App (Settings, Help, About; pinned at the bottom so they never scroll away). The task list is a two-column grid.
+- **Menu** (drawer from the right, button at the right of the header, order top to bottom): Task list (Open, Waiting, Done, Dropped, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to PC with the count, Get from PC), App (Settings, Help, About; pinned at the bottom so they never scroll away). The task list is a two-column grid.
   The tabs under the header stay as the short way to the same four views.
 - **Settings** (full screen, from the menu): **Look** (System, Dark, Light; default Dark; System follows the phone; the theme is set before the first paint so a light theme does not flash dark; colours are CSS variables, the light set is `:root[data-theme="light"]`), **Feel** (Celebrate when a task is done, Vibrate on done and drop; both default on), **Start** (the list the app opens on; default Open), **Data** (count of dropped phone lines, **Delete dropped lines** with a confirm). Stored in `state.settings` on the phone only.
 - **Help** is phone specific (add a line, open a task, done, delete, find, send, get, notes, data). **About** shows the version (the commit id in the offline cache name), the maker, the AI note and where the data lives.
@@ -145,7 +145,7 @@ Every phone line and every changed laptop task carries the time of its last chan
 - **What syncs.** Text, state (open, waiting, done, dropped), Important, snooze and the note (the laptop `description`).
 - **Payloads.** Phone to laptop `v6`: `N` rows for phone lines, `E` rows for laptop tasks with `base`, `at`, state and note. Laptop to phone `L3`: adds `modified` and `note`. Older heads (v1, v3 to v5, L1, L2) are still read.
 - **Decide popup** (`ui/src/Decide.svelte`). PC version left, phone version right, title and differences highlighted, newer side marked. The whole card is the button. The other card fades, the chosen one blings, glides to the middle, fades up like Spark's saved text, and the next pair moves up. Top row: Keep all PC, Keep all latest (newer stamp, tie goes to PC), Keep all phone. Abort asks: abort the full transfer (nothing imported) or only the mismatched tasks (others go through; undecided ones stay as they are).
-- **Phone.** A line stays on the phone after the laptop confirmed it (`line.synced`) and is sent again when it changes. Closed lines are tidied away after 3 days. After a confirmed send the phone treats what it sent as agreed; after Keep PC it takes the PC values at the next Get from laptop. The phone answers Not yet after an abort.
+- **Phone.** A line stays on the phone after the laptop confirmed it (`line.synced`) and is sent again when it changes. Closed lines are tidied away after 3 days. After a confirmed send the phone treats what it sent as agreed; after Keep PC it takes the PC values at the next Get from PC. The phone answers Not yet after an abort.
 - **Not synced.** Tags on phone lines travel inside the line text. Laptop-side changes to a phone-made line come back only if the entry is tagged ToPhone.
 
 ## Receipt code and the Phone screen (owner rule, 2026-11-20)

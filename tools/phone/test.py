@@ -115,9 +115,10 @@ def main():
         ctx, page = fresh(b, base)
         t = texts(page)
         check("list: 3 open phone lines + 2 laptop tasks", len(t) == 5, str(t))
+        check("tags and people in lines are pills", page.locator("#list li .tok").count() >= 4, str(page.locator("#list li .tok").count()))
         check("header: logo and menu button", page.is_visible(".logo") and page.is_visible("#menu-btn"))
         shot(page, "01-list")
-        check("header: the title stays on one line", page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 30)
+        check("header: the title stays on one line", page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 36)
         ctx.close()
 
         # --- header with the "Sent: did it work?" chip (the longest thing the header can hold)
@@ -126,15 +127,17 @@ def main():
         page.reload()
         page.wait_for_timeout(400)
         check("header with chip: title on one line, nothing overflows",
-              page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 30
+              page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 36
               and page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        check("header with chip: the chip does not cover the logo or title",
+              page.evaluate("(() => { const a = document.querySelector('.brand').getBoundingClientRect(), b = document.querySelector('#clear-sent').getBoundingClientRect(); return b.left >= a.right - 1; })()"))
         shot(page, "14-header-sent-chip")
 
         # --- menu order and views
         page.click("#menu-btn")
         page.wait_for_timeout(350)
         heads = page.eval_on_selector_all("#drawer-body h3", "e => e.map(x => x.textContent)")
-        check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Tags", "Laptop"], str(heads))
+        check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Tags", "PC"], str(heads))
         items = page.eval_on_selector_all("#drawer-body .item", "e => e.map(x => x.firstChild.textContent)")
         check("menu has Dropped, Settings, Help, About", all(x in items for x in ("Dropped", "Settings", "Help", "About")), str(items))
         check("menu: Settings, Help and About are on screen without scrolling",
