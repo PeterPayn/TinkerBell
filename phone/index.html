@@ -9,6 +9,15 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Set the theme before the first paint, so a light theme does not flash dark.
+    try {
+      var t = (JSON.parse(localStorage.getItem("pocketspark.v1")) || {}).settings || {};
+      var m = t.theme || "dark";
+      var dark = m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header>
@@ -96,7 +105,8 @@
           <button id="fc-wait" type="button" class="wide secondary">Set to Waiting</button>
           <button id="fc-more" type="button" class="wide secondary">Snooze, drop</button>
         </div>
-        <button id="fc-delete" type="button" class="wide secondary danger">Delete line</button>
+        <button id="fc-drop" type="button" class="wide secondary">Drop line</button>
+        <button id="fc-delete" type="button" class="wide secondary danger">Delete for good</button>
       </div>
       <h3>Tags</h3>
       <div id="fc-tags"></div>
@@ -115,11 +125,15 @@
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the laptop, tags and people are suggested while you type.</p>
       <h3>Open a task</h3>
-      <p>Tap a row. The task opens big. There you can mark it done, edit the text, mark it important, add or remove tags and write notes. For a laptop task you can also set Waiting, snooze it or drop it.</p>
+      <p>Tap a row. The task opens big. There you can mark it done, drop it, edit the text, mark it important, add or remove tags and write notes. For a laptop task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>
-      <p>Tap the box, or swipe the row to the right. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
+      <p>Swipe the row to the right, tap the box, or open the task and tap Mark done. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
+      <h3>Drop a task</h3>
+      <p>Swipe the row to the left. Dropped means you will not do it. The row goes grey, Undo is shown, and you find it under Dropped in the menu. Open it and tap the grey button to bring it back. A dropped laptop task is closed on the laptop with the next Send to laptop. A dropped phone line is never sent.</p>
       <h3>Delete a phone line</h3>
-      <p>Swipe the row to the left, or tap Delete line in the task view. Undo is shown. A laptop task cannot be deleted here. Use Drop task.</p>
+      <p>Open the line and tap Delete for good. Undo is shown. In Settings you can delete all dropped lines at once.</p>
+      <h3>Settings</h3>
+      <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
       <h3>Find things</h3>
       <p>The menu lists Open, Waiting, Done and All, and every tag. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Send to laptop</h3>
@@ -148,6 +162,34 @@
         <dt>Your data</dt><dd>Stays on this phone. It leaves only as a QR code you show to the laptop.</dd>
       </dl>
       <button id="about-close" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="settings" class="overlay full" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+    <div class="card page">
+      <div class="focus-top"><button id="st-back" type="button" class="secondary">&larr; Back</button></div>
+      <h2>Settings</h2>
+      <h3>Look</h3>
+      <div id="st-theme" class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme="system">System</button>
+        <button type="button" data-theme="dark">Dark</button>
+        <button type="button" data-theme="light">Light</button>
+      </div>
+      <h3>Feel</h3>
+      <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>
+      <label class="setting"><input id="st-vibrate" type="checkbox"><span>Vibrate on done and drop</span></label>
+      <h3>Start</h3>
+      <label class="setting col"><span>The app opens on</span>
+        <select id="st-start">
+          <option value="open">Open</option>
+          <option value="waiting">Waiting</option>
+          <option value="done">Done</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+      <h3>Data</h3>
+      <p id="st-dropped-info"></p>
+      <button id="st-clear-dropped" type="button" class="wide secondary danger">Delete dropped lines</button>
     </div>
   </div>
 

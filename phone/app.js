@@ -20,6 +20,9 @@ const els = {
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcDone: $("fc-done"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcWait: $("fc-wait"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
+  fcDrop: $("fc-drop"),
+  settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
@@ -30,13 +33,16 @@ const els = {
 // the phone changed since (status, Important, snooze, text) is the difference;
 // sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
 // sentMarks = "id:field" of changed laptop entries shown in the last QR batch;
-// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone)
+// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
+// a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
+// settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
+const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open" };
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 // The list filter lives only in memory: every start shows the open entries again.
-const filter = { status: "open", source: "all", tag: "", due: false, imp: false, q: "" };
+const filter = { status: state.settings.start, source: "all", tag: "", due: false, imp: false, q: "" };
 
 function load() {
   try {
@@ -53,7 +59,15 @@ function load() {
     // A note lives as long as its row: lines, confirmed (dropped) lines and laptop entries.
     const live = new Set([...lines.map((x) => "own:" + x.id), ...dropped.map((x) => "own:" + x.id), ...laptop.entries.map((x) => "laptop:" + x.id)]);
     const notes = Object.fromEntries(Object.entries(o?.notes ?? {}).filter(([k, v]) => live.has(k) && typeof v === "string" && v.trim()));
+    const st = o?.settings ?? {};
+    const settings = {
+      theme: ["system", "dark", "light"].includes(st.theme) ? st.theme : DEFAULT_SETTINGS.theme,
+      celebrate: st.celebrate !== false,
+      vibrate: st.vibrate !== false,
+      start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
+    };
     return {
+      settings,
       notes,
       lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
@@ -63,7 +77,7 @@ function load() {
       laptop,
     };
   } catch {
-    return { notes: {}, lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
   }
 }
 
@@ -140,6 +154,9 @@ function linger(key) {
   setTimeout(() => { lingering.delete(key); render(); }, 1600);
 }
 
+// Phone lines that go to the laptop: a dropped line stays on the phone.
+const sendable = () => state.lines.filter((l) => !l.drop);
+
 const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
 const SMART = new Set(["important", "private", "inbox"]);
 function tagsOf(text) {
@@ -158,7 +175,7 @@ function endOfToday() {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: false, important: isImportant(l.text), when: null }));
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: !!l.drop, important: isImportant(l.text), when: null }));
   // The time shown is the follow-up date, else the snooze time (same as the laptop list).
   const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
   return [...own, ...lap];
@@ -172,6 +189,7 @@ function passes(it) {
   if (filter.status === "open" && finished && !stay) return false;
   if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
   if (filter.status === "done" && !(it.done && !it.dropped)) return false;
+  if (filter.status === "dropped" && !it.dropped) return false;
   if (filter.q && !it.text.toLowerCase().includes(filter.q)) return false;
   if (filter.imp && !it.important) return false;
   if (filter.source === "phone" && it.kind !== "own") return false;
@@ -298,7 +316,7 @@ function render() {
     : "Nothing matches this filter.";
   const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
   const changes = lapChanges();
-  const toSend = state.lines.length + doneIds.length + changes.length;
+  const toSend = sendable().length + doneIds.length + changes.length;
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
   const sentDone = new Set(state.sentDone);
@@ -318,14 +336,15 @@ function render() {
 // Tick or untick. A change after sending means the laptop has to hear it again.
 function toggleOwn(id) {
   const l = state.lines.find((x) => x.id === id);
-  if (!l) return;
+  if (!l || l.drop) return;
   l.done = l.done ? null : Date.now();
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
-  if (l.done) finish("own:" + id, () => toggleOwn(id));
+  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage());
   render();
   renderSuggest();
+  if (l.done) cheer("own:" + id);
 }
 
 // A finished row stays visible for a moment (struck through), with an Undo; then it fades out.
@@ -336,12 +355,91 @@ function finish(key, undo, message = "Marked done.") {
 
 function toggleLaptop(id) {
   const e = state.laptop.entries.find((x) => String(x.id) === id);
-  if (!e) return;
+  if (!e || e.status === "dropped") return;
   e.done = !e.done;
   state.sentDone = state.sentDone.filter((x) => x !== e.id);
   persist();
-  if (e.done) finish("laptop:" + id, () => toggleLaptop(id));
+  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage());
   render();
+  if (e.done) cheer("laptop:" + id);
+}
+
+// ---- a little joy: sparks from the box, a glow on the row, a friendly word, a short buzz. Settings can turn it off.
+const DONE_WORDS = ["Done. Nice one!", "Crossed off.", "One less to carry.", "Well done!", "Look at you go."];
+let lastWord = -1;
+function doneMessage() {
+  if (!state.settings.celebrate) return "Marked done.";
+  let i;
+  do { i = Math.floor(Math.random() * DONE_WORDS.length); } while (i === lastWord);
+  lastWord = i;
+  return DONE_WORDS[i];
+}
+
+function buzz(ms) {
+  if (state.settings.vibrate) navigator.vibrate?.(ms);
+}
+
+function cheer(key) {
+  buzz(18);
+  if (!state.settings.celebrate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const li = els.list.querySelector(`li[data-key="${key}"]`);
+  const box = li?.querySelector(".box");
+  if (!li || !box) return;
+  li.classList.remove("cheer");
+  void li.offsetWidth;
+  li.classList.add("cheer");
+  setTimeout(() => li.classList.remove("cheer"), 1000);
+  const burst = document.createElement("span");
+  burst.className = "burst";
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 2 * Math.PI + Math.random() * 0.5;
+    const r = 26 + Math.random() * 22;
+    const sp = document.createElement("span");
+    sp.className = "spark";
+    sp.style.setProperty("--x", `${Math.cos(a) * r}px`);
+    sp.style.setProperty("--y", `${Math.sin(a) * r}px`);
+    burst.append(sp);
+  }
+  box.append(burst);
+  setTimeout(() => burst.remove(), 800);
+}
+
+// ---- drop: "I will not do this". The row goes grey and can be brought back. A phone line never goes to the laptop; a laptop task is closed there.
+function slideOut(li) {
+  li.classList.add("slide-out");
+  li.style.transform = "translateX(-110%)";
+  // A row that stays in this view (All, Dropped) comes back grey; a row that leaves is removed by render().
+  setTimeout(() => { li.classList.remove("slide-out"); li.style.transform = ""; }, FADE_MS * 3);
+}
+
+function dropOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l || l.done || l.drop) return;
+  l.drop = Date.now();
+  state.sent = state.sent.filter((x) => x !== id);
+  if (editingId === id) { editingId = null; els.field.value = ""; }
+  persist();
+  buzz(10);
+  render();
+  renderSuggest();
+  toast("Line dropped.", { label: "Undo", run: () => reopenOwn(id) });
+}
+
+function reopenOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l) return;
+  l.drop = null;
+  persist();
+  render();
+}
+
+function dropLaptop(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e || e.done || e.status === "dropped") return;
+  const was = e.status;
+  buzz(10);
+  change(e, "status", "dropped");
+  toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
 }
 
 // What the phone changed on laptop entries since the laptop last sent them: Waiting, Important, snooze.
@@ -547,7 +645,7 @@ els.form.addEventListener("submit", (e) => {
 
 els.cancel.addEventListener("click", stopEdit);
 
-// ---- tap to edit, swipe left to delete
+// ---- tap opens the task, swipe right = done, swipe left = drop
 let drag = null;
 els.list.addEventListener("pointerdown", (e) => {
   const li = e.target.closest("li");
@@ -562,26 +660,38 @@ els.list.addEventListener("pointermove", (e) => {
   if (Math.abs(dx) > 8) {
     drag.moved = true;
     drag.dx = dx;
-    drag.li.classList.add("dragging");
-    drag.li.classList.toggle("swipe-ready", dx > 90 && !drag.li.classList.contains("done"));
-    drag.li.style.transform = `translateX(${drag.dx}px)`;
+    const li = drag.li;
+    const closedRow = li.classList.contains("done") || li.classList.contains("dropped");
+    li.classList.add("dragging");
+    li.classList.toggle("swipe-right", dx > 20 && !closedRow);
+    li.classList.toggle("swipe-left", dx < -20 && !closedRow);
+    li.classList.toggle("swipe-ready", dx > 90 && !closedRow);
+    li.classList.toggle("drop-ready", dx < -90 && !closedRow);
+    li.style.transform = `translateX(${drag.dx}px)`;
   }
 });
 function endDrag(cancelled) {
   if (!drag) return;
   const { li, dx, moved, box, more } = drag;
   drag = null;
-  li.classList.remove("dragging", "swipe-ready");
+  li.classList.remove("dragging", "swipe-ready", "drop-ready", "swipe-right", "swipe-left");
   li.style.transform = "";
   if (cancelled) return;
   const own = li.dataset.kind === "own";
+  const closedRow = li.classList.contains("done") || li.classList.contains("dropped");
   if (!moved) {
     // The box ticks; any other tap opens the task (focus view).
     if (more) openActions(li.dataset.id);
-    else if (box) (own ? toggleOwn : toggleLaptop)(li.dataset.id);
+    else if (box && !li.classList.contains("dropped")) (own ? toggleOwn : toggleLaptop)(li.dataset.id);
     else openFocus(li.dataset.kind, li.dataset.id);
-  } else if (dx < -90 && own) removeLine(li.dataset.id);
-  else if (dx > 90 && !li.classList.contains("done") && !li.classList.contains("dropped")) {
+  } else if (dx < -90 && !closedRow) {
+    // Swipe left drops: the row slides away, Undo is offered.
+    li.style.transform = `translateX(${dx}px)`;
+    void li.offsetWidth;
+    slideOut(li);
+    if (own) dropOwn(li.dataset.id);
+    else dropLaptop(li.dataset.id);
+  } else if (dx > 90 && !closedRow) {
     if (own) toggleOwn(li.dataset.id);
     else toggleLaptop(li.dataset.id);
   }
@@ -609,9 +719,10 @@ let wake = null;
 async function openSheet() {
   const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
   const changes = lapChanges();
-  if (!state.lines.length && !doneIds.length && !changes.length) return;
-  const { frames } = await encodeBatch(state.lines, undefined, doneIds, changes);
-  state.sent = state.lines.map((l) => l.id);
+  const lines = sendable();
+  if (!lines.length && !doneIds.length && !changes.length) return;
+  const { frames } = await encodeBatch(lines, undefined, doneIds, changes);
+  state.sent = lines.map((l) => l.id);
   state.sentDone = doneIds;
   state.sentMarks = changes.map((c) => `${c.id}:${c.field}`);
   persist();
@@ -622,8 +733,8 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const ticked = state.lines.filter((l) => l.done).length;
-    const what = [state.lines.length ? plural(state.lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : "", changes.length ? plural(new Set(changes.map((c) => c.id)).size, "entry change", "entry changes") : ""].filter(Boolean).join(", ");
+    const ticked = lines.filter((l) => l.done).length;
+    const what = [lines.length ? plural(lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : "", changes.length ? plural(new Set(changes.map((c) => c.id)).size, "entry change", "entry changes") : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -836,7 +947,7 @@ function renderFocus() {
   const it = focusItem();
   if (!it) { closeFocus(); return; }
   const own = it.kind === "own";
-  const closed = !own && (it.done || it.dropped); // a closed laptop entry can only be reopened
+  const closed = it.dropped || (!own && it.done); // a dropped task, or a done laptop task, can only be reopened
   const now = Math.floor(Date.now() / 1000);
   els.fcSource.textContent = own ? "Made on this phone" : "From the laptop";
   els.fcText.textContent = (it.important ? "★ " : "") + it.text;
@@ -846,6 +957,7 @@ function renderFocus() {
   els.fcDone.classList.toggle("primary", !it.done && !it.dropped);
   els.fcRow1.hidden = closed;
   els.fcRow2.hidden = own || closed;
+  els.fcDrop.hidden = !own || it.done || it.dropped;
   els.fcDelete.hidden = !own;
   els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
   els.fcImp.classList.toggle("on", it.important);
@@ -905,8 +1017,12 @@ els.fcNote.addEventListener("input", () => {
 els.fcDone.addEventListener("click", () => {
   const it = focusItem();
   if (!it) return;
+  if (it.dropped) {
+    if (it.kind === "own") reopenOwn(it.id);
+    else change(state.laptop.entries.find((x) => String(x.id) === it.id), "status", "open");
+    return;
+  }
   if (it.kind === "own") toggleOwn(it.id);
-  else if (it.dropped) change(state.laptop.entries.find((x) => String(x.id) === it.id), "status", "open");
   else toggleLaptop(it.id);
   if (focusItem()?.done) closeFocus(); // done: back to the list, where the row shows the Undo
 });
@@ -942,6 +1058,13 @@ els.fcWait.addEventListener("click", () => {
 els.fcMore.addEventListener("click", () => {
   const it = focusItem();
   if (it?.kind === "laptop") openActions(it.id);
+});
+
+els.fcDrop.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind !== "own") return;
+  closeFocus();
+  dropOwn(it.id);
 });
 
 els.fcDelete.addEventListener("click", () => {
@@ -1007,6 +1130,7 @@ function renderDrawer() {
     ["open", "Open", items.filter(open).length],
     ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
     ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
+    ["dropped", "Dropped", items.filter((it) => it.dropped).length],
     ["all", "All", items.length],
   ];
   const tagCount = new Map();
@@ -1027,6 +1151,7 @@ function renderDrawer() {
     item(toSend ? `Send to laptop` : "Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
     item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
     head("App"),
+    item("Settings", null, false, () => { closeDrawer(); openSettings(); }),
     item("Help", null, false, () => { closeDrawer(); els.help.hidden = false; }),
     item("About", null, false, () => { closeDrawer(); openAbout(); }),
   );
@@ -1041,11 +1166,63 @@ function openAbout() {
   els.about.hidden = false;
 }
 
+// ---- settings: look, feel, start list, housekeeping
+function applyTheme() {
+  const t = state.settings.theme;
+  const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#17181a" : "#f4f1ea");
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
+
+function renderSettings() {
+  for (const b of els.stTheme.children) b.classList.toggle("on", b.dataset.theme === state.settings.theme);
+  els.stCelebrate.checked = state.settings.celebrate;
+  els.stVibrate.checked = state.settings.vibrate;
+  els.stStart.value = state.settings.start;
+  const n = state.lines.filter((l) => l.drop).length;
+  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped laptop tasks are not counted here.` : "No dropped phone lines.";
+  els.stClearDropped.disabled = n === 0;
+}
+
+function openSettings() {
+  renderSettings();
+  els.settings.hidden = false;
+}
+
+els.stTheme.addEventListener("click", (e) => {
+  const t = e.target.closest("button")?.dataset.theme;
+  if (!t) return;
+  state.settings.theme = t;
+  persist();
+  applyTheme();
+  renderSettings();
+});
+els.stCelebrate.addEventListener("change", () => { state.settings.celebrate = els.stCelebrate.checked; persist(); });
+els.stVibrate.addEventListener("change", () => {
+  state.settings.vibrate = els.stVibrate.checked;
+  persist();
+  buzz(20); // a sample, so the switch can be felt
+});
+els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
+els.stClearDropped.addEventListener("click", async () => {
+  const n = state.lines.filter((l) => l.drop).length;
+  if (!n || !(await ask(`Delete ${plural(n, "dropped line")} for good?`, "Delete"))) return;
+  for (const l of state.lines.filter((x) => x.drop)) delete state.notes["own:" + l.id];
+  state.lines = state.lines.filter((l) => !l.drop);
+  persist();
+  render();
+  renderSettings();
+  toast(`${plural(n, "line")} deleted.`);
+});
+els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
+
 els.menuBtn.addEventListener("click", openDrawer);
 els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
 els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
 els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 
 persist(); // saves the 3-day purge
+applyTheme();
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
