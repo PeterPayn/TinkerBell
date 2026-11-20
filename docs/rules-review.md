@@ -57,3 +57,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Tags never nest; folders group them (parent_id dropped by migration 013) | ui-ux.md, requirements.md | Unconfirmed |
 | 2026-11-20 | Scrolling panes reserve their scrollbar; scrollbars use skin tokens everywhere | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, persons, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Unconfirmed |
+| 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Unconfirmed |
