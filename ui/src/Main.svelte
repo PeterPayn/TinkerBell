@@ -48,6 +48,16 @@
   ];
 
   let list = $state<List>("open");
+  const emptyLines: Record<List, string> = {
+    all: "All clear. Nothing open right now.",
+    inbox: "Review is empty. Everything is sorted.",
+    open: "Nothing open. Enjoy the quiet.",
+    waiting: "Nobody is keeping you waiting.",
+    done: "Nothing done yet. It starts with one.",
+    deleted: "The bin is empty.",
+  };
+  const emptyLine = () =>
+    query ? "Nothing found." : filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0 ? "Nothing matches these filters." : emptyLines[list];
   let sort = $state<Sort>("created");
   let query = $state("");
   let rows = $state<Row[]>([]);
@@ -917,7 +927,10 @@
     {#if error}
       <p class="info">{error}</p>
     {:else if rows.length === 0}
-      <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
+      <p class="empty" transition:fade={{ duration: fadeMs() }}>
+        <svg class="empty-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M7.5 12.5l3 3 6-7" /></svg>
+        <span class="empty-line">{emptyLine()}</span>
+      </p>
     {:else}
       <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
         {#each rows as r, i (r.id)}
