@@ -55,7 +55,7 @@ The laptop is the system of record. The phone only carries entries.
   TinkerBell parses it with the Spark parser on import, so both behave the same.
 - Lines are stored only on the phone, in the page's local storage.
 - Each line gets a unique ID and a timestamp when it is typed.
-- One list of phone-made lines and laptop entries: tick, filter, swipe to delete, tap to open the task (see "One list, two-way" and "App shell").
+- One list of phone-made lines and laptop entries: tick, filter, swipe right to finish, swipe left to drop, tap to open the task (see "One list, two-way" and "App shell").
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
   The workflow stamps the commit id into `sw.js`, so each deploy refreshes the offline cache.
@@ -64,18 +64,22 @@ The laptop is the system of record. The phone only carries entries.
   otherwise **Undo drop (N)** while dropped lines exist.
 - Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
-- Deleting by swipe shows a 6 s Undo.
+- Deleting for good (task view, **Delete for good**) shows a 6 s Undo. A swipe never deletes: it drops (see "App shell").
 
 ## App shell (P15)
 
 - Header: menu button (☰), the Spark logo, the name, the sent chip.
-- **Tap a row** opens the **task view** (full screen). The box and the right swipe still tick; the left swipe still deletes a phone line. Before P15 a tap on a phone line edited it and a tap on a laptop row ticked it.
-- Task view, top to bottom: source, the text, status and due time in plain words, then **Mark done** (done: "tap to reopen"; a dropped laptop task: "tap to bring back"; marking done closes the view and the list row shows the Undo), **Edit text** (the footer field, as before) and **Important**, for laptop tasks **Waiting** and **Snooze, drop** (the ⋯ sheet), for phone lines **Delete line**, then **Tags** and **Notes**.
+- **Tap a row** opens the **task view** (full screen). The box and the right swipe tick. Before P15 a tap on a phone line edited it and a tap on a laptop row ticked it; the left swipe deleted a phone line.
+- **Swipe right = done, swipe left = drop** (laptop and phone rows alike; done and dropped rows ignore swipes). While swiping the row tints (green, grey-orange) and a word shows in the gap ("✓ Done", "Drop ✕"); past 90 px the tint is full and the release acts. Another way to finish: tap the row, tap **Mark done** in the task view.
+  - **Done** keeps the P14 behaviour (struck through, Undo, then fades) and adds a little joy: sparks from the box, a short glow on the row, a changing friendly toast word ("Done. Nice one!"), a 18 ms buzz. Settings can turn the celebration and the buzz off; reduced-motion skips the sparks.
+  - **Drop** = "I will not do this", not delete. The row slides away to the left, the toast says "Line dropped." / "Task dropped." with Undo. A dropped row is grey with a grey dot, sits at the end of All, and has its own menu view **Dropped**. In the task view the big button reads "Dropped: tap to bring back". A dropped *laptop* task travels as status `dropped` (as before). A dropped *phone* line (`line.drop`, epoch ms) is never sent and cannot be ticked; it stays until brought back or deleted for good (task view, or Settings, **Delete dropped lines**). Open decision: a phone line that the laptop already imported is not closed there when it is dropped on the phone.
+- Task view, top to bottom: source, the text, status and due time in plain words, then **Mark done** (done: "tap to reopen"; a dropped task: "tap to bring back"; marking done closes the view and the list row shows the Undo), **Edit text** (the footer field, as before) and **Important**, for laptop tasks **Waiting** and **Snooze, drop** (the ⋯ sheet), for phone lines **Drop line** and **Delete for good**, then **Tags** and **Notes**.
   A closed laptop task shows only the reopen button.
 - Tags live inside the line text. On a phone line a chip removes its tag, the field adds one (`#tag` is appended); both go through the same path as a text edit, so a line that was already sent gets a new ID. Laptop tasks carry no tags on the phone: the view says they are edited on the laptop.
 - **Notes**: free text per row, saved on every keystroke, kept in `state.notes` under `own:<id>` or `laptop:<id>` (moved along when a sent line gets a new ID). Notes never leave the phone: the laptop has no notes field, and no payload carries one. A row with a note shows "· note" next to its source label. A note is deleted at the next page start when its row is gone.
-- **Menu** (left drawer, order top to bottom): Task list (Open, Waiting, Done, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to laptop with the count, Get from laptop), App (Help, About).
+- **Menu** (left drawer, order top to bottom): Task list (Open, Waiting, Done, Dropped, All, Important, each with its count; picking one resets Source, Tag, Due, Importance and Search), Tags (every tag on a phone line with its count; picking one shows All rows with that tag), Laptop (Send to laptop with the count, Get from laptop), App (Settings, Help, About).
   The tabs under the header stay as the short way to the same four views.
+- **Settings** (full screen, from the menu): **Look** (System, Dark, Light; default Dark; System follows the phone; the theme is set before the first paint so a light theme does not flash dark; colours are CSS variables, the light set is `:root[data-theme="light"]`), **Feel** (Celebrate when a task is done, Vibrate on done and drop; both default on), **Start** (the list the app opens on; default Open), **Data** (count of dropped phone lines, **Delete dropped lines** with a confirm). Stored in `state.settings` on the phone only.
 - **Help** is phone specific (add a line, open a task, done, delete, find, send, get, notes, data). **About** shows the version (the commit id in the offline cache name, `dev` before a deploy), the maker, the AI note and where the data lives.
 
 ## Transfer format

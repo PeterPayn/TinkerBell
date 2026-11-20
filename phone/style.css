@@ -3,6 +3,17 @@
   --bg: #17181a; --panel: #1c1d20; --card: #282a2e; --field: #222428;
   --line: #393c42; --text: #f2eee7; --muted: #acadb3;
   --gold: #ffc94d; --on-gold: #191b20; --vermilion: #de6855;
+  --accent: var(--gold); --ok: #80c896; --blue: #6aa9ff; --orange: #ff9b3c; --grey: #8a8f98;
+  --ok-bg: #243329; --drop-bg: #35302a;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f4f1ea; --panel: #ffffff; --card: #ebe7de; --field: #ffffff;
+  --line: #d3cdc0; --text: #1d1e22; --muted: #5f6269;
+  --gold: #e8a900; --on-gold: #191b20; --vermilion: #b8442f;
+  --accent: #8a5a00; --ok: #2f8a4c; --blue: #2b6fd1; --orange: #c25e00; --grey: #7b8089;
+  --ok-bg: #dff0e3; --drop-bg: #ece3d2;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -16,8 +27,8 @@ header {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 56px;
 }
-h1 { margin: 0; font-size: 18px; color: var(--gold); flex: 1; }
-main { flex: 1; overflow-y: auto; padding: 8px 12px; overscroll-behavior: contain; }
+h1 { margin: 0; font-size: 18px; color: var(--accent); flex: 1; }
+main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; margin-top: 40px; }
 #empty { transition: opacity var(--fade) ease, max-height var(--fade) ease, margin var(--fade) ease, visibility var(--fade); max-height: 6em; overflow: hidden; }
 #empty[hidden] { display: block; opacity: 0; visibility: hidden; max-height: 0; margin-top: 0; }
@@ -53,7 +64,7 @@ button {
 button:disabled { background: var(--card); color: var(--muted); }
 button.secondary { background: var(--card); color: var(--text); }
 button.wide { width: 100%; margin-top: 8px; }
-button.link { background: none; color: var(--gold); padding: 4px 8px; min-height: 32px; }
+button.link { background: none; color: var(--accent); padding: 4px 8px; min-height: 32px; }
 button.link:disabled { visibility: hidden; }
 button.chip { min-height: 36px; padding: 6px 12px; font-size: 14px; min-width: 120px; }
 button.chip:disabled { visibility: hidden; }
@@ -85,7 +96,7 @@ nav#filters { display: flex; gap: 8px; padding: 8px 12px 0; }
 .tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 4px; font-size: 14px; }
 .tab.on { background: var(--gold); color: var(--on-gold); }
 #f-more { flex: 1.2; border: 2px solid transparent; }
-#f-more.active { border-color: var(--gold); color: var(--gold); }
+#f-more.active { border-color: var(--gold); color: var(--accent); }
 label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 select {
   display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text);
@@ -111,12 +122,12 @@ li.done .text { color: var(--muted); text-decoration: line-through; }
 
 /* Status dot: the default (Open) shows none, the slot stays so rows line up. Colours follow the laptop's theme. */
 li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
-li .dot.waiting { background: #6aa9ff; }
-li .dot.done { background: #80c896; }
-li .star { color: var(--gold); margin-right: 4px; }
+li .dot.waiting { background: var(--blue); }
+li .dot.done { background: var(--ok); }
+li .star { color: var(--accent); margin-right: 4px; }
 /* Due time in plain words, fixed width at the end of the row. */
 li .when { flex: none; width: 72px; text-align: right; font-size: 12px; color: var(--muted); }
-li .when.late { color: #ff9b3c; font-weight: 600; }
+li .when.late { color: var(--orange); font-weight: 600; }
 li .more { flex: none; width: 32px; min-height: 32px; height: 32px; padding: 0; background: var(--field); color: var(--text); font-size: 18px; line-height: 1; }
 li .more-gap { flex: none; width: 32px; }
 #searchbar { padding: 8px 12px 0; }
@@ -150,10 +161,10 @@ li .box::after { content: ""; position: absolute; inset: -10px; }
 @keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 li.done .box { animation: pop var(--fade) ease both; }
 li.swipe-ready .box { background: var(--gold); border-color: var(--gold); }
-li .dot.dropped { background: #8a8f98; }
+li .dot.dropped { background: var(--grey); }
 li.dropped .text { color: var(--muted); text-decoration: line-through; }
 #act-body button.primary { background: var(--gold); color: #1a1a1a; font-weight: 700; }
-#act-body button.danger { color: #ff9b3c; margin-top: 18px; }
+#act-body button.danger { color: var(--orange); margin-top: 18px; }
 
 /* App shell: logo, hamburger menu, focus view, help and about. */
 .logo { flex: none; width: 32px; height: 32px; border-radius: 8px; }
@@ -189,7 +200,7 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .fc-actions .pair[hidden], .fc-actions button[hidden] { display: none; }
 .fc-actions button.on { border: 2px solid var(--gold); }
 .fc-actions button.primary { background: var(--gold); color: var(--on-gold); font-weight: 700; }
-.fc-actions button.danger { color: #ff9b3c; margin-top: 18px; }
+.fc-actions button.danger { color: var(--orange); margin-top: 18px; }
 #fc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 8px; }
 #fc-tags .chip-tag { min-height: 36px; padding: 4px 12px; font-size: 14px; background: var(--card); color: var(--text); }
 #fc-tags .hint { color: var(--muted); font-size: 14px; }
@@ -208,3 +219,34 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 dl.keys { margin: 0 0 8px; }
 dl.keys dt { color: var(--muted); font-size: 13px; margin-top: 12px; }
 dl.keys dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+/* Swipe: right = done, left = drop. The row tints and a word shows in the gap that opens behind it. */
+li::after {
+  position: absolute; top: 50%; transform: translateY(-50%); opacity: 0; font-size: 14px; font-weight: 600;
+  pointer-events: none; white-space: nowrap; transition: opacity var(--fade) ease;
+}
+li.swipe-right::after { content: "\2713  Done"; right: 100%; margin-right: 12px; color: var(--ok); opacity: .55; }
+li.swipe-right.swipe-ready::after { opacity: 1; }
+li.swipe-left::after { content: "Drop  \2715"; left: 100%; margin-left: 12px; color: var(--orange); opacity: .55; }
+li.swipe-left.drop-ready::after { opacity: 1; }
+li.swipe-ready { background: var(--ok-bg); border-color: var(--ok); }
+li.drop-ready { background: var(--drop-bg); border-color: var(--orange); }
+li.slide-out { opacity: 0; transition: transform var(--fade) ease, opacity var(--fade) ease; }
+
+/* A small celebration when a task is done: sparks from the box and a short glow. */
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.spark { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--gold); animation: spark .7s ease-out forwards; }
+.spark:nth-child(3n) { background: var(--ok); }
+.spark:nth-child(3n + 1) { background: var(--vermilion); }
+@keyframes spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+li.cheer { animation: glow .9s ease-out; }
+@keyframes glow { from { box-shadow: 0 0 0 2px var(--gold), 0 0 18px var(--gold); } to { box-shadow: 0 0 0 0 transparent; } }
+
+/* Settings */
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; background: var(--card); color: var(--text); border: 2px solid transparent; }
+.seg button.on { border-color: var(--gold); }
+label.setting { display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 16px; margin: 0; padding: 10px 0; }
+label.setting.col { flex-direction: column; align-items: stretch; gap: 4px; }
+label.setting input[type="checkbox"] { flex: none; width: 24px; height: 24px; accent-color: var(--gold); }
+#st-dropped-info { color: var(--muted); margin: 0; }
