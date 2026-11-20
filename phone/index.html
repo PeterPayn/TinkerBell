@@ -16,14 +16,15 @@
     <button id="clear-sent" type="button" class="chip" disabled></button>
   </header>
 
-  <nav id="tabs" aria-label="Lists">
-    <button id="tab-lines" type="button" class="tab on">Lines</button>
-    <button id="tab-laptop" type="button" class="tab">From laptop</button>
+  <nav id="filters" aria-label="Filter">
+    <button id="f-open" type="button" class="tab on">Open</button>
+    <button id="f-done" type="button" class="tab">Done</button>
+    <button id="f-all" type="button" class="tab">All</button>
+    <button id="f-more" type="button" class="tab">Filter</button>
   </nav>
 
   <main>
-    <ul id="list" aria-label="Pending lines"></ul>
-    <ul id="laptop-list" aria-label="Entries from the laptop" hidden></ul>
+    <ul id="list" aria-label="Entries"></ul>
     <p id="empty">Nothing waiting. Type a line below.</p>
   </main>
 
@@ -64,6 +65,30 @@
       <p id="scan-info"></p>
       <canvas id="scan-canvas" hidden></canvas>
       <button id="scan-close" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="filter-sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Filter" hidden>
+    <div class="card">
+      <h2>Filter</h2>
+      <label>Source
+        <select id="f-source">
+          <option value="all">Phone and laptop</option>
+          <option value="phone">Made on the phone</option>
+          <option value="laptop">From the laptop</option>
+        </select>
+      </label>
+      <label>Tag (phone-made lines)
+        <select id="f-tag"></select>
+      </label>
+      <label>Due
+        <select id="f-due">
+          <option value="any">Any</option>
+          <option value="due">Due today or overdue</option>
+        </select>
+      </label>
+      <button id="f-clear" type="button" class="wide secondary">Clear filter</button>
+      <button id="f-close" type="button" class="wide">Close</button>
     </div>
   </div>
 

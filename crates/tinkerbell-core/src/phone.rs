@@ -2,7 +2,7 @@
 //! The phone page keeps a random id per line. The ids that were imported are
 //! stored, so scanning the same batch twice does nothing.
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
 use crate::db::{Db, Result};
@@ -71,6 +71,42 @@ impl Db {
         }
         tx.commit()?;
         Ok(())
+    }
+
+    /// Closes an entry that came in from the phone already ticked off. Its done
+    /// time is the phone's tick time, kept between the entry's creation and now.
+    pub(crate) fn phone_close(&self, entry_id: i64, done_at: i64) -> Result<()> {
+        let e = self.set_status(entry_id, Status::Done)?;
+        let at = done_at.clamp(e.created_at, self.now().max(e.created_at));
+        self.conn.execute(
+            "UPDATE entry SET closed_at = ?1 WHERE id = ?2",
+            params![at, entry_id],
+        )?;
+        Ok(())
+    }
+
+    /// A phone line that was imported before and was ticked off on the phone
+    /// afterwards: closes the imported entry. Unknown, deleted and already
+    /// closed entries are skipped. Returns whether an entry was closed.
+    pub fn phone_close_seen(&self, phone_id: &str, done_at: i64) -> Result<bool> {
+        self.writable()?;
+        let id: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT entry_id FROM phone_import WHERE phone_id = ?1",
+                params![phone_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(id) = id else { return Ok(false) };
+        let Ok(e) = self.get_entry(id) else {
+            return Ok(false);
+        };
+        if e.deleted_at.is_some() || e.status.is_closed() {
+            return Ok(false);
+        }
+        self.phone_close(id, done_at)?;
+        Ok(true)
     }
 
     /// Tag and person names (hidden ones and the two phone tags left out) and
@@ -200,6 +236,38 @@ mod tests {
         let id = db.create_entry("x", "phone").unwrap();
         db.phone_mark("fut00001", id, 9_999_999).unwrap();
         assert_eq!(db.get_entry(id).unwrap().created_at, 5_000);
+    }
+
+    #[test]
+    fn a_ticked_phone_line_arrives_done_with_the_phone_time() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 5_000);
+        let id = db.create_entry("buy milk", "phone").unwrap();
+        db.phone_mark("tick0001", id, 1_000).unwrap();
+        db.phone_close(id, 3_000).unwrap();
+        let e = db.get_entry(id).unwrap();
+        assert_eq!(e.status, Status::Done);
+        assert_eq!(e.closed_at, Some(3_000));
+        // A tick time before the line was typed, or in the future, is clamped.
+        let b = db.create_entry("x", "phone").unwrap();
+        db.phone_mark("tick0002", b, 2_000).unwrap();
+        db.phone_close(b, 1).unwrap();
+        assert_eq!(db.get_entry(b).unwrap().closed_at, Some(2_000));
+        let c = db.create_entry("y", "phone").unwrap();
+        db.phone_close(c, 9_999_999).unwrap();
+        assert_eq!(db.get_entry(c).unwrap().closed_at, Some(5_000));
+    }
+
+    #[test]
+    fn a_line_ticked_after_it_was_imported_closes_the_entry_once() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 5_000);
+        let id = db.create_entry("call Frank", "phone").unwrap();
+        db.phone_mark("seen0001", id, 1_000).unwrap();
+        assert!(db.phone_close_seen("seen0001", 4_000).unwrap());
+        assert_eq!(db.get_entry(id).unwrap().closed_at, Some(4_000));
+        assert!(!db.phone_close_seen("seen0001", 4_500).unwrap());
+        assert!(!db.phone_close_seen("nope0000", 4_000).unwrap());
     }
 
     fn tagged(db: &Db, text: &str) -> i64 {
