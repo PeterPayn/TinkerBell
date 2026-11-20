@@ -47,7 +47,7 @@ PeterPain Studios - Gunther Berthold
 ## The pictures
 
 Dark-mode PNGs, in this order:
-1. `tinkerbell-spark.png`: Spark mid-sentence with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open.
+1. `tinkerbell-spark.png`: Spark mid-sentence, even mid-word, with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open. The text fits the story (Tony's assistant at work). Screenshots show no text cursor: `tools/shots/desktop.py` draws one after the last typed letter.
 2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
 3. `tinkerbell-phone.png`: Pocket Spark on the phone. Rows use the full width, no source label on phone-made lines, no "New line" caption, logo and title centered in the header.
 4. `tinkerbell-desktop.png` (optional, shows how Spark sits unintrusively): a tight cut-out of an ordinary workday desktop in a light Windows 11 style: Spark is the biggest element and sits snugly over the taskbar, a budget document and a team call stay clearly visible behind it, the edges feather out into transparency so it reads as a piece of a screen. The call carries the visual jokes (Steve Rogers cannot work a keyboard, Tony joins as IronMan_Official). The fairy is in the tray. Spark is the real `spark-desk` shot (mid-sentence, scale 2); the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).

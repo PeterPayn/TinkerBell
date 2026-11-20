@@ -4,6 +4,7 @@ edges feathered out (transparent PNG), so it reads as a cut-out of a real screen
 Usage: python3 -I tools/shots/desktop.py SPARK_PNG OUT_PNG   (SPARK_PNG: the `spark-desk` shot of `make shots-demo`, shot at scale 2)
 Everything is drawn in CSS and only imitates the look. No Microsoft logos or artwork."""
 import os, sys
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 spark, out = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -31,6 +32,7 @@ HTML = """<!doctype html><meta charset=utf-8><style>
 .app{width:36px;height:36px;border-radius:8px;position:relative;background:#e4e4e4}.app.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:2px;background:#2b6bd6}
 .tray{position:absolute;right:92px;top:0;height:56px;display:flex;align-items:center;gap:12px;font-size:11px;line-height:1.25;text-align:right;color:#222}
 .tray img{width:21px;height:21px;border-radius:5px}.tray i{width:14px;height:14px;border-radius:3px;background:#8a8a8a;display:block}
+#caret{position:absolute;width:2px;background:#f2f2f2;border-radius:1px;animation:none}
 #spark{position:absolute;left:120px;top:304px;width:960px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
 </style>
 <div class=fade><div class=fade2><div class=screen>
@@ -43,13 +45,23 @@ HTML = """<!doctype html><meta charset=utf-8><style>
 <div class=callbar><b>Helicarrier sync</b><span>5 people</span><span class=time>12:27</span></div>
 <div class=meet><div class=tiles><div class=tile style="background:linear-gradient(135deg,#7a2020,#d9a62e)"><div class=av>IM</div><span>IronMan_Official</span></div><div class=tile style="background:#2f4a6e"><div class=av>S</div><span>Steve Rogers</span></div></div>
 <div class=chat><h4>Meeting chat</h4><div class=msg><b>Steve Rogers</b>helloooo?? can anyone heaar me</div><div class=msg><b>Steve Rogers</b>,jjkkk how do i ,ute</div><div class=msg><b>Steve Rogers</b>found the capslock</div><div class=msg><b>IronMan_Official</b>Steve. You are on mute.</div></div></div></div>
-<img id=spark src="file://SPARK">
+<img id=spark src="file://SPARK"><div id=caret style="left:CARETX;top:CARETY;height:CARETH"></div>
 <div class=task><div class=icons><div class=app style="background:linear-gradient(135deg,#4aa3ff,#2563eb)"></div><div class=app></div><div class="app on" style="background:#2b6bd6"></div><div class="app on" style="background:#6264a7"></div><div class=app></div></div>
 <div class=tray><i></i><img src="file://LOGO"><i></i><i></i><div>12:27<br>20.11.2026</div></div></div>
 </div></div></div>"""
+# The screenshot has no text cursor: find where the typed text ends and draw one there (Spark is drawn at half size, so 2x px = css px).
+im = Image.open(spark).convert("RGB")
+xs, ys = [], []
+for y in range(int(im.height * 0.5), int(im.height * 0.8)):
+    for x in range(60, im.width - 60):
+        r, g, b = im.getpixel((x, y))
+        if r > 190 and g > 190 and b > 160 and abs(r - g) < 40:
+            xs.append(x); ys.append(y)
+cx, y0, y1 = max(xs) + 6, min(ys) - 3, max(ys) + 3
+SX, SY, SCALE = 120, 304, 960 / im.width
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--allow-file-access-from-files"])
     pg = b.new_page(viewport={"width": 1200, "height": 480}, device_scale_factor=2)
-    open("/tmp/desk.html", "w").write(HTML.replace("SPARK", spark).replace("LOGO", logo))
+    open("/tmp/desk.html", "w").write(HTML.replace("SPARK", spark).replace("LOGO", logo).replace("CARETX", f"{SX + cx * SCALE:.1f}px").replace("CARETY", f"{SY + y0 * SCALE:.1f}px").replace("CARETH", f"{(y1 - y0) * SCALE:.1f}px"))
     pg.goto("file:///tmp/desk.html"); pg.wait_for_timeout(500)
     pg.screenshot(path=out, omit_background=True); b.close()
