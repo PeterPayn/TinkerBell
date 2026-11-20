@@ -3,6 +3,7 @@
   import { ms } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
+  import { playRows, resetRows, type Fx } from "./lib/rowfx";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -273,7 +274,7 @@
   }
   const rowsById = () => new Map(rows.map((r) => [r.id, r]));
 
-  async function dropStatus(ids: number[], status: Status, label: string) {
+  async function dropStatus(ids: number[], status: Status, label: string, fx = false) {
     const by = rowsById();
     const prev = ids.flatMap((id) => {
       const r = by.get(id);
@@ -286,17 +287,21 @@
         text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
         action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
         danger: status === "dropped",
-        run: () => applyStatus(prev, status, label),
+        run: () => applyStatus(prev, status, label, fx),
       };
       return;
     }
-    await applyStatus(prev, status, label);
+    await applyStatus(prev, status, label, fx);
   }
 
-  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string) {
+  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string, fx = false) {
+    const ids = prev.map(([id]) => id);
+    // The animation plays first, then the real change; a failed change puts the rows back.
+    if (fx) await playRows(ids, status === "done" ? "done" : "reopen");
     try {
       for (const [id] of prev) await api.setStatus(id, status);
     } catch (e) {
+      resetRows(ids);
       alert = String(e);
       return;
     }
@@ -306,7 +311,7 @@
   }
 
   /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
-  async function dropDelete(ids: number[]) {
+  async function dropDelete(ids: number[], fx = false) {
     const here = new Set(rows.map((r) => r.id));
     const todo = ids.filter((id) => here.has(id));
     if (todo.length === 0) return;
@@ -316,28 +321,29 @@
         text: `${plural(todo.length)} will move to Deleted. You can restore them there. Undo stays for 8 seconds.`,
         action: `Delete ${todo.length}`,
         danger: true,
-        run: () => applyDelete(todo),
+        run: () => applyDelete(todo, fx),
       };
       return;
     }
-    await applyDelete(todo);
+    await applyDelete(todo, fx);
   }
 
-  async function applyDelete(todo: number[]) {
+  async function applyDelete(todo: number[], fx = false) {
+    if (fx) await playRows(todo, "delete");
     try {
       for (const id of todo) await api.deleteEntry(id);
     } catch (e) {
+      resetRows(todo);
       alert = String(e);
       return;
     }
-    if (selected !== null && todo.includes(selected)) selected = null;
     moved(`${plural(todo.length)} deleted.`, async () => {
       for (const id of todo) await api.restoreEntry(id);
     });
   }
 
   /** Brings entries back from Deleted (the Restore button in the Deleted list). */
-  async function dropRestore(ids: number[]) {
+  async function dropRestore(ids: number[], fx = false) {
     const here = new Set(rows.map((r) => r.id));
     const todo = ids.filter((id) => here.has(id));
     if (todo.length === 0) return;
@@ -347,17 +353,19 @@
         text: `${plural(todo.length)} will come back from Deleted into their lists.`,
         action: `Restore ${todo.length}`,
         danger: false,
-        run: () => applyRestore(todo),
+        run: () => applyRestore(todo, fx),
       };
       return;
     }
-    await applyRestore(todo);
+    await applyRestore(todo, fx);
   }
 
-  async function applyRestore(todo: number[]) {
+  async function applyRestore(todo: number[], fx = false) {
+    if (fx) await playRows(todo, "restore");
     try {
       for (const id of todo) await api.restoreEntry(id);
     } catch (e) {
+      resetRows(todo);
       alert = String(e);
       return;
     }
@@ -366,9 +374,49 @@
     });
   }
 
+  // The buttons on a selected or ticked row act on that one row, with its own animation and no confirm window.
+  async function rowAct(r: Row, fx: Fx) {
+    await playRows([r.id], fx);
+    const undo = async () => {
+      if (fx === "delete") await api.restoreEntry(r.id);
+      else if (fx === "restore") await api.deleteEntry(r.id);
+      else await api.setStatus(r.id, r.status as Status);
+    };
+    try {
+      if (fx === "delete") await api.deleteEntry(r.id);
+      else if (fx === "restore") await api.restoreEntry(r.id);
+      else await api.setStatus(r.id, fx === "done" ? "done" : "open");
+    } catch (e) {
+      resetRows([r.id]);
+      alert = String(e);
+      return;
+    }
+    checked = new Set([...checked].filter((id) => id !== r.id));
+    refresh();
+    offerUndo(fx === "delete" ? "Entry deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
+  }
+  // Which buttons a row shows: Done and Delete; in Done the left one reopens; in Deleted only Restore.
+  const leftFx = $derived<Fx>(list === "deleted" ? "restore" : list === "done" ? "reopen" : "done");
+  const leftLabel = $derived(list === "deleted" ? "Restore" : list === "done" ? "Reopen" : "Done");
+
+  // When the selected entry leaves the list (done, deleted, filter, search), the next one below is selected,
+  // or the one above when it was the last. Private rows that are still blurred are skipped.
+  let lastIds: number[] = [];
+  $effect(() => {
+    const ids = rows.map((r) => r.id);
+    const gone = selected !== null && !ids.includes(selected) ? lastIds.indexOf(selected) : -1;
+    if (gone >= 0 && selected !== null) {
+      const now = new Map(rows.map((r) => [r.id, r]));
+      const fit = (id: number) => {
+        const r = now.get(id);
+        return r !== undefined && !(r.private && !reveals.get(id));
+      };
+      selected = lastIds.slice(gone + 1).find(fit) ?? lastIds.slice(0, gone).reverse().find(fit) ?? null;
+    }
+    lastIds = ids;
+  });
+
   const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
-  // The Delete and Restore buttons act on the ticked entries, or on the open one when nothing is ticked.
-  const targets = $derived(checked.size > 0 ? ticked() : rows.some((r) => r.id === selected) && selected !== null ? [selected] : []);
 
   /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
@@ -644,7 +692,6 @@
   }
 
   function deleted(id: number) {
-    selected = null;
     offerUndo("Entry deleted.", async () => {
       await api.restoreEntry(id);
       selected = id;
@@ -819,9 +866,10 @@
       <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
       <span class="selact" role="group" aria-label="Act on selected entries">
         {#if list === "deleted"}
-          <button type="button" class="chip" disabled={targets.length === 0} onclick={() => dropRestore(targets)}>Restore</button>
+          <button type="button" class="chip act-all ok" disabled={checked.size === 0} onclick={() => dropRestore(ticked(), true)}>Restore all</button>
         {:else}
-          <button type="button" class="chip danger" disabled={targets.length === 0} onclick={() => dropDelete(targets)}>Delete</button>
+          <button type="button" class="chip act-all ok" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>{list === "done" ? "Reopen all" : "Done all"}</button>
+          <button type="button" class="chip act-all bad" disabled={checked.size === 0} onclick={() => dropDelete(ticked(), true)}>Delete all</button>
         {/if}
       </span>
     </div>
@@ -849,8 +897,16 @@
       <ul class="rows" data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" animate:flip={{ duration: fadeMs() }} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
+            <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
+              <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{leftLabel}
+            </button>
+            {#if list !== "deleted"}
+              <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>
+                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>Delete
+              </button>
+            {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>

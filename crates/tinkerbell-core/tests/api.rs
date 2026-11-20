@@ -936,3 +936,17 @@ fn a_folder_filter_matches_any_of_its_tags_and_combines_with_the_other_filters()
         .unwrap();
     assert!(texts(json!({"tag_folder_ids": [empty]})).is_empty());
 }
+
+#[test]
+fn a_folder_can_be_hidden_and_shown_again() {
+    let db = db();
+    let f = call(&db, "create_folder", json!({"kind": "tag", "name": "Work"}));
+    let id = f["id"].as_i64().unwrap();
+    assert_eq!(f["hidden"], json!(false));
+    let hidden = call(&db, "set_folder_hidden", json!({"id": id, "hidden": true}));
+    assert_eq!(hidden["hidden"], json!(true));
+    let nodes = call(&db, "folder_nodes", json!({"kind": "tag", "list": "all"}));
+    assert_eq!(nodes[0]["hidden"], json!(true));
+    let shown = call(&db, "set_folder_hidden", json!({"id": id, "hidden": false}));
+    assert_eq!(shown["hidden"], json!(false));
+}
