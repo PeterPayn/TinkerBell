@@ -65,3 +65,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Spark: tall window gives a multi-line field; extra lines are the description (grey, upright) | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Spark: the full tag and person list opens in its own window outside Spark; Spark never resizes for it | ui-ux.md (Spark) | Unconfirmed |
+| 2026-11-20 | Pitch text leaves out theme and "not a replacement for ..." lines | recipes/marketing.md | Unconfirmed |

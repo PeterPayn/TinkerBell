@@ -20,24 +20,25 @@ Goal: when Gunther says "pitch and screenshots", send him a ready pack he can pa
 
 - Plain text for Signal and WhatsApp: short lines, a blank line between blocks, `•` bullets. No headers, no tables, no links in markdown.
 - Only features that are Implemented in `docs/tracker.md`. Re-read the tracker before each pitch and update the text.
-- Shape: name and one-line hook; the capture moment (Win+Y, type, Enter, `#tags`, `+people`); what comes back (morning brief, untouched items, workday snooze, repeats, End of day confetti); 3 to 4 bullets (portable exe, dark and quick, local data with no cloud or account, phone capture by QR); "Want a copy? Tell me."; credits line `PeterPain Studios - Gunther Berthold`.
-- Not a replacement for meeting minutes, email or OneNote: say so in one phrase.
+- Shape: name plus one line of set dressing (the fairy); the capture moment (Win+Y anywhere, type, Enter, never leave the work program, fully keyboard); what comes back (all tasks in reach, reminders, morning brief, workday snooze, repeats); 3 bullets (fully offline and on disk, phone companion with air-gapped QR transfer, optional hide from screen capture and screen sharing); a closing line on what it is for; "Want a copy? Tell me."; credits line `PeterPain Studios - Gunther Berthold`.
+- Leave out: theme and look, "not a replacement for ..." lines (owner rule, 2026-11-20).
 
 ## Current pitch
 
 ```
-TinkerBell - a little work brain for the small stuff.
+TinkerBell - the little fairy that makes sure you don't forget.
 
-Something pops up at work: a to-do, a name, "ask Frank about that". Press Win+Y, type it, press Enter. Done. Add #tags and +people if you like.
+A small, fully offline to-do helper and day planner that sits on the side of your work.
 
-Later TinkerBell brings it back: a morning brief with what is due, a nudge for things you left untouched, snooze by workdays, repeating items, and a little confetti when you close the day.
+Something pops into your head? Press Win+Y anywhere, type it, press Enter. Saved. You never left the program you were working in. Fully keyboard, no clicking around. Add #tags and +people if you like.
 
-• One portable exe, no installer
-• Dark, quick, Windows 11 look
-• Your data stays in a local file. No cloud, no account.
-• Capture on your phone, send it over by QR code
+Later it brings things back to you: a morning brief with what is due, reminders, snooze by workdays, repeating items. All your tasks stay in reach.
 
-Not a replacement for email or meeting notes. Just a place for the small things.
+• 100% offline: no cloud, no account, no installer. One portable file, all data on your disk
+• Phone companion app: jot things down on your phone and move them over by QR code. Air-gapped, no network involved
+• Optional: hide it from screen capture and screen sharing
+
+Easy to use, light, and out of your way. Just drop a thought in and get on with your day.
 
 Want a copy? Tell me.
 PeterPain Studios - Gunther Berthold
