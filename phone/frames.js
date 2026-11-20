@@ -14,10 +14,18 @@
 //   v5  phone -> laptop: like v4 (line rows always have the four columns), plus rows
 //       "M TAB laptop entry id TAB field TAB value": field status (waiting | open | dropped), important (1 | 0),
 //       snooze (seconds, base36, empty = no snooze), text (the new task line). Sent only when the phone changed a laptop entry that way.
+//   v6  phone -> laptop (two-way sync): every task carries its change time, so each side knows who changed it last.
+//       "N TAB id TAB created TAB state TAB at TAB note TAB text"  a line made on the phone (state open | done | dropped,
+//           at = when the phone last changed it, seconds base36, note with \\ \n \t escapes).
+//       "E TAB laptop entry id TAB base TAB at TAB state TAB important(1|0) TAB snooze(base36 or empty) TAB note TAB text"
+//           a laptop task the phone changed (state open | waiting | done | dropped; base = the entry's change time when the
+//           phone last agreed with the laptop, seconds base36).
 //   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
 //       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
 //   L2  laptop -> phone: like L1, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB text":
 //       flags = letters (w waiting, i important), snooze = seconds base36 or empty.
+//   L3  laptop -> phone: like L2, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB modified TAB note TAB text":
+//       modified = the entry's change time (seconds base36), note = its description (escaped like v6).
 //   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
 
 export const FRAME_DATA_CHARS = 320;
@@ -46,6 +54,11 @@ async function batchId(bytes) {
 }
 
 const clean = (text) => text.replace(/[\t\r\n]+/g, " ").trim();
+// A note may have several lines: backslash, newline and tab are escaped so a row stays one row.
+const esc = (t) => (t ?? "").replace(/\r/g, "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/\t/g, "\\t");
+const unesc = (t) => t.replace(/\\(\\|n|t)/g, (_, c) => (c === "n" ? "\n" : c === "t" ? "\t" : "\\"));
+const b36 = (ms) => Math.floor(ms / 1000).toString(36);
+const fromB36 = (t) => (t ? parseInt(t, 36) : 0);
 
 async function encodePayload(rows, dataChars) {
   const payload = new TextEncoder().encode(rows.join("\n"));
@@ -80,6 +93,21 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []
   return encodePayload([head, ...rows, ...marks, ...edits], dataChars);
 }
 
+/**
+ * Phone -> laptop, two-way sync (v6).
+ * lines: [{ id, text, created (epoch ms), state: "open" | "done" | "dropped", at (epoch ms), note }]
+ * tasks: [{ id (laptop entry id), base (epoch s), at (epoch ms), state, important, snooze (epoch s or null), note, text }]
+ */
+export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS) {
+  const rows = [
+    ...lines.map((l) => `N\t${l.id}\t${b36(l.created)}\t${l.state}\t${b36(l.at)}\t${esc(l.note)}\t${clean(l.text)}`),
+    ...tasks.map(
+      (t) => `E\t${t.id}\t${Math.floor(t.base || 0).toString(36)}\t${b36(t.at)}\t${t.state}\t${t.important ? 1 : 0}\t${t.snooze ? Math.floor(t.snooze).toString(36) : ""}\t${esc(t.note)}\t${clean(t.text)}`,
+    ),
+  ];
+  return encodePayload(["v6", ...rows], dataChars);
+}
+
 /** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
 export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
   const rows = [
@@ -88,10 +116,11 @@ export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
     ...outbox.entries.map((e) => {
       const flags = (e.waiting ? "w" : "") + (e.important ? "i" : "");
       const snooze = e.snooze ? Math.floor(e.snooze).toString(36) : "";
-      return `E\t${e.id}\t${e.due ? Math.floor(e.due).toString(36) : ""}\t${flags}\t${snooze}\t${clean(e.text)}`;
+      const mod = Math.floor(e.modified || 0).toString(36);
+      return `E\t${e.id}\t${e.due ? Math.floor(e.due).toString(36) : ""}\t${flags}\t${snooze}\t${mod}\t${esc(e.note)}\t${clean(e.text)}`;
     }),
   ];
-  return encodePayload(["L2", ...rows], dataChars);
+  return encodePayload(["L3", ...rows], dataChars);
 }
 
 export function parseFrame(text) {
@@ -105,8 +134,8 @@ export function parseFrame(text) {
 
 /** Collects frames in any order. add() resolves to a status object. */
 export class FrameCollector {
-  /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1" and "L2". */
-  constructor(heads = ["v1", "v3", "v4", "v5"]) {
+  /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1", "L2" and "L3". */
+  constructor(heads = ["v1", "v3", "v4", "v5", "v6"]) {
     this.heads = heads;
     this.reset();
   }
@@ -150,7 +179,8 @@ export class FrameCollector {
     const text = new TextDecoder().decode(await through(packed, new DecompressionStream("deflate-raw")));
     const [head, ...rows] = text.split("\n");
     if (!this.heads.includes(head)) throw new Error("version");
-    if (head === "L1" || head === "L2") return { outbox: parseOutbox(rows, head) };
+    if (head === "L1" || head === "L2" || head === "L3") return { outbox: parseOutbox(rows, head) };
+    if (head === "v6") return parseSync(rows);
     const lines = [];
     const done = [];
     const changes = [];
@@ -192,13 +222,46 @@ export class FrameCollector {
   }
 }
 
+function parseSync(rows) {
+  const lines = [];
+  const tasks = [];
+  const states = ["open", "waiting", "done", "dropped"];
+  for (const row of rows) {
+    const c = row.split("\t");
+    if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
+      lines.push({
+        id: c[1],
+        created: fromB36(c[2]) * 1000,
+        state: c[3],
+        at: fromB36(c[4]) * 1000,
+        note: unesc(c[5]),
+        text: c.slice(6).join(" "),
+        // The old shape, so code that reads `done` keeps working.
+        done: c[3] === "done" ? fromB36(c[4]) * 1000 : null,
+      });
+    } else if (c[0] === "E" && c.length >= 9 && Number(c[1]) > 0 && states.includes(c[4])) {
+      tasks.push({
+        id: Number(c[1]),
+        base: fromB36(c[2]),
+        at: fromB36(c[3]) * 1000,
+        state: c[4],
+        important: c[5] === "1",
+        snooze: c[6] ? fromB36(c[6]) : null,
+        note: unesc(c[7]),
+        text: c.slice(8).join(" "),
+      });
+    }
+  }
+  return { lines, tasks, done: [], changes: [] };
+}
+
 function parseOutbox(rows, head) {
   const out = { tags: [], persons: [], entries: [] };
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
-    else if (c[0] === "E" && c[1] && head === "L2" && c.length >= 6) {
+    else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {
       const flags = c[3];
       out.entries.push({
         id: Number(c[1]),
@@ -206,10 +269,24 @@ function parseOutbox(rows, head) {
         waiting: flags.includes("w"),
         important: flags.includes("i"),
         snooze: c[4] ? parseInt(c[4], 36) : null,
+        modified: fromB36(c[5]),
+        note: unesc(c[6]),
+        text: c.slice(7).join(" "),
+      });
+    } else if (c[0] === "E" && c[1] && head === "L2" && c.length >= 6) {
+      const flags = c[3];
+      out.entries.push({
+        id: Number(c[1]),
+        due: c[2] ? parseInt(c[2], 36) : null,
+        waiting: flags.includes("w"),
+        important: flags.includes("i"),
+        snooze: c[4] ? parseInt(c[4], 36) : null,
+        modified: 0,
+        note: "",
         text: c.slice(5).join(" "),
       });
     } else if (c[0] === "E" && c[1] && head === "L1" && c.length >= 4) {
-      out.entries.push({ id: Number(c[1]), due: c[2] ? parseInt(c[2], 36) : null, waiting: false, important: false, snooze: null, text: c.slice(3).join(" ") });
+      out.entries.push({ id: Number(c[1]), due: c[2] ? parseInt(c[2], 36) : null, waiting: false, important: false, snooze: null, modified: 0, note: "", text: c.slice(3).join(" ") });
     }
   }
   return out;

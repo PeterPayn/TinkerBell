@@ -43,7 +43,7 @@ The owner brings the ideas and tests; the agent helps turn them into a working t
 3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
    Right after his OK, push the one-line tracker change (In progress plus Owner) to `main` as its own commit, so parallel sessions see the claim (owner rule, 2026-11-18). This is the only direct push to `main`.
 4. `make check` must pass (fmt, clippy, tests).
-5. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md`.
+5. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md` (laptop UI) or `docs/recipes/test-phone-app.md` (phone page, `make phone-test`).
 6. Update docs and tracker (Implemented), commit, push. If a workflow or shortcut changed, update the Help view (`ui/src/Help.svelte`) in the same change (owner rule, 2026-11-18).
 7. Report: what was done, how to test it, open points. The owner tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
 

@@ -1,5 +1,5 @@
 import qrcode from "./qr.js";
-import { encodeBatch, FrameCollector } from "./frames.js";
+import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
 
 const KEY = "pocketspark.v1";
@@ -16,6 +16,14 @@ const els = {
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
   scanInfo: $("scan-info"), scanClose: $("scan-close"),
   ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
+  menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
+  help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
+  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
+  fcDone: $("fc-done"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcWait: $("fc-wait"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
+  fcDrop: $("fc-drop"),
+  settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
+  fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
 // state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
@@ -23,14 +31,20 @@ const els = {
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
 // the phone changed since (status, Important, snooze, text) is the difference;
-// sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
-// sentMarks = "id:field" of changed laptop entries shown in the last QR batch
+// Two-way sync: every line and changed laptop task carries the time of its last change (`at`, epoch ms).
+// line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
+// entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
+// sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
+// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
+// a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
+// settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
+const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open" };
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 // The list filter lives only in memory: every start shows the open entries again.
-const filter = { status: "open", source: "all", tag: "", due: false, imp: false, q: "" };
+const filter = { status: state.settings.start, source: "all", tag: "", due: false, imp: false, q: "" };
 
 function load() {
   try {
@@ -43,16 +57,30 @@ function load() {
       persons: Array.isArray(l?.persons) ? l.persons : [],
       entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
     };
+    // A closed line the laptop has confirmed is tidied away after 3 days.
+    const lines = (Array.isArray(o?.lines) ? o.lines : []).filter((l) => !((l.done || l.drop) && l.synced !== undefined && (l.at || l.created) <= l.synced && now - (l.at || l.created) > DROP_KEEP_MS));
+    // A note lives as long as its row: lines, confirmed (dropped) lines and laptop entries.
+    const live = new Set([...lines.map((x) => "own:" + x.id), ...dropped.map((x) => "own:" + x.id), ...laptop.entries.map((x) => "laptop:" + x.id)]);
+    const notes = Object.fromEntries(Object.entries(o?.notes ?? {}).filter(([k, v]) => live.has(k) && typeof v === "string" && v.trim()));
+    const st = o?.settings ?? {};
+    const settings = {
+      theme: ["system", "dark", "light"].includes(st.theme) ? st.theme : DEFAULT_SETTINGS.theme,
+      celebrate: st.celebrate !== false,
+      vibrate: st.vibrate !== false,
+      start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
+    };
     return {
-      lines: Array.isArray(o?.lines) ? o.lines : [],
+      settings,
+      notes,
+      lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
-      sentDone: Array.isArray(o?.sentDone) ? o.sentDone : [],
-      sentMarks: Array.isArray(o?.sentMarks) ? o.sentMarks : [],
+      sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
+      sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
       laptop,
     };
   } catch {
-    return { lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
   }
 }
 
@@ -62,9 +90,9 @@ function normEntry(e) {
   const cur = { status: e.status ?? (e.waiting ? "waiting" : "open"), important: !!e.important, snooze: e.snooze || null, text: e.text };
   const b = e.base;
   const base = b
-    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text }
-    : { ...cur };
-  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base };
+    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text, note: b.note ?? "" }
+    : { ...cur, note: "" };
+  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0 };
 }
 
 function persist() {
@@ -129,6 +157,23 @@ function linger(key) {
   setTimeout(() => { lingering.delete(key); render(); }, 1600);
 }
 
+const lineAt = (l) => l.at || l.created;
+const lineState = (l) => (l.drop ? "dropped" : l.done ? "done" : "open");
+const lineNote = (l) => state.notes["own:" + l.id] || "";
+// Phone lines the laptop has not heard yet, or that changed since it last confirmed them (dropped lines included).
+const sendable = () => state.lines.filter((l) => l.synced === undefined || lineAt(l) > l.synced);
+
+// Laptop tasks as the phone has them now, and which of them differ from what the laptop last agreed to.
+const lapState = (e) => (e.done ? "done" : e.status);
+const lapNote = (e) => state.notes["laptop:" + e.id] || "";
+const lapSnap = (e) => ({ text: e.text, state: lapState(e), important: e.important, snooze: e.snooze || null, note: lapNote(e) });
+function lapChanged(e) {
+  const s = lapSnap(e);
+  const b = e.base;
+  return s.text !== b.text || s.state !== b.status || s.important !== b.important || s.snooze !== (b.snooze || null) || s.note !== (b.note || "");
+}
+const lapTasks = () => state.laptop.entries.filter(lapChanged).map((e) => ({ id: e.id, base: e.mod || 0, at: e.at || Date.now(), ...lapSnap(e) }));
+
 const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
 const SMART = new Set(["important", "private", "inbox"]);
 function tagsOf(text) {
@@ -147,7 +192,7 @@ function endOfToday() {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: false, important: isImportant(l.text), when: null }));
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: false, dropped: !!l.drop, important: isImportant(l.text), when: null }));
   // The time shown is the follow-up date, else the snooze time (same as the laptop list).
   const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
   return [...own, ...lap];
@@ -161,6 +206,7 @@ function passes(it) {
   if (filter.status === "open" && finished && !stay) return false;
   if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
   if (filter.status === "done" && !(it.done && !it.dropped)) return false;
+  if (filter.status === "dropped" && !it.dropped) return false;
   if (filter.q && !it.text.toLowerCase().includes(filter.q)) return false;
   if (filter.imp && !it.important) return false;
   if (filter.source === "phone" && it.kind !== "own") return false;
@@ -256,7 +302,7 @@ function render() {
       text.append(it.text);
       const meta = document.createElement("span");
       meta.className = "time";
-      meta.textContent = it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop";
+      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
       text.append(meta);
       const due = dueLabel(it.when, now);
       const when = document.createElement("span");
@@ -285,14 +331,10 @@ function render() {
   els.empty.textContent = items.length === 0
     ? "Nothing here. Type a line below, or tap Get from laptop."
     : "Nothing matches this filter.";
-  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
-  const changes = lapChanges();
-  const toSend = state.lines.length + doneIds.length + changes.length;
+  const toSend = sendable().length + lapTasks().length;
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to laptop (${toSend})` : "Send to laptop";
-  const sentDone = new Set(state.sentDone);
-  const sentMarks = new Set(state.sentMarks);
-  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.laptop.entries.filter((e) => sentDone.has(e.id)).length + changes.filter((c) => sentMarks.has(`${c.id}:${c.field}`)).length;
+  const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
   // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
@@ -301,19 +343,22 @@ function render() {
   els.label.textContent = editingLap ? "Editing a task" : editingId ? "Editing a line" : "New line";
   els.cancel.disabled = !editing;
   els.save.textContent = editing ? "Save" : "Add";
+  if (focusKey) renderFocus();
 }
 
 // Tick or untick. A change after sending means the laptop has to hear it again.
 function toggleOwn(id) {
   const l = state.lines.find((x) => x.id === id);
-  if (!l) return;
+  if (!l || l.drop) return;
   l.done = l.done ? null : Date.now();
+  l.at = Date.now();
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
-  if (l.done) finish("own:" + id, () => toggleOwn(id));
+  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage());
   render();
   renderSuggest();
+  if (l.done) cheer("own:" + id);
 }
 
 // A finished row stays visible for a moment (struck through), with an Undo; then it fades out.
@@ -324,33 +369,98 @@ function finish(key, undo, message = "Marked done.") {
 
 function toggleLaptop(id) {
   const e = state.laptop.entries.find((x) => String(x.id) === id);
-  if (!e) return;
+  if (!e || e.status === "dropped") return;
   e.done = !e.done;
-  state.sentDone = state.sentDone.filter((x) => x !== e.id);
+  e.at = Date.now();
   persist();
-  if (e.done) finish("laptop:" + id, () => toggleLaptop(id));
+  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage());
+  render();
+  if (e.done) cheer("laptop:" + id);
+}
+
+// ---- a little joy: sparks from the box, a glow on the row, a friendly word, a short buzz. Settings can turn it off.
+const DONE_WORDS = ["Done. Nice one!", "Crossed off.", "One less to carry.", "Well done!", "Look at you go."];
+let lastWord = -1;
+function doneMessage() {
+  if (!state.settings.celebrate) return "Marked done.";
+  let i;
+  do { i = Math.floor(Math.random() * DONE_WORDS.length); } while (i === lastWord);
+  lastWord = i;
+  return DONE_WORDS[i];
+}
+
+function buzz(ms) {
+  if (state.settings.vibrate) navigator.vibrate?.(ms);
+}
+
+function cheer(key) {
+  buzz(18);
+  if (!state.settings.celebrate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const li = els.list.querySelector(`li[data-key="${key}"]`);
+  const box = li?.querySelector(".box");
+  if (!li || !box) return;
+  li.classList.remove("cheer");
+  void li.offsetWidth;
+  li.classList.add("cheer");
+  setTimeout(() => li.classList.remove("cheer"), 1000);
+  const burst = document.createElement("span");
+  burst.className = "burst";
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 2 * Math.PI + Math.random() * 0.5;
+    const r = 26 + Math.random() * 22;
+    const sp = document.createElement("span");
+    sp.className = "spark";
+    sp.style.setProperty("--x", `${Math.cos(a) * r}px`);
+    sp.style.setProperty("--y", `${Math.sin(a) * r}px`);
+    burst.append(sp);
+  }
+  box.append(burst);
+  setTimeout(() => burst.remove(), 800);
+}
+
+// ---- drop: "I will not do this". The row goes grey and can be brought back. A phone line never goes to the laptop; a laptop task is closed there.
+function slideOut(li) {
+  li.classList.add("slide-out");
+  li.style.transform = "translateX(-110%)";
+  // A row that stays in this view (All, Dropped) comes back grey; a row that leaves is removed by render().
+  setTimeout(() => { li.classList.remove("slide-out"); li.style.transform = ""; }, FADE_MS * 3);
+}
+
+function dropOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l || l.done || l.drop) return;
+  l.drop = Date.now();
+  l.at = l.drop;
+  if (editingId === id) { editingId = null; els.field.value = ""; }
+  persist();
+  buzz(10);
+  render();
+  renderSuggest();
+  toast("Line dropped.", { label: "Undo", run: () => reopenOwn(id) });
+}
+
+function reopenOwn(id) {
+  const l = state.lines.find((x) => x.id === id);
+  if (!l) return;
+  l.drop = null;
+  l.at = Date.now();
+  persist();
   render();
 }
 
-// What the phone changed on laptop entries since the laptop last sent them: Waiting, Important, snooze.
-function lapChanges() {
-  const out = [];
-  for (const e of state.laptop.entries) {
-    if (e.done) continue; // a ticked entry is closed on the laptop; its other changes do not matter
-    // Status goes last: a dropped entry is closed on the laptop, which then skips later changes to it.
-    if (e.text !== e.base.text) out.push({ id: e.id, field: "text", value: e.text });
-    if (e.important !== e.base.important) out.push({ id: e.id, field: "important", value: e.important ? "1" : "0" });
-    if ((e.snooze || null) !== (e.base.snooze || null)) out.push({ id: e.id, field: "snooze", value: e.snooze ? String(e.snooze) : "" });
-    if (e.status !== e.base.status) out.push({ id: e.id, field: "status", value: e.status });
-  }
-  return out;
+function dropLaptop(id) {
+  const e = state.laptop.entries.find((x) => String(x.id) === id);
+  if (!e || e.done || e.status === "dropped") return;
+  const was = e.status;
+  buzz(10);
+  change(e, "status", "dropped");
+  toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
 }
 
 // ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
 function change(e, prop, value) {
   e[prop] = value;
-  const key = `${e.id}:${prop}`;
-  state.sentMarks = state.sentMarks.filter((k) => k !== key); // changed after sending: the laptop has to hear it again
+  e.at = Date.now();
   persist();
   render();
   els.actSheet.hidden = true;
@@ -507,7 +617,7 @@ els.form.addEventListener("submit", (e) => {
     const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
     if (e && e.text !== text) {
       e.text = text;
-      state.sentMarks = state.sentMarks.filter((k) => k !== `${e.id}:text`);
+      e.at = Date.now();
     }
     editingLap = null;
     persist();
@@ -519,12 +629,7 @@ els.form.addEventListener("submit", (e) => {
   if (editingId) {
     const l = state.lines.find((x) => x.id === editingId);
     if (l) {
-      l.text = text;
-      // An edited line that was already sent is new for the laptop: new id.
-      if (state.sent.includes(l.id)) {
-        state.sent = state.sent.filter((s) => s !== l.id);
-        l.id = newId();
-      }
+      setOwnText(l, text);
     }
     editingId = null;
   } else {
@@ -540,7 +645,7 @@ els.form.addEventListener("submit", (e) => {
 
 els.cancel.addEventListener("click", stopEdit);
 
-// ---- tap to edit, swipe left to delete
+// ---- tap opens the task, swipe right = done, swipe left = drop
 let drag = null;
 els.list.addEventListener("pointerdown", (e) => {
   const li = e.target.closest("li");
@@ -555,26 +660,38 @@ els.list.addEventListener("pointermove", (e) => {
   if (Math.abs(dx) > 8) {
     drag.moved = true;
     drag.dx = dx;
-    drag.li.classList.add("dragging");
-    drag.li.classList.toggle("swipe-ready", dx > 90 && !drag.li.classList.contains("done"));
-    drag.li.style.transform = `translateX(${drag.dx}px)`;
+    const li = drag.li;
+    const closedRow = li.classList.contains("done") || li.classList.contains("dropped");
+    li.classList.add("dragging");
+    li.classList.toggle("swipe-right", dx > 20 && !closedRow);
+    li.classList.toggle("swipe-left", dx < -20 && !closedRow);
+    li.classList.toggle("swipe-ready", dx > 90 && !closedRow);
+    li.classList.toggle("drop-ready", dx < -90 && !closedRow);
+    li.style.transform = `translateX(${drag.dx}px)`;
   }
 });
 function endDrag(cancelled) {
   if (!drag) return;
   const { li, dx, moved, box, more } = drag;
   drag = null;
-  li.classList.remove("dragging", "swipe-ready");
+  li.classList.remove("dragging", "swipe-ready", "drop-ready", "swipe-right", "swipe-left");
   li.style.transform = "";
   if (cancelled) return;
   const own = li.dataset.kind === "own";
+  const closedRow = li.classList.contains("done") || li.classList.contains("dropped");
   if (!moved) {
+    // The box ticks; any other tap opens the task (focus view).
     if (more) openActions(li.dataset.id);
-    else if (!own) toggleLaptop(li.dataset.id);
-    else if (box || li.classList.contains("done")) toggleOwn(li.dataset.id);
-    else startEdit(li.dataset.id);
-  } else if (dx < -90 && own) removeLine(li.dataset.id);
-  else if (dx > 90 && !li.classList.contains("done") && !li.classList.contains("dropped")) {
+    else if (box && !li.classList.contains("dropped")) (own ? toggleOwn : toggleLaptop)(li.dataset.id);
+    else openFocus(li.dataset.kind, li.dataset.id);
+  } else if (dx < -90 && !closedRow) {
+    // Swipe left drops: the row slides away, Undo is offered.
+    li.style.transform = `translateX(${dx}px)`;
+    void li.offsetWidth;
+    slideOut(li);
+    if (own) dropOwn(li.dataset.id);
+    else dropLaptop(li.dataset.id);
+  } else if (dx > 90 && !closedRow) {
     if (own) toggleOwn(li.dataset.id);
     else toggleLaptop(li.dataset.id);
   }
@@ -600,13 +717,16 @@ let cycle = null;
 let wake = null;
 
 async function openSheet() {
-  const doneIds = state.laptop.entries.filter((e) => e.done).map((e) => e.id);
-  const changes = lapChanges();
-  if (!state.lines.length && !doneIds.length && !changes.length) return;
-  const { frames } = await encodeBatch(state.lines, undefined, doneIds, changes);
-  state.sent = state.lines.map((l) => l.id);
-  state.sentDone = doneIds;
-  state.sentMarks = changes.map((c) => `${c.id}:${c.field}`);
+  const lines = sendable();
+  const tasks = lapTasks();
+  if (!lines.length && !tasks.length) return;
+  const { frames } = await encodeSync(
+    lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
+    tasks,
+  );
+  state.sent = lines.map((l) => l.id);
+  state.sentAt = Object.fromEntries(lines.map((l) => [l.id, lineAt(l)]));
+  state.sentTasks = tasks.map(({ id, text, state: st, important, snooze, note }) => ({ id, snap: { text, state: st, important, snooze, note } }));
   persist();
   render();
   let i = 0;
@@ -615,8 +735,7 @@ async function openSheet() {
     q.addData(frames[i], "Byte");
     q.make();
     els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    const ticked = state.lines.filter((l) => l.done).length;
-    const what = [state.lines.length ? plural(state.lines.length, "line") + (ticked ? ` (${ticked} done)` : "") : "", doneIds.length ? `${doneIds.length} laptop done` : "", changes.length ? plural(new Set(changes.map((c) => c.id)).size, "entry change", "entry changes") : ""].filter(Boolean).join(", ");
+    const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(", ");
     els.qrInfo.textContent = `${what} · ` +
       (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code");
     i = (i + 1) % frames.length;
@@ -638,36 +757,32 @@ function closeSheet() {
 
 async function dropSent() {
   const sent = new Set(state.sent);
-  const sentDone = new Set(state.sentDone);
   const gone = state.lines.filter((l) => sent.has(l.id));
-  const goneDone = state.laptop.entries.filter((e) => e.done && sentDone.has(e.id));
-  const sentMarks = new Set(state.sentMarks);
-  const marked = lapChanges().filter((c) => sentMarks.has(`${c.id}:${c.field}`));
-  const markedIds = new Set(marked.map((c) => c.id));
-  // A dropped task leaves the phone once the laptop has it.
-  const goneDropped = state.laptop.entries.filter((e) => e.status === "dropped" && marked.some((c) => c.id === e.id && c.field === "status"));
-  if (!gone.length && !goneDone.length && !marked.length) return;
-  const ticked = gone.filter((l) => l.done).length;
-  const what = [gone.length ? plural(gone.length, "line") + " imported" + (ticked ? ` (${ticked} done)` : "") : "", goneDone.length ? plural(goneDone.length, "entry") + " marked done" : "", markedIds.size ? plural(markedIds.size, "entry") + " updated" : ""].filter(Boolean).join(" and ");
-  if (!(await ask(`Did the laptop show: ${what}?`, "Yes, clear them", "Not yet"))) return;
-  const at = Date.now();
-  state.dropped.push(...gone.map((l) => ({ ...l, droppedAt: at })));
-  state.lines = state.lines.filter((l) => !sent.has(l.id));
-  state.laptop.entries = state.laptop.entries.filter((e) => !goneDone.includes(e) && !goneDropped.includes(e));
-  // What the laptop now has becomes the new starting point for the next change.
-  for (const c of marked) {
-    const e = state.laptop.entries.find((x) => x.id === c.id);
-    if (e) e.base[c.field] = e[c.field];
+  const tasks = state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id));
+  if (!gone.length && !tasks.length) return;
+  const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "laptop task") : ""].filter(Boolean).join(" and ");
+  if (!(await ask(`Did the laptop show: ${what}? If it asked you to decide, answer Not yet.`, "Yes, it did", "Not yet"))) return;
+  // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
+  for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
+  const stamp = Math.floor(Date.now() / 1000);
+  for (const t of tasks) {
+    const e = state.laptop.entries.find((x) => x.id === t.id);
+    if (!e) continue;
+    // Done and dropped tasks are closed on the laptop now: they leave the phone unless changed again since.
+    if ((t.snap.state === "done" || t.snap.state === "dropped") && lapState(e) === t.snap.state) {
+      state.laptop.entries = state.laptop.entries.filter((x) => x !== e);
+      delete state.notes["laptop:" + e.id];
+      continue;
+    }
+    e.base = { status: t.snap.state, important: t.snap.important, snooze: t.snap.snooze, text: t.snap.text, note: t.snap.note };
+    e.mod = stamp; // the laptop's change time is now at or before this
   }
   state.sent = [];
-  state.sentDone = [];
-  state.sentMarks = [];
-  if (editingId && !state.lines.some((l) => l.id === editingId)) { editingId = null; els.field.value = ""; }
+  state.sentAt = {};
+  state.sentTasks = [];
   persist();
   render();
-  if (gone.length) toast(`${plural(gone.length, "line")} dropped.`, { label: "Undo", run: undoDrop });
-  else if (goneDone.length) toast(`${plural(goneDone.length, "done entry", "done entries")} cleared.`);
-  else toast(`${plural(markedIds.size, "entry", "entries")} updated.`);
+  toast(`${what} synced.`);
 }
 
 // Brings back the most recently dropped batch. They stay marked unsent, so a new scan sends them again
@@ -685,8 +800,8 @@ function undoDrop() {
 }
 
 function chipAction() {
-  const doneSent = state.sentDone.some((id) => state.laptop.entries.some((e) => e.id === id && e.done));
-  if (doneSent || state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
+  const pending = state.sentTasks.some((t) => state.laptop.entries.some((e) => e.id === t.id));
+  if (pending || state.sent.some((id) => state.lines.some((l) => l.id === id))) dropSent();
   else undoDrop();
 }
 
@@ -694,7 +809,7 @@ function chipAction() {
 let scanStream = null;
 let scanTimer = null;
 let scanBusy = false;
-const collector = new FrameCollector(["L1", "L2"]);
+const collector = new FrameCollector(["L1", "L2", "L3"]);
 
 async function openScan() {
   collector.reset();
@@ -759,10 +874,16 @@ function applyOutbox(o) {
   // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
   const incoming = o.entries.map((e) => {
     const was = old.get(e.id);
-    const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text };
+    const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text, note: e.note || "" };
     const cur = { ...base };
-    if (was) for (const k of Object.keys(base)) if (was[k] !== was.base[k]) cur[k] = was[k];
-    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base };
+    delete cur.note;
+    if (was) for (const k of Object.keys(cur)) if (was[k] !== was.base[k]) cur[k] = was[k];
+    // The note lives in state.notes: the laptop's wins unless the phone changed it and has not sent it yet.
+    if (!was || lapNote(was) === (was.base.note || "")) {
+      if (base.note) state.notes["laptop:" + e.id] = base.note;
+      else delete state.notes["laptop:" + e.id];
+    }
+    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0 };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
@@ -784,6 +905,329 @@ els.closeSheet.addEventListener("click", closeSheet);
 els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.clearSent.addEventListener("click", chipAction);
 
+// ---- own line text: an edited line keeps its id; the laptop sees the newer change by its time stamp
+function setOwnText(l, text) {
+  l.text = text;
+  l.at = Date.now();
+}
+
+// ---- focus view: one task, big, with its actions, tags and notes
+let focusKey = null; // "own:<id>" or "laptop:<id>"
+
+function focusItem() {
+  return focusKey ? allItems().find((it) => it.kind + ":" + it.id === focusKey) || null : null;
+}
+
+function openFocus(kind, id) {
+  focusKey = kind + ":" + id;
+  els.fcNote.value = state.notes[focusKey] || "";
+  els.fcTag.value = "";
+  renderFocus();
+  if (!focusKey) return;
+  els.focus.querySelector(".card").scrollTop = 0;
+  els.focus.hidden = false;
+}
+
+function closeFocus() {
+  focusKey = null;
+  els.focus.hidden = true;
+  els.fcNote.blur();
+}
+
+function renderFocus() {
+  const it = focusItem();
+  if (!it) { closeFocus(); return; }
+  const own = it.kind === "own";
+  const closed = it.dropped || (!own && it.done); // a dropped task, or a done laptop task, can only be reopened
+  const now = Math.floor(Date.now() / 1000);
+  els.fcSource.textContent = own ? "Made on this phone" : "From the laptop";
+  els.fcText.textContent = (it.important ? "★ " : "") + it.text;
+  const due = dueLabel(it.when, now);
+  els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
+  els.fcDone.textContent = it.dropped ? "Dropped: tap to bring back" : it.done ? "Done: tap to reopen" : "Mark done";
+  els.fcDone.classList.toggle("primary", !it.done && !it.dropped);
+  els.fcRow1.hidden = closed;
+  els.fcRow2.hidden = own || closed;
+  els.fcDrop.hidden = !own || it.done || it.dropped;
+  els.fcDelete.hidden = !own;
+  els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
+  els.fcImp.classList.toggle("on", it.important);
+  els.fcWait.textContent = it.waiting ? "Waiting: tap to set Open" : "Set to Waiting";
+  els.fcWait.classList.toggle("on", it.waiting);
+  // Tags live inside the line, so only phone-made lines have them here.
+  els.fcTagForm.hidden = !own;
+  const chips = own ? tagsOf(it.text).map((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip-tag";
+    b.textContent = "#" + t + " ✕";
+    b.setAttribute("aria-label", "Remove tag " + t);
+    b.addEventListener("click", () => removeTag(t));
+    return b;
+  }) : [];
+  if (!chips.length) {
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = own ? "No tags yet." : "Tags of laptop tasks are edited on the laptop.";
+    chips.push(hint);
+  }
+  els.fcTags.replaceChildren(...chips);
+}
+
+function removeTag(tag) {
+  const it = focusItem();
+  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
+  if (!l) return;
+  const re = new RegExp("(^|\\s)#" + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "gi");
+  setOwnText(l, clean(l.text.replace(re, "$1")));
+  persist();
+  render();
+}
+
+els.fcTagForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const it = focusItem();
+  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
+  const tag = els.fcTag.value.replace(/[\s#+]+/g, "");
+  if (!l || !tag) return;
+  if (tag.includes(":")) { toast("A tag cannot contain a colon."); return; }
+  if (!tagsOf(l.text).includes(tag.toLowerCase())) setOwnText(l, clean(l.text + " #" + tag));
+  els.fcTag.value = "";
+  persist();
+  render();
+});
+
+els.fcNote.addEventListener("input", () => {
+  if (!focusKey) return;
+  if (els.fcNote.value.trim()) state.notes[focusKey] = els.fcNote.value;
+  else delete state.notes[focusKey];
+  const [kind, id] = focusKey.split(":");
+  const item = kind === "own" ? state.lines.find((l) => l.id === id) : state.laptop.entries.find((e) => String(e.id) === id);
+  if (item) item.at = Date.now();
+  persist();
+  render();
+});
+
+els.fcDone.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  if (it.dropped) {
+    if (it.kind === "own") reopenOwn(it.id);
+    else change(state.laptop.entries.find((x) => String(x.id) === it.id), "status", "open");
+    return;
+  }
+  if (it.kind === "own") toggleOwn(it.id);
+  else toggleLaptop(it.id);
+  if (focusItem()?.done) closeFocus(); // done: back to the list, where the row shows the Undo
+});
+
+els.fcEdit.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  closeFocus();
+  if (it.kind === "own") startEdit(it.id);
+  else startEditLap(it.id);
+});
+
+els.fcImp.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  if (it.kind === "laptop") {
+    change(state.laptop.entries.find((x) => String(x.id) === it.id), "important", !it.important);
+    return;
+  }
+  const l = state.lines.find((x) => x.id === it.id);
+  if (!l) return;
+  setOwnText(l, clean(it.important ? l.text.replace(/(^|\s)#important(?=\s|$)/gi, "$1") : l.text + " #important"));
+  persist();
+  render();
+});
+
+els.fcWait.addEventListener("click", () => {
+  const it = focusItem();
+  const e = it?.kind === "laptop" && state.laptop.entries.find((x) => String(x.id) === it.id);
+  if (e) change(e, "status", it.waiting ? "open" : "waiting");
+});
+
+els.fcMore.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind === "laptop") openActions(it.id);
+});
+
+els.fcDrop.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind !== "own") return;
+  closeFocus();
+  dropOwn(it.id);
+});
+
+els.fcDelete.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind !== "own") return;
+  closeFocus();
+  removeLine(it.id);
+});
+
+els.fcBack.addEventListener("click", closeFocus);
+
+// ---- hamburger menu: task list views, tags, sync, help, about
+function openDrawer() {
+  renderDrawer();
+  els.drawer.hidden = false;
+}
+function closeDrawer() { els.drawer.hidden = true; }
+
+function showView(next) {
+  Object.assign(filter, { status: "open", source: "all", tag: "", due: false, imp: false, q: "" }, next);
+  els.search.value = "";
+  render();
+  closeDrawer();
+}
+
+function renderDrawer() {
+  const items = allItems();
+  const open = (it) => !it.done && !it.dropped;
+  const pure = filter.source === "all" && !filter.tag && !filter.due && !filter.imp && !filter.q;
+  const item = (label, count, on, run, disabled = false) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "item" + (on ? " on" : "");
+    b.disabled = disabled;
+    const name = document.createElement("span");
+    name.textContent = label;
+    b.append(name);
+    if (count !== null) {
+      const n = document.createElement("span");
+      n.className = "count";
+      n.textContent = String(count);
+      b.append(n);
+    }
+    b.addEventListener("click", run);
+    return b;
+  };
+  const head = (text) => {
+    const h = document.createElement("h3");
+    h.textContent = text;
+    return h;
+  };
+  const top = document.createElement("div");
+  top.className = "drawer-head";
+  const logo = document.createElement("img");
+  logo.className = "logo";
+  logo.src = "icon-192.png";
+  logo.alt = "";
+  const title = document.createElement("h1");
+  title.textContent = "Pocket Spark";
+  top.append(logo, title);
+
+  const views = [
+    ["open", "Open", items.filter(open).length],
+    ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
+    ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
+    ["dropped", "Dropped", items.filter((it) => it.dropped).length],
+    ["all", "All", items.length],
+  ];
+  const tagCount = new Map();
+  for (const l of state.lines) for (const t of tagsOf(l.text)) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+  const tags = [...tagCount].sort((a, b) => a[0].localeCompare(b[0]));
+  const toSend = Number(/\((\d+)\)/.exec(els.send.textContent)?.[1] || 0);
+
+  // The task list is a compact grid; the App section stays pinned at the bottom, so Settings, Help and About never scroll away.
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  grid.append(
+    ...views.map(([v, label, n]) => item(label, n, pure && !filter.imp && filter.status === v, () => showView({ status: v }))),
+    item("Important", items.filter((it) => open(it) && it.important).length, filter.imp && !filter.tag && filter.source === "all" && !filter.due && !filter.q, () => showView({ imp: true })),
+  );
+  const scroll = document.createElement("div");
+  scroll.className = "drawer-scroll";
+  scroll.append(
+    head("Task list"),
+    grid,
+    head("Tags"),
+    ...(tags.length
+      ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
+      : [Object.assign(document.createElement("p"), { className: "none", textContent: "No tags yet. Type #tag in a line." })]),
+    head("Laptop"),
+    item("Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
+    item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
+  );
+  const foot = document.createElement("div");
+  foot.className = "drawer-foot";
+  foot.append(
+    item("Settings", null, false, () => { closeDrawer(); openSettings(); }),
+    item("Help", null, false, () => { closeDrawer(); els.help.hidden = false; }),
+    item("About", null, false, () => { closeDrawer(); openAbout(); }),
+  );
+  els.drawerBody.replaceChildren(top, scroll, foot);
+}
+
+function openAbout() {
+  // The deploy names the offline cache after the commit, so that is the version.
+  globalThis.caches?.keys().then((keys) => {
+    const k = keys.find((x) => x.startsWith("pocket-spark-"));
+    if (k) els.aboutVersion.textContent = k.slice("pocket-spark-".length).slice(0, 7);
+  }).catch(() => {});
+  els.about.hidden = false;
+}
+
+// ---- settings: look, feel, start list, housekeeping
+function applyTheme() {
+  const t = state.settings.theme;
+  const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#17181a" : "#f4f1ea");
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
+
+function renderSettings() {
+  for (const b of els.stTheme.children) b.classList.toggle("on", b.dataset.theme === state.settings.theme);
+  els.stCelebrate.checked = state.settings.celebrate;
+  els.stVibrate.checked = state.settings.vibrate;
+  els.stStart.value = state.settings.start;
+  const n = state.lines.filter((l) => l.drop).length;
+  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped laptop tasks are not counted here.` : "No dropped phone lines.";
+  els.stClearDropped.disabled = n === 0;
+}
+
+function openSettings() {
+  renderSettings();
+  els.settings.hidden = false;
+}
+
+els.stTheme.addEventListener("click", (e) => {
+  const t = e.target.closest("button")?.dataset.theme;
+  if (!t) return;
+  state.settings.theme = t;
+  persist();
+  applyTheme();
+  renderSettings();
+});
+els.stCelebrate.addEventListener("change", () => { state.settings.celebrate = els.stCelebrate.checked; persist(); });
+els.stVibrate.addEventListener("change", () => {
+  state.settings.vibrate = els.stVibrate.checked;
+  persist();
+  buzz(20); // a sample, so the switch can be felt
+});
+els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
+els.stClearDropped.addEventListener("click", async () => {
+  const n = state.lines.filter((l) => l.drop).length;
+  if (!n || !(await ask(`Delete ${plural(n, "dropped line")} for good?`, "Delete"))) return;
+  for (const l of state.lines.filter((x) => x.drop)) delete state.notes["own:" + l.id];
+  state.lines = state.lines.filter((l) => !l.drop);
+  persist();
+  render();
+  renderSettings();
+  toast(`${plural(n, "line")} deleted.`);
+});
+els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
+
+els.menuBtn.addEventListener("click", openDrawer);
+els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
+els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
+els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
+
 persist(); // saves the 3-day purge
+applyTheme();
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
