@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import { onMount } from "svelte";
 
   // Asks before a mass action (several entries at once) and says how many are changed.
@@ -18,7 +20,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), oncancel())} />
 
-<div class="modal-back" role="presentation" onclick={oncancel}>
+<div class="modal-back" transition:fade|global={{ duration: ms() }} role="presentation" onclick={oncancel}>
   <div class="modal confirm" role="alertdialog" aria-modal="true" aria-label={title} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
     <header class="d-head"><span class="d-title">{title}</span></header>
     <p class="d-note">{text}</p>
