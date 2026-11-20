@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fly } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
   import Detail from "./Detail.svelte";
@@ -852,12 +854,12 @@
 {/if}
 
 {#if undo !== null}
-  <div class="toast" role="status">
+  <div class="toast" transition:fly={{ y: 12, duration: ms() }} role="status">
     <span>{undo.label}</span>
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>
 {/if}
 
 {#if notice !== ""}
-  <div class="toast notice" role="status" style:bottom={undo !== null ? "62px" : undefined}>{notice}</div>
+  <div class="toast notice" transition:fly={{ y: 12, duration: ms() }} role="status" style:bottom={undo !== null ? "62px" : undefined}>{notice}</div>
 {/if}

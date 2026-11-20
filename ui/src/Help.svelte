@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { ms } from "./lib/motion";
   // KEEP IN SYNC: change this page whenever a workflow or shortcut changes (see CLAUDE.md).
   import { onMount } from "svelte";
   import { api } from "./lib/api";
@@ -280,10 +282,10 @@
   {#each groups as g (g.cat)}
     {@const open = filtering || openCats.has(g.cat)}
     <button type="button" class="help-cat" aria-expanded={open} onclick={() => toggle(g.cat)}>
-      <span class="caret">{open ? "▾" : "▸"}</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
+      <span class="caret" class:open>▸</span><span>{g.cat}</span><span class="count">{g.list.length}</span>
     </button>
     {#if open}
-      <div class="help-cat-body">
+      <div class="help-cat-body" transition:slide={{ duration: filtering ? 0 : ms() }}>
         {#each g.list as w (w.id)}
           <h2 class="brief-h">{w.title}</h2>
           {#if w.keys}

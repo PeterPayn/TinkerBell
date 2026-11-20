@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import { api, type TagNode } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
@@ -124,7 +126,7 @@
         <button type="button" class="f-name" onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
           <span class="f-dot" style:background={t.color_effective ?? "transparent"}></span>
           <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
-          <span class="count">{t.count || ""}</span>
+          {#key t.count}<span class="count" in:fade={{ duration: ms() }}>{t.count || ""}</span>{/key}
         </button>
         <button type="button" class="f-edit" aria-label="Edit tag {t.name}" onclick={() => startEdit(t)}>✎</button>
       </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
+  import { ms } from "./lib/motion";
   import { api, type PersonCount } from "./lib/api";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
@@ -91,7 +93,7 @@
               <button type="button" class="f-name" onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
                 <span class="f-dot" style:background={p.color ?? "transparent"}></span>
                 <span class="f-text">{p.name}</span>
-                <span class="count">{p.count || ""}</span>
+                {#key p.count}<span class="count" in:fade={{ duration: ms() }}>{p.count || ""}</span>{/key}
               </button>
               <button type="button" class="f-edit" aria-label="Edit person {p.name}" onclick={() => startEdit(p)}>✎</button>
             </div>
