@@ -7,14 +7,14 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 ## 1. Stack
 
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
-- **App shell**: Tauri 2. Two standalone native windows, each its own taskbar entry and icon. Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
-- **Settings**: all in the database, table `settings` (migration 002), one text row per key, loaded at startup (`Db::settings`, `set_setting`, `tinkerbell-core::prefs`). Keys: `hotkey` (default `Super+Y`), `theme` (only `dark` until skins in v1.1; old `light` and `system` values read as dark), `hide_spark` and `hide_main` (eye buttons, default off), `autostart` (off), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `holiday_state` (`SN`; two-letter state code), `welcome_done` (flag, off; set by the welcome popup's button), `window_state` (JSON). Bad or missing values fall back to the default. The old `tinkerbell.toml` and `data/window-state.json` are read once on the first start after the upgrade to seed an empty table (`hide_from_capture` there sets both eyes); the toml is then unused and a broken one is kept as `.broken`. The one exception is the database path: it cannot live in the database it names, so it stays in `tinkerbell.toml` next to the exe as `database` (empty: `data/tinkerbell.db`; relative to the exe's folder or absolute; written by the Database dialog). The Settings view (N14, `ui/src/Settings.svelte`) edits all of them except the database path, which has its own dialog. Number settings have ranges (`prefs::number_range`); the core refuses values outside them. Commands: `settings_view` and `set_setting` (core API, refresh the live review rules), `set_theme`, `set_hotkey` (keeps the old hotkey when the new one is refused) and `last_backup` (shell). Public holidays (`tinkerbell-core::holidays`, Germany, 16 states) are computed from fixed dates and Easter; the command `holiday_hint(date)` returns the holiday plus the nearest free working days before and after, or null.
+- **App shell**: Tauri 2. Standalone native windows; only TinkerBell has a taskbar entry (Spark and the popups are hidden from it). Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
+- **Settings**: all in the database, table `settings` (migration 002), one text row per key, loaded at startup (`Db::settings`, `set_setting`, `tinkerbell-core::prefs`). Keys: `hotkey` (default `Super+Y`), `theme` (only `dark` until skins in v1.1; old `light` and `system` values read as dark), `hide_spark` and `hide_main` (eye buttons, default off), `autostart` (off), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `holiday_state` (`SN`; two-letter state code), `welcome_done` (flag, off; set by the welcome popup's button), `window_state` (JSON). Bad or missing values fall back to the default. The old `tinkerbell.toml` and `data/window-state.json` are read once on the first start after the upgrade to seed an empty table (`hide_from_capture` there sets both eyes); the toml is then unused and a broken one is kept as `.broken`. The one exception is the database path: it cannot live in the database it names, so it stays in `tinkerbell.toml` next to the exe as `database` (empty: `data/tinkerbell.db`; relative to the exe's folder or absolute; written by the Database block of Settings). The Settings view (N14, `ui/src/Settings.svelte`) edits all of them except the database path, which the Database block of Settings (`ui/src/Database.svelte`) changes through file dialogs. Number settings have ranges (`prefs::number_range`); the core refuses values outside them. Commands: `settings_view` and `set_setting` (core API, refresh the live review rules), `set_theme`, `set_hotkey` (keeps the old hotkey when the new one is refused) and `last_backup` (shell). Public holidays (`tinkerbell-core::holidays`, Germany, 16 states) are computed from fixed dates and Easter; the command `holiday_hint(date)` returns the holiday plus the nearest free working days before and after, or null.
 - **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
 - **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
 - **Global hotkey and tray**: Tauri plugin `global-shortcut` and the Tauri tray icon.
-- **IDs**: ULID (sortable, unique; safe for imports).
-- **Time**: `time` crate, stored as UTC ISO 8601 text.
+- **IDs**: INTEGER primary keys (SQLite rowid). Imports de-duplicate by `import_item`, not by id.
+- **Time**: stored as INTEGER Unix seconds (UTC); the UI formats them in local time (see §5).
 - **CSV**: `csv` crate. **Errors**: `anyhow` in app, `thiserror` in core.
 - **Build**: GitHub Actions on `windows-latest`, release build, portable exe (no installer bundle). Output: `tinkerbell.exe` artifact. WebView2 data folder set inside `data\webview` so nothing goes to AppData.
 
@@ -27,9 +27,13 @@ TinkerBell\
   data\tinkerbell.db
   data\tinkerbell.log (1 MB, then tinkerbell.log.old)
   data\backups\tinkerbell-YYYY-MM-DD.db
+  data\backups\pre-upgrade-vN.db
   data\webview\
-  inbox-drop\
-  skins\ (optional overrides)
+  export\ (CSV export)
+  calendar\ (.ics files)
+  inbox-drop\ (drop folder)
+  inbox-drop\done\
+  inbox-drop\failed\
 ```
 
 The exe finds its own folder at start and creates missing folders.
@@ -42,20 +46,20 @@ The exe finds its own folder at start and creates missing folders.
 - `tinkerbell-devserver`: dev and test only (never shipped). Serves `ui/dist` and the same commands over HTTP, seeded and with a fixed clock.
 - `phone/` and `android-app/`: Pocket Spark, the phone side (no Rust). `phone/` is a plain HTML/JS page; `android-app/` is a Capacitor shell that ships it inside the Android app `app.tinkerbell.pocketspark`. Built by the manual workflow `android-app` (debug APK, signed bundle with the upload key). Phone and laptop talk only through QR frames (`phone/frames.js`, `tools/frames.test.mjs`); the laptop reads them with its camera and imports through the Spark parser (`phone_import`). Details: `phone-capture.md`, `android-app.md`.
 - `tinkerbell-app`: the Tauri exe. Windows, hotkey, tray, timers, commands the UI calls. Calls `tinkerbell-core`.
-- `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window (`bar.html` now, `main.html` in C4). Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
+- `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window: `bar.html` (Spark), `popup.html` (the `list` popup), `main.html` (TinkerBell), `welcome.html`. Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
 
 ## 4. Process model
 
-- Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Close closes only that window; the app ends when both are closed (tray Quit ends it at once). A plain start opens only Spark; TinkerBell (built hidden) opens on request. Two windows: **CaptureBar** and **MainWindow**.
+- Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Close closes only that window; the app ends when both are closed (tray Quit ends it at once). A plain start opens only Spark; TinkerBell (built hidden) opens on request. Four windows: `bar` (Spark), `list` (popup), `main` (TinkerBell), `welcome`.
 - Tray icon: left-click shows Spark; menu has Open TinkerBell, Hide Spark, Quit. Both windows carry the same button group (`WindowButtons.svelte`): hand-over, minimize, close. Hand-over: Spark hides into the tray and TinkerBell opens maximized; TinkerBell is minimized (taskbar button stays) and Spark is summoned. Minimize: Spark hides into the tray, TinkerBell goes to the taskbar. Close closes only that window; closing Spark also removes its tray icon, and the hotkey or hand-over brings it back. TinkerBell has no native frame (`decorations(false)`): a 32 px title strip with a drag region (double-click maximizes) holds the buttons. Keep the exe in one folder so a taskbar pin keeps working.
 - Single instance: a second start brings the running app to front.
-- Welcome popup (N24): a third small window (`welcome`, page `welcome.html`), built at start only when `Db::welcome_pending` (no entry at all and `welcome_done` unset). Its one button saves `welcome_done`, destroys the window and summons Spark. It sits outside the Spark/TinkerBell "both closed" count.
+- Welcome popup (N39): a third small window (`welcome`, page `welcome.html`), built at start only when `Db::welcome_pending` (no entry at all and `welcome_done` unset). Its one button saves `welcome_done`, destroys the window and summons Spark. It sits outside the Spark/TinkerBell "both closed" count.
 - One database connection behind a mutex; the UI calls the generic `api` Tauri command, which runs `tinkerbell-core::api::dispatch`; results come back as the command reply or as Tauri events. A worker thread with a channel comes when a command gets slow (import, backup).
 - A timer every minute recomputes the due counter and checks the drop folder.
 
 ## 5. Data model
 
-- Tags and people carry a hand-made `position` (migration 007). Lists sort by it, then by name; a trigger puts new rows last; `reorder_tag` (siblings only) and `reorder_person` move a row before or after another.
+- Tags and people carry a hand-made `position` (migration 007). Lists sort by it, then by name; a trigger puts new rows last; `reorder_tag` (over all tags) and `reorder_person` move a row before or after another.
 - `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, important (migration 006), snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
 - `tag`: id, name, color, pinned, use_count, deleted_at, position, hidden, folder_id. Unique name (any case) among live tags. No nesting (migration 013 dropped `parent_id`).
 - `folder`: id, kind (`tag` or `person`), name, position, collapsed, deleted_at. `tag.folder_id` and `person.folder_id` point at it (N33); deleting a folder is soft and clears its members.
@@ -86,7 +90,7 @@ The exe finds its own folder at start and creates missing folders.
 - **End of day**: `end_of_day()` returns the done, not deleted, not celebrated entries (newest first, private text replaced) and sets `entry.celebrated_at` in the same step (migration 003). `set_status` clears the mark, so reopen and close again is celebrated again. UI: `ui/src/EndOfDay.svelte`, styles in `ui/themes/dark.css`.
 - **Saved views**: table `saved_view` (migration 017) keeps a name and a JSON spec: status list, tag, person and folder filters. `list_views` drops members that no longer exist. Applying a view is the UI setting those filters; sort is not stored. Delete is soft (Undo).
 - **Tag counts**: `tag_counts` returns every live tag with its entry count; `tag_counts_for(list)` counts only the entries of that list (`list_entry_ids`, the same predicate `browse` uses, no search). The UI passes the selected status and reloads on change. `browse` takes `tag_ids` (an entry must match every one, AND) and `tag_folder_ids` / `person_folder_ids` (a folder matches an entry that carries any tag or person inside it, OR; several folders AND). `folder_nodes(kind, list)` gives each folder with its entry count (each entry once). Undo of a tag delete is `restore_tag`.
-- **Chips**: pinned tags first, then by `use_count`, max 8.
+- **Chips**: pinned tags first, then by `use_count`. The bar shows as many as fit its width; the rest are in the "+N" list (N13, N16, N18).
 - **Import (C9, `import.rs`)**: `import_file(name, content, offset_secs)` picks the adapter by extension (`.txt`/`.md` lines, `.csv`). Each line or row is stored in `import_item` (source `import`, key = file name plus whitespace-collapsed text), so a second run of the same file, or a deleted entry, adds nothing, while a new file may repeat a line. Tagged rows are not inbox entries (like the bar). CSV: header row, columns `text` (required), `description`, `tags` (`;`), `status`, `created_at`, `private`; separator `;`, `,` or tab detected. Dates: Unix seconds, ISO 8601 `YYYY-MM-DD[ T]HH:MM[:SS]` with `Z` or `+HH:MM`, or `DD.MM.YYYY`; a time without an offset is local (`Db::set_local_offset`, passed in by the UI and the shell). Drag and drop is HTML5 in the page (`disable_drag_drop_handler`), a file picker does the same. The `inbox-drop` folder is scanned every minute by a thread in the app (files older than 2 s); files move to `done` or `failed`; the windows get the event `tinkerbell-imported`.
 - **Export**: `export_csv_file` writes `export\tinkerbell-export-YYYY-MM-DD.csv` next to the exe (UTF-8 with BOM, `;`, times ISO 8601 in local time with offset such as `2026-11-20T09:00:00+01:00`, private text included, deleted entries left out). The export re-imports.
 - **Backups**: SQLite online backup API at first start each day; keep 14.
@@ -97,12 +101,12 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 
 - **Update = replace the exe.** Data, settings and backups live in `data\`, never inside the exe. No installer, no update step.
 - **Chained migrations**: every schema change is a numbered, forward-only migration embedded in the exe. At start the app runs every migration between the file's version and its own, in order, in one transaction. A skipped release changes nothing.
-- **Backup first**: before any migration the app copies the database to `data\backups\pre-upgrade-vX.db`. On failure it rolls back, keeps the old file untouched and shows a clear message.
+- **Backup first**: before any migration the app copies the database to `backups\pre-upgrade-vN.db` next to the database file (by default `data\backups\`). On failure it rolls back, keeps the old file untouched and shows a clear message.
 - **Newer data, older app**: if the database is newer than the exe (someone runs an old copy), the app opens read-only and says "update TinkerBell". It never downgrades or damages data.
-- **Settings**: missing keys get defaults, unknown keys are kept untouched, renamed keys have a small mapping. A broken settings file is renamed aside, not lost.
+- **Settings**: they live in the database (table `settings`): missing keys get defaults and unknown keys are kept untouched. `tinkerbell.toml` is only read once to take over old settings.
 - **Release fixtures**: each release adds a sample database of its version to `crates/tinkerbell-core/tests/fixtures/` (`cargo run -p tinkerbell-core --example make_fixture -- <file>`; keep its sample rows stable). CI upgrades every past fixture to the current version and checks the data. A release cannot ship if any old version fails. Add one fixture with every schema change (`v<N>.db` for migration N); the test opens every file in the folder.
-- **Version shown** in About and in the window title of the main window. Versions follow semantic versioning; the schema version is separate from the app version.
-- **Release notes** per version in `CHANGELOG.md`, so a friend jumping v8 to v12 sees everything in between.
+- **Version shown** in About and in the window title of the main window. The version is the shared counter of `VERSION-DESKTOP` and `VERSION-ANDROID` (rule in `docs/android-app.md`, script `tools/next-version.sh`); the schema version is separate from the app version.
+- **Release notes** per released version in `CHANGELOG.md` (one short block each), so a friend jumping v8 to v12 sees everything in between.
 
 ## 7. Risks
 
@@ -118,7 +122,7 @@ Goal: an agent can run the app, test it and screenshot it without the owner. Ste
 - **One command layer, two transports** (common name: ports and adapters). All UI-to-core calls go through `tinkerbell-core::api::dispatch(name, json) -> json`. The Tauri exe exposes it as one generic command; `tinkerbell-devserver` (a workspace bin) exposes the same function as `POST /api/<name>`, and Tauri events as server-sent events (not needed: the UI polls, see Counter refresh). The UI reaches either through `ui/src/lib/api.ts`. No logic lives in a transport, so tests can call `dispatch` directly.
 - **Dev server**: serves `ui/dist` on a fresh temp data folder, seeded from `crates/tinkerbell-devserver/seed.json` (tags, people and entries with ages relative to the clock, so due states are repeatable), with a settable clock (`--now`). Same input, same screenshot.
 - **Screenshots**: headless Chrome (Chromium engine, same family as WebView2) through `tools/shots/shoot.py` and `tools/shots/scenarios.json`. The bar is page `/bar.html`, the main window `/main.html`.
-- **Tag colors (N7)**: a tag gets a stored color when it is created, and existing uncolored tags get one on open (`palette.rs`, `assign_missing_colors`, idempotent, own colors never touched; no schema change, so no migration). Pick = palette color with the largest distance to its nearest color in use among live tags (max-min); ties go to palette order; `work`, `spec`, `home`, `ideas`, `team-meeting` take their spec color first. Children show the parent's color unless they have their own. Sort, rename, filter and restart never recolor.
+- **Tag colors (N7)**: a tag gets a stored color when it is created, and existing uncolored tags get one on open (`palette.rs`, `assign_missing_colors`, idempotent, own colors never touched; no schema change, so no migration). Pick = palette color with the largest distance to its nearest color in use among live tags (max-min); ties go to palette order; `work`, `spec`, `home`, `ideas`, `team-meeting` take their spec color first. Sort, rename, filter and restart never recolor.
 - **Narrow main window (N7)**: below 1042 px an open detail replaces the list (Close returns; list, search, filters and scroll stay because the list is only hidden); below 760 px the sidebar is a drawer behind the ☰ button. `node tools/contrast.mjs` (part of `make check`) checks the token pairs.
 - **Skins**: all colors are CSS variables. `ui/themes/dark.css` holds the layout and the dark palette; only Dark exists until skins (v1.1). `ui/src/lib/theme.ts` always sets `dark`.
 - **Window memory**: settings row `window_state` (core `window_state`). Spark position, main window position, size, maximized. A saved frame is used only if its top-left strip is on a connected monitor; minimized parking positions are never saved.
@@ -129,23 +133,10 @@ Goal: an agent can run the app, test it and screenshot it without the owner. Ste
 - **Windows-only** (tray, hotkey, hide-from-capture, WebView2 look): The owner's laptop, or a `windows-latest` CI smoke test from S0.
 - Chrome shots are close to WebView2 but not identical: fonts (no Segoe UI on Linux) shift text by a few pixels. Final look is the owner's call on Windows.
 
-## 8. Implementation plan
+## 8. Open later items
 
-Each chunk is small enough for one session and ends with something you can run. Status lives in `docs/tracker.md`.
+Built chunks and their goals are in the Note column of `docs/tracker.md`. Still open:
 
-- **S0 Spike**: workspace, CI build, empty always-on-top bar, hotkey focus, hide-from-capture, runs on the company laptop.
-- **C1 Core database**: schema, migrations, entry and tag CRUD, history, tests, upgrade test for release fixtures.
-- **H1 Test harness**: `api::dispatch`, `tinkerbell-devserver`, `ui/src/lib/api.ts` with both transports, seed fixture and fixed clock, `tools/shots/scenarios.json`, `tools/shots/run.sh`, `make shots`, recipe verified end to end. Ends with a screenshot of the placeholder bar page.
-- **C2 Capture bar**: text line, Enter saves, sticky tags, Esc behaviour, Up arrow edit, inbox auto-flag.
-- **C3 Tags on the bar**: 8 chips, `#` type-ahead, one-shot `#tags` applied on Enter, create tag inline, private toggle.
-- **C4 Main window shell**: open from bar or tray, list of entries, sorting, text search.
-- **I1 Icons and taskbar**: exe icon from `icons/icon.ico` (TinkerBell; `tauri-build` embeds it on Windows), main window and tray use it. Spark is hidden from the taskbar (`skip_taskbar`), so TinkerBell is the only taskbar button. Spark lives behind the hotkey and the tray; the tray icon (TinkerBell) opens the main window. `spark.ico` and `spark.png` stay as art for later use.
-- **C5 Detail panel**: edit all fields, status and handing off, history view, soft delete and restore.
-- **C6 Tag management**: colors, pinning, filter chips (the tree and parents were removed by N34).
-- **C7 Reminders, review and morning brief**: snooze options, review query, due counter on the bar, Review merge, 30-day hiding of closed items, morning brief prompt and view, settings for thresholds.
-- **C8 Privacy**: blur and reveal, auto re-blur, private in search. The hide-from-capture setting itself was built in S0.
-- **C9 Import and export**: text and CSV import, drag and drop, drop folder, de-duplication, CSV export.
-- **C10 Robustness**: single instance (second start opens TinkerBell), daily backup (first start of a local day, checked every minute, keep 14, SQLite online backup), tray icon (TinkerBell icon), `autostart` setting (HKCU Run entry, off by default, chip in TinkerBell), settings file (broken file kept as `tinkerbell.toml.broken`), error and panic log to `data\tinkerbell.log`, startup failures shown in a message box. Startup notes (broken settings, read-only database) show as a banner in TinkerBell.
-- **C11 Polish for v1**: default dark skin, window position memory, keyboard shortcuts pass, About with licences. Release v1.0.
-- **P1–P13 Pocket Spark**: phone capture, QR hand-off both ways, Android app (see `tracker.md`).
-- **Later**: skins pass (v1.1), SQLCipher password (v2), smart folders (v2).
+- **Skins pass** (v1.1): Light and System themes come back with skins.
+- **SQLCipher password** (v2): encrypted database, password at start.
+- **More import sources** (v2).
