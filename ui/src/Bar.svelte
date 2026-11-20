@@ -826,7 +826,7 @@
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more")) closePopup(); }} onblur={onWindowBlur} />
+<svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more, .chip.plus")) closePopup(); }} onblur={onWindowBlur} />
 
 <div class="spark-root" class:card class:multi>
 <div class="grid" bind:this={grid}>
