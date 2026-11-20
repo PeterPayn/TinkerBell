@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { fade } from "svelte/transition";
+  import { fade, slide } from "svelte/transition";
   import { ms } from "./lib/motion";
-  import { api, type PersonCount } from "./lib/api";
+  import { api, type FolderNode, type PersonCount } from "./lib/api";
+  import FolderRow from "./FolderRow.svelte";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
   import { createHider } from "./lib/hide.svelte";
@@ -9,6 +10,9 @@
 
   let {
     persons,
+    folders,
+    folderFilters,
+    onfolder,
     filters,
     ontoggle,
     onchange,
@@ -17,6 +21,10 @@
     showHidden = false,
   }: {
     persons: PersonCount[];
+    folders: FolderNode[];
+    /** Folders that filter right now (any person inside matches). */
+    folderFilters: number[];
+    onfolder: (id: number, additive: boolean) => void;
     filters: number[];
     ontoggle: (id: number, additive: boolean) => void;
     onchange: () => void;
@@ -46,7 +54,19 @@
     return ok;
   }
 
-  const reorder = (dragId: number, targetId: number, after: boolean) => run(() => api.reorderPerson(dragId, targetId, after));
+  const byId = $derived(new Map(persons.map((p) => [p.id, p])));
+  // A person dropped between rows takes the folder of the row it lands next to (none at the top level).
+  const reorder = (dragId: number, targetId: number, after: boolean) =>
+    run(async () => {
+      const to = byId.get(targetId)?.folder_id ?? null;
+      if ((byId.get(dragId)?.folder_id ?? null) !== to) await api.setPersonFolder(dragId, to);
+      await api.reorderPerson(dragId, targetId, after);
+    });
+  const fileInto = (folderId: number) => (dragId: number) => {
+    if (byId.get(dragId)?.folder_id !== folderId) run(() => api.setPersonFolder(dragId, folderId));
+  };
+  const folderIds = $derived(new Set(folders.map((f) => f.id)));
+  const loose = $derived(shown.filter((p) => p.folder_id === null || !folderIds.has(p.folder_id)));
 
   function startEdit(p: PersonCount) {
     draft = p.name;
@@ -70,10 +90,7 @@
   }
 </script>
 
-{#if shown.length > 0}
-  <div class="folders persons" data-help="persons">
-    <ul class="f-tree">
-      {#each shown as p (p.id)}
+{#snippet row(p: PersonCount)}
         <li class="f-item" class:fading={hider.isFading(p.id)} class:is-hidden={p.hidden}>
 <div class="f-collapse">
           {#if editId === p.id}
@@ -100,7 +117,22 @@
           {/if}
         </div>
 </li>
-      {/each}
+{/snippet}
+
+{#if shown.length > 0 || folders.length > 0}
+  <div class="folders persons" data-help="persons">
+    {#each folders as f (f.id)}
+      <div class="f-group">
+        <FolderRow folder={f} kind="person" on={folderFilters.includes(f.id)} ontoggle={(add) => onfolder(f.id, add)} members={persons.filter((p) => p.folder_id === f.id).map((p) => p.id)} {onchange} {onundo} onfile={fileInto(f.id)} />
+        {#if !f.collapsed}
+          <ul class="f-tree f-members" transition:slide={{ duration: ms() }}>
+            {#each shown.filter((p) => p.folder_id === f.id) as p (p.id)}{@render row(p)}{/each}
+          </ul>
+        {/if}
+      </div>
+    {/each}
+    <ul class="f-tree">
+      {#each loose as p (p.id)}{@render row(p)}{/each}
     </ul>
     {#if error}<p class="info">{error}</p>{/if}
   </div>

@@ -25,6 +25,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/009_person_color.sql"),
     include_str!("../migrations/010_hidden.sql"),
     include_str!("../migrations/011_drop_review_tag.sql"),
+    include_str!("../migrations/012_folders.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -51,6 +52,8 @@ pub enum DbError {
     BadSchedule,
     #[error("private entries are not sent to the calendar")]
     PrivateEntry,
+    #[error("a folder with this name already exists")]
+    DuplicateFolder,
     #[error("a person with this name already exists")]
     DuplicatePerson,
     #[error("a tag with this name already exists here")]
