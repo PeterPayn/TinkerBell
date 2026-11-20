@@ -20,25 +20,26 @@ Goal: when Gunther says "pitch and screenshots", send him a ready pack he can pa
 
 - Plain text for Signal and WhatsApp: short lines, a blank line between blocks, `•` bullets. No headers, no tables, no links in markdown.
 - Only features that are Implemented in `docs/tracker.md`. Re-read the tracker before each pitch and update the text.
-- Shape: name plus one line of set dressing (the fairy); the capture moment (Win+Y anywhere, type, Enter, never leave the work program, fully keyboard); what comes back (all tasks in reach, reminders, morning brief, workday snooze, repeats); 3 bullets (fully offline and on disk, phone companion with air-gapped QR transfer, optional hide from screen capture and screen sharing); a closing line on what it is for; "Want a copy? Tell me."; credits line `PeterPain Studios - Gunther Berthold`.
+- Shape: name plus one line of set dressing (the fairy), free and open source; the capture moment in 2 lines (Win+Y anywhere, type, Enter, never leave the work program, fully keyboard); a scannable bullet list, one short line each, grouped by what it does (capture, start of day, end of day, reminders, find, private, offline, phone, calendar and CSV); closing line; "Want a copy? Tell me."; credits line `PeterPain Studios - Gunther Berthold`. Little storytelling.
 - Leave out: theme and look, "not a replacement for ..." lines (owner rule, 2026-11-20).
 
 ## Current pitch
 
 ```
-TinkerBell - the little fairy that makes sure you don't forget.
+TinkerBell 🧚 Small, fully offline to-do helper and day planner. Free, and going open source.
 
-A small, fully offline to-do helper and day planner that sits on the side of your work.
+Press Win+Y anywhere, type a thought, hit Enter. Saved, and you never left your work program. All keyboard.
 
-Something pops into your head? Press Win+Y anywhere, type it, press Enter. Saved. You never left the program you were working in. Fully keyboard, no clicking around. Add #tags and +people if you like.
-
-Later it brings things back to you: a morning brief with what is due, reminders, snooze by workdays, repeating items. All your tasks stay in reach.
-
-• 100% offline: no cloud, no account, no installer. One portable file, all data on your disk
-• Phone companion app: jot things down on your phone and move them over by QR code. Air-gapped, no network involved
-• Optional: hide it from screen capture and screen sharing
-
-Easy to use, light, and out of your way. Just drop a thought in and get on with your day.
+• Capture: one line, with #tags, +people and a due date
+• Start of day: morning brief with what is due, overdue and left untouched
+• End of day: review the day, confetti for what you finished
+• Reminders: snooze by workdays, repeating items, "waiting for Tony" tracking
+• Find it: search, filter by tag and person, important items on top
+• Private: hide it from screen capture and screen sharing, blur private entries
+• Offline: no cloud, no account, no installer. One portable file, data on your disk, daily backups
+• Phone companion (optional, fully functional): capture on your phone, transfer by QR code. Air-gapped
+• Add entries to your calendar, import and export CSV
+• Updates keep your data
 
 Want a copy? Tell me.
 PeterPain Studios - Gunther Berthold
