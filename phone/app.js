@@ -16,6 +16,11 @@ const els = {
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
   scanInfo: $("scan-info"), scanClose: $("scan-close"),
   ask: $("ask"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
+  menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
+  help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
+  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
+  fcDone: $("fc-done"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcWait: $("fc-wait"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
+  fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
 // state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
@@ -24,7 +29,8 @@ const els = {
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
 // the phone changed since (status, Important, snooze, text) is the difference;
 // sentDone = ids of ticked entries shown in the last QR batch (the laptop marks them done);
-// sentMarks = "id:field" of changed laptop entries shown in the last QR batch
+// sentMarks = "id:field" of changed laptop entries shown in the last QR batch;
+// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 let state = load();
 let editingId = null;
@@ -43,8 +49,13 @@ function load() {
       persons: Array.isArray(l?.persons) ? l.persons : [],
       entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
     };
+    const lines = Array.isArray(o?.lines) ? o.lines : [];
+    // A note lives as long as its row: lines, confirmed (dropped) lines and laptop entries.
+    const live = new Set([...lines.map((x) => "own:" + x.id), ...dropped.map((x) => "own:" + x.id), ...laptop.entries.map((x) => "laptop:" + x.id)]);
+    const notes = Object.fromEntries(Object.entries(o?.notes ?? {}).filter(([k, v]) => live.has(k) && typeof v === "string" && v.trim()));
     return {
-      lines: Array.isArray(o?.lines) ? o.lines : [],
+      notes,
+      lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
       sentDone: Array.isArray(o?.sentDone) ? o.sentDone : [],
       sentMarks: Array.isArray(o?.sentMarks) ? o.sentMarks : [],
@@ -52,7 +63,7 @@ function load() {
       laptop,
     };
   } catch {
-    return { lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
+    return { notes: {}, lines: [], sent: [], sentDone: [], sentMarks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
   }
 }
 
@@ -256,7 +267,7 @@ function render() {
       text.append(it.text);
       const meta = document.createElement("span");
       meta.className = "time";
-      meta.textContent = it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop";
+      meta.textContent = (it.kind === "own" ? (sent.has(it.id) ? "Phone · sent" : "Phone") : "Laptop") + (state.notes[it.kind + ":" + it.id] ? " · note" : "");
       text.append(meta);
       const due = dueLabel(it.when, now);
       const when = document.createElement("span");
@@ -301,6 +312,7 @@ function render() {
   els.label.textContent = editingLap ? "Editing a task" : editingId ? "Editing a line" : "New line";
   els.cancel.disabled = !editing;
   els.save.textContent = editing ? "Save" : "Add";
+  if (focusKey) renderFocus();
 }
 
 // Tick or untick. A change after sending means the laptop has to hear it again.
@@ -519,12 +531,7 @@ els.form.addEventListener("submit", (e) => {
   if (editingId) {
     const l = state.lines.find((x) => x.id === editingId);
     if (l) {
-      l.text = text;
-      // An edited line that was already sent is new for the laptop: new id.
-      if (state.sent.includes(l.id)) {
-        state.sent = state.sent.filter((s) => s !== l.id);
-        l.id = newId();
-      }
+      setOwnText(l, text);
     }
     editingId = null;
   } else {
@@ -569,10 +576,10 @@ function endDrag(cancelled) {
   if (cancelled) return;
   const own = li.dataset.kind === "own";
   if (!moved) {
+    // The box ticks; any other tap opens the task (focus view).
     if (more) openActions(li.dataset.id);
-    else if (!own) toggleLaptop(li.dataset.id);
-    else if (box || li.classList.contains("done")) toggleOwn(li.dataset.id);
-    else startEdit(li.dataset.id);
+    else if (box) (own ? toggleOwn : toggleLaptop)(li.dataset.id);
+    else openFocus(li.dataset.kind, li.dataset.id);
   } else if (dx < -90 && own) removeLine(li.dataset.id);
   else if (dx > 90 && !li.classList.contains("done") && !li.classList.contains("dropped")) {
     if (own) toggleOwn(li.dataset.id);
@@ -783,6 +790,261 @@ els.send.addEventListener("click", openSheet);
 els.closeSheet.addEventListener("click", closeSheet);
 els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
 els.clearSent.addEventListener("click", chipAction);
+
+// ---- own line text: an edited line that was already sent is new for the laptop (new id; its note moves along)
+function moveNote(from, to) {
+  if (state.notes[from] === undefined) return;
+  state.notes[to] = state.notes[from];
+  delete state.notes[from];
+}
+
+function setOwnText(l, text) {
+  l.text = text;
+  if (!state.sent.includes(l.id)) return;
+  const old = l.id;
+  state.sent = state.sent.filter((x) => x !== old);
+  l.id = newId();
+  moveNote("own:" + old, "own:" + l.id);
+  if (focusKey === "own:" + old) focusKey = "own:" + l.id;
+  if (editingId === old) editingId = l.id;
+}
+
+// ---- focus view: one task, big, with its actions, tags and notes
+let focusKey = null; // "own:<id>" or "laptop:<id>"
+
+function focusItem() {
+  return focusKey ? allItems().find((it) => it.kind + ":" + it.id === focusKey) || null : null;
+}
+
+function openFocus(kind, id) {
+  focusKey = kind + ":" + id;
+  els.fcNote.value = state.notes[focusKey] || "";
+  els.fcTag.value = "";
+  renderFocus();
+  if (!focusKey) return;
+  els.focus.querySelector(".card").scrollTop = 0;
+  els.focus.hidden = false;
+}
+
+function closeFocus() {
+  focusKey = null;
+  els.focus.hidden = true;
+  els.fcNote.blur();
+}
+
+function renderFocus() {
+  const it = focusItem();
+  if (!it) { closeFocus(); return; }
+  const own = it.kind === "own";
+  const closed = !own && (it.done || it.dropped); // a closed laptop entry can only be reopened
+  const now = Math.floor(Date.now() / 1000);
+  els.fcSource.textContent = own ? "Made on this phone" : "From the laptop";
+  els.fcText.textContent = (it.important ? "★ " : "") + it.text;
+  const due = dueLabel(it.when, now);
+  els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
+  els.fcDone.textContent = it.dropped ? "Dropped: tap to bring back" : it.done ? "Done: tap to reopen" : "Mark done";
+  els.fcDone.classList.toggle("primary", !it.done && !it.dropped);
+  els.fcRow1.hidden = closed;
+  els.fcRow2.hidden = own || closed;
+  els.fcDelete.hidden = !own;
+  els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
+  els.fcImp.classList.toggle("on", it.important);
+  els.fcWait.textContent = it.waiting ? "Waiting: tap to set Open" : "Set to Waiting";
+  els.fcWait.classList.toggle("on", it.waiting);
+  // Tags live inside the line, so only phone-made lines have them here.
+  els.fcTagForm.hidden = !own;
+  const chips = own ? tagsOf(it.text).map((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip-tag";
+    b.textContent = "#" + t + " ✕";
+    b.setAttribute("aria-label", "Remove tag " + t);
+    b.addEventListener("click", () => removeTag(t));
+    return b;
+  }) : [];
+  if (!chips.length) {
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = own ? "No tags yet." : "Tags of laptop tasks are edited on the laptop.";
+    chips.push(hint);
+  }
+  els.fcTags.replaceChildren(...chips);
+}
+
+function removeTag(tag) {
+  const it = focusItem();
+  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
+  if (!l) return;
+  const re = new RegExp("(^|\\s)#" + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "gi");
+  setOwnText(l, clean(l.text.replace(re, "$1")));
+  persist();
+  render();
+}
+
+els.fcTagForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const it = focusItem();
+  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
+  const tag = els.fcTag.value.replace(/[\s#+]+/g, "");
+  if (!l || !tag) return;
+  if (tag.includes(":")) { toast("A tag cannot contain a colon."); return; }
+  if (!tagsOf(l.text).includes(tag.toLowerCase())) setOwnText(l, clean(l.text + " #" + tag));
+  els.fcTag.value = "";
+  persist();
+  render();
+});
+
+els.fcNote.addEventListener("input", () => {
+  if (!focusKey) return;
+  if (els.fcNote.value.trim()) state.notes[focusKey] = els.fcNote.value;
+  else delete state.notes[focusKey];
+  persist();
+  render();
+});
+
+els.fcDone.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  if (it.kind === "own") toggleOwn(it.id);
+  else if (it.dropped) change(state.laptop.entries.find((x) => String(x.id) === it.id), "status", "open");
+  else toggleLaptop(it.id);
+  if (focusItem()?.done) closeFocus(); // done: back to the list, where the row shows the Undo
+});
+
+els.fcEdit.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  closeFocus();
+  if (it.kind === "own") startEdit(it.id);
+  else startEditLap(it.id);
+});
+
+els.fcImp.addEventListener("click", () => {
+  const it = focusItem();
+  if (!it) return;
+  if (it.kind === "laptop") {
+    change(state.laptop.entries.find((x) => String(x.id) === it.id), "important", !it.important);
+    return;
+  }
+  const l = state.lines.find((x) => x.id === it.id);
+  if (!l) return;
+  setOwnText(l, clean(it.important ? l.text.replace(/(^|\s)#important(?=\s|$)/gi, "$1") : l.text + " #important"));
+  persist();
+  render();
+});
+
+els.fcWait.addEventListener("click", () => {
+  const it = focusItem();
+  const e = it?.kind === "laptop" && state.laptop.entries.find((x) => String(x.id) === it.id);
+  if (e) change(e, "status", it.waiting ? "open" : "waiting");
+});
+
+els.fcMore.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind === "laptop") openActions(it.id);
+});
+
+els.fcDelete.addEventListener("click", () => {
+  const it = focusItem();
+  if (it?.kind !== "own") return;
+  closeFocus();
+  removeLine(it.id);
+});
+
+els.fcBack.addEventListener("click", closeFocus);
+
+// ---- hamburger menu: task list views, tags, sync, help, about
+function openDrawer() {
+  renderDrawer();
+  els.drawer.hidden = false;
+}
+function closeDrawer() { els.drawer.hidden = true; }
+
+function showView(next) {
+  Object.assign(filter, { status: "open", source: "all", tag: "", due: false, imp: false, q: "" }, next);
+  els.search.value = "";
+  render();
+  closeDrawer();
+}
+
+function renderDrawer() {
+  const items = allItems();
+  const open = (it) => !it.done && !it.dropped;
+  const pure = filter.source === "all" && !filter.tag && !filter.due && !filter.imp && !filter.q;
+  const item = (label, count, on, run, disabled = false) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "item" + (on ? " on" : "");
+    b.disabled = disabled;
+    const name = document.createElement("span");
+    name.textContent = label;
+    b.append(name);
+    if (count !== null) {
+      const n = document.createElement("span");
+      n.className = "count";
+      n.textContent = String(count);
+      b.append(n);
+    }
+    b.addEventListener("click", run);
+    return b;
+  };
+  const head = (text) => {
+    const h = document.createElement("h3");
+    h.textContent = text;
+    return h;
+  };
+  const top = document.createElement("div");
+  top.className = "drawer-head";
+  const logo = document.createElement("img");
+  logo.className = "logo";
+  logo.src = "icon-192.png";
+  logo.alt = "";
+  const title = document.createElement("h1");
+  title.textContent = "Pocket Spark";
+  top.append(logo, title);
+
+  const views = [
+    ["open", "Open", items.filter(open).length],
+    ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
+    ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
+    ["all", "All", items.length],
+  ];
+  const tagCount = new Map();
+  for (const l of state.lines) for (const t of tagsOf(l.text)) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+  const tags = [...tagCount].sort((a, b) => a[0].localeCompare(b[0]));
+  const toSend = Number(/\((\d+)\)/.exec(els.send.textContent)?.[1] || 0);
+
+  els.drawerBody.replaceChildren(
+    top,
+    head("Task list"),
+    ...views.map(([v, label, n]) => item(label, n, pure && !filter.imp && filter.status === v, () => showView({ status: v }))),
+    item("Important", items.filter((it) => open(it) && it.important).length, filter.imp && !filter.tag && filter.source === "all" && !filter.due && !filter.q, () => showView({ imp: true })),
+    head("Tags"),
+    ...(tags.length
+      ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
+      : [Object.assign(document.createElement("p"), { className: "none", textContent: "No tags yet. Type #tag in a line." })]),
+    head("Laptop"),
+    item(toSend ? `Send to laptop` : "Send to laptop", toSend || null, false, () => { closeDrawer(); openSheet(); }, els.send.disabled),
+    item("Get from laptop", null, false, () => { closeDrawer(); openScan(); }),
+    head("App"),
+    item("Help", null, false, () => { closeDrawer(); els.help.hidden = false; }),
+    item("About", null, false, () => { closeDrawer(); openAbout(); }),
+  );
+}
+
+function openAbout() {
+  // The deploy names the offline cache after the commit, so that is the version.
+  globalThis.caches?.keys().then((keys) => {
+    const k = keys.find((x) => x.startsWith("pocket-spark-"));
+    if (k) els.aboutVersion.textContent = k.slice("pocket-spark-".length).slice(0, 7);
+  }).catch(() => {});
+  els.about.hidden = false;
+}
+
+els.menuBtn.addEventListener("click", openDrawer);
+els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
+els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
+els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 
 persist(); // saves the 3-day purge
 render();

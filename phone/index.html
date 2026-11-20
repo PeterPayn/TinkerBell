@@ -12,6 +12,8 @@
 </head>
 <body>
   <header>
+    <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">&#9776;</button>
+    <img class="logo" src="icon-192.png" width="32" height="32" alt="">
     <h1>Pocket Spark</h1>
     <button id="clear-sent" type="button" class="chip" disabled></button>
   </header>
@@ -69,6 +71,83 @@
       <p id="scan-info"></p>
       <canvas id="scan-canvas" hidden></canvas>
       <button id="scan-close" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="drawer" class="overlay side" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <nav id="drawer-body" class="drawer"></nav>
+  </div>
+
+  <div id="focus" class="overlay full" role="dialog" aria-modal="true" aria-label="Task" hidden>
+    <div class="card page">
+      <div class="focus-top">
+        <button id="fc-back" type="button" class="secondary">&larr; Back</button>
+        <span id="fc-source"></span>
+      </div>
+      <h2 id="fc-text"></h2>
+      <p id="fc-meta"></p>
+      <div class="fc-actions">
+        <button id="fc-done" type="button" class="wide">Mark done</button>
+        <div class="pair" id="fc-row1">
+          <button id="fc-edit" type="button" class="wide secondary">Edit text</button>
+          <button id="fc-imp" type="button" class="wide secondary">Mark important</button>
+        </div>
+        <div class="pair" id="fc-row2">
+          <button id="fc-wait" type="button" class="wide secondary">Set to Waiting</button>
+          <button id="fc-more" type="button" class="wide secondary">Snooze, drop</button>
+        </div>
+        <button id="fc-delete" type="button" class="wide secondary danger">Delete line</button>
+      </div>
+      <h3>Tags</h3>
+      <div id="fc-tags"></div>
+      <form id="fc-tagform" autocomplete="off">
+        <input id="fc-tag" type="text" enterkeyhint="done" autocapitalize="none" placeholder="New tag" aria-label="New tag">
+        <button type="submit">Add</button>
+      </form>
+      <h3>Notes</h3>
+      <textarea id="fc-note" rows="6" placeholder="Notes stay on this phone." aria-label="Notes"></textarea>
+    </div>
+  </div>
+
+  <div id="help" class="overlay" role="dialog" aria-modal="true" aria-label="Help" hidden>
+    <div class="card page">
+      <h2>Help</h2>
+      <h3>Add a line</h3>
+      <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the laptop, tags and people are suggested while you type.</p>
+      <h3>Open a task</h3>
+      <p>Tap a row. The task opens big. There you can mark it done, edit the text, mark it important, add or remove tags and write notes. For a laptop task you can also set Waiting, snooze it or drop it.</p>
+      <h3>Mark done</h3>
+      <p>Tap the box, or swipe the row to the right. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
+      <h3>Delete a phone line</h3>
+      <p>Swipe the row to the left, or tap Delete line in the task view. Undo is shown. A laptop task cannot be deleted here. Use Drop task.</p>
+      <h3>Find things</h3>
+      <p>The menu lists Open, Waiting, Done and All, and every tag. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
+      <h3>Send to laptop</h3>
+      <p>Tap Send to laptop. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the laptop took the lines. Taken lines leave this list. Undo drop brings them back for 3 days.</p>
+      <h3>Get from laptop</h3>
+      <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from laptop and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone.</p>
+      <h3>Notes</h3>
+      <p>Notes stay on this phone. They are not sent to the laptop.</p>
+      <h3>Your data</h3>
+      <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the laptop.</p>
+      <button id="help-close" type="button" class="wide secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="about" class="overlay" role="dialog" aria-modal="true" aria-label="About" hidden>
+    <div class="card page">
+      <div class="about-head">
+        <img class="about-logo" src="icon-192.png" width="64" height="64" alt="">
+        <h2>About Pocket Spark</h2>
+      </div>
+      <dl class="keys">
+        <dt>Version</dt><dd id="about-version">dev</dd>
+        <dt>Made by</dt><dd>PeterPain Studios</dd>
+        <dt>Works with</dt><dd>TinkerBell on your laptop</dd>
+        <dt>Built with AI</dt><dd>Pocket Spark was written with the help of AI (Claude by Anthropic), directed and tested by the owner.</dd>
+        <dt>Your data</dt><dd>Stays on this phone. It leaves only as a QR code you show to the laptop.</dd>
+      </dl>
+      <button id="about-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
