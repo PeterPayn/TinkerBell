@@ -8,7 +8,7 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #f4f1ea; --panel: #ffffff; --card: #ebe7de; --field: #ffffff;
+  --bg: #f4f1ea; --panel: #f1ead8; --card: #ebe7de; --field: #f1ead8;
   --line: #d3cdc0; --text: #1d1e22; --muted: #5f6269;
   --gold: #e8a900; --on-gold: #191b20; --vermilion: #b8442f;
   --accent: #8a5a00; --ok: #2f8a4c; --blue: #2b6fd1; --orange: #c25e00; --grey: #7b8089;
@@ -86,7 +86,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .card.small p { margin-top: 0; }
 .card h2 { margin: 0 0 12px; font-size: 17px; }
-#qr { background: #fff; border-radius: 8px; padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
+#qr { background: #f1ead8; border-radius: 8px; padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
 #qr svg { display: block; width: 100%; height: auto; }
 #qr-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
 
