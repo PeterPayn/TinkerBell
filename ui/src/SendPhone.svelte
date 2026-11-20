@@ -85,7 +85,7 @@
     {#if box && box.private_skipped > 0}
       <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
     {/if}
-    <p class="d-note qr-how">Phone: Pocket Spark, Get from laptop, point the camera here.</p>
+    <p class="d-note qr-how">Phone: Pocket Spark, Get from PC, point the camera here.</p>
     <div class="confirm-btns qr-btns">
       <button type="button" class="chip" onclick={onclose}>Close</button>
       <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>

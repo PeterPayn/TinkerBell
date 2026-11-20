@@ -52,8 +52,8 @@
   <div class="phone-left">
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
-    <p><b>Send to phone</b> shows codes here. Open Pocket Spark on the phone, choose Get from laptop and point the camera at them.</p>
-    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to laptop and hold it up. The new tasks get the tag {PHONE_DROP_TAG}.</p>
+    <p><b>Send to phone</b> shows codes here. Open Pocket Spark on the phone, choose Get from PC and point the camera at them.</p>
+    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag {PHONE_DROP_TAG}.</p>
     <div class="phone-app" aria-label="Phone app">
       <div class="phone-app-qr" aria-hidden="true">QR code to the phone app<br /><small>comes later</small></div>
     </div>
