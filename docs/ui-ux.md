@@ -97,7 +97,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Every row keeps an open zone left and right. On a selected or ticked row a small icon button glides in from outside: Done (green, check) on the left, Delete (red, trash can) on the right. They glide out when the selection moves on. Each button acts on its own row only. Animations live in `ui/src/lib/rowfx.ts`; styling in the theme. Animations stay small and quick, low-statement (soft tints, no opaque run-over).
 - Done: the other button fades, a soft green wash passes over the row left to right with a tiny confetti, the row fades and folds away. Delete: the other button fades, the row glides right into the trash can, which grows a little; then both vanish. Rows below glide up.
 - In Done the left button is Reopen; in Deleted it is Restore and there is no right button.
-- "Done all" and "Delete all" in the filter line act on all ticked entries, ask first, then play the same animations on every row, the starts staggered from the top.
+- "Done all" (left) and "Delete all" (right) sit in a bulk bar that slides open above the list only while entries are ticked. In Done it reads "Reopen all" and in Deleted only "Restore all" shows. They act on all ticked entries, ask first, then play the same animations on every row, the starts staggered from the top.
 - Whenever the selected row leaves the list (done, deleted, filter, search), the next row below is selected, or the one above when it was the last. Blurred private rows are skipped.
 - Rows below always glide into place; no jumping when the list gets shorter. With reduced motion everything is instant.
 
@@ -111,7 +111,8 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Tag and person filters are additive (AND). In the sidebar a plain click selects just that tag or person and drops every other tag and person selection; the status stays (a second click on the only one clears it); Ctrl+click adds it to or removes it from the selection (owner rule, 2026-11-19). The ✕ chips above the list always remove.
 - The numbers next to tags and people count only the entries of the selected status (done and deleted only count when selected) (owner rule, 2026-11-19).
 - Status counts as a filter. "Clear" resets everything and jumps to All open. All open is first in the status list.
-- (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the select bar (always there, disabled without a selection); dragging them onto a status or Deleted works too.
+- (owner rule, 2026-11-20) Row checkboxes are hover-reveal like Gmail: shown on hover, on ticked rows and on all rows once any is ticked; the slot stays reserved. On touch they are always shown.
+- (owner rule, 2026-11-19) With entries ticked, a click anywhere on a row ticks or unticks it. Act on ticked entries with the buttons in the bulk bar (only while entries are ticked); dragging them onto a status or Deleted works too.
 
 ## Windows and hotkey
 

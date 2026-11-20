@@ -76,3 +76,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Tag PhoneDrop renamed FromPhone | phone-capture.md | Unconfirmed |
 | 2026-11-20 | The Inbox list is renamed Review everywhere in the UI (#inbox still works) | ui-ux.md, Help | Unconfirmed |
 
+| 2026-11-20 | Row checkboxes hover-reveal (Gmail style); Done all / Delete all only in a bulk bar while rows are ticked, on the matching sides | ui-ux.md, Help | Unconfirmed |

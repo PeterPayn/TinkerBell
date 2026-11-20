@@ -875,16 +875,20 @@
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
         <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
       {/if}
-      <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
-      <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
-      <span class="selact" role="group" aria-label="Act on selected entries">
+    </div>
+
+    <!-- Bulk bar: only while something is ticked. Left button = the left row button, right = the right one. -->
+    <div class="bulk" class:open={checked.size > 0}>
+      <div class="bulk-in" inert={checked.size === 0}>
         {#if list === "deleted"}
-          <button type="button" class="chip act-all ok" disabled={checked.size === 0} onclick={() => dropRestore(ticked(), true)}>Restore all</button>
+          <button type="button" class="chip act-all ok" onclick={() => dropRestore(ticked(), true)}>Restore all</button>
+          <span class="selinfo">{checked.size} selected</span>
         {:else}
-          <button type="button" class="chip act-all ok" disabled={checked.size === 0} onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>{list === "done" ? "Reopen all" : "Done all"}</button>
-          <button type="button" class="chip act-all bad" disabled={checked.size === 0} onclick={() => dropDelete(ticked(), true)}>Delete all</button>
+          <button type="button" class="chip act-all ok" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>{list === "done" ? "Reopen all" : "Done all"}</button>
+          <span class="selinfo">{checked.size} selected</span>
+          <button type="button" class="chip act-all bad" onclick={() => dropDelete(ticked(), true)}>Delete all</button>
         {/if}
-      </span>
+      </div>
     </div>
 
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
@@ -907,7 +911,7 @@
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
-      <ul class="rows" data-help="move">
+      <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
