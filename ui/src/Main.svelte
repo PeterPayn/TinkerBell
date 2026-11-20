@@ -532,10 +532,19 @@
   }
 
   /** The Phone screen's "Show in Tasks": the list, filtered by the tag the phone lines carry. */
-  function showFromPhone() {
+  async function showFromPhone() {
     const t = tags.find((x) => x.name === PHONE_DROP_TAG);
+    // Lines ticked on the phone arrive done, and "All" holds only open tasks: open the status that holds most of them.
+    let best: List = "all";
+    let most = 0;
+    if (t) {
+      for (const l of ["inbox", "open", "waiting", "done"] as List[]) {
+        const n = (await api.tagCounts(l)).find((x) => x.id === t.id)?.count ?? 0;
+        if (n > most) [best, most] = [l, n];
+      }
+    }
     view("list");
-    list = "all";
+    list = best;
     personFilters = [];
     tagFolderFilters = [];
     personFolderFilters = [];
