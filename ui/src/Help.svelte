@@ -33,7 +33,7 @@
         "Click Settings in the sidebar. Every change applies at once; there is no Save button.",
         "A Reset link appears next to a setting you changed. It puts the original value back.",
         `To change the hotkey (now ${hotkey}), click it and press the new keys. Hold Ctrl, Alt, Shift or Win with a letter, number or F-key. If Windows refuses the keys, the old hotkey stays.`,
-        "Theme, reminder times, screen-capture hiding, holidays and the database location are here too.",
+        "Theme, reminder times, screen-capture hiding, holidays and the database file (location, import, export) are here too.",
       ],
     },
     {
@@ -177,7 +177,7 @@
       cat: "App and data",
       title: "Database file",
       steps: [
-        "Database in the top row opens a full screen that shows where your data lives, and lets you pick another file.",
+        "Database is the last block in Settings. It shows where your data lives, and lets you pick another file.",
         "Open another uses an existing TinkerBell database. Create new starts an empty one.",
         "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
         "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
@@ -196,9 +196,9 @@
       steps: [
         "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
         "At the laptop, tap Send to laptop on the phone. It shows a QR code, or several in a row.",
-        "Click Scan phone entries in the Phone section of TinkerBell's sidebar and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
+        "Open Phone in the top row and click Scan phone entries and hold the phone up to the webcam. The bar fills, then the lines land in your Inbox, tagged PhoneDrop, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes and it drops those lines: they disappear from the list, and Undo drop on the phone brings them back for 3 days, then they are gone for good. Scanning the same lines again adds nothing twice.",
-        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Click Send to phone in the Phone section. TinkerBell shows codes with your tag and person names and the tagged entries.",
+        "To the phone: tag entries ToPhone (type #tophone in Spark or pick the tag). Open Phone in the top row and click Send to phone. TinkerBell shows codes with your tag and person names and the tagged entries.",
         "On the phone tap Get from laptop and point the camera at the codes. Your tags and persons then appear as suggestions while you type # or +, and the entries join your phone's list (a small label says Phone or Laptop).",
         "Back at the laptop, click Done. TinkerBell asks whether the phone got the entries: keep them here (the ToPhone tag comes off) or delete them here (they go to Deleted). Not yet leaves them tagged.",
         "The phone has one list. Tick any row, phone-made or from the laptop. Open (open and waiting), Waiting, Done and All switch what shows; Search finds text in every row; Filter narrows by source, tag (phone-made lines), due and importance. Each row shows its due time in plain words (the follow-up date, else the snooze time); the status dot is blue for Waiting, green for Done and empty for Open. Everything ticked travels back in one Send to laptop: phone-made lines arrive here already done (tag PhoneDrop, not in the Inbox, with the time you ticked them) and laptop entries are marked done here. The phone asks once whether it worked. On yes, everything it sent leaves the phone; laptop entries you did not tick stay. If you want a phone-made task on the phone again, tag it ToPhone here and send it.",
@@ -211,7 +211,7 @@
       title: "Import and export",
       steps: [
         "Import takes .txt (one line is one entry) and .csv. Drag a file onto either window, or put it in the inbox-drop folder next to the exe.",
-        "The Import and Export CSV buttons are on the Database screen (top row). Importing the same file twice makes no duplicates.",
+        "The Import and Export CSV buttons are in the Database block of Settings. Importing the same file twice makes no duplicates.",
         "Export saves all entries as CSV in the export folder next to the exe. Private text is included.",
       ],
     },

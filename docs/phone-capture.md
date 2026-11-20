@@ -22,7 +22,7 @@ nothing extra installed on the laptop.
 ## Laptop to phone (P8–P10)
 
 1. Tag entries **ToPhone**. It is a normal tag, made at start, so it can be picked or typed (`#tophone` takes the stored casing).
-2. In TinkerBell: sidebar Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and PhoneDrop left out) and every open entry tagged ToPhone (text, due date).
+2. In TinkerBell: top row Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and PhoneDrop left out) and every open entry tagged ToPhone (text, due date).
 3. On the phone: **Get from laptop**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
 4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
 5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). The entries join the phone's one list (label **Laptop**); tap one to tick it off.
@@ -80,7 +80,7 @@ The laptop is the system of record. The phone only carries entries.
 
 ## Laptop side
 
-- **Scan phone entries** in the **Phone** section of TinkerBell's sidebar (its only item).
+- **Scan phone entries** in the **Phone** menu of TinkerBell's top row (next to Send to phone).
   Scanning lives only in TinkerBell, never in Spark.
 - The pane (`ui/src/Scan.svelte`) decodes the QR codes with jsQR, shows a progress bar and "N of M codes".
   The view keeps its size in every state.

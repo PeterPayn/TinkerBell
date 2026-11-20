@@ -62,19 +62,19 @@ Binding for every agent and every UI change, current and future. All are Gunther
 ## List header (owner rule, 2026-11-19)
 
 - The sort control says "Sort by" and the active chip shows an arrow. Every chip keeps a hidden arrow slot, so choosing one moves nothing.
-- Import and Export CSV live on the Database screen; Autostart lives in Settings. The list header holds only search, New entry and sorting.
+- Import and Export CSV live in the Database block of Settings; Autostart lives in Settings. The list header holds only search, New entry and sorting.
 
 ## Screens and help (owner rule, 2026-11-19)
 
-- TinkerBell title bar menu order, left to right: Settings, Scan phone, Database, Help, About (owner rule, 2026-11-19).
-- Settings, Help, Database and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
+- TinkerBell title bar menu order, left to right: Settings, Phone, Help, About (owner rule, 2026-11-20). Phone opens a small menu with Scan phone entries and Send to phone; there is no Phone block in the sidebar. The Database is the last block of Settings, not its own screen.
+- Settings, Help and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
 - The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).
 - Everything that has a help text carries `data-help`. Where there is none, TinkerBell shows a small pop-in; saving it adds an Inbox entry tagged help-request ("Contact the developer: please explain <what was clicked> ... I wrote: <note>"). In Spark the normal text line is the note field: its placeholder asks what should be explained and Enter saves the same Inbox entry.
 - The hand-over button in TinkerBell uses the Spark icon.
 
-- Scan phone entries (Phone section of TinkerBell's sidebar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
+- Scan phone entries (Phone menu in the title bar) opens a camera pane over the main window. It closes itself when the import is done. Spark has no scan button; scanning lives only in TinkerBell.
 
 - (owner rule, 2026-11-19) Hide: hovering a tag or person row shows a small eye left of the dot (neutral colors). Pressed, it turns into the struck eye and the row stays for 2 seconds, still cancellable by pressing the struck eye. Then the row fades out and its space closes smoothly, and only then the item is saved as hidden. The same eye (struck) unhides a hidden row. An eye left of the + in the Tags and Persons headers lists the hidden ones again, muted. Hidden tags and persons are not offered on Spark (chips, +N), but typing them works as always.
 
@@ -105,3 +105,11 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - Private, Inbox and Important sit at the top of the entry panel as smart tags (selected or not), never as checkboxes. The due date (Today, Tomorrow, Monday, a date) sits with the tags.
 - In the Inbox list, a large inline button reads "Remove from inbox and review next item". It fades in. A click removes the Inbox flag, fades the row out, closes the gap smoothly and opens the next entry, so the Inbox is worked through with few clicks.
 - Every checkbox in the app looks and acts the same: 18 px box, drawn tick, hover, focus ring, fade, and the label next to it toggles it too. The fade time is `--fade` in `ui/themes/dark.css`.
+
+## Scrollbars and entry panel (owner rule, 2026-11-20)
+
+- A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
+- Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
+- Entry panel order: Remove from inbox button, Snooze, Status, Private/Inbox/Important, Text, Description, Tags, Persons, one row with Due date, Add to calendar and Delete, then More (quick due dates, Handed to, Repeat, dates, history).
+- The show-hidden eye in the Tags and Persons headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
+- End of day shows no confetti when nothing was finished.

@@ -262,6 +262,34 @@
     {/if}
     <fieldset class="d-body" disabled={deleted}>
 
+      <span class="d-label" data-help="reminders">
+        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
+      </span>
+      <div class="chips" data-help="reminders">
+        {#each SNOOZE_CHOICES as c (c.id)}
+          <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
+        {/each}
+        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
+        <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+      </div>
+      {#if holiday}
+        <div class="chips">
+          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
+          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
+        </div>
+      {/if}
+
+      <span class="d-label" data-help="sort">Status{d.status === "open" ? "" : `: ${d.status}`}</span>
+      <div class="chips" data-help="sort">
+        {#if d.status === "done" || d.status === "dropped"}
+          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
+        {:else}
+          <button type="button" class="chip d-done" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
+          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "dropped"))}>Dropped</button>
+        {/if}
+      </div>
+
       <div class="chips d-flags">
         <button type="button" class="chip smart" class:on={d.private} aria-pressed={d.private} data-help="private" onclick={() => flag({ private: !d!.private })}>Private</button>
         <button type="button" class="chip smart" class:on={d.inbox} aria-pressed={d.inbox} data-help="smart" onclick={() => flag({ inbox: !d!.inbox })}>Inbox</button>
@@ -305,51 +333,12 @@
         </div>
       {/if}
 
-      <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
-      <div class="chips" data-help="reminders">
-        {#each dueChoices as c (c.label)}
-          <button type="button" class="chip" class:on={!!c.date && dueDate === c.date} aria-pressed={!!c.date && dueDate === c.date} onclick={() => setDue(dueDate === c.date ? "" : c.date)}>{c.label}</button>
-        {/each}
-        <input class="d-date" type="date" value={dueDate} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" />
-        {#if dueDate}<button type="button" class="chip" onclick={() => setDue("")}>Clear</button>{/if}
+      <div class="chips d-actions" data-help="reminders">
+        <input class="d-date" type="date" value={dueDate} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" title="Due date" />
+        <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
+        {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
       </div>
-
-      <span class="d-label" data-help="sort">Status{d.status === "open" ? "" : `: ${d.status}`}</span>
-      <div class="chips" data-help="sort">
-        {#if d.status === "done" || d.status === "dropped"}
-          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "open"))}>Reopen</button>
-        {:else}
-          <button type="button" class="chip d-done" onclick={() => run(() => api.setStatus(id, "done"))}>Done</button>
-          <button type="button" class="chip" onclick={() => run(() => api.setStatus(id, "dropped"))}>Dropped</button>
-        {/if}
-      </div>
-
-      <span class="d-label" data-help="reminders">
-        Snooze: {d.snooze_never ? "never remind" : d.snooze_until ? dateTime(d.snooze_until) : "off"}
-      </span>
-      <div class="chips" data-help="reminders">
-        {#each SNOOZE_CHOICES as c (c.id)}
-          <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
-        {/each}
-        <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
-        {#if d.snooze_until || d.snooze_never}
-          <button type="button" class="chip" onclick={() => run(() => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
-        {/if}
-      </div>
-      {#if holiday}
-        <div class="chips">
-          <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
-          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
-          <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
-        </div>
-      {/if}
-
-      <span class="d-label" data-help="calendar">Calendar</span>
-      <div class="chips" data-help="calendar">
-        <button type="button" class="chip" disabled={d.private} onclick={openCalendarForm}>Add to calendar</button>
-        {#if d.private}<span class="d-note">Private entries are not sent to the calendar.</span>{/if}
-        {#if calNote}<span class="d-note" role="status">{calNote}</span>{/if}
-      </div>
+      {#if calNote}<p class="d-note" role="status">{calNote}</p>{/if}
       {#if showCal}
         <div class="chips">
           <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
@@ -361,15 +350,18 @@
           <button type="button" class="chip" onclick={() => (showCal = false)}>Cancel</button>
         </div>
       {/if}
-
-      {#if !deleted}
-        <div class="chips"><button type="button" class="chip danger" onclick={remove}>Delete</button></div>
-      {/if}
     </fieldset>
 
     <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
     {#if showMore}
     <fieldset class="d-body" disabled={deleted}>
+      <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
+      <div class="chips" data-help="reminders">
+        {#each dueChoices as c (c.label)}
+          <button type="button" class="chip" class:on={!!c.date && dueDate === c.date} aria-pressed={!!c.date && dueDate === c.date} onclick={() => setDue(dueDate === c.date ? "" : c.date)}>{c.label}</button>
+        {/each}
+        <button type="button" class="chip" disabled={!dueDate} onclick={() => setDue("")}>Clear</button>
+      </div>
       <span class="d-label" data-help="handoff">Handed to</span>
       <div class="chips" data-help="handoff">
         <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
