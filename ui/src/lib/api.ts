@@ -68,6 +68,8 @@ export interface Folder {
   name: string;
   /** Closed: its members are folded away in the sidebar. */
   collapsed: boolean;
+  /** Hidden: gone from the sidebar unless the eye in the section header lists it. */
+  hidden: boolean;
 }
 
 /** A folder with the entries (selected status, each once) that carry one of its members. */
@@ -399,6 +401,7 @@ export const api = {
   createFolder: (kind: "tag" | "person", name: string) => call<Folder>("create_folder", { kind, name }),
   renameFolder: (id: number, name: string) => call<Folder>("rename_folder", { id, name }),
   setFolderCollapsed: (id: number, collapsed: boolean) => call<Folder>("set_folder_collapsed", { id, collapsed }),
+  setFolderHidden: (id: number, hidden: boolean) => call<Folder>("set_folder_hidden", { id, hidden }),
   deleteFolder: (id: number) => call<null>("delete_folder", { id }),
   restoreFolder: (id: number) => call<Folder>("restore_folder", { id }),
   reorderFolder: (id: number, targetId: number, after: boolean) => call<null>("reorder_folder", { id, target_id: targetId, after }),

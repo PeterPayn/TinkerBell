@@ -586,6 +586,11 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.set_folder_collapsed(a.id, a.collapsed)?;
             out(db.get_folder(a.id)?)
         }
+        "set_folder_hidden" => {
+            let a: HideItem = args(name, value)?;
+            db.set_folder_hidden(a.id, a.hidden)?;
+            out(db.get_folder(a.id)?)
+        }
         "delete_folder" => {
             db.delete_folder(args::<Id>(name, value)?.id)?;
             Ok(Value::Null)

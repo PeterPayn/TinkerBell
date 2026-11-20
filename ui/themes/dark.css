@@ -134,7 +134,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .tb-menu { display: flex; gap: 2px; margin-left: 16px; }
 .tb-btn { font: inherit; font-size: 13px; padding: 6px 11px; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .tb-btn:hover { color: var(--fg); background: var(--hover); }
-.tb-btn.on { color: var(--fg); background: var(--panel); }
+.tb-btn.on { color: var(--accent); background: none; font-weight: 400; }
 .tb-spacer { flex: 1; align-self: stretch; }
 .titlebar .winbtns { position: static; }
 .titlebar .wbtn { width: 36px; height: 28px; }
@@ -194,12 +194,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .special { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 10px; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 8px; cursor: pointer; text-align: center; }
 .special:hover, .special.on { color: var(--on-accent, #fff); background: var(--accent); }
 .side-section { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
-.sec-head { display: flex; align-items: center; gap: 6px; width: 100%; font: inherit; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); background: none; border: 0; padding: 6px 8px; cursor: pointer; text-align: left; }
-.sec-head:hover { color: var(--fg); }
+.sec-head { display: flex; align-items: center; gap: 6px; width: 100%; font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg); background: none; border: 0; padding: 6px 0 6px 2px; cursor: pointer; text-align: left; }
+.sec-head:hover { color: var(--accent); }
 .sec-head .caret { width: 12px; font-size: 11px; }
 .caret { display: inline-block; transition: transform var(--fade) ease; }
 .caret.open { transform: rotate(90deg); }
-.content.settings, .content.brief, .content.help { animation: fade-in var(--fade) ease both; }
+.content.settings, .content.brief, .content.help, .content.phone-screen { animation: fade-in var(--fade) ease both; }
 .sec-body { display: flex; flex-direction: column; gap: 2px; }
 .side-section .folders { margin: 0; padding: 0; border: 0; }
 .drop { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--hover); }
@@ -361,9 +361,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.personchip.off .nm { text-decoration: line-through; }
 .row .tag.person { --person-color: var(--tag-color, var(--person)); color: var(--person-color); background: none; border: 1px solid color-mix(in srgb, var(--person-color) 55%, var(--line)); font-weight: 400; }
 /* Narrow list (detail panel open): the text keeps a minimum, long tag and person names shorten with an ellipsis, the date stays. */
-.row .text { min-width: 9em; }
+.row .text { min-width: 3em; }
 .row .meta { flex: 0 1 auto; min-width: 0; }
-.row .meta .tag { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .meta .tag { flex: none; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .meta > :not(.tag) { flex: none; white-space: nowrap; }
 
 /* Settings view */
@@ -421,8 +421,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .pop-plus { width: 13px; text-align: center; color: var(--muted); }
 .pop-divider { height: 1px; margin: 4px 2px; background: var(--line); }
 .f-row { min-height: 30px; }
-.f-editing { gap: 4px; padding-right: 4px; }
-.f-rename { flex: 1; min-width: 0; width: auto; font-size: 13px; padding: 3px 6px; }
+.f-editing { gap: 4px; padding-right: 4px; flex-wrap: wrap; min-width: 0; }
+.f-rename { flex: 1 1 70px; min-width: 0; width: 70px; font-size: 13px; padding: 3px 6px; }
 .f-color { flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
 .f-icon { flex: none; width: 24px; height: 24px; padding: 0; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .f-icon:hover { color: var(--fg); background: var(--hover); }
@@ -529,12 +529,15 @@ label.set-label { cursor: pointer; }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.row { transition: opacity var(--fade) ease, background var(--fade) ease; }
+.row { transition: opacity var(--fade) ease, background var(--fade) ease, margin var(--fade) ease; }
 .row.leaving { opacity: 0; pointer-events: none; }
 
 /* Hide eye (tags and persons): appears on row hover, left of the dot; fades like everything else. */
 .f-item { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity var(--fade) ease, grid-template-rows var(--fade) ease var(--fade); }
-.f-item > .f-collapse { min-height: 0; }
+.f-item { grid-template-columns: minmax(0, 1fr); }
+.f-item > .f-collapse { min-height: 0; min-width: 0; }
+.f-row { min-width: 0; }
+.f-name .count { flex: none; }
 .f-item.fading { grid-template-rows: 0fr; opacity: 0; }
 .f-item.fading > .f-collapse { overflow: hidden; }
 .f-item.is-hidden .f-name { opacity: 0.55; }
@@ -549,7 +552,7 @@ label.set-label { cursor: pointer; }
 .dot.open { visibility: hidden; }
 
 /* Folders (N33): a header row per folder, members indented under it. */
-.f-folder .f-name { color: var(--fg); font-weight: 600; }
+.f-folder .f-name { color: var(--fg); font-weight: 400; }
 .f-glyph { flex: none; display: grid; place-content: center; color: var(--muted); }
 .chip .folder-icon { vertical-align: -2px; }
 .f-members { margin: 0; padding: 0 0 0 14px; list-style: none; }
@@ -662,3 +665,76 @@ textarea#line:focus { border-color: var(--accent); }
 textarea#line::placeholder { color: var(--muted); }
 .line-mirror.multi { padding: 6px 14px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: hidden; scrollbar-gutter: stable; color: var(--fg); }
 .line-mirror .desc { color: color-mix(in srgb, var(--fg) 58%, transparent); }
+
+/* Row actions: every row keeps an open zone left and right. On the selected or ticked row a small Done button (left) and
+   Delete button (right) glide in from outside into the zone, and glide out when the selection moves on. See lib/rowfx.ts. */
+:root { --act-gutter: 30px; }
+.rows { overflow-x: hidden; margin-inline: -16px; padding-inline: var(--act-gutter); } /* the gutter reaches into the pane padding (16px): 5px outside, 20px button, 5px inside */
+.filters { padding-left: calc(var(--row-inset) + var(--act-gutter) - 16px); }
+.row { position: relative; }
+.act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); transition: opacity 110ms ease, transform 120ms ease-in, background var(--fade) ease; }
+.act.ok { right: calc(100% + 5px); --from: -8px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
+.act.del { left: calc(100% + 5px); --from: 8px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
+.act.del:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
+.row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+.row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
+.fx-veil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.row.fx-green .row-hit { opacity: 0.7; transition: opacity 300ms ease; }
+.confetti { position: fixed; z-index: 200; width: 5px; height: 7px; margin: -3px 0 0 -2px; border-radius: 1px; pointer-events: none; }
+.chip.act-all.ok { color: var(--done); border-color: color-mix(in srgb, var(--done) 55%, transparent); }
+.chip.act-all.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.chip.act-all.ok:not(:disabled):hover { color: var(--bg); background: var(--done); }
+.chip.act-all.bad:not(:disabled):hover { color: #fff; background: var(--danger); }
+.chip.act-all:disabled { opacity: .4; }
+
+/* Phone screen: explainer and buttons on the left, a big stage for the QR code or the camera on the right. */
+.content.phone-screen { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 24px; align-content: start; padding: 20px 24px; overflow-y: auto; }
+.phone-title { margin: 0 0 8px; font-size: 18px; }
+.phone-left p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.phone-left b { color: var(--fg); }
+.phone-app { margin: 14px 0; }
+.phone-app-qr { display: grid; place-content: center; text-align: center; width: 190px; height: 150px; padding: 0 12px; box-sizing: border-box; font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
+.phone-actions { display: flex; flex-direction: column; gap: 8px; }
+.phone-actions .chip { padding: 10px 14px; text-align: center; }
+.phone-actions .chip[aria-pressed="false"] { color: var(--fg); background: none; }
+.phone-left .phone-last { margin-top: 16px; }
+.phone-stage { min-height: 420px; display: flex; flex-direction: column; justify-content: center; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-sizing: border-box; }
+.phone-panel { width: 100%; max-width: 560px; margin: 0 auto; }
+.phone-empty { text-align: center; color: var(--muted); font-size: 13px; }
+.receipt { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.receipt b { color: var(--accent); font-size: 20px; letter-spacing: 0.2em; font-weight: 600; }
+.recv .receipt { text-align: left; }
+.receipt-box { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 12px auto 0; padding: 10px 16px; width: fit-content; max-width: 100%; box-sizing: border-box; background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); }
+.receipt-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.receipt-code { font-size: 26px; line-height: 1.1; letter-spacing: 0.25em; padding-left: 0.25em; font-weight: 600; color: var(--accent); }
+.receipt-hint { font-size: 12px; color: var(--muted); text-align: center; }
+.qr-how { text-align: center; margin: 10px 0 0; }
+.qr-btns { justify-content: center; margin-top: 14px; }
+.recv-list { margin: 10px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.recv-item { padding: 8px 12px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); font-size: 14px; animation: materialize calc(var(--fade) * 2.5) ease both; }
+@keyframes materialize { from { opacity: 0; transform: scale(0.92) translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.fx-chip { position: fixed; z-index: 200; padding: 4px 10px; font-size: 12px; white-space: nowrap; color: var(--on-accent, #000); background: var(--accent); border-radius: 999px; pointer-events: none; }
+@media (max-width: 900px) { .content.phone-screen { grid-template-columns: 1fr; } }
+
+/* Chips fold into "+N" when the row is short of room (lib/fitchips.ts); nothing overdraws the row. */
+.row-hit { overflow: hidden; }
+.row .meta { overflow: hidden; gap: 0; }
+.row .meta > .tag, .row .meta > .lock { margin-left: 6px; }
+.row .meta > .tag.fit, .row .meta > .tag.more { transition: max-width var(--fade) ease, opacity var(--fade) ease, margin var(--fade) ease, padding var(--fade) ease, border-width var(--fade) ease; }
+.row .meta > .tag.gone { max-width: 0 !important; opacity: 0; margin-left: 0; padding-inline: 0; border-width: 0; }
+
+/* Bulk bar: slides open only while entries are ticked. Done-style button on the left, Delete on the right. */
+.bulk { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 160ms ease; }
+.bulk.open { grid-template-rows: 1fr; margin-bottom: 6px; }
+.bulk-in { min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: var(--row-inset, 7px); opacity: 0; transition: opacity 140ms ease; }
+.bulk.open .bulk-in { opacity: 1; }
+.bulk .selinfo { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+.bulk .act-all { flex: none; }
+
+/* Row checkboxes, Gmail style: shown on hover or focus, on ticked rows, and on every row once any is ticked.
+   The slot is always reserved, so nothing moves. */
+.rows .row-check { opacity: 0; transition: opacity 110ms ease; }
+.rows .row:hover .row-check, .rows .row:focus-within .row-check, .rows .row.acts .row-check, .rows .row-check:checked, .rows.any-ticked .row-check { opacity: 1; }
+@media (hover: none) { .rows .row-check { opacity: 1; } }

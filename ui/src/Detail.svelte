@@ -223,7 +223,7 @@
     handed_to: "Handed to",
     follow_up_at: "Follow-up",
     private: "Private",
-    inbox: "Inbox",
+    inbox: "Review",
     snooze_until: "Snooze until",
     snooze_never: "Don't remind me",
     deleted_at: "Deleted",
@@ -248,7 +248,7 @@
   {#if reviewNext}
     <div class="d-review-wrap" class:open={!!d?.inbox}>
       <div class="d-review-inner">
-        <button type="button" class="d-review" disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Remove from inbox and review next item</button>
+        <button type="button" class="d-review" disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Reviewed, next item</button>
       </div>
     </div>
   {/if}
@@ -293,7 +293,7 @@
 
       <div class="chips d-flags">
         <button type="button" class="chip smart" class:on={d.private} aria-pressed={d.private} data-help="private" onclick={() => flag({ private: !d!.private })}>Private</button>
-        <button type="button" class="chip smart" class:on={d.inbox} aria-pressed={d.inbox} data-help="smart" onclick={() => flag({ inbox: !d!.inbox })}>Inbox</button>
+        <button type="button" class="chip smart" class:on={d.inbox} aria-pressed={d.inbox} data-help="smart" onclick={() => flag({ inbox: !d!.inbox })}>Review</button>
         <button type="button" class="chip smart" class:on={d.important} aria-pressed={d.important} data-help="smart" onclick={() => flag({ important: !d!.important })}>Important</button>
       </div>
 

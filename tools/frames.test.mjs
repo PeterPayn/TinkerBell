@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeBatch, encodeOutbox, encodeSync, parseFrame, FrameCollector } from "../phone/frames.js";
+import { encodeBatch, encodeOutbox, encodeSync, parseFrame, FrameCollector, receiptCode } from "../phone/frames.js";
 
 const mk = (n, len = 40) =>
   Array.from({ length: n }, (_, i) => ({
@@ -180,4 +180,16 @@ test("v6 is refused by the phone, and a bad state row is dropped", async () => {
   const bad = await encodeSync([{ id: "cccc3333", text: "x", created: 1000, state: "weird", at: 1000, note: "" }], []);
   const ok = await run(bad.frames);
   assert.equal(ok.lines.length, 0);
+});
+
+test("sender and receiver show the same 4-character receipt code", async () => {
+  const { batch, frames } = await encodeBatch(mk(12));
+  const r = await run(frames);
+  assert.equal(r.batch, batch);
+  const code = receiptCode(batch);
+  assert.match(code, /^[A-HJKMNP-Z2-9]{4}$/);
+  assert.equal(receiptCode(r.batch), code);
+  // Another transfer gives another code (almost always: 31^4 values).
+  const other = await encodeBatch(mk(12));
+  assert.notEqual(receiptCode(other.batch), code);
 });

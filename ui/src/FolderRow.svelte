@@ -5,6 +5,7 @@
   import { api, type FolderNode } from "./lib/api";
   import { reorderable, reorderDrop } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
+  import EyeButton from "./EyeButton.svelte";
 
   // The header row of a folder in the Tags or People section: caret, name, count and an inline
   // pencil edit (rename, delete, close), like the tag and person rows. The caret opens or closes the
@@ -19,6 +20,8 @@
     onchange,
     onundo,
     onfile,
+    onhide,
+    hidePending = false,
   }: {
     folder: FolderNode;
     kind: "tag" | "person";
@@ -32,6 +35,10 @@
     onundo: (label: string, run: () => Promise<void>) => void;
     /** A tag or person (by id) was dropped on the folder. */
     onfile: (dragId: number) => void;
+    /** The eye was pressed (hide, keep, or show again). */
+    onhide: () => void;
+    /** The 2 second wait before hiding is running: the struck eye shows. */
+    hidePending?: boolean;
   } = $props();
 
   let editing = $state(false);
@@ -90,8 +97,9 @@
   </div>
 {:else}
   <div class="f-row f-folder" class:on use:reorderable={{ kind: `folder-${kind}`, id: folder.id, onreorder: reorder }} use:reorderDrop={{ kind, onfile }}>
+    <EyeButton off={folder.hidden || hidePending} label={folder.hidden ? `Show folder ${folder.name}` : hidePending ? `Keep folder ${folder.name}` : `Hide folder ${folder.name}`} onclick={onhide} />
     <button type="button" class="f-open" aria-label={folder.collapsed ? "Open folder" : "Close folder"} aria-expanded={!folder.collapsed} onclick={toggle}>{folder.collapsed ? "▸" : "▾"}</button>
-    <button type="button" class="f-name" aria-pressed={on} title={kind === "tag" ? "Filter by any tag in this folder" : "Filter by any person in this folder"} onclick={(e) => ontoggle(e.ctrlKey || e.metaKey)}>
+    <button type="button" class="f-name" aria-pressed={on} title={folder.name} onclick={(e) => ontoggle(e.ctrlKey || e.metaKey)}>
       <span class="f-glyph"><FolderIcon /></span>
       <span class="f-text">{folder.name}</span>
       {#key folder.count}<span class="count" in:fade={{ duration: ms() }}>{folder.count || ""}</span>{/key}

@@ -65,3 +65,15 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Spark: tall window gives a multi-line field; extra lines are the description (grey, upright) | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Spark: the full tag and person list opens in its own window outside Spark; Spark never resizes for it | ui-ux.md (Spark) | Unconfirmed |
+| 2026-11-20 | Folder names normal weight; section headlines bold, bigger, further left | ui-ux.md (Folders) | Unconfirmed |
+| 2026-11-20 | Folders can be hidden with the eye; they take their members with them | ui-ux.md (Folders) | Unconfirmed |
+| 2026-11-20 | Row actions: selected or ticked rows get Done and Delete buttons with the agreed animations; Done all and Delete all ask first | ui-ux.md (Row actions) | Unconfirmed |
+| 2026-11-20 | When the selected row leaves the list, the next one below is selected; rows below always glide up | ui-ux.md (Row actions) | Unconfirmed |
+| 2026-11-20 | Title bar tab "Tasks" first; current tab yellow, not bold; messages and Undo move you from Settings, Help or About to the tasks | ui-ux.md (Title bar tabs) | Unconfirmed |
+| 2026-11-20 | Row actions: open side zones on every row, small icon buttons glide in; calm Done and Delete animations | ui-ux.md (Row actions) | Unconfirmed |
+| 2026-11-20 | Phone tab is a screen (explainer, app QR placeholder, buttons, stage); received tasks listed with the receipt code | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-20 | 4-character receipt code on both devices after a transfer; no extra scan | phone-capture.md | Unconfirmed |
+| 2026-11-20 | Tag PhoneDrop renamed FromPhone | phone-capture.md | Unconfirmed |
+| 2026-11-20 | The Inbox list is renamed Review everywhere in the UI (#inbox still works) | ui-ux.md, Help | Unconfirmed |
+
+| 2026-11-20 | Row checkboxes hover-reveal (Gmail style); Done all / Delete all only in a bulk bar while rows are ticked, on the matching sides | ui-ux.md, Help | Unconfirmed |

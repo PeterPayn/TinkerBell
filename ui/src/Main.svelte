@@ -3,6 +3,9 @@
   import { ms } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
+  import { playRows, resetRows, type Fx } from "./lib/rowfx";
+  import { fitChips } from "./lib/fitchips";
+  import { PHONE_DROP_TAG } from "./lib/phoneimport";
   import Detail from "./Detail.svelte";
   import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -22,8 +25,7 @@
   import AddPopover from "./AddPopover.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import Confirm from "./Confirm.svelte";
-  import Scan from "./Scan.svelte";
-  import SendPhone from "./SendPhone.svelte";
+  import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel } from "./lib/snooze";
@@ -32,7 +34,7 @@
 
   const lists: { id: List; label: string }[] = [
     { id: "all", label: "All open" },
-    { id: "inbox", label: "Inbox" },
+    { id: "inbox", label: "Review" },
     { id: "open", label: "Open" },
     { id: "waiting", label: "Waiting" },
     { id: "done", label: "Done" },
@@ -55,14 +57,12 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings, showAbout];
+    void [list, showBrief, showHelp, showSettings, showAbout, showPhone];
     drawer = false;
   });
   let showBrief = $state(false);
   let showAbout = $state(false);
-  let showPhoneMenu = $state(false);
-  let showScan = $state(false);
-  let showSend = $state(false);
+  let showPhone = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
   let showSettings = $state(false);
@@ -189,13 +189,14 @@
 
   // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
   let helpTopic = $state("");
-  const inView = $derived(showBrief || showHelp || showSettings || showAbout);
+  const inView = $derived(showBrief || showHelp || showSettings || showAbout || showPhone);
 
-  function view(v: "brief" | "help" | "settings" | "about" | "list") {
+  function view(v: "brief" | "help" | "settings" | "about" | "phone" | "list") {
     showBrief = v === "brief";
     showHelp = v === "help";
     showSettings = v === "settings";
     showAbout = v === "about";
+    showPhone = v === "phone";
     if (v !== "help") helpTopic = "";
     selected = null;
   }
@@ -203,7 +204,7 @@
   // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
   // something without one offers a small note box; saving it adds an Inbox entry for the developer.
   let note = $state<{ x: number; y: number; what: string } | null>(null);
-  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : "Entry list");
+  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : "Entry list");
   onMount(() =>
     installHelpMode((topic, e) => {
       if (!topic) {
@@ -273,7 +274,7 @@
   }
   const rowsById = () => new Map(rows.map((r) => [r.id, r]));
 
-  async function dropStatus(ids: number[], status: Status, label: string) {
+  async function dropStatus(ids: number[], status: Status, label: string, fx = false) {
     const by = rowsById();
     const prev = ids.flatMap((id) => {
       const r = by.get(id);
@@ -286,17 +287,21 @@
         text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
         action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
         danger: status === "dropped",
-        run: () => applyStatus(prev, status, label),
+        run: () => applyStatus(prev, status, label, fx),
       };
       return;
     }
-    await applyStatus(prev, status, label);
+    await applyStatus(prev, status, label, fx);
   }
 
-  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string) {
+  async function applyStatus(prev: (readonly [number, Status])[], status: Status, label: string, fx = false) {
+    const ids = prev.map(([id]) => id);
+    // The animation plays first, then the real change; a failed change puts the rows back.
+    if (fx) await playRows(ids, status === "done" ? "done" : "reopen");
     try {
       for (const [id] of prev) await api.setStatus(id, status);
     } catch (e) {
+      resetRows(ids);
       alert = String(e);
       return;
     }
@@ -306,7 +311,7 @@
   }
 
   /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
-  async function dropDelete(ids: number[]) {
+  async function dropDelete(ids: number[], fx = false) {
     const here = new Set(rows.map((r) => r.id));
     const todo = ids.filter((id) => here.has(id));
     if (todo.length === 0) return;
@@ -316,28 +321,29 @@
         text: `${plural(todo.length)} will move to Deleted. You can restore them there. Undo stays for 8 seconds.`,
         action: `Delete ${todo.length}`,
         danger: true,
-        run: () => applyDelete(todo),
+        run: () => applyDelete(todo, fx),
       };
       return;
     }
-    await applyDelete(todo);
+    await applyDelete(todo, fx);
   }
 
-  async function applyDelete(todo: number[]) {
+  async function applyDelete(todo: number[], fx = false) {
+    if (fx) await playRows(todo, "delete");
     try {
       for (const id of todo) await api.deleteEntry(id);
     } catch (e) {
+      resetRows(todo);
       alert = String(e);
       return;
     }
-    if (selected !== null && todo.includes(selected)) selected = null;
     moved(`${plural(todo.length)} deleted.`, async () => {
       for (const id of todo) await api.restoreEntry(id);
     });
   }
 
   /** Brings entries back from Deleted (the Restore button in the Deleted list). */
-  async function dropRestore(ids: number[]) {
+  async function dropRestore(ids: number[], fx = false) {
     const here = new Set(rows.map((r) => r.id));
     const todo = ids.filter((id) => here.has(id));
     if (todo.length === 0) return;
@@ -347,17 +353,19 @@
         text: `${plural(todo.length)} will come back from Deleted into their lists.`,
         action: `Restore ${todo.length}`,
         danger: false,
-        run: () => applyRestore(todo),
+        run: () => applyRestore(todo, fx),
       };
       return;
     }
-    await applyRestore(todo);
+    await applyRestore(todo, fx);
   }
 
-  async function applyRestore(todo: number[]) {
+  async function applyRestore(todo: number[], fx = false) {
+    if (fx) await playRows(todo, "restore");
     try {
       for (const id of todo) await api.restoreEntry(id);
     } catch (e) {
+      resetRows(todo);
       alert = String(e);
       return;
     }
@@ -366,9 +374,49 @@
     });
   }
 
+  // The buttons on a selected or ticked row act on that one row, with its own animation and no confirm window.
+  async function rowAct(r: Row, fx: Fx) {
+    await playRows([r.id], fx);
+    const undo = async () => {
+      if (fx === "delete") await api.restoreEntry(r.id);
+      else if (fx === "restore") await api.deleteEntry(r.id);
+      else await api.setStatus(r.id, r.status as Status);
+    };
+    try {
+      if (fx === "delete") await api.deleteEntry(r.id);
+      else if (fx === "restore") await api.restoreEntry(r.id);
+      else await api.setStatus(r.id, fx === "done" ? "done" : "open");
+    } catch (e) {
+      resetRows([r.id]);
+      alert = String(e);
+      return;
+    }
+    checked = new Set([...checked].filter((id) => id !== r.id));
+    refresh();
+    offerUndo(fx === "delete" ? "Entry deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
+  }
+  // Which buttons a row shows: Done and Delete; in Done the left one reopens; in Deleted only Restore.
+  const leftFx = $derived<Fx>(list === "deleted" ? "restore" : list === "done" ? "reopen" : "done");
+  const leftLabel = $derived(list === "deleted" ? "Restore" : list === "done" ? "Reopen" : "Done");
+
+  // When the selected entry leaves the list (done, deleted, filter, search), the next one below is selected,
+  // or the one above when it was the last. Private rows that are still blurred are skipped.
+  let lastIds: number[] = [];
+  $effect(() => {
+    const ids = rows.map((r) => r.id);
+    const gone = selected !== null && !ids.includes(selected) ? lastIds.indexOf(selected) : -1;
+    if (gone >= 0 && selected !== null) {
+      const now = new Map(rows.map((r) => [r.id, r]));
+      const fit = (id: number) => {
+        const r = now.get(id);
+        return r !== undefined && !(r.private && !reveals.get(id));
+      };
+      selected = lastIds.slice(gone + 1).find(fit) ?? lastIds.slice(0, gone).reverse().find(fit) ?? null;
+    }
+    lastIds = ids;
+  });
+
   const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
-  // The Delete and Restore buttons act on the ticked entries, or on the open one when nothing is ticked.
-  const targets = $derived(checked.size > 0 ? ticked() : rows.some((r) => r.id === selected) && selected !== null ? [selected] : []);
 
   /** Moves onto a tag: the entry gets the tag and leaves the tag(s) shown in the filter. */
   async function dropTag(ids: number[], tagId: number) {
@@ -471,10 +519,27 @@
     }
   }
 
+  /** Anything that wants to show itself (a message, an Undo) brings you back to the tasks from Settings, Help or About. */
+  const surface = () => {
+    if (showSettings || showHelp || showAbout) view("list");
+  };
+
   function say(message: string) {
+    surface();
     notice = message;
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice = ""), 7000);
+  }
+
+  /** The Phone screen's "Show in Tasks": the list, filtered by the tag the phone lines carry. */
+  function showFromPhone() {
+    const t = tags.find((x) => x.name === PHONE_DROP_TAG);
+    view("list");
+    list = "all";
+    personFilters = [];
+    tagFolderFilters = [];
+    personFolderFilters = [];
+    filters = t ? [t.id] : [];
   }
 
   function imported(message: string) {
@@ -598,6 +663,7 @@
   }
 
   function offerUndo(label: string, run: () => Promise<void>) {
+    surface();
     undo = { label, run };
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => (undo = null), 8000);
@@ -644,7 +710,6 @@
   }
 
   function deleted(id: number) {
-    selected = null;
     offerUndo("Entry deleted.", async () => {
       await api.restoreEntry(id);
       selected = id;
@@ -710,7 +775,7 @@
 
 </script>
 
-<svelte:window onclick={(e) => showPhoneMenu && !(e.target as Element).closest(".tb-drop") && (showPhoneMenu = false)} onkeydown={(e) => { if (e.key === "Escape") showPhoneMenu = false; onKey(e); }} onblur={() => reveals.hideAll()} />
+<svelte:window onkeydown={(e) => onKey(e)} onblur={() => reveals.hideAll()} />
 
 <div class="main-root">
 <header class="titlebar">
@@ -720,16 +785,9 @@
     <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
+      <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout} data-help="move" onclick={() => view("list")}>Tasks</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
-      <div class="tb-drop">
-        <button type="button" class="tb-btn" class:on={showPhoneMenu || showScan || showSend} data-help="phone" aria-haspopup="menu" aria-expanded={showPhoneMenu} onclick={() => (showPhoneMenu = !showPhoneMenu)}>Phone</button>
-        {#if showPhoneMenu}
-          <div class="tb-menu-pop" role="menu">
-            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showScan = true))}>Scan phone entries</button>
-            <button type="button" class="tb-item" role="menuitem" onclick={() => ((showPhoneMenu = false), (showSend = true))}>Send to phone</button>
-          </div>
-        {/if}
-      </div>
+      <button type="button" class="tb-btn" class:on={showPhone} data-help="phone" onclick={() => view("phone")}>Phone</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
@@ -770,6 +828,8 @@
     <Settings onimported={imported} />
   {:else if showAbout}
     <About />
+  {:else if showPhone}
+    <Phone onchange={refresh} say={say} onshow={showFromPhone} />
   {:else}
   <section class="content list-view">
     {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
@@ -815,15 +875,20 @@
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
         <button type="button" class="chip" onclick={() => ((list = "all"), (filters = []), (personFilters = []), (tagFolderFilters = []), (personFolderFilters = []))}>Clear</button>
       {/if}
-      <!-- Always there, disabled without a selection: nothing may jump when ticking (docs/ui-ux.md). -->
-      <span class="selinfo">{checked.size > 0 ? `${checked.size} selected` : ""}</span>
-      <span class="selact" role="group" aria-label="Act on selected entries">
+    </div>
+
+    <!-- Bulk bar: only while something is ticked. Left button = the left row button, right = the right one. -->
+    <div class="bulk" class:open={checked.size > 0}>
+      <div class="bulk-in" inert={checked.size === 0}>
         {#if list === "deleted"}
-          <button type="button" class="chip" disabled={targets.length === 0} onclick={() => dropRestore(targets)}>Restore</button>
+          <button type="button" class="chip act-all ok" onclick={() => dropRestore(ticked(), true)}>Restore all</button>
+          <span class="selinfo">{checked.size} selected</span>
         {:else}
-          <button type="button" class="chip danger" disabled={targets.length === 0} onclick={() => dropDelete(targets)}>Delete</button>
+          <button type="button" class="chip act-all ok" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>{list === "done" ? "Reopen all" : "Done all"}</button>
+          <span class="selinfo">{checked.size} selected</span>
+          <button type="button" class="chip act-all bad" onclick={() => dropDelete(ticked(), true)}>Delete all</button>
         {/if}
-      </span>
+      </div>
     </div>
 
     {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
@@ -846,20 +911,29 @@
     {:else if rows.length === 0}
       <p class="empty">{query ? "Nothing found." : "Nothing here."}</p>
     {:else}
-      <ul class="rows" data-help="move">
+      <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" animate:flip={{ duration: fadeMs() }} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
+            <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            {#if list !== "deleted"}
+              <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" title="Delete" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
-            <span class="meta">
+            <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
-              {#each r.tags as t (t)}<span class="tag" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
-              {#each r.persons as p (p)}<span class="tag person" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
-              {#if r.handed_to}<span class="tag plain" data-help="handoff">→ {r.handed_to}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>
               <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
             </button>
@@ -880,12 +954,6 @@
 
 {#if note}
   <HelpNote x={note.x} y={note.y} onsave={saveNote} onclose={() => (note = null)} />
-{/if}
-{#if showSend}
-  <SendPhone onclose={() => (showSend = false)} ondone={(message) => { say(message); refresh(); }} />
-{/if}
-{#if showScan}
-  <Scan onclose={() => (showScan = false)} ondone={(message) => { say(message); refresh(); }} />
 {/if}
 {#if ask !== null}
   <Confirm title={ask.title} text={ask.text} action={ask.action} danger={ask.danger}

@@ -32,7 +32,7 @@
   };
 
   const numbers: { key: keyof SettingValues; label: string; hint: string; unit: string }[] = [
-    { key: "review_open_days", label: "Open entries come back after", hint: "Untouched open entries show up in the Inbox.", unit: "days" },
+    { key: "review_open_days", label: "Open entries come back after", hint: "Untouched open entries show up in Review.", unit: "days" },
     { key: "review_waiting_days", label: "Handed-off entries come back after", hint: "When you are waiting for someone.", unit: "days" },
     { key: "closed_hide_days", label: "Hide finished entries after", hint: "They stay in the Done list.", unit: "days" },
     { key: "brief_snooze_minutes", label: "Snooze the morning brief by", hint: "When you tap Later.", unit: "min" },
