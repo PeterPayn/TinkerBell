@@ -148,10 +148,13 @@ Every phone line and every changed PC task carries the time of its last change. 
 - **Phone.** A line stays on the phone after the laptop confirmed it (`line.synced`) and is sent again when it changes. Closed lines are tidied away after 3 days. After a confirmed send the phone treats what it sent as agreed; after Keep PC it takes the PC values at the next Get from PC. The phone answers Not yet after an abort.
 - **Not synced.** Tags on phone lines travel inside the line text. Laptop-side changes to a phone-made line come back only if the entry is tagged ToPhone.
 
-## Receipt code and the Phone screen (owner rule, 2026-11-20)
+## Received box and the Phone screen (owner rule, 2026-11-20)
 
-- After a transfer both devices show the same 4-character receipt code, made from the batch id (the start of the SHA-256 of the compressed payload; `receiptCode` in `phone/frames.js`; alphabet without 0 O 1 I L). The phone offers its yes/no buttons with the code shown; nothing is forced. No extra QR scan.
-- Per-frame check already exists: each frame says `n/count`, the whole batch is checked against its hash, and an incomplete or damaged scan imports nothing.
-- Laptop: the Phone tab is a screen (see `ui-ux.md`). After a scan it lists the received tasks with the code. The phone shows a summary of what it received from the laptop, with the code.
+- No code to compare. The receiver already checks everything (frame checks, whole-batch hash), so a damaged or incomplete scan imports nothing and shows no result.
+- The sender shows its count big beside the QR ("Sending 4 entries" on the PC, "3 lines, 2 PC tasks" on the phone).
+- The receiver shows a big green **Received: <same count>** the moment everything is applied. The phone shows it in a popup, the PC at the top of the Phone screen.
+- Anything left out turns it into a big red **Incomplete** with the reason: tasks left undecided in the Decide popup, or lines that could not be saved. The answer on the sender is then Not yet. A fully aborted transfer shows only the abort message.
+- The sender asks afterwards whether the other device said Received with these counts: phone Yes, it did / Not yet, PC Not yet / Yes, keep them here / Yes, delete them here.
+- A new scan or send clears the old result, so a stale green box is never on screen.
+- Laptop: the Phone tab is a screen (see `ui-ux.md`). After a scan it lists the received tasks under the box.
 - The tag phone lines carry is `FromPhone` (was `PhoneDrop`; migration 016 renames or merges).
-
