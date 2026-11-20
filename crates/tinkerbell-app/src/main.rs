@@ -152,6 +152,29 @@ fn add_to_calendar(
     Ok(())
 }
 
+/// Opens a web link in the default browser. Only plain https links are accepted.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let plain = url.starts_with("https://")
+        && url.len() < 200
+        && url
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~:/?=&%#".contains(c));
+    if !plain {
+        return Err("Only plain https links can be opened.".to_string());
+    }
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(&url)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Where the database is, for the Database dialog.
 #[derive(Serialize, Clone)]
 struct DbInfo {
@@ -1268,6 +1291,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             status,
             release_focus,
+            open_url,
             api,
             export_csv,
             add_to_calendar,
