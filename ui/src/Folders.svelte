@@ -117,7 +117,7 @@
       <div class="f-row" class:on={filters.includes(t.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, t.id) : undefined }}
         use:reorderable={{ kind: "tag", id: t.id, onreorder: reorder }}>
         <EyeButton off={t.hidden || hider.isPending(t.id)} label={t.hidden ? `Show tag ${t.name}` : hider.isPending(t.id) ? `Keep tag ${t.name}` : `Hide tag ${t.name}`} onclick={() => hider.press(t.id, t.hidden)} />
-        <button type="button" class="f-name" onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
+        <button type="button" class="f-name" title={t.name} onclick={(e) => ontoggle(t.id, e.ctrlKey || e.metaKey)}>
           <span class="f-dot" style:background={t.color ?? "transparent"}></span>
           <span class="f-text">{t.pinned ? "★ " : ""}{t.name}</span>
           {#key t.count}<span class="count" in:fade={{ duration: ms() }}>{t.count || ""}</span>{/key}

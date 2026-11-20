@@ -110,7 +110,7 @@
             <div class="f-row" class:on={filters.includes(p.id)} use:droppable={{ ondrop: ondropto ? (ids) => ondropto(ids, p.id) : undefined }}
               use:reorderable={{ kind: "person", id: p.id, onreorder: reorder }}>
               <EyeButton off={p.hidden || hider.isPending(p.id)} label={p.hidden ? `Show person ${p.name}` : hider.isPending(p.id) ? `Keep person ${p.name}` : `Hide person ${p.name}`} onclick={() => hider.press(p.id, p.hidden)} />
-              <button type="button" class="f-name" onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
+              <button type="button" class="f-name" title={p.name} onclick={(e) => ontoggle(p.id, e.ctrlKey || e.metaKey)}>
                 <span class="f-dot" style:background={p.color ?? "transparent"}></span>
                 <span class="f-text">{p.name}</span>
                 {#key p.count}<span class="count" in:fade={{ duration: ms() }}>{p.count || ""}</span>{/key}
