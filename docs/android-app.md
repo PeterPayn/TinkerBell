@@ -8,6 +8,7 @@ App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capa
 - Always: debug APK (`pocket-spark-debug-apk`). Sideload it to test; it is not for Play.
 - With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
 - A change to `phone/` needs no shell change: the next run picks it up.
+- The manifest declares the camera permission (Get from PC needs it). Android asks once on first use.
 
 ## Tomorrow: Gunther (P9)
 
