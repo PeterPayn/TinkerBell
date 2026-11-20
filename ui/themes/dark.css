@@ -666,8 +666,8 @@ textarea#line::placeholder { color: var(--muted); }
 /* Row actions: every row keeps an open zone left and right. On the selected or ticked row a small Done button (left) and
    Delete button (right) glide in from outside into the zone, and glide out when the selection moves on. See lib/rowfx.ts. */
 :root { --act-gutter: 30px; }
-.rows { overflow-x: hidden; padding-inline: var(--act-gutter); }
-.filters { padding-left: calc(var(--row-inset) + var(--act-gutter)); }
+.rows { overflow-x: hidden; margin-inline: -16px; padding-inline: var(--act-gutter); } /* the gutter reaches into the pane padding (16px): 5px outside, 20px button, 5px inside */
+.filters { padding-left: calc(var(--row-inset) + var(--act-gutter) - 16px); }
 .row { position: relative; }
 .act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); transition: opacity 110ms ease, transform 120ms ease-in, background var(--fade) ease; }
 .act.ok { right: calc(100% + 5px); --from: -8px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
