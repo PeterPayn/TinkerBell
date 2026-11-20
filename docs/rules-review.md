@@ -31,32 +31,32 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | X closes for real (app ends when both are closed), _ minimizes, hotkey reopens Spark from TinkerBell | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-19 | Filters are additive; status counts as a filter and Clear jumps to All | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-19 | Every change to more than one entry asks first in a confirm popup with the count | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Sidebar says "Tags" (never folders); tags and persons reorder by drag | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sidebar says "Tags" (never folders); tags and people reorder by drag | ui-ux.md | Unconfirmed |
 | 2026-11-19 | With entries ticked, a click anywhere on a row ticks it; actions as buttons in the select bar | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Spark: selected tags always visible, "+N" lights up when one is hidden; selected vs unselected clearly different; top line on one middle line | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Spark: Up shows the earlier entry's tags, persons and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Spark: Up shows the earlier entry's tags, people and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Hand-offs for other tools (ChatGPT prompt etc.) are delivered first, unless the dev work blocks them | CLAUDE.md | Unconfirmed |
 | 2026-11-19 | List rows: due label instead of created date in a fixed column; snooze option closest to the saved time is lit; tag text centered | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Spark: a finished #tag, smart tag, +person or -person takes the stored casing after the space | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Sidebar filters: plain click selects only that one, Ctrl+click adds or removes | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Sidebar tags and persons: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Sidebar tags and people: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Sort control labelled with an arrow on the active chip; Import/Export CSV in Database, Autostart in Settings; Spark field has space above it | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Database and About are full screens; Help in closed groups with a filter box; yellow ? help mode (cursor, glow, click opens filtered help); Spark icon on TinkerBell's hand-over button | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Demo screenshot data: PM with Avengers as persons and matching projects | `docs/recipes/run-and-screenshot.md` | Unconfirmed |
+| 2026-11-19 | Demo screenshot data: PM with Avengers as people and matching projects | `docs/recipes/run-and-screenshot.md` | Unconfirmed |
 | 2026-11-19 | Tag and person numbers follow the selected status; plain click clears all other tag and person selections, status stays | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Lists of all tags or persons open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Lists of all tags or people open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
 | 2026-11-19 | All show/hide and state transitions fade in and out, quick but smooth | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Entry panel: Private, Inbox, Important as smart tags on top; Inbox review button removes the flag, fades the row, opens the next entry | ui-ux.md | Unconfirmed |
 | 2026-11-19 | All checkboxes share one style (18 px, drawn tick, hover, focus ring, clickable label) | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Every person has their own color, picked like a tag color | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Hide eye on tags and persons: 2 s cancellable, fade then collapse; hidden ones off Spark unless typed | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Hide eye on tags and people: 2 s cancellable, fade then collapse; hidden ones off Spark unless typed | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Default state gets no marking (Open has no dot) | ui-ux.md | Unconfirmed |
 | 2026-11-19 | No Review list or tag: Inbox is the one list for unsorted and needs-attention entries | requirements.md, Help | Unconfirmed |
-| 2026-11-20 | Folders group tags and persons; entry panel chip rows like Spark | ui-ux.md (Folders) | Unconfirmed |
+| 2026-11-20 | Folders group tags and people; entry panel chip rows like Spark | ui-ux.md (Folders) | Unconfirmed |
 | 2026-11-20 | Tags never nest; folders group them (parent_id dropped by migration 013) | ui-ux.md, requirements.md | Unconfirmed |
 | 2026-11-20 | Scrolling panes reserve their scrollbar; scrollbars use skin tokens everywhere | ui-ux.md | Unconfirmed |
-| 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, persons, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Unconfirmed |
+| 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, people, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Unconfirmed |
 | 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Unconfirmed |
 | 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Unconfirmed |

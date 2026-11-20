@@ -20,7 +20,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **Entry**: one thought or task. Has text, optional description, tags, flags and dates.
 - **Tag**: color-coded label. A flat list: no tag inside a tag.
-- **Folder (N33)**: a named group of tags, or of persons, in the sidebar. Not a tag, not a filter. Deleting it keeps its members.
+- **Folder (N33)**: a named group of tags, or of people, in the sidebar. Not a tag, not a filter. Deleting it keeps its members.
 - **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
 - **Inbox**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
@@ -36,7 +36,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: 8 chips. Pinned tags first, most-used tags fill the rest. Click toggles.
 - **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
-- **Persons (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of the Inbox.
+- **People (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of the Inbox.
 - **Private toggle**: on the bar, sticky like tags.
 - **Inbox**: set automatically when an entry has no tags; an Inbox toggle on the bar keeps a tagged entry in the Inbox; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
@@ -47,11 +47,11 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 5. Main window
 
 - Full management view: list, filters, tree, detail editing, tag management, settings.
-- **Folders** group tags (and persons) instead of a tag tree, e.g. Projects, Departments, People. A folder filters by any tag inside it (N33). Tags do not nest (N34).
+- **Folders** group tags (and people) instead of a tag tree, e.g. Projects, Departments, People. A folder filters by any tag inside it (N33). Tags do not nest (N34).
 - **Filter chips** and text search.
 - **Lists**: Inbox (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. There is no separate Review list or tag.
-- **Persons list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a Persons row.
-- **Sidebar counts**: the numbers next to tags and persons count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
+- **People list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a People row.
+- **Sidebar counts**: the numbers next to tags and people count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
 - **Sorting** by created, modified, status, tag.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
@@ -102,7 +102,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Import plain text (one line = one entry) and CSV.
 - **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into the Inbox.
 - Imports never create duplicates when run twice.
-- Phone side: the Android app **Pocket Spark** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, persons and **ToPhone** entries back the same way. No server, no cloud, no file copy.
+- Phone side: the Android app **Pocket Spark** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy.
 - Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.
 
 ## 10. Data safety
