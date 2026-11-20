@@ -21,7 +21,7 @@ nothing extra installed on the laptop.
 5. Hold the phone up to the webcam. A progress bar fills. When it is full, the lines land in Review.
 6. TinkerBell shows "N items imported". The phone asks "Did the laptop import them?". Yes drops the lines.
 
-## Laptop to phone (P8–P10)
+## Laptop to phone (P10, P21, P22)
 
 1. Tag entries **ToPhone**. It is a normal tag, made at start, so it can be picked or typed (`#tophone` takes the stored casing).
 2. In TinkerBell: top row Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and FromPhone left out) and every open entry tagged ToPhone (text, due date).
@@ -121,12 +121,12 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## Chunks
 
-P1–P16 in `tracker.md`. P8–P10 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
+P1–P16 in `tracker.md`. P10, P21 and P22 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
 
 ## Open questions (numbered, with defaults)
 
 1. **Encryption?** Parked. The format reserves `v2` for it. Until then any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
-2. **Tag/person autocomplete on the phone?** Built in P9 (owner decision 2026-11-20, replaces 2026-11-19): only tag and person names, and ToPhone entries, go from laptop to phone.
+2. **Tag/person autocomplete on the phone?** Built in P22 (owner decision 2026-11-20, replaces 2026-11-19): only tag and person names, and ToPhone entries, go from laptop to phone.
 3. **Phone page name?** Default: "Pocket Spark".
 
 ## Terms

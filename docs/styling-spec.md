@@ -4,7 +4,7 @@ Date: 18 November 2026
 
 ## 1. Instruction to Claude
 
-**Owner overrides (2026-11-18), see `next-iteration.md` N3 and N7:** child tags inherit the parent's color unless set (not their own identity); Spark is wide and flat, resizable, with layouts by space (not 960 × 176 / 208 px).
+**Owner overrides (2026-11-18):** Spark is wide and flat, resizable, with layouts by space (not 960 × 176 / 208 px).
 
 Implement the approved desktop appearance in the existing TinkerBell project. Inspect the repository instructions, UI framework, current theme and component structure before editing. Use the approved concept, `docs/img/styling-concept.png`, as the visual reference.
 
@@ -170,7 +170,7 @@ Single vertical navigation: Morning brief, Review, Review, Open, Waiting, Done, 
 
 Each row: 36px minimum height, icon at left, label, right-aligned count. Active row: vermilionSoft fill, 7px radius, primary text and a visible selected state accessible to assistive technology. Hover on inactive rows: controlHover.
 
-Below a separator, show the expandable tag tree with category-colored glyphs, indented children and right-aligned counts. Keep long names ellipsized. Help/About stay near the bottom when space permits and remain reachable when the sidebar scrolls.
+Below a separator, show the flat tag list (folders group tags) with category-colored glyphs and right-aligned counts. Keep long names ellipsized. Help/About stay near the bottom when space permits and remain reachable when the sidebar scrolls.
 
 ### Search and filters
 
@@ -216,7 +216,7 @@ If action rows overflow, wrap with an 8px gap. Do not shrink labels or clip fiel
 
 A separate compact, horizontal native window using the same neutral surfaces and branding. The approved concept places the **input above the suggestions/utilities**. Spark is independently positioned by the user; it is not permanently attached to TinkerBell.
 
-Sizes and rows: see `next-iteration.md` N3 and N13 (default 960 × 90, one two-row layout at every width, resizable).
+Sizes and rows (N3, N13 in `tracker.md`): default 960 × 90, one two-row layout at every width, resizable).
 
 Structure:
 - Header/grip region, approximately 36px: gold Spark mark and name at left, drag grip, Open TinkerBell / Minimize / Close at right.
