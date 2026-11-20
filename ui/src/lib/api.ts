@@ -201,6 +201,7 @@ export interface Outbox {
   persons: { name: string; color: string | null }[];
   entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null; modified: number; note: string }[];
   private_skipped: number;
+  stamp: string;
 }
 
 /** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done | dropped. */
@@ -361,6 +362,8 @@ export const api = {
   /** Two-way sync: what the phone sent, checked against this side. `decisions` maps a conflict key to phone, pc or skip. A dry run writes nothing. */
   phoneSync: (items: PhoneSyncItem[], decisions: Record<string, string> = {}, dryRun = false) =>
     call<PhoneSyncOutcome>("phone_sync", { items, decisions, dry_run: dryRun }),
+  /** True when the phone's copy of the tag and person lists or of the ToPhone entries is out of date. `stamp` null: an older phone page. `held`: [entry id, modified] the phone holds. */
+  phoneStale: (stamp: string | null, held: [number, number][]) => call<boolean>("phone_stale", { stamp, held }),
   /** The phone and this side agree on this imported line now (after the import's last change to it). */
   phoneBaseline: (phoneId: string) => call<void>("phone_baseline", { phone_id: phoneId }),
   /** Changes made on the phone to laptop entries (Waiting, Important, snooze). Returns how many marks were read. */
