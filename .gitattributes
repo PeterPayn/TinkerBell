@@ -1,0 +1,3 @@
+# phone/jsqr.js is compared byte for byte with npm jsqr (tools/sync-jsqr.mjs --check).
+# Keep LF on Windows runners, or the check fails after the CRLF conversion.
+phone/jsqr.js -text
