@@ -32,8 +32,8 @@ pub struct OutEntry {
 }
 
 /// One change made on the phone to a laptop entry. `field` is `status`
-/// (`waiting` or `open`), `important` (`1` or `0`) or `snooze` (unix seconds,
-/// empty clears it).
+/// (`waiting`, `open` or `dropped`), `important` (`1` or `0`), `snooze` (unix
+/// seconds, empty clears it) or `text` (the new task line).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct PhoneMark {
     pub id: i64,
@@ -225,10 +225,26 @@ impl Db {
                     let want = match m.value.as_str() {
                         "waiting" => Status::Waiting,
                         "open" => Status::Open,
+                        "dropped" => Status::Dropped,
                         _ => continue,
                     };
                     if e.status != want {
                         self.set_status(m.id, want)?;
+                    }
+                }
+                "text" => {
+                    let want = m.value.trim();
+                    if want.is_empty() {
+                        continue;
+                    }
+                    if e.text != want {
+                        self.update_entry(
+                            m.id,
+                            &EntryPatch {
+                                text: Some(want.to_string()),
+                                ..EntryPatch::default()
+                            },
+                        )?;
                     }
                 }
                 "important" => {
@@ -464,6 +480,15 @@ mod tests {
         assert_eq!(e.status, Status::Open);
         assert!(!e.important);
         assert_eq!(e.snooze_until, None);
+        // The phone can rewrite the task line and drop a task.
+        assert_eq!(
+            db.phone_apply(&[mk(b, "text", "  New wording ")]).unwrap(),
+            1
+        );
+        assert_eq!(db.get_entry(b).unwrap().text, "New wording");
+        assert_eq!(db.phone_apply(&[mk(b, "text", "  ")]).unwrap(), 0);
+        assert_eq!(db.phone_apply(&[mk(b, "status", "dropped")]).unwrap(), 1);
+        assert_eq!(db.get_entry(b).unwrap().status, Status::Dropped);
         // Closed entries are left alone.
         db.set_status(a, Status::Done).unwrap();
         assert_eq!(db.phone_apply(&[mk(a, "status", "waiting")]).unwrap(), 0);
