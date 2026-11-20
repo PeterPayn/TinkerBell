@@ -390,7 +390,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .chip.smart.on, .chip.personchip.on { background: var(--chip-color); border-color: var(--chip-color); color: var(--on-accent); }
 .chip.smart:hover:not(.on), .chip.tagchip:hover:not(.on), .chip.personchip:hover:not(.on) { color: var(--text-primary); }
 /* The due chip shows a date once set: its width is fixed so the row does not move. */
-.chip.duechip { min-width: 104px; justify-content: center; }
+.chip.plus { min-width: 34px; justify-content: center; font-weight: 700; }
 /* Spark line: completed #tag and +person words are drawn as tags behind the text. Same box as the input, so nothing shifts. */
 .line-wrap { background: var(--panel); border-radius: var(--radius); }
 .line-wrap #line { position: relative; background: transparent; font-family: inherit; }

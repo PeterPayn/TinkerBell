@@ -50,7 +50,7 @@ Dark-mode PNGs, in this order:
 1. `tinkerbell-spark.png`: Spark mid-sentence with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open.
 2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
 3. `tinkerbell-phone.png`: Pocket Spark on the phone. Rows use the full width, no source label on phone-made lines, no "New line" caption, logo and title centered in the header.
-4. `tinkerbell-desktop.png` (optional, to show how Spark sits unintrusively): Spark floating over a Windows 11 style dark desktop with a document and a call open and the fairy in the tray. Spark is the real `spark-desk` shot; the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).
+4. `tinkerbell-desktop.png` (optional, shows how Spark sits unintrusively): a tight cut-out of an ordinary workday desktop in a light Windows 11 style: Spark is the biggest element and sits snugly over the taskbar, a budget document and a team call stay clearly visible behind it, the edges feather out into transparency so it reads as a piece of a screen. The call carries the visual jokes (Steve Rogers cannot work a keyboard, Tony joins as IronMan_Official). The fairy is in the tray. Spark is the real `spark-desk` shot (mid-sentence, scale 2); the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).
 
 ## Demo data rules
 
