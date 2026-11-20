@@ -82,3 +82,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Marketing recipe: vision, pitch rules, demo-data rules (mixed topics, one joke once, private entry, no "in 1 min"), fix UI flaws in source before shooting | recipes/marketing.md | Unconfirmed |
 | 2026-11-20 | Spark: Inbox and the due date moved behind one fixed-width "▾" chip with a list above Spark; one overflow button per group (▾ options, +N tags, +N people) | ui-ux.md | Unconfirmed |
 | 2026-11-20 | Bulk actions are two tall gutter buttons in the filter row, not a bar; list swaps fade instead of cutting | ui-ux.md | Unconfirmed |
+| 2026-11-20 | Phone screen: tags shown as chips in the explainer, stage only when active and sized to content, 20 cycling test tasks tagged ToPhone | ui-ux.md, Help | Unconfirmed |
+| 2026-11-20 | The only white is ivory (`--ivory`), including QR code backgrounds | ui-ux.md | Unconfirmed |
