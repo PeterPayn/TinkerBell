@@ -44,7 +44,6 @@
   // How many open tasks Send to phone would carry now, shown on the button. Read again whenever the stage changes.
   let outCount = $state<number | null>(null);
   const refreshCount = () => api.phoneOutbox().then((box) => (outCount = box.entries.length)).catch(() => {});
-  onMount(refreshCount);
   $effect(() => {
     void mode;
     refreshCount();
