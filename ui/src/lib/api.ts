@@ -251,6 +251,8 @@ export interface DbInfo {
   /** The standard file next to the exe. */
   default: boolean;
   read_only: boolean;
+  /** Sync service name when the file sits in a synced folder. */
+  synced?: string | null;
 }
 
 /** Answer of open, create and move. `changed` is false when the user cancelled. */
@@ -309,7 +311,7 @@ export const api = {
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
-    call<ImportReport>("import_file", { name, content }),
+    call<ImportReport>("import_file", { name, content, offset_secs: -new Date().getTimezoneOffset() * 60 }),
   /** Writes the CSV export next to the exe. Returns the file path. */
   setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
   settingsView: () => call<SettingsView>("settings_view"),

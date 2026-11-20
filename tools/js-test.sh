@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# All JS tests in one place: `make check` and both release workflows run this.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+node --experimental-strip-types --test tools/snooze.test.mjs
+node --experimental-strip-types --test tools/received.test.mjs
+node --test tools/frames.test.mjs
+node --test tools/qr-roundtrip.test.mjs

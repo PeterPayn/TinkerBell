@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api, type Celebrated } from "./lib/api";
-  import { dayKey } from "./lib/snooze";
+  import { dayKey } from "../../phone/snooze.js";
 
   let { onclose }: { onclose: () => void } = $props();
 

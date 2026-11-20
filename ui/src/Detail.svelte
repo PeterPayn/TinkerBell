@@ -4,7 +4,7 @@
   import { reveals } from "./lib/reveal.svelte";
   import { api, type Detail, type HistoryRow, type Person, type Status, type Tag } from "./lib/api";
   import ChipPick from "./ChipPick.svelte";
-  import { SNOOZE_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "./lib/snooze";
+  import { SNOOZE_CHOICES as TIMED_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "../../phone/snooze.js";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
   let {
@@ -135,6 +135,7 @@
     void d?.snooze_until;
     api.now().then((n) => (nowSecs = n)).catch(() => {});
   });
+  const SNOOZE_CHOICES: { id: SnoozeChoice; label: string }[] = [...TIMED_CHOICES.map(([id, label]) => ({ id, label })), { id: "never", label: "Don't remind me" }];
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
   const snap = (x: Detail) => ({ priv: x.private, inbox: x.inbox, important: x.important, due: x.follow_up_at, status: x.status, until: x.snooze_until, never: x.snooze_never, tags: x.tags.map((t) => t.id), persons: x.persons.map((p) => p.id) });
