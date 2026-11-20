@@ -55,3 +55,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-19 | No Review list or tag: Inbox is the one list for unsorted and needs-attention entries | requirements.md, Help | Unconfirmed |
 | 2026-11-20 | Folders group tags and persons; entry panel chip rows like Spark | ui-ux.md (Folders) | Unconfirmed |
 | 2026-11-20 | Tags never nest; folders group them (parent_id dropped by migration 013) | ui-ux.md, requirements.md | Unconfirmed |
+| 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Unconfirmed |
