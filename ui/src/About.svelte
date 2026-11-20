@@ -111,7 +111,7 @@
     <aside class="ab-support">
       <svg class="ab-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
       <div class="ab-support-text"><strong>Enjoying TinkerBell?</strong><span class="muted">Help fuel its development.</span></div>
-      <a class="ab-coffee" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>Buy me a coffee</a>
+      <a class="ab-coffee" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>Chip in for a coffee</a>
     </aside>
   </div>
 
