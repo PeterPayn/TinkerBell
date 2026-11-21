@@ -14,7 +14,6 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
 | `phone-capture.md` | 25 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P24. |
 | `android-app.md` | 2 | Pocket Spark as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
-| `todo-consistency.md` | 6 | Work orders N35–N38 from the 2026-11-20 consistency check, with pointers. Delete when empty. |
 | `privacy.md` | 1 | Privacy policy for TinkerBell and Pocket Spark (Play needs its link). |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 11 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
