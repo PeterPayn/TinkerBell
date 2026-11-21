@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 node --experimental-strip-types --test tools/snooze.test.mjs
 node --experimental-strip-types --test tools/received.test.mjs
+node --test tools/compose.test.mjs
 node --test tools/frames.test.mjs
 node --test tools/qr-roundtrip.test.mjs
 node tools/sync-jsqr.mjs --check
