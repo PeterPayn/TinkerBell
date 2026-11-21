@@ -277,7 +277,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome"]);
+const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -341,6 +341,13 @@ export const api = {
   databaseOpen: () => call<DbChange>("database_open"),
   databaseCreate: () => call<DbChange>("database_create"),
   databaseMove: () => call<DbChange>("database_move"),
+  unlockStart: (kind: "password" | "recovery" | "windows", secret: string) => call<null>("unlock_start", { kind, secret }),
+  protectionInfo: () => call<ProtectionInfo>("protection_info"),
+  /** Encrypts the database. Returns the recovery key, shown once. */
+  protectDatabase: (mode: ProtectMode, password: string | null) => call<string>("protect_database", { mode, password }),
+  changeProtection: (mode: ProtectMode, password: string | null) => call<null>("change_protection", { mode, password }),
+  unprotectDatabase: () => call<null>("unprotect_database"),
+  removePlainBackups: () => call<number>("remove_plain_backups"),
   /** The repeat rule a typed `#every:<spec>` means, or null. `today` is the local date. */
   parseRepeat: (spec: string, today: string) => call<Rule | null>("parse_repeat", { spec, today }),
   /** Sets, changes or (rule null) ends the repeat of an entry. */
@@ -448,6 +455,9 @@ export const api = {
   detachPerson: (entryId: number, personId: number) =>
     call<null>("detach_person", { entry_id: entryId, person_id: personId }),
 };
+
+export type ProtectMode = "password" | "windows";
+export type ProtectionInfo = { protection: "off" | ProtectMode; windows_ok: boolean };
 
 export type ListKind = "tags" | "persons" | "extras";
 export type ListItem = { id: number; name: string; color: string | null; on: boolean };

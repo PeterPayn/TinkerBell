@@ -88,3 +88,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Phone out-of-date notice: the laptop is the master; it says so after a scan when the phone copy is older, or after Keep PC | phone-capture.md, Help | Unconfirmed |
 | 2026-11-20 | Release workflows commit the version bump to `main` only after the build and tests worked | CLAUDE.md (workflow 3), workflows | Unconfirmed |
 | 2026-11-21 | Pocket Spark entry sheet: remembered tags and people, 5 tags and 3 people plus All lists, tag pop on a new entry | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-21 | Protection: optional, recovery key (not a master password), Windows login or password, 8+ characters, 1 s wait after a wrong try, no lockout | ui-ux.md, requirements.md | Unconfirmed |

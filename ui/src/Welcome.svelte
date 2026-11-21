@@ -3,17 +3,28 @@
   import { api } from "./lib/api";
   import logo from "./assets/tinkerbell-large.png";
   import bell from "./assets/tinkerbell.png";
+  import Protection from "./Protection.svelte";
 
   // The first-start popup: what Spark is, in five short lines and one button.
   // The hotkey is read from the database (through the shell status), never typed in here.
   let keys = $state(["Win", "Y"]);
   let leaving = $state(false);
+  // First question: protect the database? Skipped when it is protected already or protection is not available (dev server).
+  let step = $state<"wait" | "protect" | "intro">("wait");
   let button = $state<HTMLButtonElement>();
 
   onMount(() => {
     api.status().then((s) => (keys = s.hotkey.split("+"))).catch(() => {});
-    button?.focus();
+    api
+      .protectionInfo()
+      .then((i) => (step = i.protection === "off" ? "protect" : "intro"))
+      .catch(() => (step = "intro"));
   });
+
+  function toIntro() {
+    step = "intro";
+    queueMicrotask(() => button?.focus());
+  }
 
   async function enter() {
     if (leaving) return;
@@ -37,9 +48,18 @@
   <div class="w-drag" data-tauri-drag-region></div>
   <header class="w-head" data-tauri-drag-region>
     <img class="w-logo" src={logo} alt="" width="84" height="84" draggable="false" data-tauri-drag-region />
-    <h1 data-tauri-drag-region>This is Spark</h1>
-    <p data-tauri-drag-region>It lives in your tray and catches every to-do.</p>
+    {#if step === "protect"}
+      <h1 data-tauri-drag-region>Lock your to-dos?</h1>
+      <p data-tauri-drag-region>One question before we start.</p>
+    {:else}
+      <h1 data-tauri-drag-region>This is Spark</h1>
+      <p data-tauri-drag-region>It lives in your tray and catches every to-do.</p>
+    {/if}
   </header>
+
+  {#if step === "protect"}
+    <section class="w-protect"><Protection first onfinished={toIntro} /></section>
+  {:else if step === "intro"}
 
   <ul class="w-list">
     <li>
@@ -69,4 +89,5 @@
   <footer class="w-foot">
     <button type="button" class="w-go" bind:this={button} onclick={enter}>Enter Never-forgetagain-Land</button>
   </footer>
+  {/if}
 </main>

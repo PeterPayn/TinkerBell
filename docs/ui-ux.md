@@ -149,6 +149,14 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - (owner rule, 2026-11-20) Switching tag, status or search: rows that go fade out where they stand, rows that stay glide, new rows fade in. No hard cut.
 
+## Protection (owner rule, 2026-11-21)
+
+- Settings, Database: a "Protection" block. Off: "Protect with Windows login" (Windows only) and "Protect with a password…". On: change password, switch mode, turn off (asks first).
+- After turning on, the recovery key is shown once in large type with Copy and an "I saved the recovery key" check; Done stays disabled until it is ticked. Done then deletes old unprotected backups.
+- A locked start shows one small unlock window: password field, "Forgot password?" switches to the recovery key. Nothing else (Spark, tray, hotkey) exists until it is unlocked. Closing it ends the app.
+- Passwords need 8 characters or more and are typed twice when set.
+- First start on a new, empty database: the Welcome popup asks once, before the Spark intro: Windows login (Windows only), password, or "Not now" (highlighted). The text says it can be changed later in both directions. Existing databases get no prompt.
+
 ## Pocket Spark entry sheet (owner rule, 2026-11-21)
 
 - The phone remembers the tags and people that were on for the last entry, also after the app is closed.
