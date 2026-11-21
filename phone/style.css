@@ -58,9 +58,23 @@ footer {
 .mode { display: flex; justify-content: space-between; align-items: center; height: 32px; color: var(--muted); font-size: 14px; }
 #form { display: flex; gap: 8px; }
 #field {
-  flex: 1; min-width: 0; font-size: 16px; color: var(--text);
-  background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  width: 100%; min-width: 0; font: 16px system-ui, sans-serif; color: var(--text);
+  background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
 }
+/* Finished #tags and +people show as pills behind the text. The pill is only a background, so the text
+   keeps its exact place and the caret never drifts. */
+.fieldwrap { position: relative; flex: 1; min-width: 0; background: var(--field); border-radius: 10px; }
+#field { position: relative; z-index: 1; }
+#mirror {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  white-space: pre; color: transparent; font: 16px system-ui, sans-serif; padding: 12px; border: 1px solid transparent;
+}
+#mirror .mk {
+  border-radius: 6px; background: color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
+}
+#mirror .mk.person { background: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, var(--gold)) 70%, transparent); }
+#mirror .mk.meta { background: color-mix(in srgb, var(--muted) 22%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--muted) 22%, transparent); }
 #field:focus { outline: 2px solid var(--gold); border-color: transparent; }
 
 button {
@@ -297,10 +311,12 @@ li .when:empty { display: none; }
   max-height: 0; opacity: 0; visibility: hidden; padding: 0;
   transition: max-height var(--fade) ease, opacity var(--fade) ease, padding var(--fade) ease, visibility var(--fade);
 }
-#compose.open { max-height: 230px; opacity: 1; visibility: visible; padding: 2px 0 8px; }
+#compose.open { max-height: 280px; opacity: 1; visibility: visible; padding: 2px 0 8px; }
 .cgrid { display: grid; gap: 6px; }
 .cgrid.tags { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cgrid.people, .cgrid.due { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cgrid.smart { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cchip.smart { --c: #5fd0c8; }
 /* Off: dark and muted. On: the tag's own colour, full, lighter text (same rule as the PC). */
 .cchip {
   position: relative; display: flex; align-items: center; justify-content: center;

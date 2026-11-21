@@ -16,7 +16,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/ps-shots"
 KEY = "pocketspark.v1"
 NOW = 1_800_000_000_000  # a fixed "created" time (ms); the page's own clock is the real one
 
-SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open"}
+SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open", "hinted": True}
 
 
 def seed():
