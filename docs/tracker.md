@@ -90,5 +90,5 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | N43 | Review rename | Implemented (awaiting review) | Claude | The Inbox list is called Review in the UI and docs (`inbox` stays as code field and `#inbox`); migration 016 renames the tag PhoneDrop to FromPhone. |
 | N44 | Shared version counter | Implemented (awaiting review) | Claude | Branch `claude/shared-version-counter`. `VERSION-DESKTOP` and `VERSION-ANDROID` share one counter (`tools/next-version.sh`); phone About shows it. |
 | V1 | Skins pass (v1.1) | Planned | the owner | the owner handles skins. Light and System themes come back with skins; styling stays in `ui/themes/*.css`. |
-| V2 | SQLCipher password | In progress | Claude | Optional encrypted database: Windows login or password, recovery key. Branch `claude/v2-db-encryption`. |
+| V2 | SQLCipher password | Implemented (awaiting review) | Claude | Branch `claude/v2-db-encryption`. Core `crypt.rs` (key wrapping, recovery key, Argon2id, SQLCipher; 10 tests), `Db::open_keyed`, encrypted backups; app: unlock window at start, `protect_database` and friends; Settings, Database: Protection block. Windows-only: DPAPI login mode, the unlock window look. Not run or shot here. |
 | V3 | More import sources | Planned | | Beyond text and CSV. Needs the owner's list of sources before a plan. |

@@ -3,6 +3,7 @@
 pub mod api;
 pub mod browse;
 pub mod celebrate;
+pub mod crypt;
 pub mod db;
 pub mod dbfile;
 pub mod detail;
