@@ -89,3 +89,6 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | N42 | Hide folders | Implemented (awaiting review) | Claude | Branch `claude/row-actions-folder-hide`. Migration 015 `folder.hidden`; the eye hides a folder with its members. |
 | N43 | Review rename | Implemented (awaiting review) | Claude | The Inbox list is called Review in the UI and docs (`inbox` stays as code field and `#inbox`); migration 016 renames the tag PhoneDrop to FromPhone. |
 | N44 | Shared version counter | Implemented (awaiting review) | Claude | Branch `claude/shared-version-counter`. `VERSION-DESKTOP` and `VERSION-ANDROID` share one counter (`tools/next-version.sh`); phone About shows it. |
+| V1 | Skins pass (v1.1) | Planned | the owner | the owner handles skins. Light and System themes come back with skins; styling stays in `ui/themes/*.css`. |
+| V2 | SQLCipher password | In progress | Claude | Optional encrypted database: Windows login or password, recovery key. Branch `claude/v2-db-encryption`. |
+| V3 | More import sources | Planned | | Beyond text and CSV. Needs the owner's list of sources before a plan. |
