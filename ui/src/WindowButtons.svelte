@@ -50,7 +50,7 @@
     onmousedown={(e) => e.preventDefault()} onclick={() => setHelp(!helpMode.on)}>?</button>
   <button type="button" class="wbtn handover" data-help="capture" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>
     {#if spark}
-      <img class="bellicon" src={bell} width="24" height="24" alt="" draggable="false" />
+      <span class="theme-mark mark-24"><img class="bellicon" src={bell} width="24" height="24" alt="" draggable="false" /></span>
     {:else}
       <img class="bellicon" src={sparkIcon} width="24" height="24" alt="" draggable="false" />
     {/if}

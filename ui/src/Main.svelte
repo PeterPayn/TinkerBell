@@ -839,7 +839,7 @@
   <div class="grip" data-tauri-drag-region aria-hidden="true"></div>
   <div class="tb-row" data-tauri-drag-region>
     <button type="button" class="chip menu-btn" data-help="sort" aria-label="Open sidebar" onclick={() => (drawer = !drawer)}>☰</button>
-    <img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region />
+    <span class="theme-mark mark-38" data-tauri-drag-region><img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region /></span>
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
     <nav class="tb-menu" aria-label="App">
       <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout && !showPhone} data-help="move" onclick={() => view("list")}>Tasks</button>

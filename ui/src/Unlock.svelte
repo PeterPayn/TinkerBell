@@ -36,7 +36,7 @@
 </script>
 
 <main class="unlock" data-tauri-drag-region>
-  <img class="w-logo" src={logo} alt="" width="64" height="64" draggable="false" />
+  <span class="theme-mark mark-64" data-tauri-drag-region><img class="w-logo" src={logo} alt="" width="64" height="64" draggable="false" /></span>
   <h1>TinkerBell is locked</h1>
   <form onsubmit={unlock}>
     <label for="unlock-secret">{recovery ? "Recovery key" : "Password"}</label>

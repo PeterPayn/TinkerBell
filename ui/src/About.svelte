@@ -54,7 +54,7 @@
   <h1 class="ab-kicker">About</h1>
   <div class="ab-head">
     <div class="ab-app">
-      <img class="ab-app-logo" src={appLogo} alt="TinkerBell logo" />
+      <span class="theme-mark mark-84" data-tauri-drag-region><img class="ab-app-logo" src={appLogo} alt="TinkerBell logo" /></span>
       <div>
         <div class="ab-name"><h2>TinkerBell</h2></div>
         <p class="ab-tag">Faster than forgetting.</p>
