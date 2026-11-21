@@ -16,7 +16,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/ps-shots"
 KEY = "pocketspark.v1"
 NOW = 1_800_000_000_000  # a fixed "created" time (ms); the page's own clock is the real one
 
-SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open"}
+SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open", "hinted": True}
 
 
 def seed():
@@ -145,7 +145,7 @@ def main():
         shot(page, "02-menu")
         page.locator("#drawer-body button", has_text="Done").first.click()
         page.wait_for_timeout(350)
-        check("menu: Done view shows the done line", texts(page) == ["Order new shield polish #shield Phone"] or len(texts(page)) == 1, str(texts(page)))
+        check("menu: Done view shows the done line", texts(page) == ["Order new shield polish shield Phone"] or len(texts(page)) == 1, str(texts(page)))
         ctx.close()
 
         # --- swipe right = done, with joy
@@ -213,9 +213,9 @@ def main():
         page.fill("#fc-tag", "work")
         page.click("#fc-tagform button")
         page.wait_for_timeout(200)
-        check("task view: tag added", page.locator("#fc-tags .chip-tag", has_text="#work").count() == 1)
+        check("task view: tag added", page.locator("#fc-tags .chip-tag", has_text="work").count() == 1)
         check("task view: tag is in the saved line", "#work" in next(l for l in state(page)["lines"] if "Q1" in l["text"])["text"])
-        page.locator("#fc-tags .chip-tag", has_text="#work").click()
+        page.locator("#fc-tags .chip-tag", has_text="work").click()
         page.wait_for_timeout(200)
         check("task view: tag removed", page.locator("#fc-tags .chip-tag").count() == 0)
         page.fill("#fc-note", "Agenda: budget, hiring")

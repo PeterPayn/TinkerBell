@@ -1,6 +1,7 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
+import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday } from "./compose.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -38,7 +39,8 @@ const els = {
 // a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
-const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open" };
+const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false };
+const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
@@ -67,6 +69,7 @@ function load() {
       celebrate: st.celebrate !== false,
       vibrate: st.vibrate !== false,
       start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
+      hinted: st.hinted === true,
     };
     return {
       settings,
@@ -78,9 +81,12 @@ function load() {
       sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
       laptop,
+      // Tags and people kept on for new lines (also after a restart), and names made on the phone.
+      compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
+      mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] } };
   }
 }
 
@@ -169,8 +175,8 @@ function richText(text) {
     if (start > last) out.push(text.slice(last, start));
     const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
     const span = document.createElement("span");
-    span.textContent = word;
-    const special = mark === "#" && /^(due:|important$)/i.test(name);
+    span.textContent = mark === "#" && /^(due:|important$|private$)/i.test(name) ? word : name; // chips show names, not # and +
+    const special = mark === "#" && /^(due:|important$|private$)/i.test(name);
     span.className = "tok" + (mark === "+" ? " person" : "") + (special ? " meta" : "");
     const color = special ? null : nameColor(mark, name);
     if (color) span.style.setProperty("--c", color);
@@ -222,8 +228,16 @@ function endOfToday() {
   return d.getTime();
 }
 
+// The due day of a phone line: the end of that day, so it only turns overdue after the day is over.
+function dueWhen(text) {
+  const iso = dueOfText(text, localToday());
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.floor(new Date(y, m - 1, d, 23, 59, 0).getTime() / 1000);
+}
+
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when: null }));
+  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when: dueWhen(l.text) }));
   // The time shown is the follow-up date, else the snooze time (same as the laptop list).
   const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
   return [...own, ...lap];
@@ -331,6 +345,12 @@ function render() {
         text.append(star);
       }
       text.append(...richText(it.text));
+      if (popId && it.kind === "own" && it.id === popId) {
+        for (const t of text.querySelectorAll(".tok")) {
+          t.classList.add("pop");
+          t.addEventListener("animationend", () => t.classList.remove("pop"), { once: true });
+        }
+      }
       // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
       const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "description" : ""].filter(Boolean).join(" · ");
       if (info) {
@@ -597,6 +617,7 @@ function lastToken() {
 }
 
 function renderSuggest() {
+  renderMirror();
   const t = editingLap ? null : lastToken(); // a PC task line has no tag syntax
 
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
@@ -621,12 +642,312 @@ function renderSuggest() {
     }),
   );
 }
-els.field.addEventListener("input", renderSuggest);
+els.field.addEventListener("input", (e) => { autocase(e); renderSuggest(); });
+
+// ---- entry sheet above the line (P23): tags and people stay on for new lines, due chips, All lists
+// The sheet grows up out of the line when it is tapped and folds down when the list is tapped.
+// Slots never change size; a chip only changes colour. The slot order is fixed while the sheet is open.
+const N_TAGS = 5;
+const N_PEOPLE = 3;
+const cels = {
+  compose: $("compose"), tags: $("c-tags"), people: $("c-people"), due: $("c-due"),
+  smart: $("c-smart"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
+};
+let composeOpen = false;
+let popKind = null; // "tags" | "persons" | null: which All list is open
+let composeDue = ""; // today | tomorrow | mon | YYYY-MM-DD, for the next line only
+let composeImportant = false; // for the next line only; Private stays on like a tag
+let slots = { tags: [], persons: [] };
+let popId = null; // the line just added: its tags pop once
+
+const lc = (s) => s.toLowerCase();
+const has = (arr, n) => arr.some((x) => lc(x) === lc(n));
+const markOf = (kind) => (kind === "tags" ? "#" : "+");
+const canCompose = () => !editingId && !editingLap;
+
+// Used lately on the phone, newest line first.
+function recentOf(kind) {
+  const out = [];
+  for (const l of [...state.lines].sort((a, b) => (b.created || 0) - (a.created || 0))) {
+    for (const n of namesIn(l.text, markOf(kind))) if (!has(out, n)) out.push(n);
+  }
+  return out;
+}
+// Every name the phone knows: the PC lists in the PC's order, then names made here, then names in lines.
+function poolOf(kind) {
+  const fromPc = (kind === "tags" ? state.laptop.tags : state.laptop.persons).map((n) => String(n.name ?? n)).filter(kind === "tags" ? isTopic : usable);
+  const out = [];
+  for (const n of [...fromPc, ...state.mine[kind], ...recentOf(kind)]) if (!has(out, n)) out.push(n);
+  return out;
+}
+const canonName = (kind, name) => poolOf(kind).find((n) => lc(n) === lc(name)) ?? name;
+const hiddenCount = (kind) => state.compose[kind].filter((n) => !has(slots[kind], n)).length;
+
+function computeSlots() {
+  for (const [kind, n] of [["tags", N_TAGS], ["persons", N_PEOPLE]]) {
+    slots[kind] = pickSlots({ pool: poolOf(kind), selected: state.compose[kind], recent: recentOf(kind), n }).slots;
+  }
+}
+
+function chip(label, { on = false, color = "", cls = "" } = {}) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "cchip" + (on ? " on" : "") + (color ? "" : " nocolor") + (cls ? " " + cls : "");
+  if (color) b.style.setProperty("--c", color);
+  b.textContent = label;
+  b.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+  return b;
+}
+
+function renderGrid(kind) {
+  const isTags = kind === "tags";
+  const n = isTags ? N_TAGS : N_PEOPLE;
+  const cells = [];
+  for (let i = 0; i < n; i++) {
+    const name = slots[kind][i];
+    if (!name) {
+      const e = chip("", { cls: "empty" });
+      e.disabled = true;
+      cells.push(e);
+      continue;
+    }
+    const b = chip(name, { on: has(state.compose[kind], name), color: nameColor(markOf(kind), name) });
+    b.addEventListener("click", () => toggleCompose(kind, name));
+    cells.push(b);
+  }
+  const hidden = hiddenCount(kind);
+  const all = chip(hidden ? `+${hidden} more` : isTags ? "All tags" : "All people", { cls: "all c-all" + (hidden ? " lit" : "") });
+  all.addEventListener("click", () => togglePop(kind));
+  cells.push(all);
+  (isTags ? cels.tags : cels.people).replaceChildren(...cells);
+}
+
+const shortDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+function renderDue() {
+  const choice = (label, val) => {
+    const b = chip(label, { on: composeDue === val, cls: "pick" });
+    b.addEventListener("click", () => { composeDue = composeDue === val ? "" : val; renderDue(); });
+    return b;
+  };
+  const custom = /^\d{4}-/.test(composeDue);
+  const date = document.createElement("label");
+  date.className = "cchip pick" + (custom ? " on" : "");
+  const txt = document.createElement("span");
+  txt.textContent = custom ? shortDate(composeDue) : "Date";
+  const inp = document.createElement("input");
+  inp.type = "date";
+  inp.value = custom ? composeDue : "";
+  inp.setAttribute("aria-label", "Pick a due date");
+  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); renderDue(); els.field.focus(); });
+  date.append(txt, inp);
+  cels.due.replaceChildren(choice("Today", "today"), choice("Tomorrow", "tomorrow"), choice("Monday", "mon"), date);
+}
+
+function renderSmart() {
+  const mk = (label, on, flip) => {
+    const b = chip(label, { on, cls: "smart" });
+    b.addEventListener("click", flip);
+    return b;
+  };
+  cels.smart.replaceChildren(
+    mk("★ Important", composeImportant, () => { composeImportant = !composeImportant; renderSmart(); }),
+    mk("Private", state.compose.private, () => { state.compose.private = !state.compose.private; persist(); renderSmart(); renderBadge(); }),
+  );
+}
+
+// The small # button next to the line shows how many are on, so a remembered tag is never silent.
+function renderBadge() {
+  const n = state.compose.tags.length + state.compose.persons.length + (state.compose.private ? 1 : 0);
+  cels.count.textContent = n ? "#" + n : "#";
+  cels.badge.classList.toggle("has", n > 0);
+  cels.badge.setAttribute("aria-label", n ? `${plural(n, "tag or person", "tags and people")} on for new lines` : "Tags for new lines");
+}
+
+function renderCompose() {
+  renderGrid("tags");
+  renderGrid("persons");
+  renderSmart();
+  renderBadge();
+  renderPop();
+}
+
+function toggleCompose(kind, name) {
+  const sel = state.compose[kind];
+  const i = sel.findIndex((x) => lc(x) === lc(name));
+  if (i >= 0) sel.splice(i, 1);
+  else {
+    sel.push(canonName(kind, name));
+    // A name picked from the All list must be visible in the slots.
+    slots[kind] = swapIn(slots[kind], canonName(kind, name), sel, kind === "tags" ? N_TAGS : N_PEOPLE);
+  }
+  persist();
+  renderCompose();
+}
+
+function togglePop(kind) {
+  if (popKind === kind) { closePop(); return; }
+  popKind = kind;
+  cels.pop.setAttribute("aria-label", kind === "tags" ? "All tags" : "All people");
+  cels.popQ.placeholder = kind === "tags" ? "Filter or add a tag" : "Filter or add a person";
+  cels.popQ.value = "";
+  renderPop();
+  cels.pop.classList.add("open");
+}
+function closePop() {
+  popKind = null;
+  cels.pop.classList.remove("open");
+}
+
+function renderPop() {
+  if (!popKind) return;
+  const kind = popKind;
+  const q = cels.popQ.value.trim().replace(/^[#+]/, "");
+  const pool = poolOf(kind);
+  // Tags A-Z (as on the PC); people with the most recently used first.
+  const order = kind === "tags"
+    ? [...pool].sort((a, b) => lc(a).localeCompare(lc(b)))
+    : [...recentOf(kind), ...pool.filter((n) => !has(recentOf(kind), n))];
+  const rows = order.filter((n) => lc(n).includes(lc(q))).map((name) => {
+    const b = chip(name, { on: has(state.compose[kind], name), color: nameColor(markOf(kind), name) });
+    b.addEventListener("click", () => toggleCompose(kind, name));
+    return b;
+  });
+  const fits = kind === "tags" ? isTopic(q) : usable(q);
+  if (q && fits && !has(pool, q)) {
+    const a = chip(`Add “${q}”`, { cls: "add" });
+    a.addEventListener("click", () => {
+      if (!has(state.mine[kind], q)) state.mine[kind].push(q);
+      cels.popQ.value = "";
+      toggleCompose(kind, q);
+    });
+    rows.unshift(a);
+  }
+  cels.popList.replaceChildren(...rows);
+}
+cels.popQ.addEventListener("input", renderPop);
+cels.popQ.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  cels.popList.querySelector("button")?.click();
+});
+
+function openCompose() {
+  if (composeOpen || !canCompose()) return;
+  composeOpen = true;
+  computeSlots();
+  renderCompose();
+  renderDue();
+  cels.compose.classList.add("open");
+}
+function closeCompose() {
+  if (!composeOpen) return;
+  composeOpen = false;
+  closePop();
+  cels.compose.classList.remove("open");
+}
+// What was applied pops once, so a wrong tag is easy to see.
+function popSheet() {
+  for (const b of cels.compose.querySelectorAll(".cchip.on")) {
+    b.classList.add("pop");
+    b.addEventListener("animationend", () => b.classList.remove("pop"), { once: true });
+  }
+}
+
+els.field.addEventListener("focus", openCompose);
+els.field.addEventListener("pointerdown", openCompose);
+cels.badge.addEventListener("click", () => { openCompose(); els.field.focus(); });
+// A tap anywhere outside the line, the sheet and the lists folds the sheet back to the list.
+document.addEventListener("pointerdown", (e) => {
+  if (!composeOpen) return;
+  if (e.target.closest("footer")) {
+    if (popKind && !e.target.closest("#c-pop") && !e.target.closest(".c-all")) closePop();
+    return;
+  }
+  closeCompose();
+  els.field.blur();
+}, true);
+renderBadge();
+
+// ---- typed words: pills behind finished #tags and +people, and the stored casing (P23)
+const mirror = $("mirror");
+function renderMirror() {
+  const text = editingLap ? "" : els.field.value; // a PC task line has no tag syntax
+  const parts = [];
+  let last = 0;
+  for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)(?=\s)/g)) {
+    const start = m.index + m[1].length;
+    const word = m[2] + m[3];
+    if (start > last) parts.push(document.createTextNode(text.slice(last, start)));
+    const span = document.createElement("span");
+    const special = m[2] === "#" && /^(due:|important$|private$)/i.test(m[3]);
+    span.className = "mk" + (m[2] === "+" ? " person" : "") + (special ? " meta" : "");
+    span.textContent = word;
+    const color = special ? null : nameColor(m[2], m[3]);
+    if (color) span.style.setProperty("--c", color);
+    parts.push(span);
+    last = start + word.length;
+  }
+  if (last < text.length) parts.push(document.createTextNode(text.slice(last)));
+  mirror.replaceChildren(...parts);
+  mirror.scrollLeft = els.field.scrollLeft;
+}
+els.field.addEventListener("scroll", () => { mirror.scrollLeft = els.field.scrollLeft; });
+document.addEventListener("selectionchange", () => { if (document.activeElement === els.field) mirror.scrollLeft = els.field.scrollLeft; });
+
+// A finished word takes the casing of the tag or person it names; new names stay as typed.
+function storedCase(mark, name, pools) {
+  if (mark === "#" && !isTopic(name)) return name;
+  const pool = pools[mark === "#" ? "tags" : "persons"] ?? (pools[mark === "#" ? "tags" : "persons"] = poolOf(mark === "#" ? "tags" : "persons"));
+  return pool.find((n) => n.toLowerCase() === name.toLowerCase()) ?? name;
+}
+function autocase(e) {
+  if (e.isComposing || editingLap || e.inputType !== "insertText" || e.data !== " ") return;
+  const f = els.field;
+  const end = f.selectionStart;
+  if (end === null || end !== f.selectionEnd) return;
+  const m = /(^|\s)([#+])([^\s#+]+)\s$/.exec(f.value.slice(0, end));
+  if (!m) return;
+  const stored = storedCase(m[2], m[3], {});
+  if (stored !== m[3]) {
+    const start = end - 1 - m[3].length;
+    f.setRangeText(stored, start, start + m[3].length, "preserve"); // same length: the caret stays
+  }
+}
+// Safety net for keyboards that do not report the space: the same fix for the whole line on Add.
+const casing = (text) => {
+  const pools = {};
+  return text.replace(/(^|\s)([#+])([^\s#+]+)/g, (all, pre, mark, name) => pre + mark + storedCase(mark, name, pools));
+};
+
+// ---- swipe hint (P24): one short peek to both sides, once after install, again from Help
+function peekRow() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const li = els.list.querySelector("li:not(.done):not(.dropped)");
+  if (!li) return false;
+  const show = (cls, px) => {
+    li.classList.remove("swipe-right", "swipe-left");
+    li.classList.add("peeking", cls);
+    li.style.transform = `translateX(${px}px)`;
+  };
+  show("swipe-right", 64);
+  setTimeout(() => show("swipe-left", -64), 700);
+  setTimeout(() => { li.classList.remove("swipe-right", "swipe-left"); li.style.transform = ""; }, 1400);
+  setTimeout(() => li.classList.remove("peeking"), 1800);
+  return true;
+}
+$("help-peek").addEventListener("click", () => {
+  els.help.hidden = true;
+  setTimeout(() => { if (!peekRow()) toast("Add a line first, then swipe it."); }, 350);
+});
 
 function startEdit(id) {
   const l = state.lines.find((x) => x.id === id);
   if (!l) return;
   editingId = id;
+  closeCompose();
   els.field.value = l.text;
   render();
   els.field.focus();
@@ -643,8 +964,9 @@ function stopEdit() {
 
 els.form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const text = clean(els.field.value);
-  if (!text) return;
+  const typed = clean(els.field.value);
+  if (!typed) return;
+  const text = editingLap ? typed : casing(typed);
   if (editingLap) {
     const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
     if (e && e.text !== text) {
@@ -665,12 +987,22 @@ els.form.addEventListener("submit", (e) => {
     }
     editingId = null;
   } else {
-    state.lines.push({ id: newId(), text, created: Date.now(), done: null });
+    // The sheet's tags, people and due day join the typed text; a typed tag counts once.
+    const id = newId();
+    state.lines.push({ id, text: withTokens(text, { tags: state.compose.tags, persons: state.compose.persons, due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
+    popId = id;
     if (filter.status === "done") filter.status = "open"; // the new line has to be visible
   }
   persist();
   els.field.value = "";
   render();
+  if (popId) {
+    popId = null;
+    popSheet();
+    composeDue = ""; // a due day and Important are for one line only
+    composeImportant = false;
+    setTimeout(() => { renderDue(); renderSmart(); }, 450);
+  }
   renderSuggest();
   els.field.focus(); // stay open for the next line
 });
@@ -695,8 +1027,8 @@ els.list.addEventListener("pointermove", (e) => {
     const li = drag.li;
     const closedRow = li.classList.contains("done") || li.classList.contains("dropped");
     li.classList.add("dragging");
-    li.classList.toggle("swipe-right", dx > 20 && !closedRow);
-    li.classList.toggle("swipe-left", dx < -20 && !closedRow);
+    li.classList.toggle("swipe-right", dx > 12 && !closedRow);
+    li.classList.toggle("swipe-left", dx < -12 && !closedRow);
     li.classList.toggle("swipe-ready", dx > 90 && !closedRow);
     li.classList.toggle("drop-ready", dx < -90 && !closedRow);
     li.style.transform = `translateX(${drag.dx}px)`;
@@ -1003,7 +1335,7 @@ function renderFocus() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip-tag";
-    b.textContent = "#" + t + " ✕";
+    b.textContent = t + " ✕";
     b.setAttribute("aria-label", "Remove tag " + t);
     b.addEventListener("click", () => removeTag(t));
     return b;
@@ -1328,6 +1660,14 @@ els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 persist(); // saves the 3-day purge
 applyTheme();
 render();
+if (!state.settings.hinted) {
+  setTimeout(() => {
+    if (peekRow()) {
+      state.settings.hinted = true;
+      persist();
+    }
+  }, 900);
+}
 // Old versions installed a service worker that served stale files. Remove it once.
 try {
   navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
