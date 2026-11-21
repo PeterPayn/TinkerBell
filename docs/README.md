@@ -9,10 +9,10 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `tracker.md` | 19 | Chunks, status, owner. Only Gunther sets Reviewed. |
 | `requirements.md` | 11 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 22 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
-| `ui-ux.md` | 19 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
+| `ui-ux.md` | 20 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 21 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
-| `phone-capture.md` | 21 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P16. |
+| `phone-capture.md` | 25 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P24. |
 | `android-app.md` | 2 | Pocket Spark as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
 | `todo-consistency.md` | 6 | Work orders N35–N38 from the 2026-11-20 consistency check, with pointers. Delete when empty. |
 | `privacy.md` | 1 | Privacy policy for TinkerBell and Pocket Spark (Play needs its link). |
