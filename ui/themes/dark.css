@@ -772,3 +772,49 @@ textarea#line::placeholder { color: var(--muted); }
 .rows .row-check { opacity: 0; transition: opacity 110ms ease; }
 .rows .row:hover .row-check, .rows .row:focus-within .row-check, .rows .row.acts .row-check, .rows .row-check:checked, .rows.any-ticked .row-check { opacity: 1; }
 @media (hover: none) { .rows .row-check { opacity: 1; } }
+
+/* Theme polish: rich selected labels, clear off/on hierarchy, same geometry.
+ * This block is scoped to dark so the base stylesheet can still supply layout
+ * to light.css. Existing token and component property names only. */
+:root[data-theme="dark"] .chip { --chip-color: var(--gold); }
+:root[data-theme="dark"] .chip.tagchip { --chip-color: var(--tag-color, var(--gold)); }
+:root[data-theme="dark"] .chip.smart { --chip-color: var(--smart); }
+:root[data-theme="dark"] .chip.personchip { --chip-color: var(--tag-color, var(--person)); }
+:root[data-theme="dark"] :is(.chip.tagchip, .chip.smart, .chip.personchip, .d-flags .chip.smart),
+:root[data-theme="dark"] :is(.chip.once:not(.on), .d-flags .chip.smart:not(.on)) {
+  color: #C6C3BC;
+  background: color-mix(in srgb, var(--chip-color) 12%, #17181A);
+  border-color: #858991;
+  box-shadow: none;
+}
+:root[data-theme="dark"] :is(.chip.tagchip, .chip.smart, .chip.personchip):hover:not(.on) {
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--chip-color) 18%, #17181A);
+}
+:root[data-theme="dark"] :is(.chip.tagchip.on, .chip.smart.on, .chip.personchip.on, .d-flags .chip.smart.on) {
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--chip-color) 32%, #17181A);
+  background: oklch(from var(--chip-color) 0.48 min(c, 0.16) h);
+  border-color: #858991;
+  box-shadow: none;
+}
+:root[data-theme="dark"] :is(.chip.tagchip.on, .chip.smart.on, .chip.personchip.on, .d-flags .chip.smart.on):is(:hover, :active) {
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--chip-color) 32%, #17181A);
+  background: oklch(from var(--chip-color) 0.48 min(c, 0.16) h);
+  border-color: #ACADB3;
+}
+:root[data-theme="dark"] .chip.personchip.off { opacity: 1; }
+:root[data-theme="dark"] .row .tag {
+  --chip-color: var(--tag-color, var(--gold));
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--chip-color) 32%, #17181A);
+  background: oklch(from var(--chip-color) 0.48 min(c, 0.16) h);
+  border-color: #858991;
+}
+:root[data-theme="dark"] .row .tag.person { --chip-color: var(--tag-color, var(--person)); }
+:root[data-theme="dark"] :is(.row .tag.plain, .row .tag.more) { color: #ACADB3; background: #222428; border-color: #777D89; }
+:root[data-theme="dark"] .line-mirror .desc { color: #ACADB3; }
+:root[data-theme="dark"] .line-wrap:has(#line.blurred) .line-mirror { filter: blur(7px); }
+:root[data-theme="dark"]::selection,
+:root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
