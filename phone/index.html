@@ -48,7 +48,17 @@
       <button id="cancel-edit" type="button" class="link" disabled>Cancel</button>
     </div>
     <div id="suggest" aria-label="Tag and person suggestions" hidden></div>
+    <div id="c-pop" role="dialog" aria-label="All tags">
+      <input id="c-pop-q" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Filter or add" aria-label="Filter or add">
+      <div id="c-pop-list"></div>
+    </div>
+    <section id="compose" aria-label="Tags, people and due date for new lines">
+      <div id="c-tags" class="cgrid tags"></div>
+      <div id="c-people" class="cgrid people"></div>
+      <div id="c-due" class="cgrid due"></div>
+    </section>
     <form id="form" autocomplete="off">
+      <button id="c-badge" type="button" class="c-badge" aria-label="Tags for new lines"><span id="c-count">0</span></button>
       <input id="field" type="text" enterkeyhint="done" autocapitalize="sentences"
              placeholder="Line, #tag, +person, #due:fri" aria-label="New line">
       <button id="save" type="submit">Add</button>
@@ -127,12 +137,15 @@
       <h2>Help</h2>
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
+      <h3>Tags for new lines</h3>
+      <p>Tap the box at the bottom. A sheet opens above it with your tags, your people and a due day. Tap a tag to switch it on. It stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box shows how many are on. A tag you type counts for that line only. All tags and All people open the full lists: type to filter, or to add a new one. Tap the list above to close the sheet.</p>
       <h3>Open a task</h3>
       <p>Tap a row. The task opens big. There you can mark it done, drop it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>
       <p>Swipe the row to the right, tap the box, or open the task and tap Mark done. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
       <h3>Drop a task</h3>
       <p>Swipe the row to the left. Dropped means you will not do it. The row goes grey, Undo is shown, and you find it under Dropped in the menu. Open it and tap the grey button to bring it back. A dropped PC task is closed on the PC with the next Send to PC. A dropped phone line is never sent.</p>
+      <p><button id="help-peek" type="button" class="link">Show the swipe hint</button></p>
       <h3>Delete a phone line</h3>
       <p>Open the line and tap Delete for good. Undo is shown. In Settings you can delete all dropped lines at once.</p>
       <h3>Settings</h3>

@@ -148,3 +148,11 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-20) One overflow button per group, each at the end of its own group: the smart tags end in "▾" (a dropdown of options), the tags in "+N" (all tags, N = those not shown), the people in "+N" (all people). Nothing else in the row opens a list.
 
 - (owner rule, 2026-11-20) Switching tag, status or search: rows that go fade out where they stand, rows that stay glide, new rows fade in. No hard cut.
+
+## Pocket Spark entry sheet (owner rule, 2026-11-21)
+
+- The phone remembers the tags and people that were on for the last entry, also after the app is closed.
+- Tapping the entry line opens a sheet above it with room for about 5 tags and 3 people, due chips, and always an All button for each. The All list opens as a popover above the sheet. Tapping the list folds the sheet down again.
+- A new entry's tags pop once, so a wrong tag is easy to see.
+- Layout stays put applies: slots never resize or move while the sheet is open.
+
