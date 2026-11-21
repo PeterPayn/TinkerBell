@@ -1,69 +1,288 @@
+/* TinkerBell + Spark — warm paper, ink, vermilion and antique gold.
+ * Load after dark.css: shared geometry, privacy blur and animations stay there.
+ * Every colour token (including legacy aliases) is a literal six-digit hex.
+ * Non-colour tokens retain their types: --fade, --radius, --act-gutter.
+ * No new token names. Inline tag/person colours remain the source of each hue.
+ */
 :root[data-theme="light"] {
-  /* Shared paper surfaces for all TinkerBell and Spark views. */
-  --bg-app: #f7f3ea;
-  --bg-sidebar: #f3eee5;
-  --bg-panel: #f3eee5;
-  --bg-card: #efe8dc;
-  --bg-card-hover: #ebe2d4;
-  --bg-card-selected: #e7dccb;
-  --bg-field: #faf7f0;
-  --bg-control-hover: #ebe2d4;
-  --bg-control-pressed: #e7dccb;
-
-  /* Quiet dividers and clearly visible interactive outlines. */
-  --border-subtle: #d6ccbd;
-  --border-default: #b0a493;
-  --border-control: #81776a;
-
-  /* Warm text, including readable secondary and disabled labels. */
-  --text-primary: #302b25;
-  --text-secondary: #625b51;
-  --text-disabled: #665d52;
-
-  /* Antique gold: readable headings and strong selected fills. */
-  --gold: #785a00;
-  --gold-hover: #8c6a00;
-  --gold-pressed: #654c00;
-  --on-gold: #fff8e8;
-
-  /* Vermilion selection accents with pale tinted backgrounds. */
-  --vermilion: #a83e2c;
-  --vermilion-hover: #a23a29;
-  --vermilion-soft: #fbe9e3;
-
-  /* Dark focus outline contrasts with paper and supplied accent fills. */
+  --fade: 200ms;
+  --radius: 10px;
+  --act-gutter: 30px;
+  --scroll-thumb: #81776A;
+  --scroll-thumb-hover: #785A00;
+  --scroll-track: #F7F3EA;
+  --bg-app: #F7F3EA;
+  --bg-sidebar: #E8E0D2;
+  --bg-panel: #F3EEE5;
+  --bg-card: #EFE8DC;
+  --bg-card-hover: #EBE2D4;
+  --bg-card-selected: #E7DCCB;
+  --bg-field: #FAF7F0;
+  --bg-control-hover: #EBE2D4;
+  --bg-control-pressed: #E7DCCB;
+  --border-subtle: #D6CCBD;
+  --border-default: #B8AC9A;
+  --border-control: #81776A;
+  --text-primary: #302B25;
+  --text-secondary: #625B51;
+  --text-disabled: #665D52;
+  --gold: #785A00;
+  --gold-hover: #6D5100;
+  --gold-pressed: #604700;
+  --on-gold: #FFF8E8;
+  --vermilion: #A83E2C;
+  --vermilion-hover: #963524;
+  --vermilion-soft: #FBE9E3;
   --focus-ring: #080706;
-
-  /* Scrollbars: quiet thumb, antique gold on hover. */
-  --scroll-thumb: #b0a493;
-  --scroll-thumb-hover: #785a00;
-  --scroll-track: transparent;
-
-  /* Distinct status hues: vermilion, blue, green, plum, gold, burnt orange. */
-  --status-open: #a83e2c;
-  --status-waiting: #245f9c;
-  --status-done: #356b40;
-  --status-dropped: #73577d;
-  --status-due: #785a00;
-  --status-overdue: #9d4706;
-
-  /* Error feedback on a very light rose surface. */
-  --error: #a52d43;
-  --error-soft: #fcebef;
-  --ok: #2f8a4c;
-  --ok-soft: #dff0e3;
-
-  /* Tag fallback only: arbitrary light/dark fills require per-tag adaptive ink. */
-  --tag-ink: #302b25;
-
-  /* Smart filters and people retain separate teal and ochre identities. */
-  --smart: #216b64;
+  --status-open: #A83E2C;
+  --status-waiting: #245F9C;
+  --status-done: #356B40;
+  --status-dropped: #73577D;
+  --status-due: #785A00;
+  --status-overdue: #9D4706;
+  --error: #A52D43;
+  --error-soft: #FCEBEF;
+  --ok: #356B40;
+  --ok-soft: #DFF0E3;
+  --tag-ink: #302B25;
+  --bg: #F7F3EA;
+  --fg: #302B25;
+  --muted: #625B51;
+  --accent: #785A00;
+  --line: #81776A;
+  --line-soft: #D6CCBD;
+  --panel: #FAF7F0;
+  --hover: #EBE2D4;
+  --sunken: #F3EEE5;
+  --side: #E8E0D2;
+  --on-accent: #FFF8E8;
+  --ivory: #FFF8E8;
+  --due: #9D4706;
+  --smart: #216B64;
   --person: #815126;
-
-  /* Warm warning banners with a visible ochre boundary. */
-  --warn-bg: #ffecc4;
-  --warn-line: #8b6200;
-
-  /* Native controls use the light appearance. */
+  --danger: #A52D43;
+  --waiting: #245F9C;
+  --done: #356B40;
+  --dropped: #73577D;
+  --warn-bg: #FFECC4;
+  --warn-line: #8B6200;
   color-scheme: light;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+}
+
+/* Surfaces and fields. Spark's textarea is transparent on purpose: the mirror
+ * draws its text, while #line keeps the caret and selection. */
+:root[data-theme="light"] body { background-color: var(--bg-app); color: var(--text-primary); }
+:root[data-theme="light"] :is(.titlebar, .lists) { background-color: var(--bg-sidebar); }
+:root[data-theme="light"] :is(.detail, .modal, .phone-stage) { background-color: var(--bg-panel); }
+:root[data-theme="light"] :is(.content, .spark-root) { background-color: var(--bg-app); }
+:root[data-theme="light"] :is(.list-box, .name-pop, .help-note, .pick-pop, .tb-menu-pop, .toast, .winnote) {
+  color: var(--text-primary);
+  background-color: var(--bg-field);
+  border-color: var(--border-control);
+}
+:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow input, .settings input[type="number"], .settings select) {
+  color: var(--text-primary);
+  background-color: var(--bg-field);
+  border-color: var(--border-control);
+  caret-color: var(--text-primary);
+}
+:root[data-theme="light"] :is(input, textarea)::placeholder { color: var(--text-secondary); opacity: 1; }
+:root[data-theme="light"] :is(select option, select optgroup) { color: var(--text-primary); background-color: var(--bg-field); }
+:root[data-theme="light"] :is(input, textarea, select) { accent-color: var(--gold); }
+:root[data-theme="light"] .line-wrap { background-color: var(--bg-field); }
+:root[data-theme="light"] #line { background-color: transparent; border-color: var(--border-control); caret-color: var(--text-primary); }
+:root[data-theme="light"] input#line { color: var(--text-primary); }
+:root[data-theme="light"] textarea#line { color: transparent; }
+:root[data-theme="light"] .line-mirror { color: transparent; }
+:root[data-theme="light"] .line-mirror.multi { color: var(--text-primary); }
+:root[data-theme="light"] .line-mirror .desc { color: var(--text-secondary); }
+:root[data-theme="light"] #line.saving::placeholder { color: transparent; }
+/* The multiline mirror paints the text, so blur it with the private field. */
+:root[data-theme="light"] .line-wrap:has(#line.blurred) .line-mirror { filter: blur(7px); }
+
+/* Paper panels, vermilion selection and readable disabled labels. */
+:root[data-theme="light"] :is(.row, .bc-btn, .dside, .recv-item, .count-box) {
+  color: var(--text-primary);
+  background-color: var(--bg-card);
+  border-color: var(--border-default);
+}
+:root[data-theme="light"] :is(.row:hover, .bc-btn:hover, .dside:hover:not(:disabled)) { background-color: var(--bg-card-hover); }
+:root[data-theme="light"] :is(.row.sel, .row.sel:hover) {
+  background-color: var(--bg-card-selected);
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 1px var(--vermilion);
+}
+:root[data-theme="light"] :is(.list.on, .f-row.on) { background-color: var(--vermilion-soft); }
+:root[data-theme="light"] :is(.help-cat, .w-ico) { border-color: var(--border-control); }
+:root[data-theme="light"] :is(.chip:disabled, .db-actions .chip:disabled, .filters .selact .chip:disabled, .lic-copy:disabled, .wbtn.disabled) {
+  color: var(--text-disabled);
+  background-color: var(--bg-field);
+  border-color: var(--border-control);
+  opacity: 1;
+}
+:root[data-theme="light"] .f-item.is-hidden .f-name { color: var(--text-secondary); opacity: 1; }
+:root[data-theme="light"] .f-edit { opacity: 1; }
+
+/* Shared chip states: tinted and muted off, solid hue with ivory ink on.
+ * Opaque relative colours preserve each user-picked hue at a safe lightness.
+ * The preceding sRGB fallback also preserves contrast on older WebView2 builds.
+ * Existing custom-property names only; state never changes geometry.
+ */
+:root[data-theme="light"] .chip { --chip-color: var(--gold); }
+:root[data-theme="light"] .chip.tagchip { --chip-color: var(--tag-color, var(--gold)); }
+:root[data-theme="light"] .chip.smart { --chip-color: var(--smart); }
+:root[data-theme="light"] .chip.personchip { --chip-color: var(--tag-color, var(--person)); }
+:root[data-theme="light"] .chip.due { --chip-color: var(--status-due); }
+:root[data-theme="light"] .chip.danger { --chip-color: var(--danger); }
+:root[data-theme="light"] :is(.chip, .chip.tagchip, .chip.smart, .chip.personchip, .d-flags .chip.smart),
+:root[data-theme="light"] :is(.chip.once:not(.on), .d-flags .chip.smart:not(.on)) {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--chip-color) 20%, var(--bg-field));
+  border-color: #81776A;
+  box-shadow: none;
+}
+:root[data-theme="light"] .chip:not(.on):not(.lit):hover:not(:disabled) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--chip-color) 25%, var(--bg-field));
+  border-color: #625B51;
+}
+:root[data-theme="light"] .chip:not(.on):not(.lit):active:not(:disabled) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--chip-color) 28%, var(--bg-field));
+}
+:root[data-theme="light"] :is(.chip.on, .chip.more.lit, .chip.due, .d-flags .chip.smart.on) {
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--chip-color) 32%, #302B25);
+  background: oklch(from var(--chip-color) 0.45 min(c, 0.15) h);
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-theme="light"] :is(.chip.on, .chip.more.lit, .chip.due, .d-flags .chip.smart.on):is(:hover, :active):not(:disabled) {
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--chip-color) 28%, #302B25);
+  background: oklch(from var(--chip-color) 0.42 min(c, 0.15) h);
+  border-color: transparent;
+}
+:root[data-theme="light"] .chip.personchip.off { opacity: 1; }
+:root[data-theme="light"] .chip.danger:not(.on):not(:disabled) { color: var(--danger); background: var(--error-soft); border-color: var(--danger); }
+:root[data-theme="light"] .filters .selact .chip.danger:not(:disabled):hover { color: var(--ivory); background: var(--danger); }
+
+/* Attached labels carry the task's actual categories, so they use solid colour. */
+:root[data-theme="light"] .row .tag {
+  --chip-color: var(--tag-color, var(--gold));
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--chip-color) 32%, #302B25);
+  background: oklch(from var(--chip-color) 0.45 min(c, 0.15) h);
+  border-color: transparent;
+}
+:root[data-theme="light"] .row .tag.person { --chip-color: var(--tag-color, var(--person)); }
+:root[data-theme="light"] :is(.row .tag.plain, .row .tag.more) { color: var(--text-secondary); background: var(--bg-field); border-color: #81776A; }
+
+/* Mirror tokens are behind the real input text. The single-line mirror must
+ * remain transparent; a tall field draws ink and its muted description itself.
+ */
+:root[data-theme="light"] .line-mirror .tok {
+  background: color-mix(in srgb, var(--tok-color, var(--gold)) 12%, var(--bg-field));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tok-color, var(--gold)) 12%, var(--bg-field));
+}
+:root[data-theme="light"] .line-mirror .tok.fresh { outline-color: var(--gold); }
+
+/* Solid action colours use ivory ink; chips above deliberately use dark ink. */
+:root[data-theme="light"] :is(.d-done, .d-review, .bc-btn.bc-yes, .w-go, .special:hover, .special.on) {
+  color: var(--on-gold);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+:root[data-theme="light"] :is(.d-done:hover, .d-review:hover:not(:disabled), .bc-btn.bc-yes:hover, .w-go:hover) { background: var(--gold-hover); border-color: var(--gold-hover); }
+:root[data-theme="light"] .w-go:active { background: var(--gold-pressed); }
+:root[data-theme="light"] .wbtn.close:hover { color: var(--ivory); background: var(--danger); }
+:root[data-theme="light"] .f-icon.danger:hover { color: var(--danger); }
+:root[data-theme="light"] .help-q { color: var(--text-primary); }
+:root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px var(--gold); }
+:root[data-theme="light"] :is(.help-q:hover, .help-q.on)::before { box-shadow: 0 0 0 2px var(--gold); }
+:root[data-theme="light"] .ab-maker-logo { background: #080B12; border-color: var(--gold); }
+:root[data-theme="light"] .scan-view { background: #080B12; }
+:root[data-theme="light"] .scan-fail { color: var(--text-primary); background: var(--bg-panel); }
+:root[data-theme="light"] .fx-chip { color: var(--on-gold); background: var(--gold); }
+
+/* Fixed shadows and scrims from dark.css, now warm and quieter. */
+:root[data-theme="light"] .modal-back { background: rgba(48, 43, 37, 0.32); }
+:root[data-theme="light"] :is(.name-pop, .help-note, .pick-pop, .tb-menu-pop) { box-shadow: 0 6px 18px rgba(48, 43, 37, 0.18); }
+@media (max-width: 760px) {
+  :root[data-theme="light"] .lists.open { box-shadow: 4px 0 16px rgba(48, 43, 37, 0.18); }
+}
+:root[data-theme="light"] .decide-ask { background: color-mix(in srgb, var(--bg-panel) 96%, transparent); }
+:root[data-theme="light"] .dside mark { color: var(--text-primary); background: #FCE7AC; }
+:root[data-theme="light"] .dchip { color: var(--text-secondary); background: var(--bg-field); }
+:root[data-theme="light"] .dchip.hit { color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--gold); }
+:root[data-theme="light"] .welcome { background: radial-gradient(120% 70% at 50% 0%, #FCE7AC 0%, var(--bg-app) 62%); }
+:root[data-theme="light"] .w-logo { box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent), 0 6px 22px rgba(120, 90, 0, 0.18); }
+
+/* Row and bulk action borders are solid, never washed out by alpha. */
+:root[data-theme="light"] :is(.act.ok, .bulk-btn.ok) { color: var(--done); border-color: var(--done); background: var(--ok-soft); }
+:root[data-theme="light"] :is(.act.ok:hover, .bulk-btn.ok:hover) { background: #D2E6D6; }
+:root[data-theme="light"] :is(.act.del, .bulk-btn.bad) { color: var(--danger); border-color: var(--danger); background: var(--error-soft); }
+:root[data-theme="light"] :is(.act.del:hover, .bulk-btn.bad:hover) { background: #F4DCE2; }
+:root[data-theme="light"] .fx-tick { stroke: var(--done); }
+/* Preserve each confetti piece's inline hue and existing motion, but give ivory
+ * pieces an ink edge so they remain visible on paper. No background override. */
+:root[data-theme="light"] :is(.confetti, .eod-bit) { box-shadow: inset 0 0 0 1px rgba(48, 43, 37, 0.35); }
+
+/* Focus is an outline or a shadow, never a border-width change. The ivory
+ * inner ring on filled actions keeps the ink ring visible against dark gold.
+ */
+:root[data-theme="light"] :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow input, #line):focus { border-color: var(--gold); }
+:root[data-theme="light"] #line:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+:root[data-theme="light"] :is(.d-review, .w-go):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ivory);
+}
+:root[data-theme="light"] .row-hit:focus-visible { outline-offset: -2px; }
+:root[data-theme="light"] input[type="checkbox"]:disabled { opacity: 1; background: var(--bg-field); border-color: var(--text-disabled); }
+:root[data-theme="light"] input[type="checkbox"]:disabled:checked { background: var(--text-disabled); }
+:root[data-theme="light"] input[type="checkbox"]:disabled:indeterminate { background: var(--text-disabled); }
+
+/* Native selection, caret and scrollbars, also in Spark's separate popup. */
+:root[data-theme="light"]::selection,
+:root[data-theme="light"] ::selection { color: var(--ivory); background: var(--vermilion); }
+:root[data-theme="light"] :is(textarea#line, .line-mirror)::selection { color: var(--ivory); background: var(--vermilion); }
+:root[data-theme="light"]::-webkit-scrollbar,
+:root[data-theme="light"] ::-webkit-scrollbar,
+:root[data-theme="light"]::-webkit-scrollbar-track,
+:root[data-theme="light"] ::-webkit-scrollbar-track { background: var(--scroll-track); }
+:root[data-theme="light"]::-webkit-scrollbar-thumb,
+:root[data-theme="light"] ::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); border-color: var(--scroll-track); }
+:root[data-theme="light"]::-webkit-scrollbar-thumb:hover,
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
+:root[data-theme="light"]::-webkit-scrollbar-corner,
+:root[data-theme="light"] ::-webkit-scrollbar-corner { background: var(--scroll-track); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] { --fade: 0ms; }
+}
+
+/* Dark navigation anchor above the paper workspace. Local literals deliberately
+ * leave global gold/ink aliases suitable for the light content underneath. */
+:root[data-theme="light"] .titlebar { background: #302B25; border-color: #302B25; color: #FFF8E8; }
+:root[data-theme="light"] .titlebar :is(.tb-name, .brand, .tb-btn.on, .wbtn.on) { color: #FFC94D; }
+:root[data-theme="light"] .titlebar :is(.tb-btn, .wbtn) { color: #DFD6C7; }
+:root[data-theme="light"] .titlebar .tb-btn.on { color: #FFC94D; }
+:root[data-theme="light"] .titlebar :is(.tb-btn:hover, .wbtn:hover) { color: #FFF8E8; background: #494036; }
+:root[data-theme="light"] .titlebar .grip { --dot: #B8AC9A; }
+:root[data-theme="light"] .titlebar .grip:hover { --dot: #FFF8E8; }
+:root[data-theme="light"] .titlebar :focus-visible { outline-color: #FFC94D; }
+:root[data-theme="light"] .titlebar .wbtn.close:hover { color: #FFF8E8; background: #A52D43; }
+:root[data-theme="light"] .titlebar .help-q { color: #302B25; }
+:root[data-theme="light"] .list.on { color: #FFF8E8; background: #963524; }
+:root[data-theme="light"] .f-row.on { background: #963524; }
+:root[data-theme="light"] .f-row.on :is(.f-name, .f-open, .f-glyph, .f-icon, .f-hide) { color: #FFF8E8; }
+:root[data-theme="light"] :is(.row, .bc-btn, .dside, .recv-item, .count-box) { border-color: #B8AC9A; }
+:root[data-theme="light"] .row.sel { border-color: var(--vermilion); }
+:root[data-theme="light"] .chip:not(.on):not(.lit):not(.due):not(:disabled) {
+  color: #302B25;
+  color: oklch(from var(--chip-color) 0.38 min(c, 0.1) h);
+  border-color: #625B51;
 }
