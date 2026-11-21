@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api, type DbInfo } from "./lib/api";
   import { importFiles } from "./lib/drop";
+  import Protection from "./Protection.svelte";
 
   let { onimported, backup = null }: { onimported: (message: string) => void; backup?: string | null } = $props();
 
@@ -70,6 +71,7 @@
         <button type="button" class="chip" disabled={busy} onclick={() => run(api.databaseCreate)}>Create new…</button>
         <button type="button" class="chip" disabled={busy || info?.read_only} onclick={() => run(api.databaseMove)}>Move to…</button>
       </div>
+      <Protection />
       <h2 class="brief-h">Entries</h2>
       <div class="db-actions">
         <button type="button" class="chip" disabled={busy} title="Import a .txt or .csv file (or drop it on the window)" onclick={() => picker.click()}>Import…</button>

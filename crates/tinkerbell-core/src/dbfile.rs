@@ -160,6 +160,11 @@ pub fn move_to(current: &Db, dest: &Path) -> Result<Db> {
             "This database is newer than TinkerBell. Update TinkerBell before moving it.".into(),
         ));
     }
+    if current.is_encrypted() {
+        return Err(DbError::File(
+            "Turn protection off before moving the database.".into(),
+        ));
+    }
     match inspect(dest)? {
         FileKind::Missing | FileKind::Empty => {}
         _ => {
