@@ -109,12 +109,14 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - Rotating automatic backups of the database (daily, keep last 14).
 - Database stays on local disk, never in a synced folder.
+- **Protection** (optional, off by default, Settings, Database): the database file is encrypted (SQLCipher). It opens with the Windows login (no typing) or a password asked at start. A recovery key, shown once at setup, opens it if the password is lost. Nobody can open the file without one of the three; there is no back door.
+- Turning protection on deletes old unprotected backups on request; new backups of a protected database are encrypted too. Moving a protected database is not offered: turn protection off first.
 
 ## 11. Scope by version
 
 - **v1**: capture bar, main window, tags and folders, statuses and handing off, snooze and Review list, saved views, morning brief, privacy blur and hide from capture, backups, text/CSV import and export, drop file import.
 - **v1.1**: Skins. (Phone capture, Pocket Spark, is already built: `phone-capture.md`.)
-- **v2**: password at start with an encrypted database. More import sources.
+- **v2**: encrypted database with password or Windows login and a recovery key (V2, built). More import sources.
 
 ## 12. Non-goals
 

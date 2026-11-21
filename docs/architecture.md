@@ -10,7 +10,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 - **App shell**: Tauri 2. Standalone native windows; only TinkerBell has a taskbar entry (Spark and the popups are hidden from it). Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
 - **Settings**: all in the database, table `settings` (migration 002), one text row per key, loaded at startup (`Db::settings`, `set_setting`, `tinkerbell-core::prefs`). Keys: `hotkey` (default `Super+Y`), `theme` (only `dark` until skins in v1.1; old `light` and `system` values read as dark), `hide_spark` and `hide_main` (eye buttons, default off), `autostart` (off), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `holiday_state` (`SN`; two-letter state code), `welcome_done` (flag, off; set by the welcome popup's button), `window_state` (JSON). Bad or missing values fall back to the default. The old `tinkerbell.toml` and `data/window-state.json` are read once on the first start after the upgrade to seed an empty table (`hide_from_capture` there sets both eyes); the toml is then unused and a broken one is kept as `.broken`. The one exception is the database path: it cannot live in the database it names, so it stays in `tinkerbell.toml` next to the exe as `database` (empty: `data/tinkerbell.db`; relative to the exe's folder or absolute; written by the Database block of Settings). The Settings view (N14, `ui/src/Settings.svelte`) edits all of them except the database path, which the Database block of Settings (`ui/src/Database.svelte`) changes through file dialogs. Number settings have ranges (`prefs::number_range`); the core refuses values outside them. Commands: `settings_view` and `set_setting` (core API, refresh the live review rules), `set_theme`, `set_hotkey` (keeps the old hotkey when the new one is refused) and `last_backup` (shell). Public holidays (`tinkerbell-core::holidays`, Germany, 16 states) are computed from fixed dates and Easter; the command `holiday_hint(date)` returns the holiday plus the nearest free working days before and after, or null.
 - **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
-- **Database**: SQLite via `rusqlite` with the `bundled` feature (compiled in, no DLL). v2 swaps to SQLCipher for encryption.
+- **Database**: SQLite via `rusqlite` with SQLCipher (`bundled-sqlcipher-vendored-openssl`, compiled in, no DLL). A plain file opens as before; encryption is optional (§6c).
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
 - **Global hotkey and tray**: Tauri plugin `global-shortcut` and the Tauri tray icon.
 - **IDs**: INTEGER primary keys (SQLite rowid). Imports de-duplicate by `import_item`, not by id.
@@ -108,6 +108,16 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 - **Version shown** in About and in the window title of the main window. The version is the shared counter of `VERSION-DESKTOP` and `VERSION-ANDROID` (rule in `docs/android-app.md`, script `tools/next-version.sh`); the schema version is separate from the app version.
 - **Release notes** per released version in `CHANGELOG.md` (one short block each), so a friend jumping v8 to v12 sees everything in between.
 
+## 6c. Protection (encryption)
+
+Core module `crypt.rs`. Key wrapping: a random 32-byte data key encrypts the database (SQLCipher raw key). `tinkerbell.keys` (JSON, next to the database) holds that key wrapped with XChaCha20-Poly1305: once under the password (Argon2id) or Windows login (DPAPI, `CryptProtectData`), and always once under the recovery key (24 letters, 120 bits). Changing the password rewrites only the keys file.
+
+- A file counts as encrypted when its first 16 bytes are not the plain SQLite header. `Db::open` on such a file returns `Locked`; `Db::open_keyed` opens it. `Db` keeps its key so `backup_to` writes encrypted copies.
+- `enable` and `disable` export through `sqlcipher_export` to a side file, check table counts, write the keys file, then rename over the database. The Db must be closed first (the app swaps in an empty stand-in while it runs).
+- Start: Windows mode unlocks by itself. Otherwise `setup` parks the start in `Pending`, opens only the `unlock` window (no hotkey, tray or main windows) and `unlock_start` finishes the start after a correct password or recovery key. A wrong try waits 1 s; there is no lockout.
+- The keys file is not secret on its own. Lose it and the password and recovery key no longer help, so backups of the database should be kept with it.
+- Windows login mode uses DPAPI (Windows only, not run in this workspace). Daily backups of a protected database are encrypted.
+
 ## 7. Risks
 
 - Bar window focus and always-on-top quirks on Windows: covered by spike S0.
@@ -138,5 +148,4 @@ Goal: an agent can run the app, test it and screenshot it without Gunther. Steps
 Built chunks and their goals are in the Note column of `docs/tracker.md`. Still open:
 
 - **Skins pass** (v1.1): Light and System themes come back with skins.
-- **SQLCipher password** (v2): encrypted database, password at start.
 - **More import sources** (v2).
