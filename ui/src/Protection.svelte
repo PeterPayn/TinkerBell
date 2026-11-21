@@ -3,6 +3,8 @@
   import { api, type ProtectMode, type ProtectionInfo } from "./lib/api";
 
   // Optional database encryption (V2): off, Windows login or password; a recovery key opens it if the password is lost.
+  // `first`: the first-start question in the Welcome popup (no heading; "Not now" leaves; `onfinished` fires when done).
+  let { first = false, onfinished }: { first?: boolean; onfinished?: () => void } = $props();
   let info = $state<ProtectionInfo | null>(null);
   let form = $state<"" | "enable-password" | "new-password" | "turn-off">("");
   let pw = $state("");
@@ -72,11 +74,12 @@
       const n = await api.removePlainBackups();
       return n ? `Protected. ${n} old unprotected backup${n === 1 ? "" : "s"} deleted.` : "Protected.";
     });
+    if (!failed) onfinished?.();
   }
 </script>
 
 <div data-help="protection">
-  <h2 class="brief-h">Protection</h2>
+  {#if !first}<h2 class="brief-h">Protection</h2>{/if}
   {#if recovery}
     <p class="d-note">Your recovery key. It opens the database if you forget the password. Print it or save it somewhere safe. It is shown only once.</p>
     <p class="db-path recovery-key">{recovery}</p>
@@ -89,7 +92,11 @@
     </div>
   {:else if info}
     {#if info.protection === "off"}
-      <p class="d-note">The database file is readable by anyone who gets it. Turn protection on to encrypt it.</p>
+      <p class="d-note">
+        {first
+          ? "Encrypt your to-dos so nobody can read the file without your Windows login or a password. You can switch it on or off later in Settings, Database, in both directions."
+          : "The database file is readable by anyone who gets it. Turn protection on to encrypt it."}
+      </p>
       {#if form === "enable-password"}
         <div class="lock-form">
           <input class="lock-input" type="password" autocomplete="new-password" placeholder="Password" bind:value={pw} aria-label="Password" />
@@ -106,6 +113,7 @@
             <button type="button" class="chip" disabled={busy} onclick={() => enable("windows")}>Protect with Windows login</button>
           {/if}
           <button type="button" class="chip" disabled={busy} onclick={() => (form = "enable-password")}>Protect with a password…</button>
+          {#if first}<button type="button" class="chip on" disabled={busy} onclick={() => onfinished?.()}>Not now</button>{/if}
         </div>
       {/if}
     {:else}

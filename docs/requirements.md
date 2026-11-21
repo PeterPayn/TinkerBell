@@ -110,6 +110,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Rotating automatic backups of the database (daily, keep last 14).
 - Database stays on local disk, never in a synced folder.
 - **Protection** (optional, off by default, Settings, Database): the database file is encrypted (SQLCipher). It opens with the Windows login (no typing) or a password asked at start. A recovery key, shown once at setup, opens it if the password is lost. Nobody can open the file without one of the three; there is no back door.
+- First start on a new database asks once whether to protect it ("Not now" is the default). Switching later works both ways in Settings.
 - Turning protection on deletes old unprotected backups on request; new backups of a protected database are encrypted too. Moving a protected database is not offered: turn protection off first.
 
 ## 11. Scope by version
