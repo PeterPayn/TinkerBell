@@ -1,0 +1,20 @@
+TinkerBell 🧚 The little companion app that makes sure you never forget your stuff again. Free, and going open source.
+
+• Fully offline: no cloud, no account, no install, local files only
+• Portable and tiny: one lightweight file, runs from anywhere
+
+Something pops into your head? Press Win+Y, type it, hit Enter. Saved, and you never left your work program. All keyboard, takes only a moment.
+
+• Capture: one line, with optional #tags, +people and a due date
+• Start of day: morning brief with what is due, overdue and left untouched
+• End of day: review the day, confetti for what you finished
+• Reminders: snooze by workdays, repeating items, "waiting for Tony" tracking
+• Find it: search, filter by tag and person, important items on top
+• Private: hide it from screen capture and screen sharing, blur private entries
+• Protection: optional password or Windows login, with a recovery key
+• Phone companion (optional, fully functional): capture on your phone, transfer by QR code. Air-gapped
+• Add entries to your calendar, import export functions
+• Seamless updates, your data is kept
+
+Want a copy? Tell me.
+PeterPain Studios - Gunther Berthold

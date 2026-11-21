@@ -18,6 +18,8 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 11 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
-| `recipes/marketing.md` | 7 | Pitch and demo pictures for Signal/WhatsApp: vision, pitch rules, demo-data rules, quality rules, commands. |
+| `recipes/marketing.md` | 9 | Pitch and demo pictures for Signal/WhatsApp: vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (Pocket Spark) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
+
+| `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |
