@@ -15,14 +15,14 @@
       var m = t.theme || "dark";
       var dark = m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#17181a" : "#302b25");
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#17181a" : "#fcfaf4");
     } catch (e) {}
   </script>
 </head>
 <body>
   <header>
     <span class="hspace"></span>
-    <div class="brand"><img class="logo" src="icon-192.png" width="32" height="32" alt=""><h1>Pocket Spark</h1></div>
+    <div class="brand"><span class="logo-mark"><img class="logo" src="icon-192.png" width="32" height="32" alt=""></span><h1>Pocket Spark</h1></div>
     <button id="clear-sent" type="button" class="chip" disabled></button>
     <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">&#9776;</button>
   </header>
@@ -173,7 +173,7 @@
     <div class="card page about">
       <div class="ab-kicker">About</div>
       <div class="ab-top">
-        <img class="ab-logo" src="icon-192.png" width="64" height="64" alt="">
+        <span class="logo-mark about-mark"><img class="ab-logo" src="icon-192.png" width="64" height="64" alt=""></span>
         <div><h2>Pocket Spark</h2><div class="ab-sub">Faster than forgetting.</div></div>
       </div>
       <div class="ab-maker">

@@ -1606,7 +1606,7 @@ function applyTheme() {
   const t = state.settings.theme;
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#17181a" : "#302b25");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#17181a" : "#fcfaf4");
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
