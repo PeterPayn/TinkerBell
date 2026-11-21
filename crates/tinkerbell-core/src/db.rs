@@ -74,6 +74,12 @@ pub enum DbError {
     /// A database file that cannot be used for what the user asked (N6).
     #[error("{0}")]
     File(String),
+    /// The file is encrypted and no key was given (V2).
+    #[error("the database is locked")]
+    Locked,
+    /// The password, recovery key or Windows login did not open the database (V2).
+    #[error("wrong password or recovery key")]
+    WrongKey,
 }
 
 pub type Result<T> = std::result::Result<T, DbError>;
@@ -86,6 +92,8 @@ pub struct Db {
     pub(crate) rules: std::cell::Cell<crate::review::Rules>,
     /// Local time zone, seconds east of UTC. The shell and the UI pass it in; core has no zone database.
     local_offset: std::cell::Cell<i32>,
+    /// Key of an encrypted database (V2); copies made by `backup_to` use it too.
+    key: Option<crate::crypt::Key>,
 }
 
 fn system_now() -> i64 {
@@ -166,26 +174,40 @@ impl Db {
     ///
     /// Older file: backup, then migrate. Newer file: read-only.
     pub fn open(path: &Path) -> Result<Db> {
+        Db::open_keyed(path, None)
+    }
+
+    /// Like `open`, for a file that may be encrypted (V2). An encrypted file without a key is `Locked`.
+    pub fn open_keyed(path: &Path, key: Option<&crate::crypt::Key>) -> Result<Db> {
         let existing = path.exists();
+        if existing && key.is_none() && crate::crypt::is_encrypted(path) {
+            return Err(DbError::Locked);
+        }
+        let connect = |flags: OpenFlags| -> Result<Connection> {
+            let conn = Connection::open_with_flags(path, flags)?;
+            crate::crypt::apply_key(&conn, key)?;
+            Ok(conn)
+        };
         if existing {
-            let probe = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            let probe = connect(OpenFlags::SQLITE_OPEN_READ_ONLY)?;
             let version = read_version(&probe)?;
             drop(probe);
             if version > SCHEMA_VERSION {
-                let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                let conn = connect(OpenFlags::SQLITE_OPEN_READ_ONLY)?;
                 return Ok(Db {
                     conn,
                     read_only: true,
                     clock: Box::new(system_now),
                     rules: Default::default(),
                     local_offset: Default::default(),
+                    key: key.cloned(),
                 });
             }
             if version > 0 && version < SCHEMA_VERSION {
                 backup_before_upgrade(path, version)?;
             }
         }
-        let mut conn = Connection::open(path)?;
+        let mut conn = connect(OpenFlags::default())?;
         let version = read_version(&conn)?;
         if version < SCHEMA_VERSION {
             run_migrations(&mut conn, version)?;
@@ -196,6 +218,7 @@ impl Db {
             clock: Box::new(system_now),
             rules: Default::default(),
             local_offset: Default::default(),
+            key: key.cloned(),
         };
         // N7: default colors for top-level tags that have none (own colors stay).
         db.assign_missing_colors()?;
@@ -203,6 +226,11 @@ impl Db {
         db.rechoose_duplicate_colors_once()?;
         db.assign_missing_person_colors()?;
         Ok(db)
+    }
+
+    /// True when this database is encrypted (V2).
+    pub fn is_encrypted(&self) -> bool {
+        self.key.is_some()
     }
 
     /// Fresh in-memory database at the current version (tests).
@@ -215,6 +243,7 @@ impl Db {
             clock: Box::new(system_now),
             rules: Default::default(),
             local_offset: Default::default(),
+            key: None,
         })
     }
 
@@ -232,11 +261,12 @@ impl Db {
     pub fn backup_to(&self, dest: &Path) -> Result<()> {
         let tmp = dest.with_extension("db.part");
         let _ = std::fs::remove_file(&tmp);
-        self.conn.backup(
-            rusqlite::MAIN_DB,
-            &tmp,
-            None::<fn(rusqlite::backup::Progress)>,
-        )?;
+        {
+            let mut copy = Connection::open(&tmp)?;
+            crate::crypt::apply_key(&copy, self.key.as_ref())?;
+            let backup = rusqlite::backup::Backup::new(&self.conn, &mut copy)?;
+            backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
+        }
         std::fs::rename(&tmp, dest)?;
         Ok(())
     }

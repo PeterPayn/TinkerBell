@@ -772,3 +772,16 @@ textarea#line::placeholder { color: var(--muted); }
 .rows .row-check { opacity: 0; transition: opacity 110ms ease; }
 .rows .row:hover .row-check, .rows .row:focus-within .row-check, .rows .row.acts .row-check, .rows .row-check:checked, .rows.any-ticked .row-check { opacity: 1; }
 @media (hover: none) { .rows .row-check { opacity: 1; } }
+
+/* Protection (V2) and the unlock window */
+.lock-input { font: inherit; font-size: 13px; padding: 6px 10px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; width: 100%; box-sizing: border-box; }
+.lock-input:focus { outline: none; border-color: var(--accent); }
+.lock-input.mono, .recovery-key { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.05em; }
+.lock-form { display: flex; flex-direction: column; gap: 8px; max-width: 320px; margin: 8px 0 0; }
+.lock-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--fg); }
+.recovery-key { font-size: 15px; user-select: text; }
+html:has(.unlock), body:has(.unlock) { overflow: hidden; }
+.unlock { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 32px; color: var(--fg); background: var(--bg); border: 1px solid var(--border-default); user-select: none; }
+.unlock h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.unlock form { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.unlock label { font-size: 12px; color: var(--muted); }

@@ -190,6 +190,7 @@
         "Database is the last block in Settings. It shows where your data lives, and lets you pick another file.",
         "Open another uses an existing TinkerBell database. Create new starts an empty one.",
         "Move to copies the database, checks the copy and switches to it. The old file stays; delete it yourself.",
+        "Protection (also in Database) encrypts the file. Choose the Windows login (nothing to type) or a password. TinkerBell shows a recovery key once: print it or save it. If you forget the password, the recovery key opens the database. Without both, nobody can open it, not even us.",
         "If the file cannot be found at start (a USB stick that is not plugged in), TinkerBell asks you to choose or create one. It never starts a new empty database in silence.",
       ],
     },
