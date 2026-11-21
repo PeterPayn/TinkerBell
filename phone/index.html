@@ -15,6 +15,7 @@
       var m = t.theme || "dark";
       var dark = m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#17181a" : "#302b25");
     } catch (e) {}
   </script>
 </head>
@@ -209,9 +210,9 @@
       <h2>Settings</h2>
       <h3>Look</h3>
       <div id="st-theme" class="seg" role="group" aria-label="Theme">
-        <button type="button" data-theme="system">System</button>
         <button type="button" data-theme="dark">Dark</button>
         <button type="button" data-theme="light">Light</button>
+        <button type="button" data-theme="system">System</button>
       </div>
       <h3>Feel</h3>
       <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>

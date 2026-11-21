@@ -178,3 +178,7 @@ Every phone line and every changed PC task carries the time of its last change. 
 - A new scan or send clears the old result, so a stale green box is never on screen.
 - Laptop: the Phone tab is a screen (see `ui-ux.md`). After a scan it lists the received tasks under the box.
 - The tag phone lines carry is `FromPhone` (was `PhoneDrop`; migration 016 renames or merges).
+
+## Appearance
+
+Pocket Spark offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light mode has warm paper content and a dark navigation header. Theme choices do not transfer with tasks.
