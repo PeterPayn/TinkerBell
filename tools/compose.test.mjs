@@ -1,7 +1,7 @@
 // Pocket Spark entry sheet: slots, remembered tags, tokens. Run: node --test tools/compose.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { namesIn, pickSlots, swapIn, withTokens, dueWord, usable, isTopic } from "../phone/compose.js";
+import { namesIn, pickSlots, swapIn, withTokens, dueWord, parseDue, dueOfText, usable, isTopic } from "../phone/compose.js";
 
 test("names in a line: as typed, once each, smart and due words left out", () => {
   assert.deepEqual(namesIn("milk #Shopping #shopping #due:fri #important #private +Ivan", "#"), ["Shopping"]);
@@ -38,16 +38,56 @@ test("a name from the All list takes the last unselected slot, others stay", () 
   assert.deepEqual(swapIn(["A"], "B", [], 5), ["A", "B"]);
 });
 
-test("the saved line carries the sheet's tags, people and due word, without doubles", () => {
-  assert.equal(withTokens("milk", { tags: ["Shopping", "Personal"] }), "milk #Shopping #Personal");
-  assert.equal(withTokens("milk #shopping", { tags: ["Shopping"] }), "milk #shopping", "typed tag counts once");
-  assert.equal(withTokens("call", { persons: ["Ivan"], due: "tomorrow" }), "call +Ivan #due:tomorrow");
-  assert.equal(withTokens("call #due:fri", { due: "today" }), "call #due:fri", "a typed due word wins");
-  assert.equal(withTokens("x", { tags: ["bad name", "due:fri"] }), "x", "unusable names are skipped");
-  assert.equal(withTokens("  x  ", {}), "x");
+const SAT = "2026-11-21"; // a Saturday
+
+test("the saved line carries the sheet's tags, people and due day, without doubles", () => {
+  assert.equal(withTokens("milk", { tags: ["Shopping", "Personal"], today: SAT }), "milk #Shopping #Personal");
+  assert.equal(withTokens("milk #shopping", { tags: ["Shopping"], today: SAT }), "milk #shopping", "typed tag counts once");
+  assert.equal(withTokens("call", { persons: ["Ivan"], due: "tomorrow", today: SAT }), "call +Ivan #due:2026-11-22");
+  assert.equal(withTokens("call #due:2026-12-01", { due: "today", today: SAT }), "call #due:2026-12-01", "a typed due word wins");
+  assert.equal(withTokens("x", { tags: ["bad name", "due:fri"], today: SAT }), "x", "unusable names are skipped");
+  assert.equal(withTokens("  x  ", { today: SAT }), "x");
 });
 
-test("due words: only real choices", () => {
+test("smart chips: important and private, once", () => {
+  assert.equal(withTokens("a", { important: true, isPrivate: true, today: SAT }), "a #important #private");
+  assert.equal(withTokens("a #Important", { important: true, today: SAT }), "a #Important");
+  assert.equal(withTokens("a", { today: SAT }), "a");
+});
+
+test("a typed due word is saved as the date it meant on the day of typing", () => {
+  assert.equal(withTokens("pay #due:tomorrow", { today: SAT }), "pay #due:2026-11-22");
+  assert.equal(withTokens("pay #due:nextfri", { today: SAT }), "pay #due:2026-11-27");
+  assert.equal(withTokens("pay #due:nonsense", { today: SAT }), "pay #due:nonsense", "unknown words stay as typed");
+});
+
+test("due grammar matches the PC (2026-11-21 is a Saturday)", () => {
+  const d = (s) => parseDue(s, SAT);
+  assert.equal(d("today"), "2026-11-21");
+  assert.equal(d("tomorrow"), "2026-11-22");
+  assert.equal(d("mon"), "2026-11-23", "next Monday, never today");
+  assert.equal(d("Saturday"), "2026-11-28", "a weekday is never today");
+  assert.equal(d("nextfri"), "2026-11-27");
+  assert.equal(d("next fri"), "2026-11-27");
+  assert.equal(d("nextweek"), "2026-11-23");
+  assert.equal(d("2w"), "2026-12-05");
+  assert.equal(d("in 3 days"), "2026-11-24");
+  assert.equal(d("1m"), "2026-12-21");
+  assert.equal(d("2026-12-24"), "2026-12-24");
+  assert.equal(d("2026-02-30"), null);
+  assert.equal(d("1234d"), null, "at most 3 digits");
+  assert.equal(d("soon"), null);
+  assert.equal(parseDue("1m", "2026-01-31"), "2026-02-28", "a short month clamps");
+  assert.equal(parseDue("nextmon", "2026-11-23"), "2026-11-30", "from a Monday, the Monday of next week");
+});
+
+test("the due date of a line", () => {
+  assert.equal(dueOfText("a #due:2026-12-01 b", SAT), "2026-12-01");
+  assert.equal(dueOfText("a #due:fri", SAT), "2026-11-27");
+  assert.equal(dueOfText("a", SAT), "");
+});
+
+test("due chips: only real choices", () => {
   assert.equal(dueWord("today"), "today");
   assert.equal(dueWord("mon"), "mon");
   assert.equal(dueWord("2026-11-24"), "2026-11-24");
