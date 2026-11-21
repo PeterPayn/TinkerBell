@@ -369,38 +369,38 @@ li.peeking { transition: transform .35s ease; }
 .cchip.pick.on { color: var(--on-gold); text-shadow: none; }
 
 /* Pocket Spark parity with the approved desktop palettes. Geometry is unchanged. */
-:root[data-theme="light"] {
-  --bg: #F7F3EA; --panel: #F3EEE5; --card: #EFE8DC; --field: #FAF7F0;
+ :root[data-theme="light"] {
+  --bg: #FCFAF4; --panel: #F1EEE6; --card: #FFFDF7; --field: #FFFDF7;
   --line: #81776A; --text: #302B25; --muted: #625B51;
-  --gold: #785A00; --on-gold: #FFF8E8; --vermilion: #A83E2C;
-  --accent: #785A00; --ok: #356B40; --blue: #245F9C; --orange: #9D4706; --grey: #73577D;
+  --gold: #FFC94D; --on-gold: #302B25; --vermilion: #A83E2C;
+  --accent: #302B25; --ok: #356B40; --blue: #245F9C; --orange: #9D4706; --grey: #73577D;
   --ok-bg: #DFF0E3; --drop-bg: #FFECC4;
   color-scheme: light;
 }
-:root[data-theme="light"] header { color: #FFF8E8; background: #302B25; border-color: #302B25; }
-:root[data-theme="light"] header h1 { color: #FFC94D; }
-:root[data-theme="light"] header button { color: #FFF8E8; background: #494036; }
-:root[data-theme="light"] header button:focus-visible { outline-color: #FFC94D; }
-:root[data-theme="light"] li { border-color: #B8AC9A; }
+:root[data-theme="light"] header { background: var(--bg); color: var(--text); border-color: transparent; }
+:root[data-theme="light"] header h1 { color: var(--text); font-weight: 600; }
+:root[data-theme="light"] header #menu-btn { color: var(--text); background: transparent; border: 0; }
+:root[data-theme="light"] li { border-color: #C8C3B9; }
 :root[data-theme="light"] .overlay { background: rgba(48, 43, 37, 0.32); }
 :root[data-theme="light"] :is(#c-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
-:root[data-theme="light"] :is(#act-body button.primary, .seg button.on) { color: var(--on-gold); background: var(--gold); }
-:root[data-theme="light"] .drawer button.item.on { color: #FFF8E8; background: #963524; border-color: #963524; }
+:root[data-theme="light"] :is(.drawer button.item.on, #act-body button.primary) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
+:root[data-theme="light"] .seg button.on { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] :is(.cchip, .cchip.smart) {
   color: #302B25;
   color: oklch(from var(--c, var(--gold)) 0.38 min(c, 0.1) h);
   background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--field));
-  border-color: #625B51;
-  text-shadow: none;
+  border-color: #81776A; text-shadow: none;
 }
 :root[data-theme="light"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .cchip.all.lit, .tok[style*="--c"], .tok.person[style*="--c"]) {
   color: #FFF8E8;
   background: color-mix(in srgb, var(--c, var(--gold)) 32%, #302B25);
   background: oklch(from var(--c, var(--gold)) 0.45 min(c, 0.15) h);
-  border-color: transparent;
-  text-shadow: none;
-  box-shadow: none;
+  border-color: transparent; text-shadow: none; box-shadow: none;
 }
+:root[data-theme="light"] :is(.cchip.pick, .cchip.all, .c-badge) { color: #625B51; background: #EEEAE3; border-color: #81776A; }
+:root[data-theme="light"] :is(.cchip.pick.on, .cchip.all.lit) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
+:root[data-theme="light"] .c-badge.has { color: #302B25; background: #FFC94D; border-color: #785A00; }
+:root[data-theme="light"] :is(.cchip.on[style*="#ffc94d" i], .tok[style*="#ffc94d" i], .tok.person[style*="#ffc94d" i]) { color: #302B25; background: #FFC94D; border-color: transparent; }
 :root[data-theme="light"] .tok.meta { color: var(--muted); background: var(--field); border-color: var(--line); }
 :root[data-theme="light"] :is(#mirror .mk, #mirror .mk.person) {
   background: color-mix(in srgb, var(--c, var(--gold)) 15%, var(--field));
@@ -426,3 +426,18 @@ li.peeking { transition: transform .35s ease; }
 }
 :root[data-theme="dark"] .tok.meta { color: var(--muted); background: none; border-color: var(--line); }
 :root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
+
+/* E: one quiet header, text navigation and stable, thin chip boundaries. */
+header .hspace { display: none; }
+header .brand { justify-content: flex-start; gap: 10px; }
+#filters { gap: 0; border-bottom: 1px solid var(--line); }
+#filters .tab, #filters #f-more { color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
+:root[data-theme="light"] #filters { background: var(--bg); border-bottom-color: #D4D0C6; }
+:root[data-theme="light"] #filters .tab.on { color: #963524; background: transparent; border-bottom-color: #A83E2C; }
+:root[data-theme="dark"] #filters .tab.on { color: #FFC94D; background: transparent; border-bottom-color: #FFC94D; }
+#filters #f-more.active { color: var(--text); border-bottom-color: var(--text); }
+.cchip { border-left-width: 1px; }
+.logo-mark { display: contents; }
+:root[data-theme="light"] .logo-mark { display: inline-block; position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border: 1.5px solid #302B25; border-radius: 50%; background: #FFF8E8; }
+:root[data-theme="light"] .logo-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; }
+:root[data-theme="light"] .logo-mark.about-mark { width: 64px; height: 64px; }

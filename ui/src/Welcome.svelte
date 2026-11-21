@@ -47,7 +47,7 @@
 <main class="welcome" class:leaving>
   <div class="w-drag" data-tauri-drag-region></div>
   <header class="w-head" data-tauri-drag-region>
-    <img class="w-logo" src={logo} alt="" width="84" height="84" draggable="false" data-tauri-drag-region />
+    <span class="theme-mark mark-84" data-tauri-drag-region><img class="w-logo" src={logo} alt="" width="84" height="84" draggable="false" data-tauri-drag-region /></span>
     {#if step === "protect"}
       <h1 data-tauri-drag-region>Lock your to-dos?</h1>
       <p data-tauri-drag-region>One question before we start.</p>
