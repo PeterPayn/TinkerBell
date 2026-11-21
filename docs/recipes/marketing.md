@@ -50,6 +50,7 @@ PeterPain Studios
 Capture both Dark and Light using the same current source and demo scenarios. Keep the existing filenames below for Dark; append `-light` before `.png` for Light. Keep app styling in the theme files; never recolor a captured PNG.
 
 Within each theme, use this order:
+
 1. `tinkerbell-spark.png`: Spark mid-sentence, even mid-word, with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open. The text fits the story (Tony's assistant at work). The standalone screenshot needs no drawn cursor; the optional desktop composition adds one after the last typed letter.
 2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
 3. `tinkerbell-phone.png`: Pocket Spark on the phone. Rows use the full width, no source label on phone-made lines, no "New line" caption, logo and title centered in the header.
