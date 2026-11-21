@@ -119,9 +119,26 @@ The laptop is the system of record. The phone only carries entries.
 The transfer is one way. The phone cannot know the laptop got the lines.
 So the phone keeps them until the user confirms. Thanks to the duplicate check, sending again is always safe.
 
+## Entry sheet (P23)
+
+- Tapping the line (or the small **#** button next to it) opens the **sheet** above the line; it grows up and folds down when the list is tapped. While a line from the list is being edited the sheet stays closed.
+- Fixed slots, three rows: **5 tags** and an **All tags** button; **3 people** and an **All people** button; due chips **Today, Tomorrow, Monday, Date** (the date is picked with the phone's date picker). A chip only changes colour (off: dark and muted; on: its own colour, full). Chips show names, never `#` or `+`.
+- **Remembered:** the tags and people that are on stay on for every new line, also after the app is closed (`compose` in the page's local storage). The **#** button shows how many are on (`#2`), so a remembered tag is never silent. The due day is for one line only: it clears after Add.
+- Add saves the typed text plus the sheet's tags, people and due word as plain text (`milk #Shopping #Personal`). A tag typed in the line counts once and for that line only. The transfer format does not change.
+- **Slot order:** tags that are on, then tags used on the phone lately, then the PC's order from the last scan; people the same way. The order is fixed while the sheet is open and is worked out again the next time it opens. A name picked from an All list that is not in the slots takes the last slot that is not on. A hidden name that is on turns the button into a lit **+N more**.
+- **All lists** float above the sheet and move nothing. Tags A–Z, people most recent first. The field on top filters; when nothing matches it offers **Add "name"** (kept on the phone in `mine`). A tap on a name switches it on or off and the list stays open. A tap elsewhere in the footer closes the list; a tap outside the footer closes the sheet too.
+- **Tag pop:** after Add, the tags, people and due word of the new row, and the matching chips in the sheet, pop once (scale and a short glow; none with reduced motion).
+- Row chips (list and task view) show names without `#` and `+`; typed text keeps them.
+- Not on the phone: renaming, deleting, colours, pins (laptop only).
+
+## Swipe hint (P24)
+
+- The word and icon behind a swiped row show from 12 px of movement (green check right, orange drop left).
+- One **peek** after install: the first open row slides 64 px right, then left, then back. It runs once (`settings.hinted`); **Help, Show the swipe hint** replays it. Reduced motion skips it.
+
 ## Chunks
 
-P1–P16 in `tracker.md`. P10, P21 and P22 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
+P1–P16, P23 and P24 in `tracker.md`. P10, P21 and P22 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
 
 ## Open questions (numbered, with defaults)
 
