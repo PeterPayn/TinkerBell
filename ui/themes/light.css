@@ -9,26 +9,26 @@
   --radius: 10px;
   --act-gutter: 30px;
   --scroll-thumb: #81776A;
-  --scroll-thumb-hover: #785A00;
-  --scroll-track: #F7F3EA;
-  --bg-app: #F7F3EA;
-  --bg-sidebar: #E8E0D2;
-  --bg-panel: #F3EEE5;
-  --bg-card: #EFE8DC;
-  --bg-card-hover: #EBE2D4;
-  --bg-card-selected: #E7DCCB;
-  --bg-field: #FAF7F0;
-  --bg-control-hover: #EBE2D4;
-  --bg-control-pressed: #E7DCCB;
+  --scroll-thumb-hover: #302B25;
+  --scroll-track: #FCFAF4;
+  --bg-app: #FCFAF4;
+  --bg-sidebar: #F1EEE6;
+  --bg-panel: #F1EEE6;
+  --bg-card: #FFFDF7;
+  --bg-card-hover: #F3F0E8;
+  --bg-card-selected: #FBE9E3;
+  --bg-field: #FFFDF7;
+  --bg-control-hover: #EEEAE3;
+  --bg-control-pressed: #E4E0D8;
   --border-subtle: #D6CCBD;
-  --border-default: #B8AC9A;
+  --border-default: #C8C3B9;
   --border-control: #81776A;
   --text-primary: #302B25;
   --text-secondary: #625B51;
   --text-disabled: #665D52;
-  --gold: #785A00;
-  --gold-hover: #6D5100;
-  --gold-pressed: #604700;
+  --gold: #302B25;
+  --gold-hover: #17181A;
+  --gold-pressed: #080706;
   --on-gold: #FFF8E8;
   --vermilion: #A83E2C;
   --vermilion-hover: #963524;
@@ -38,23 +38,23 @@
   --status-waiting: #245F9C;
   --status-done: #356B40;
   --status-dropped: #73577D;
-  --status-due: #785A00;
+  --status-due: #963524;
   --status-overdue: #9D4706;
   --error: #A52D43;
   --error-soft: #FCEBEF;
   --ok: #356B40;
   --ok-soft: #DFF0E3;
   --tag-ink: #302B25;
-  --bg: #F7F3EA;
+  --bg: #FCFAF4;
   --fg: #302B25;
   --muted: #625B51;
-  --accent: #785A00;
+  --accent: #302B25;
   --line: #81776A;
   --line-soft: #D6CCBD;
-  --panel: #FAF7F0;
-  --hover: #EBE2D4;
-  --sunken: #F3EEE5;
-  --side: #E8E0D2;
+  --panel: #FFFDF7;
+  --hover: #EEEAE3;
+  --sunken: #F1EEE6;
+  --side: #F1EEE6;
   --on-accent: #FFF8E8;
   --ivory: #FFF8E8;
   --due: #9D4706;
@@ -264,25 +264,45 @@
   :root[data-theme="light"] { --fade: 0ms; }
 }
 
-/* Dark navigation anchor above the paper workspace. Local literals deliberately
- * leave global gold/ink aliases suitable for the light content underneath. */
-:root[data-theme="light"] .titlebar { background: #302B25; border-color: #302B25; color: #FFF8E8; }
-:root[data-theme="light"] .titlebar :is(.tb-name, .brand, .tb-btn.on, .wbtn.on) { color: #FFC94D; }
-:root[data-theme="light"] .titlebar :is(.tb-btn, .wbtn) { color: #DFD6C7; }
-:root[data-theme="light"] .titlebar .tb-btn.on { color: #FFC94D; }
-:root[data-theme="light"] .titlebar :is(.tb-btn:hover, .wbtn:hover) { color: #FFF8E8; background: #494036; }
-:root[data-theme="light"] .titlebar .grip { --dot: #B8AC9A; }
-:root[data-theme="light"] .titlebar .grip:hover { --dot: #FFF8E8; }
-:root[data-theme="light"] .titlebar :focus-visible { outline-color: #FFC94D; }
-:root[data-theme="light"] .titlebar .wbtn.close:hover { color: #FFF8E8; background: #A52D43; }
-:root[data-theme="light"] .titlebar .help-q { color: #302B25; }
-:root[data-theme="light"] .list.on { color: #FFF8E8; background: #963524; }
-:root[data-theme="light"] .f-row.on { background: #963524; }
-:root[data-theme="light"] .f-row.on :is(.f-name, .f-open, .f-glyph, .f-icon, .f-hide) { color: #FFF8E8; }
-:root[data-theme="light"] :is(.row, .bc-btn, .dside, .recv-item, .count-box) { border-color: #B8AC9A; }
+/* E: Paper & Vermilion. Navigation reads as text; yellow is an action fill,
+ * with dark ink, rather than a darkened background with ivory text. */
+:root[data-theme="light"] .titlebar { background: var(--bg-app); color: var(--text-primary); border-color: var(--border-subtle); }
+:root[data-theme="light"] :is(.tb-name, .brand) { color: var(--text-primary); }
+:root[data-theme="light"] :is(.tb-btn, .tb-btn.on) { font-weight: 400; background: transparent; }
+:root[data-theme="light"] .tb-btn { color: var(--text-secondary); box-shadow: inset 0 -2px transparent; }
+:root[data-theme="light"] .tb-btn.on { color: #963524; box-shadow: inset 0 -2px #A83E2C; }
+:root[data-theme="light"] .tb-btn:hover { color: var(--text-primary); background: var(--bg-control-hover); }
+:root[data-theme="light"] .titlebar .grip { --dot: #81776A; }
+:root[data-theme="light"] .titlebar .grip:hover { --dot: #302B25; }
+:root[data-theme="light"] .list { box-shadow: inset 3px 0 transparent; }
+:root[data-theme="light"] .list.on { color: #963524; background: transparent; box-shadow: inset 3px 0 #A83E2C; }
+:root[data-theme="light"] .f-row.on { background: #FBE9E3; }
+:root[data-theme="light"] .f-row.on :is(.f-name, .f-open, .f-glyph, .f-icon, .f-hide) { color: #963524; }
+:root[data-theme="light"] :is(.row, .bc-btn, .dside, .recv-item, .count-box) { border-color: #C8C3B9; }
 :root[data-theme="light"] .row.sel { border-color: var(--vermilion); }
 :root[data-theme="light"] .chip:not(.on):not(.lit):not(.due):not(:disabled) {
   color: #302B25;
   color: oklch(from var(--chip-color) 0.38 min(c, 0.1) h);
-  border-color: #625B51;
+  border-color: #81776A;
 }
+:root[data-theme="light"] :is(.d-done, .d-review, .bc-btn.bc-yes, .w-go, .special:hover, .special.on) {
+  color: #302B25; background: #FFC94D; border-color: #785A00;
+}
+:root[data-theme="light"] :is(.d-done:hover, .d-review:hover:not(:disabled), .bc-btn.bc-yes:hover, .w-go:hover) { color: #302B25; background: #FFD56F; border-color: #785A00; }
+:root[data-theme="light"] .w-go:active { background: #E5B139; }
+:root[data-theme="light"] :is(.chip.tagchip.on[style*="#ffc94d" i], .chip.personchip.on[style*="#ffc94d" i], .row .tag[style*="#ffc94d" i], .row .tag.person[style*="#ffc94d" i]) {
+  color: #302B25; background: #FFC94D; border-color: transparent;
+}
+:root[data-theme="light"] :is(.chip.tagchip.on[style*="#ffc94d" i], .chip.personchip.on[style*="#ffc94d" i], .row .tag[style*="#ffc94d" i], .row .tag.person[style*="#ffc94d" i]):is(:hover, :active):not(:disabled) {
+  color: #302B25; background: #FFC94D; border-color: transparent;
+}
+:root[data-theme="light"] :is(.help-q, .help-q.on) { color: #302B25; }
+:root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px #785A00; }
+/* Frame the existing fairy artwork on paper. Dark mode retains the full asset. */
+:root[data-theme="light"] .theme-mark { position: relative; display: inline-block; flex: none; overflow: hidden; border: 1px solid #302B25; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; }
+:root[data-theme="light"] .theme-mark.mark-24 { width: 24px; height: 24px; }
+:root[data-theme="light"] .theme-mark.mark-38 { width: 38px; height: 38px; }
+:root[data-theme="light"] .theme-mark.mark-64 { width: 64px; height: 64px; }
+:root[data-theme="light"] .theme-mark.mark-84 { width: 84px; height: 84px; }
+:root[data-theme="light"] .theme-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; box-shadow: none; }
+:root[data-theme="light"] :is(.tb-btn, .list) { border-radius: 0; }

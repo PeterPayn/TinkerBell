@@ -301,3 +301,9 @@ For visual review, provide one screenshot of the full main window with the inspe
 
 “Implement the attached TinkerBell + Spark styling specification using the approved concept image as the visual target. Read the repository instructions and inspect the current UI first, then make the changes. Preserve existing functionality. Use shared semantic theme tokens and stable category colors. The specification resolves details the concept cannot show and supersedes older visual guidance. Validate the implementation and provide screenshots for review.”
 
+
+## Light theme: Paper & Vermilion (E)
+
+The approved light treatment uses warm paper (#FCFAF4), near-ivory cards and fields (#FFFDF7), dark ink (#302B25), and vermilion text/line indicators for active navigation. The title bar stays light; navigation is text rather than filled pills. Bright gold (#FFC94D) with dark ink marks primary actions and yellow category tags. Other category colours retain opaque fills with ivory text. Unselected chips use quiet tints and thin, stable borders.
+
+The existing fairy artwork is framed on ivory with a dark ring in Light, including title bars, Spark handover, About, Welcome and Unlock. The studio artwork stays intact. Pocket Spark uses the same treatment with left-aligned branding. Dark keeps its obsidian/gold palette and existing artwork, while sharing simpler text navigation and thin chip boundaries. All state indicators reserve their geometry.

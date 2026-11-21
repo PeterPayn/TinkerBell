@@ -181,4 +181,4 @@ Every phone line and every changed PC task carries the time of its last change. 
 
 ## Appearance
 
-Pocket Spark offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light mode has warm paper content and a dark navigation header. Theme choices do not transfer with tasks.
+Pocket Spark offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light uses the approved Paper & Vermilion (E) treatment: a light header, paper-framed fairy logo, text tabs with a vermilion selection line, and bright-gold actions with dark ink. Dark keeps obsidian surfaces and a gold navigation line; both modes use thin chip boundaries. Theme choices do not transfer with tasks.
