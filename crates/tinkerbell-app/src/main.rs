@@ -19,6 +19,7 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tinkerbell_core::Db;
+use tinkerbell_core::crypt::{self, Credential, Key, Mode, Protection};
 use tinkerbell_core::dbfile::{self, FileKind};
 use tinkerbell_core::settings::Settings;
 use tinkerbell_core::window_state::{self, Area, Frame, Pos, Size, WindowState, reachable};
@@ -89,6 +90,8 @@ struct AppState {
     db: Mutex<Db>,
     /// The file `db` was opened from (N6: the user can move or switch it).
     db_path: Mutex<PathBuf>,
+    /// V2: key of an encrypted database, while it is open.
+    key: Mutex<Option<Key>>,
     /// The exe's folder: exports and the drop folder live next to it.
     dir: PathBuf,
 }
@@ -432,13 +435,58 @@ fn ask_for_database(path: &Path, problem: &str) -> Option<(PathBuf, bool)> {
     }
 }
 
+/// What `setup` knows before the database is open; `finish_setup` continues with it.
+struct Start {
+    dir: PathBuf,
+    notes: Vec<String>,
+    old_settings: Settings,
+    webview_dir: PathBuf,
+    data_dir: PathBuf,
+}
+
+/// V2: the start, parked while the unlock window waits for the password.
+struct Pending(Mutex<Option<(Start, Opened)>>);
+
+const UNLOCK: &str = "unlock";
+const UNLOCK_WIDTH: f64 = 420.0;
+const UNLOCK_HEIGHT: f64 = 330.0;
+
+/// The database as found at start (V2: it may be locked).
+struct Opened {
+    db: Db,
+    path: PathBuf,
+    key: Option<Key>,
+    locked: bool,
+}
+
 /// Open the database at start: the file named in the settings, or the default.
 /// A first start creates the default file. Any other problem asks the user.
-fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<(Db, PathBuf)> {
+fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<Opened> {
     let default = dbfile::resolve(dir, "");
     let mut path = dbfile::resolve(dir, &settings.database);
     let mut may_create = path == default;
     loop {
+        if crypt::is_encrypted(&path) {
+            // V2: Windows login unlocks by itself; otherwise the lock screen asks (empty stand-in until then).
+            let key = match crypt::status(&path) {
+                Ok(Protection::Windows) => crypt::unlock(&path, Credential::Windows).ok(),
+                _ => None,
+            };
+            return Ok(match key {
+                Some(k) => Opened {
+                    db: Db::open_keyed(&path, Some(&k))?,
+                    path,
+                    key: Some(k),
+                    locked: false,
+                },
+                None => Opened {
+                    db: Db::open_in_memory()?,
+                    path,
+                    key: None,
+                    locked: true,
+                },
+            });
+        }
         let missing = matches!(dbfile::inspect(&path), Ok(FileKind::Missing));
         let result = if missing && may_create {
             dbfile::create_new(&path)
@@ -450,7 +498,14 @@ fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<(Db, PathBuf
             dbfile::open_existing(&path)
         };
         match result {
-            Ok(db) => return Ok((db, path)),
+            Ok(db) => {
+                return Ok(Opened {
+                    db,
+                    path,
+                    key: None,
+                    locked: false,
+                });
+            }
             // The default file failing is a real fault: say so and stop.
             Err(e) if path == default => return Err(e.into()),
             Err(e) => {
@@ -465,6 +520,192 @@ fn open_at_start(dir: &Path, settings: &Settings) -> anyhow::Result<(Db, PathBuf
             }
         }
     }
+}
+
+// ---- V2: database protection ------------------------------------------------
+
+/// Unlock at start: the unlock window sends a password or recovery key (or asks for the Windows login).
+/// On success the rest of the app starts. Async: it builds windows.
+#[tauri::command]
+async fn unlock_start(app: AppHandle, kind: String, secret: String) -> Result<(), String> {
+    let pending = app.state::<Pending>();
+    let path = match pending.0.lock().map_err(|_| "lock poisoned")?.as_ref() {
+        Some((_, opened)) => opened.path.clone(),
+        None => return Err("Already unlocked.".into()),
+    };
+    let cred = match kind.as_str() {
+        "password" => Credential::Password(&secret),
+        "recovery" => Credential::Recovery(&secret),
+        "windows" => Credential::Windows,
+        _ => return Err("Unknown way to unlock.".into()),
+    };
+    let key = crypt::unlock(&path, cred).map_err(|e| e.to_string())?;
+    let db = Db::open_keyed(&path, Some(&key)).map_err(|e| e.to_string())?;
+    let Some((start, _)) = pending.0.lock().map_err(|_| "lock poisoned")?.take() else {
+        return Err("Already unlocked.".into());
+    };
+    let opened = Opened {
+        db,
+        path,
+        key: Some(key),
+        locked: false,
+    };
+    finish_setup(&app, start, opened).map_err(|e| e.to_string())?;
+    if let Some(window) = app.get_webview_window(UNLOCK) {
+        let _ = window.destroy();
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct ProtectionInfo {
+    /// `off`, `password` or `windows`.
+    protection: &'static str,
+    /// Windows login protection exists only on Windows.
+    windows_ok: bool,
+}
+
+fn protection_name(p: Protection) -> &'static str {
+    match p {
+        Protection::Off => "off",
+        Protection::Password => "password",
+        Protection::Windows => "windows",
+    }
+}
+
+fn parse_mode(mode: &str) -> Result<Mode, String> {
+    match mode {
+        "password" => Ok(Mode::Password),
+        "windows" => Ok(Mode::Windows),
+        _ => Err("Unknown protection mode.".into()),
+    }
+}
+
+#[tauri::command]
+fn protection_info(state: State<AppState>) -> Result<ProtectionInfo, String> {
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    Ok(ProtectionInfo {
+        protection: protection_name(crypt::status(&path).map_err(|e| e.to_string())?),
+        windows_ok: cfg!(windows),
+    })
+}
+
+/// A reopened database takes over the settings of the file it came from.
+fn adopt_reopened(state: &AppState, db: &Db) {
+    let settings = db.settings().unwrap_or_default();
+    db.set_rules(settings.rules());
+    sync_local_offset(db);
+    let _ = state;
+}
+
+/// Encrypt the database. Returns the recovery key, to be shown once.
+#[tauri::command]
+fn protect_database(
+    app: AppHandle,
+    state: State<AppState>,
+    mode: String,
+    password: Option<String>,
+) -> Result<String, String> {
+    let mode = parse_mode(&mode)?;
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    let mut guard = state.db.lock().map_err(|_| "database lock poisoned")?;
+    if guard.is_read_only() {
+        return Err("This database is newer than TinkerBell. Update TinkerBell first.".into());
+    }
+    if guard.is_encrypted() {
+        return Err("The database is already protected.".into());
+    }
+    // Close the file: the encrypted copy replaces it.
+    drop(std::mem::replace(
+        &mut *guard,
+        Db::open_in_memory().map_err(|e| e.to_string())?,
+    ));
+    let result = crypt::enable(&path, mode, password.as_deref());
+    let (reopened, outcome) = match result {
+        Ok((key, recovery)) => (Db::open_keyed(&path, Some(&key)), Ok((key, recovery))),
+        Err(e) => (Db::open(&path), Err(e.to_string())),
+    };
+    let db = reopened.map_err(|e| e.to_string())?;
+    adopt_reopened(&state, &db);
+    *guard = db;
+    drop(guard);
+    let (key, recovery) = outcome?;
+    *state.key.lock().map_err(|_| "key lock poisoned")? = Some(key);
+    log(&state.dir, "database: protection turned on");
+    let _ = app.emit("tinkerbell-database-changed", ());
+    Ok(recovery)
+}
+
+/// New password, or switch between password and Windows login. The recovery key stays.
+#[tauri::command]
+fn change_protection(
+    state: State<AppState>,
+    mode: String,
+    password: Option<String>,
+) -> Result<(), String> {
+    let mode = parse_mode(&mode)?;
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    let key = state
+        .key
+        .lock()
+        .map_err(|_| "key lock poisoned")?
+        .clone()
+        .ok_or("The database is not protected.")?;
+    crypt::set_mode(&path, &key, mode, password.as_deref()).map_err(|e| e.to_string())
+}
+
+/// Decrypt the database again.
+#[tauri::command]
+fn unprotect_database(app: AppHandle, state: State<AppState>) -> Result<(), String> {
+    let path = state
+        .db_path
+        .lock()
+        .map_err(|_| "path lock poisoned")?
+        .clone();
+    let key = state
+        .key
+        .lock()
+        .map_err(|_| "key lock poisoned")?
+        .clone()
+        .ok_or("The database is not protected.")?;
+    let mut guard = state.db.lock().map_err(|_| "database lock poisoned")?;
+    drop(std::mem::replace(
+        &mut *guard,
+        Db::open_in_memory().map_err(|e| e.to_string())?,
+    ));
+    let result = crypt::disable(&path, &key).map_err(|e| e.to_string());
+    let db = if result.is_ok() {
+        Db::open(&path)
+    } else {
+        Db::open_keyed(&path, Some(&key))
+    }
+    .map_err(|e| e.to_string())?;
+    adopt_reopened(&state, &db);
+    *guard = db;
+    drop(guard);
+    result?;
+    *state.key.lock().map_err(|_| "key lock poisoned")? = None;
+    log(&state.dir, "database: protection turned off");
+    let _ = app.emit("tinkerbell-database-changed", ());
+    Ok(())
+}
+
+/// Old unencrypted backups keep the data readable: delete them after protection is turned on.
+#[tauri::command]
+fn remove_plain_backups(state: State<AppState>) -> usize {
+    crypt::remove_plain_backups(&state.dir.join("data").join("backups"))
 }
 
 /// Daily backup; the first call of a day makes the file, later calls only
@@ -954,7 +1195,7 @@ fn hide_spark(app: &AppHandle) {
 }
 
 /// Tray icon: left-click shows Spark; the menu has Open TinkerBell, Hide Spark, Quit.
-fn build_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let open = MenuItem::with_id(app, "open", "Open TinkerBell", true, None::<&str>)?;
     let spark = MenuItem::with_id(app, "spark", "Hide Spark", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -1168,7 +1409,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let data_dir = dir.join("data");
     std::fs::create_dir_all(&data_dir)?;
-    let (db, db_path) = match open_at_start(&dir, &old_settings) {
+    let opened = match open_at_start(&dir, &old_settings) {
         Ok(opened) => opened,
         Err(e) => {
             fatal(
@@ -1178,6 +1419,60 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             return Err(e.into());
         }
     };
+    let start = Start {
+        dir,
+        notes,
+        old_settings,
+        webview_dir,
+        data_dir,
+    };
+    if opened.locked {
+        let unlock_webview = start.webview_dir.clone();
+        // V2: nothing else starts (no hotkey, no tray, no windows) until the database is unlocked.
+        let pending = app.state::<Pending>();
+        *pending.0.lock().expect("pending lock") = Some((start, opened));
+        let handle = app.handle().clone();
+        WebviewWindowBuilder::new(app, UNLOCK, WebviewUrl::App("unlock.html".into()))
+            .title("TinkerBell")
+            .inner_size(UNLOCK_WIDTH, UNLOCK_HEIGHT)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false)
+            .decorations(false)
+            .center()
+            .focused(true)
+            .data_directory(unlock_webview)
+            .disable_drag_drop_handler()
+            .build()?
+            .on_window_event(move |event| {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    handle.exit(0);
+                }
+            });
+        return Ok(());
+    }
+    finish_setup(app.handle(), start, opened)
+}
+
+/// Everything after the database is open: settings, hotkey, windows, tray.
+fn finish_setup(
+    app: &AppHandle,
+    start: Start,
+    opened: Opened,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let Start {
+        dir,
+        mut notes,
+        old_settings,
+        webview_dir,
+        data_dir,
+    } = start;
+    let Opened {
+        db,
+        path: db_path,
+        key,
+        ..
+    } = opened;
     // A file picked at start replaces the one in tinkerbell.toml.
     if dbfile::to_setting(&dir, &db_path) != old_settings.database.trim() {
         let _ = dbfile::save_choice(&dir, &db_path);
@@ -1252,7 +1547,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     restore_spark(&window, &saved);
     {
         let shared = shared.clone();
-        let app_handle = app.handle().clone();
+        let app_handle = app.clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
             if let WindowEvent::Resized(size) = event
@@ -1340,10 +1635,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }),
         db: Mutex::new(db),
         db_path: Mutex::new(db_path),
+        key: Mutex::new(key),
         dir,
     });
     backup_today(&app.state::<AppState>());
-    watch_drop_folder(app.handle().clone());
+    watch_drop_folder(app.clone());
     Ok(())
 }
 
@@ -1352,9 +1648,15 @@ fn main() {
         std::panic::set_hook(Box::new(move |info| log(&dir, &format!("panic: {info}"))));
     }
     tauri::Builder::default()
+        .manage(Pending(Mutex::new(None)))
         // Must be first: a second start brings the running app to front.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app);
+            if app.try_state::<AppState>().is_some() {
+                show_main(app);
+            } else if let Some(w) = app.get_webview_window(UNLOCK) {
+                // V2: still locked.
+                let _ = w.set_focus();
+            }
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -1381,6 +1683,12 @@ fn main() {
             database_open,
             database_create,
             database_move,
+            unlock_start,
+            protection_info,
+            protect_database,
+            change_protection,
+            unprotect_database,
+            remove_plain_backups,
             set_hide_from_capture,
             open_main,
             hand_over,
