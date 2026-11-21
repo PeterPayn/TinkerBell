@@ -367,3 +367,62 @@ li.peeking { transition: transform .35s ease; }
   #compose, #c-pop { transition: none; }
 }
 .cchip.pick.on { color: var(--on-gold); text-shadow: none; }
+
+/* Pocket Spark parity with the approved desktop palettes. Geometry is unchanged. */
+:root[data-theme="light"] {
+  --bg: #F7F3EA; --panel: #F3EEE5; --card: #EFE8DC; --field: #FAF7F0;
+  --line: #81776A; --text: #302B25; --muted: #625B51;
+  --gold: #785A00; --on-gold: #FFF8E8; --vermilion: #A83E2C;
+  --accent: #785A00; --ok: #356B40; --blue: #245F9C; --orange: #9D4706; --grey: #73577D;
+  --ok-bg: #DFF0E3; --drop-bg: #FFECC4;
+  color-scheme: light;
+}
+:root[data-theme="light"] header { color: #FFF8E8; background: #302B25; border-color: #302B25; }
+:root[data-theme="light"] header h1 { color: #FFC94D; }
+:root[data-theme="light"] header button { color: #FFF8E8; background: #494036; }
+:root[data-theme="light"] header button:focus-visible { outline-color: #FFC94D; }
+:root[data-theme="light"] li { border-color: #B8AC9A; }
+:root[data-theme="light"] .overlay { background: rgba(48, 43, 37, 0.32); }
+:root[data-theme="light"] :is(#c-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
+:root[data-theme="light"] :is(#act-body button.primary, .seg button.on) { color: var(--on-gold); background: var(--gold); }
+:root[data-theme="light"] .drawer button.item.on { color: #FFF8E8; background: #963524; border-color: #963524; }
+:root[data-theme="light"] :is(.cchip, .cchip.smart) {
+  color: #302B25;
+  color: oklch(from var(--c, var(--gold)) 0.38 min(c, 0.1) h);
+  background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--field));
+  border-color: #625B51;
+  text-shadow: none;
+}
+:root[data-theme="light"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .cchip.all.lit, .tok[style*="--c"], .tok.person[style*="--c"]) {
+  color: #FFF8E8;
+  background: color-mix(in srgb, var(--c, var(--gold)) 32%, #302B25);
+  background: oklch(from var(--c, var(--gold)) 0.45 min(c, 0.15) h);
+  border-color: transparent;
+  text-shadow: none;
+  box-shadow: none;
+}
+:root[data-theme="light"] .tok.meta { color: var(--muted); background: var(--field); border-color: var(--line); }
+:root[data-theme="light"] :is(#mirror .mk, #mirror .mk.person) {
+  background: color-mix(in srgb, var(--c, var(--gold)) 15%, var(--field));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--gold)) 15%, var(--field));
+}
+:root[data-theme="light"] :is(#field, #c-pop-q, #fc-tag, #fc-note, select):focus { outline-color: #080706; }
+:root[data-theme="light"] :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:root[data-theme="light"] :is(input, select, textarea) { color-scheme: light; }
+:root[data-theme="light"] ::selection { color: #FFF8E8; background: #A83E2C; }
+:root[data-theme="dark"] :is(.cchip, .cchip.smart) {
+  color: #C6C3BC;
+  background: color-mix(in srgb, var(--c, var(--gold)) 12%, #17181A);
+  border-color: #858991;
+  text-shadow: none;
+}
+:root[data-theme="dark"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .cchip.all.lit, .tok[style*="--c"], .tok.person[style*="--c"]) {
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--c, var(--gold)) 32%, #17181A);
+  background: oklch(from var(--c, var(--gold)) 0.48 min(c, 0.16) h);
+  border-color: #858991;
+  text-shadow: none;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .tok.meta { color: var(--muted); background: none; border-color: var(--line); }
+:root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }

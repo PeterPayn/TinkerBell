@@ -110,7 +110,7 @@ impl Db {
             let (lo, hi) = number_range(key);
             value.parse::<i64>().is_ok_and(|v| (lo..=hi).contains(&v))
         } else if key == "theme" {
-            value == "dark"
+            matches!(value, "dark" | "light" | "system")
         } else if key == "holiday_state" {
             crate::holidays::is_state(value)
         } else {
@@ -288,12 +288,24 @@ mod tests {
         db.write_setting("theme", "light").unwrap();
         db.set_setting("holiday_state", "NI").unwrap();
         let v = db.settings_view().unwrap();
-        assert_eq!(v["values"]["theme"], "dark");
+        assert_eq!(v["values"]["theme"], "light");
         assert_eq!(v["defaults"]["theme"], "dark");
         assert_eq!(v["values"]["holiday_state"], "NI");
         assert_eq!(v["states"].as_array().unwrap().len(), 16);
         assert!(db.set_setting("holiday_state", "XX").is_err());
         assert!(db.set_setting("theme", "pink").is_err());
+    }
+
+    #[test]
+    fn supported_theme_choices_round_trip() {
+        let db = Db::open_in_memory().unwrap();
+        for theme in ["dark", "light", "system"] {
+            db.set_setting("theme", theme).unwrap();
+            assert_eq!(db.settings().unwrap().theme_name(), theme);
+            assert_eq!(db.settings_view().unwrap()["values"]["theme"], theme);
+        }
+        assert!(db.set_setting("theme", "pink").is_err());
+        assert_eq!(db.settings().unwrap().theme_name(), "system");
     }
 
     #[test]
@@ -338,7 +350,7 @@ mod tests {
         db.write_setting("brief_hour", "99").unwrap();
         let s = db.settings().unwrap();
         assert_eq!(s.hotkey, "Ctrl+Q");
-        assert_eq!(s.theme_name(), "dark");
+        assert_eq!(s.theme_name(), "light");
         assert_eq!(s.review_open_days, 30);
         assert_eq!(s.brief_hour, 23);
     }

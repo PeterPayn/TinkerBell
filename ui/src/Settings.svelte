@@ -168,8 +168,8 @@
     <div class="set-row">
       <span class="set-label">Theme</span>
       <span class="set-field">
-        {#each ["dark"] as t (t)}
-          <button type="button" class="chip" class:on={v.theme === t} onclick={() => setTheme(t as SettingValues["theme"])}>Dark</button>
+        {#each ["dark", "light", "system"] as t (t)}
+          <button type="button" class="chip" class:on={v.theme === t} onclick={() => setTheme(t as SettingValues["theme"])}>{t.charAt(0).toUpperCase() + t.slice(1)}</button>
         {/each}
       </span>
       {@render resetLink("theme")}

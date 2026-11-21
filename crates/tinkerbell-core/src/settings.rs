@@ -82,8 +82,11 @@ pub enum SettingsError {
 impl Settings {
     /// The theme as the UI wants it. Anything unknown falls back to dark.
     pub fn theme_name(&self) -> &'static str {
-        // Only Dark exists until skins (v1.1); old "light" and "system" values read as dark.
-        "dark"
+        match self.theme.to_ascii_lowercase().as_str() {
+            "light" => "light",
+            "system" => "system",
+            _ => "dark",
+        }
     }
 
     /// The review thresholds as `Db` wants them. Nonsense values (zero or
@@ -152,11 +155,11 @@ mod tests {
     }
 
     #[test]
-    fn only_dark_exists_until_skins() {
+    fn supported_themes_keep_their_choice() {
         assert_eq!(Settings::default().theme_name(), "dark");
         for (text, want) in [
-            ("theme = \"Light\"", "dark"),
-            ("theme = \"system\"", "dark"),
+            ("theme = \"Light\"", "light"),
+            ("theme = \"system\"", "system"),
             ("theme = \"blue\"", "dark"),
         ] {
             assert_eq!(Settings::parse(text).unwrap().theme_name(), want);
