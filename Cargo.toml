@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/tinkerbell-core", "crates/tinkerbell-app", "crates/tinkerbell-devserver"]
 
 [workspace.package]
-version = "0.2.9"
+version = "0.2.12"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
