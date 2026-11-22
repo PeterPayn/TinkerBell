@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { flip as tileFlip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { ms } from "./lib/motion";
   import { api } from "./lib/api";
@@ -60,9 +61,8 @@
         free--;
       }
     }
-    // Pool order; a tag that is on but not in the pool (new, or hidden) goes last.
-    const known = new Set(pool.map((p) => p.id));
-    return [...pool.filter((p) => chosen.has(p.id)), ...attached.filter((a) => !known.has(a.id))];
+    // Selected tiles, including new or hidden attachments, precede popular suggestions.
+    return [...attached, ...pool.filter((p) => chosen.has(p.id) && !on.has(p.id))];
   });
   const hiddenCount = $derived(Math.max(0, all.filter((a) => !visible.some((v) => v.id === a.id)).length));
 
@@ -82,7 +82,7 @@
 <div class="pickrow" use:clickOutside={() => (open = null)}>
   <div class="chips">
     {#each visible as it (it.id)}
-      <button type="button" class="chip {kind === 'tag' ? 'tagchip' : 'personchip'}" class:on={on.has(it.id)} aria-pressed={on.has(it.id)} style:--tag-color={it.color ?? undefined} onclick={() => flip(it)}>{it.name}</button>
+      <button animate:tileFlip={{ duration: ms() }} in:fade={{ duration: ms() }} type="button" class="chip {kind === 'tag' ? 'tagchip' : 'personchip'}" class:on={on.has(it.id)} aria-pressed={on.has(it.id)} style:--tag-color={it.color ?? undefined} onclick={() => flip(it)}>{it.name}</button>
     {/each}
     <button type="button" class="chip more" aria-expanded={open === "list"} aria-label="All {word}" onclick={openList}>{hiddenCount > 0 ? `+${hiddenCount}` : "…"}</button>
     {@render tail?.()}

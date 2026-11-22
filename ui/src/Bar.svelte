@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
+  import { flip as tileFlip } from "svelte/animate";
+  import { ms } from "./lib/motion";
+  import { fallbackColor } from "../../phone/compose.js";
   import { onMount, tick } from "svelte";
   import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
   import { api, onListPick, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
@@ -20,7 +24,11 @@
   // what the row shows: active tags first, then the ranking, up to ROW_MAX.
   const ROW_MAX = 8;
   let chips = $state<Tag[]>([]);
-  let row = $state<Tag[]>([]);
+  let row = $derived.by(() => {
+    const typed: Tag[] = pending.filter((p) => !p.smart).map((p, i) => p.tag ?? ({ id: -i - 1, name: p.name, color: fallbackColor(p.name), pinned: false, use_count: 0, hidden: false, folder_id: null }));
+    const selected = [...activeTags, ...typed.filter((t) => !activeTags.some((a) => a.name.toLowerCase() === t.name.toLowerCase()))];
+    return [...selected, ...chips.filter((c) => !selected.some((t) => t.id === c.id))].slice(0, Math.max(ROW_MAX, selected.length));
+  });
   let picked = $state<Tag[]>([]); // chosen tags, in the order they were chosen
   let priv = $state(false);
   let inbox = $state(false);
@@ -56,16 +64,23 @@
       seen.add(key);
       items.push({ key, name, person, active, once: typed.has(key) && !active, off: active && offNames.includes(key) });
     };
-    // Stable order (ui-ux.md): the recency ranking, so a click never moves a chip.
-    // Active or typed names that do not fit the slots follow at the end.
-    for (const p of personChips.slice(0, personCap)) add(p.name, p, activePersons.some((x) => x.id === p.id));
     for (const p of activePersons) add(p.name, p, true);
     for (const t of typedPersons) add(t.person?.name ?? t.name, t.person, false);
+    for (const p of personChips) {
+      if (items.length >= Math.max(personCap, activePersons.length + typedPersons.length)) break;
+      add(p.name, p, false);
+    }
     return items;
   });
   // People that do not fit in the slots: they fold into "+N".
   let pHidden = $derived(personChips.filter((p) => !pItems.some((i) => i.key === p.name.toLowerCase())).length);
+  function removeTypedPerson(name: string) {
+    line = line.replace(/(^|\s)\+(?:"([^"]+)"|(\p{L}[\p{L}\p{N}_'’-]*))(?=\s|$)/gu, (word, pre, quoted, plain) => (quoted ?? plain).toLowerCase() === name.toLowerCase() ? pre : word);
+    pickedPersons = pickedPersons.filter((p) => p.name.toLowerCase() !== name.toLowerCase());
+    void resolvePending(); input?.focus();
+  }
   function togglePerson(p: Person) {
+    if (!viewing && typedPersons.some((t) => t.name.toLowerCase() === p.name.toLowerCase())) { removeTypedPerson(p.name); return; }
     const on = activePersons.some((x) => x.id === p.id);
     if (onEntry((id) => (on ? api.detachPerson(id, p.id) : api.attachPerson(id, p.id)))) return;
     pickedPersons = pickedPersons.some((x) => x.id === p.id) ? pickedPersons.filter((x) => x.id !== p.id) : [...pickedPersons, p];
@@ -78,7 +93,6 @@
   let resolveRun = 0;
   let hotkey = $state("Win+Y");
   let pendingIds = $derived(new Set(pending.flatMap((p) => (p.tag ? [p.tag.id] : []))));
-  let loose = $derived(pending.filter((p) => !p.smart && (!p.tag || !row.some((c) => c.id === p.tag!.id))));
   let typedInbox = $derived(pending.some((p) => p.smart === "inbox"));
   let typedPrivate = $derived(pending.some((p) => p.smart === "private"));
   let typedImportant = $derived(pending.some((p) => p.smart === "important"));
@@ -129,22 +143,13 @@
     input?.focus();
   }
 
-  // Rebuild the row. Tags that stay keep their place, so chips never jump
-  // under the mouse; new ones go on the end.
-  function layout() {
-    const ids = new Set(activeTags.map((p) => p.id));
-    const active = [...chips.filter((c) => ids.has(c.id)), ...activeTags.filter((p) => !chips.some((c) => c.id === p.id))];
-    const target = [...active, ...chips.filter((c) => !ids.has(c.id))].slice(0, Math.max(ROW_MAX, active.length));
-    const kept = row.flatMap((r) => target.filter((t) => t.id === r.id));
-    row = [...kept, ...target.filter((t) => !kept.some((k) => k.id === t.id))];
-  }
   // At startup the database may not be ready yet; a failed read is retried until it works,
   // so the tags are there when Spark first shows instead of after the first click.
   function refreshChips(retries = 20) {
     const retry = () => {
       if (retries > 0) setTimeout(() => refreshChips(retries - 1), 250);
     };
-    api.chipTags(500).then((c) => { chips = c; layout(); }).catch(retry);
+    api.chipTags(500).then((c) => { chips = c; }).catch(retry);
     api.chipPersons(500).then((c) => {
       personChips = c;
       // A person deleted elsewhere must not stay switched on here.
@@ -178,6 +183,7 @@
     return true;
   }
   const isPicked = (t: Tag) => activeTags.some((p) => p.id === t.id);
+  const isSelected = (t: Tag) => isPicked(t) || pending.some((p) => !p.smart && p.name.toLowerCase() === t.name.toLowerCase());
   async function openPopup(kind: "tags" | "persons" | "extras", event: MouseEvent) {
     if (popup?.kind === kind) {
       closePopup();
@@ -210,7 +216,7 @@
           ...EXTRA_DUES.map((d, i) => ({ id: i + 2, name: d.label, color: null, on: dueSteps[i] != null && shownDue === dueSteps[i] })),
         ]
       : popup?.kind === "tags"
-        ? allTags.map((t) => ({ id: t.id, name: t.name, color: t.color, on: isPicked(t) }))
+        ? [...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))
         : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
   const sendList = (left?: number) => {
     if (popup) api.listShow(popup.kind, listItems(), left).catch(() => {});
@@ -222,7 +228,7 @@
         if (p.id === 1) toggleInbox();
         else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
       } else if (p.kind === "tags") {
-        const t = allTags.find((x) => x.id === p.id);
+        const t = row.find((x) => x.id === p.id) ?? allTags.find((x) => x.id === p.id);
         if (t) toggle(t);
       } else {
         const x = personChips.find((c) => c.id === p.id);
@@ -231,7 +237,7 @@
     }),
   );
   $effect(() => {
-    void [popup, allTags, personChips, activeTags, activePersons, onInbox, shownDue, dueSteps];
+    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps];
     sendList();
   });
 
@@ -261,6 +267,11 @@
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
   function toggle(t: Tag) {
+    if (!viewing && pending.some((p) => !p.smart && p.name.toLowerCase() === t.name.toLowerCase())) {
+      line = line.replace(/(^|\s)#([^\s#]+)/g, (word, pre, name) => name.toLowerCase() === t.name.toLowerCase() ? pre : word);
+      picked = picked.filter((p) => p.id !== t.id);
+      void resolvePending(); input?.focus(); return;
+    }
     const on = isPicked(t);
     if (onEntry((id) => (on ? api.detachTag(id, t.id) : api.attachTag(id, t.id)))) return;
     picked = picked.some((p) => p.id === t.id) ? picked.filter((p) => p.id !== t.id) : [...picked, t];
@@ -464,7 +475,6 @@
     recent = [];
     draft = "";
     entryView = null;
-    layout();
   }
 
   async function save() {
@@ -571,7 +581,6 @@
     } catch {
       entryView = null;
     }
-    layout();
   }
 
   async function newer() {
@@ -666,7 +675,7 @@
         out.push(
           found?.smart
             ? { text: m[0], kind: "smart" }
-            : { text: m[0], kind: "tag", color: found?.tag?.color ?? undefined, fresh: !!found && !found.tag },
+            : { text: m[0], kind: "tag", color: found?.tag?.color ?? fallbackColor(m[1]), fresh: !!found && !found.tag },
         );
       } else {
         const name = (m[2] ?? m[3]).toLowerCase();
@@ -717,10 +726,11 @@
   let visibleRow = $derived.by(() => {
     let free = shown;
     let sel = shownSel;
-    return row.filter((t) => (isPicked(t) ? sel-- > 0 : free-- > 0));
+    return row.filter((t) => (isSelected(t) ? sel-- > 0 : free-- > 0));
   });
+  let totalTags = $derived(new Set([...chips, ...row].map((t) => t.name.toLowerCase())).size);
   // "+N" lights up when a selected tag is hidden in it.
-  let hiddenSelected = $derived(row.some((t) => isPicked(t) && !visibleRow.some((v) => v.id === t.id)));
+  let hiddenSelected = $derived(row.some((t) => isSelected(t) && !visibleRow.some((v) => v.id === t.id)));
 
   // The height the layout needs. The long empty chin below the line was an automatic size
   // (the card used to ask for the maximum). Now only the content decides, plus whatever
@@ -774,14 +784,14 @@
       personCap--;
       await tick();
     }
-    let n = row.filter((t) => !isPicked(t)).length;
+    let n = row.filter((t) => !isSelected(t)).length;
     while (over() && n > 0) {
       n--;
       shown = n;
       await tick();
     }
     // No room even for the selected ones: the last of them fold into "+N", which lights up.
-    let s = row.filter((t) => isPicked(t)).length;
+    let s = row.filter((t) => isSelected(t)).length;
     while (over() && s > 0) {
       s--;
       shownSel = s;
@@ -789,7 +799,7 @@
     }
   }
   $effect(() => {
-    void [width, row.length, activeTags.length, activePersons.length, viewing, loose.length, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
+    void [width, row.length, activeTags.length, activePersons.length, viewing, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
     fold().then(() => tick()).then(() => fit(true));
   });
   $effect(() => {
@@ -900,28 +910,21 @@
       <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl}>
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
-        {#each visibleRow as t (t.id)}
-          <button type="button" class="chip tagchip" data-help="capture" class:on={isPicked(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+        {#each visibleRow as t (t.name.toLowerCase())}
+          <button animate:tileFlip={{ duration: ms() }} in:fade={{ duration: ms() }} type="button" class="chip tagchip" data-help="capture" aria-pressed={isSelected(t)} class:on={isSelected(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if visibleRow.length < chips.length}
-          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{chips.length - visibleRow.length}</button>
+        {#if visibleRow.length < totalTags}
+          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{totalTags - visibleRow.length}</button>
         {/if}
         {#if pItems.length > 0}
           <span class="sep" aria-hidden="true"></span>
           {#each pItems as it (it.key)}
-            {#if it.person}
-              <button type="button" class="chip personchip" style:--tag-color={it.person.color ?? undefined} data-help="persons" class:on={it.active && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to keep on for the next entries"} onmousedown={(e) => e.preventDefault()} onclick={() => togglePerson(it.person!)}><span class="nm">{it.name}</span></button>
-            {:else}
-              <span class="chip personchip once fresh" title="Only for the entry you are typing">{it.name} · new</span>
-            {/if}
+            <button animate:tileFlip={{ duration: ms() }} in:fade={{ duration: ms() }} type="button" class="chip personchip" style:--tag-color={it.person?.color ?? fallbackColor(it.name)} data-help="persons" class:on={(it.active || it.once) && !it.off} aria-pressed={(it.active || it.once) && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to toggle"} onmousedown={(e) => e.preventDefault()} onclick={() => it.person ? togglePerson(it.person) : removeTypedPerson(it.name)}><span class="nm">{it.name}</span></button>
           {/each}
         {/if}
         {#if pHidden > 0}
           <button type="button" class="chip more" data-help="capture" title="Show all people" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
         {/if}
-        {#each loose as p (p.name.toLowerCase())}
-          <span class="chip once" class:fresh={!p.tag} title="Only for the entry you are typing">#{p.name}{p.tag ? "" : " · new"}</span>
-        {/each}
       </div>
     {/if}
     <div class="flags">

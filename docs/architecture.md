@@ -95,6 +95,8 @@ The exe finds its own folder at start and creates missing folders.
 - **Export**: `export_csv_file` writes `export\tinkerbell-export-YYYY-MM-DD.csv` next to the exe (UTF-8 with BOM, `;`, times ISO 8601 in local time with offset such as `2026-11-20T09:00:00+01:00`, private text included, deleted entries left out). The export re-imports.
 - **Backups**: SQLite online backup API at first start each day; keep 14.
 
+- **Capture motion**: `phone/motion.js` shares geometry-based tile movement and capture-card travel with the Svelte main list. The phone preserves keyed DOM rows/chips; Svelte uses keyed FLIP transitions. Skin tokens own durations, reduced motion bypasses travel, and capture order lives only in the UI until the user leaves capture or changes the view. Phone colourless names get a deterministic approved swatch; received PC colours take precedence.
+
 ## 6b. Updates and compatibility
 
 Any old version must upgrade to any newer one in one step (v8 straight to v12), keeping all data and settings.
