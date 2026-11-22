@@ -1,7 +1,9 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
-import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday } from "./compose.js";
+import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+
+import { moveTiles, captureCard } from "./motion.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -165,7 +167,7 @@ function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
 function nameColor(mark, name) {
   const key = name.toLowerCase();
   const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
-  return hit?.color || null;
+  return hit?.color || fallbackColor(name);
 }
 function richText(text) {
   const out = [];
@@ -266,6 +268,7 @@ function filterActive() { return filter.source !== "all" || filter.tag !== "" ||
 // Updates the list in place: kept rows are patched (so their colours fade), new rows fade in,
 // removed rows fade out and then close their space.
 let firstRender = true;
+let captureTop = []; // transient capture order; view/filter changes restore normal ordering
 function patchRow(old, fresh) {
   for (const c of ["done", "dropped", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
   for (const sel of [".dot", ".when"]) {
@@ -290,6 +293,7 @@ function leave(li) {
 }
 
 function syncList(rows) {
+  const before = new Map([...els.list.children].map((li) => [li, li.getBoundingClientRect()]));
   const prev = new Map();
   for (const li of els.list.children) if (!li.classList.contains("leaving")) prev.set(li.dataset.key, li);
   const keep = new Set();
@@ -311,6 +315,7 @@ function syncList(rows) {
     if (cur === li) cur = cur.nextElementSibling;
     else els.list.insertBefore(li, cur);
   }
+  moveTiles(before);
   firstRender = false;
 }
 
@@ -319,10 +324,13 @@ function render() {
   const sent = new Set(state.sent);
   const now = Math.floor(Date.now() / 1000);
   const items = allItems();
-  const shown = items.filter(passes);
+  const shown = items.filter((it) => captureTop.includes(it.kind + ":" + it.id) || passes(it));
   // Open entries first, ticked ones below (only matters for "All").
   const rank = (x) => Number((x.done || x.dropped) && !lingering.has(x.kind + ":" + x.id)); // a row that just finished keeps its place
-  shown.sort((x, y) => rank(x) - rank(y));
+  shown.sort((x, y) => {
+    const a = captureTop.indexOf(x.kind + ":" + x.id), b = captureTop.indexOf(y.kind + ":" + y.id);
+    return a >= 0 || b >= 0 ? (a < 0 ? Infinity : a) - (b < 0 ? Infinity : b) : rank(x) - rank(y);
+  });
   const rows = shown.map((it) => {
       const li = document.createElement("li");
       li.dataset.kind = it.kind;
@@ -576,11 +584,11 @@ function startEditLap(id) {
 els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 
 // ---- search: matches the text of every row
-els.search.addEventListener("input", () => { filter.q = els.search.value.trim().toLowerCase(); render(); });
+els.search.addEventListener("input", () => { captureTop = []; filter.q = els.search.value.trim().toLowerCase(); render(); });
 
 // ---- filter: Open / Waiting / Done / All, and a pane for source, tag, due and importance
 for (const [b, v] of [[els.fOpen, "open"], [els.fWaiting, "waiting"], [els.fDone, "done"], [els.fAll, "all"]]) {
-  b.addEventListener("click", () => { filter.status = v; render(); });
+  b.addEventListener("click", () => { captureTop = []; filter.status = v; render(); });
 }
 
 function openFilter() {
@@ -594,6 +602,7 @@ function openFilter() {
   els.fSheet.hidden = false;
 }
 function readFilter() {
+  captureTop = [];
   filter.source = els.fSource.value;
   filter.tag = els.fTag.value;
   filter.due = els.fDue.value === "due";
@@ -603,6 +612,7 @@ function readFilter() {
 els.fMore.addEventListener("click", openFilter);
 for (const el of [els.fSource, els.fTag, els.fDue, els.fImp]) el.addEventListener("change", readFilter);
 els.fClear.addEventListener("click", () => {
+  captureTop = [];
   Object.assign(filter, { source: "all", tag: "", due: false, imp: false });
   openFilter();
   render();
@@ -618,6 +628,7 @@ function lastToken() {
 
 function renderSuggest() {
   renderMirror();
+  if (composeOpen && canCompose()) renderCompose();
   const t = editingLap ? null : lastToken(); // a PC task line has no tag syntax
 
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
@@ -681,11 +692,13 @@ function poolOf(kind) {
   return out;
 }
 const canonName = (kind, name) => poolOf(kind).find((n) => lc(n) === lc(name)) ?? name;
-const hiddenCount = (kind) => state.compose[kind].filter((n) => !has(slots[kind], n)).length;
+const typedOf = (kind) => canCompose() ? completedNames(els.field.value, markOf(kind)) : [];
+const selectedOf = (kind) => selectedNames(state.compose[kind], typedOf(kind));
+const hiddenCount = (kind) => selectedOf(kind).filter((n) => !has(slots[kind], n)).length;
 
 function computeSlots() {
   for (const [kind, n] of [["tags", N_TAGS], ["persons", N_PEOPLE]]) {
-    slots[kind] = pickSlots({ pool: poolOf(kind), selected: state.compose[kind], recent: recentOf(kind), n }).slots;
+    slots[kind] = pickSlots({ pool: poolOf(kind), selected: selectedOf(kind), recent: recentOf(kind), n }).slots;
   }
 }
 
@@ -711,7 +724,9 @@ function renderGrid(kind) {
       cells.push(e);
       continue;
     }
-    const b = chip(name, { on: has(state.compose[kind], name), color: nameColor(markOf(kind), name) });
+    const b = chip(name, { on: has(selectedOf(kind), name), color: nameColor(markOf(kind), name) });
+    b.dataset.name = lc(name);
+    b.setAttribute("aria-pressed", String(has(selectedOf(kind), name)));
     b.addEventListener("click", () => toggleCompose(kind, name));
     cells.push(b);
   }
@@ -719,7 +734,23 @@ function renderGrid(kind) {
   const all = chip(hidden ? `+${hidden} more` : isTags ? "All tags" : "All people", { cls: "all c-all" + (hidden ? " lit" : "") });
   all.addEventListener("click", () => togglePop(kind));
   cells.push(all);
-  (isTags ? cels.tags : cels.people).replaceChildren(...cells);
+  const grid = isTags ? cels.tags : cels.people;
+  const before = new Map([...grid.children].map((el) => [el, el.getBoundingClientRect()]));
+  const existing = new Map([...grid.children].map((el) => [el.dataset.name, el]));
+  const next = cells.map((fresh) => {
+    const old = fresh.dataset.name && existing.get(fresh.dataset.name);
+    if (!old) { if (fresh.classList.contains("on")) fresh.classList.add("pop"); return fresh; }
+    if (!old.classList.contains("on") && fresh.classList.contains("on")) {
+      old.classList.add("pop");
+      old.addEventListener("animationend", () => old.classList.remove("pop"), { once: true });
+    }
+    old.classList.toggle("on", fresh.classList.contains("on"));
+    old.setAttribute("aria-pressed", fresh.getAttribute("aria-pressed"));
+    old.style.cssText = fresh.style.cssText;
+    return old;
+  });
+  grid.replaceChildren(...next);
+  moveTiles(before);
 }
 
 const shortDate = (iso) => {
@@ -760,13 +791,14 @@ function renderSmart() {
 
 // The small # button next to the line shows how many are on, so a remembered tag is never silent.
 function renderBadge() {
-  const n = state.compose.tags.length + state.compose.persons.length + (state.compose.private ? 1 : 0);
+  const n = selectedOf("tags").length + selectedOf("persons").length + (state.compose.private ? 1 : 0);
   cels.count.textContent = n ? "#" + n : "#";
   cels.badge.classList.toggle("has", n > 0);
   cels.badge.setAttribute("aria-label", n ? `${plural(n, "tag or person", "tags and people")} on for new lines` : "Tags for new lines");
 }
 
 function renderCompose() {
+  computeSlots();
   renderGrid("tags");
   renderGrid("persons");
   renderSmart();
@@ -775,6 +807,13 @@ function renderCompose() {
 }
 
 function toggleCompose(kind, name) {
+  // Turning off a typed chip removes its token too; sticky choices stay independent.
+  if (has(typedOf(kind), name)) {
+    const mark = markOf(kind);
+    els.field.value = els.field.value.replace(/(^|\s)([#+])([^\s#+]+)/g, (word, pre, sign, n) => sign === mark && lc(n) === lc(name) ? pre : word);
+    state.compose[kind] = state.compose[kind].filter((n) => lc(n) !== lc(name));
+    persist(); renderMirror(); renderCompose(); return;
+  }
   const sel = state.compose[kind];
   const i = sel.findIndex((x) => lc(x) === lc(name));
   if (i >= 0) sel.splice(i, 1);
@@ -811,7 +850,9 @@ function renderPop() {
     ? [...pool].sort((a, b) => lc(a).localeCompare(lc(b)))
     : [...recentOf(kind), ...pool.filter((n) => !has(recentOf(kind), n))];
   const rows = order.filter((n) => lc(n).includes(lc(q))).map((name) => {
-    const b = chip(name, { on: has(state.compose[kind], name), color: nameColor(markOf(kind), name) });
+    const b = chip(name, { on: has(selectedOf(kind), name), color: nameColor(markOf(kind), name) });
+    b.dataset.name = lc(name);
+    b.setAttribute("aria-pressed", String(has(selectedOf(kind), name)));
     b.addEventListener("click", () => toggleCompose(kind, name));
     return b;
   });
@@ -847,6 +888,7 @@ function closeCompose() {
   composeOpen = false;
   closePop();
   cels.compose.classList.remove("open");
+  if (captureTop.length) { captureTop = []; render(); }
 }
 // What was applied pops once, so a wrong tag is easy to see.
 function popSheet() {
@@ -964,6 +1006,8 @@ function stopEdit() {
 
 els.form.addEventListener("submit", (e) => {
   e.preventDefault();
+  const origin = els.field.getBoundingClientRect();
+  let addedId = null;
   const typed = clean(els.field.value);
   if (!typed) return;
   const text = editingLap ? typed : casing(typed);
@@ -991,11 +1035,18 @@ els.form.addEventListener("submit", (e) => {
     const id = newId();
     state.lines.push({ id, text: withTokens(text, { tags: state.compose.tags, persons: state.compose.persons, due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
     popId = id;
+    addedId = id;
+    captureTop.unshift("own:" + id);
     if (filter.status === "done") filter.status = "open"; // the new line has to be visible
   }
   persist();
   els.field.value = "";
+  if (addedId) els.list.parentElement.scrollTop = 0;
   render();
+  if (addedId) {
+    const row = [...els.list.children].find((li) => li.dataset.key === "own:" + addedId);
+    if (row) void captureCard(row, origin, [...cels.compose.querySelectorAll(".cchip.on")]);
+  }
   if (popId) {
     popId = null;
     popSheet();
@@ -1498,12 +1549,15 @@ els.fcBack.addEventListener("click", closeFocus);
 
 // ---- hamburger menu: task list views, tags, sync, help, about
 function openDrawer() {
+  closeCompose();
+  els.field.blur();
   renderDrawer();
   els.drawer.hidden = false;
 }
 function closeDrawer() { els.drawer.hidden = true; }
 
 function showView(next) {
+  captureTop = [];
   Object.assign(filter, { status: "open", source: "all", tag: "", due: false, imp: false, q: "" }, next);
   els.search.value = "";
   render();

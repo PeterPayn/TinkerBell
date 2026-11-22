@@ -162,5 +162,14 @@ Binding for every agent and every UI change, current and future. All are the own
 - The phone remembers the tags and people that were on for the last entry, also after the app is closed.
 - Tapping the entry line opens a sheet above it with room for about 5 tags and 3 people, due chips, and always an All button for each. The All list opens as a popover above the sheet. Tapping the list folds the sheet down again.
 - A new entry's tags pop once, so a wrong tag is easy to see.
-- Layout stays put applies: slots never resize or move while the sheet is open.
+- Slots keep their size. Selection changes can reorder tiles, with smooth position animations.
 
+
+## Capture and selection motion (owner rule, 2026-11-22)
+
+- Completed typed tags immediately appear selected in the input menu in every app. Typed selections apply to the current entry; sticky choices remain remembered separately.
+- Selected tags and people have priority over every unselected suggestion, regardless of popularity. Overflow is for unselected chips first; if selected chips alone exceed capacity, the All/+N control exposes the rest.
+- Chip changes glide between tile positions and new selected chips pop in. Reduced motion applies everywhere.
+- New captures become a card above the input, collect the selected chips, travel to the first list position and settle into the slot. Existing rows glide down to reserve that slot.
+- Capture temporarily places new entries first. Leaving capture, returning to the list, or changing a view/filter/sort restores normal sorting. Every displayed row glides to its new position during a resort in every app.
+- The phone input, mirror and capture sheet stay below menus and modal pages.
