@@ -95,3 +95,27 @@ test("due chips: only real choices", () => {
   assert.equal(dueWord("soon"), "");
   assert.equal(dueWord(""), "");
 });
+
+const { fallbackColor, TAG_PALETTE, completedNames, selectedNames } = await import('../phone/compose.js');
+test('phone tag colours use the approved palette and remain stable without PC data', () => {
+  assert.equal(fallbackColor('work'), '#62B8E8');
+  assert.equal(fallbackColor('Work'), fallbackColor('work'));
+  assert.ok(new Set(['test', 'garden', 'shopping', 'work', 'home', 'spec'].map(fallbackColor)).size >= 4);
+  for (const n of ['test', 'family', 'Books']) assert.ok(TAG_PALETTE.includes(fallbackColor(n)));
+});
+test('completed typed tags are selected immediately, deduplicated, and displace popular tags', () => {
+  const sticky = ['Home'];
+  const typed = completedNames('Get plants #Garden #garden +Eva #unfinished', '#');
+  assert.deepEqual(typed, ['Garden']);
+  const selected = selectedNames(sticky, typed);
+  assert.deepEqual(selected, ['Home', 'Garden']);
+  assert.deepEqual(sticky, ['Home'], 'one-shot typed tags do not become sticky');
+  const { slots, hidden } = pickSlots({ pool: ['Popular', 'Other', 'Home'], selected, recent: ['Popular'], n: 2 });
+  assert.deepEqual(slots, ['Home', 'Garden']);
+  assert.equal(hidden, 0);
+  assert.deepEqual(completedNames('Get plants #Garden', '#'), []);
+  assert.deepEqual(completedNames('Get plants #Garden ', '#'), ['Garden']);
+  assert.deepEqual(completedNames('Get plants ', '#'), [], 'deleting a token clears its one-shot selection');
+  assert.deepEqual(completedNames('#important #due:fri +Eva ', '#'), []);
+  assert.deepEqual(completedNames('#important #due:fri +Eva ', '+'), ['Eva']);
+});

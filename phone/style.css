@@ -441,3 +441,15 @@ header .brand { justify-content: flex-start; gap: 10px; }
 :root[data-theme="light"] .logo-mark { display: inline-block; position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border: 1.5px solid #302B25; border-radius: 50%; background: #FFF8E8; }
 :root[data-theme="light"] .logo-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; }
 :root[data-theme="light"] .logo-mark.about-mark { width: 64px; height: 64px; }
+
+/* Keep field/mirror stacking local; menus and modal pages cover the whole capture footer. */
+:root { --tile-motion: 220ms; --capture-motion: 820ms; }
+footer { position: relative; z-index: 1; isolation: isolate; }
+.fieldwrap { isolation: isolate; }
+.overlay { z-index: 100; }
+#drawer { z-index: 110; }
+#ask { z-index: 130; }
+.capture-flight, .capture-chip { position: fixed; z-index: 80; margin: 0; pointer-events: none; list-style: none; }
+.capture-flight { overflow: hidden; box-shadow: 0 8px 24px #0004; }
+.capture-reserved { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { :root { --tile-motion: 0ms; --capture-motion: 0ms; } }

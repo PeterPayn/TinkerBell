@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fly, fade, slide } from "svelte/transition";
+  import { captureCard } from "../../phone/motion.js";
   import { ms, rowOut } from "./lib/motion";
   import { onMount, tick } from "svelte";
   import { flip } from "svelte/animate";
@@ -111,12 +112,23 @@
 
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
+  let captureTop: number[] = [];
+  let captureContext = "";
+  const context = () => JSON.stringify([list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters]);
   async function load() {
     const mine = ++seq;
     try {
       const found = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters);
       if (mine === seq) {
-        rows = found;
+        if (captureContext !== context()) captureTop = [];
+        // A capture is visible even when the current Review/search view would exclude it.
+        const missing = captureTop.filter((id) => !found.some((r) => r.id === id));
+        const open = missing.length ? await api.browse("open", "", "created") : [];
+        if (mine !== seq) return;
+        rows = [...found, ...open.filter((r) => missing.includes(r.id))].sort((a, b) => {
+          const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
+          return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
+        });
         error = "";
       }
     } catch (e) {
@@ -164,6 +176,7 @@
     search?.focus();
     // Entries come in from Spark while this window is hidden: refresh on focus.
     window.addEventListener("focus", () => {
+      captureTop = [];
       refresh();
       goto();
     });
@@ -519,16 +532,31 @@
     newInput?.focus();
   }
   /** Enter saves and stays open for the next one. The open filters become the new entry's tags and people. */
+  let savingNew = false;
   async function saveNew() {
     const text = newText.trim();
-    if (text === "") return;
+    if (text === "" || savingNew) return;
+    savingNew = true;
     try {
-      await api.createEntry(text, filters, false, false, null, personFilters);
-      newText = "";
+      const origin = newInput?.getBoundingClientRect();
+      const chips = [...document.querySelectorAll<HTMLElement>(".filters .chip.on")];
+      const entry = await api.createEntry(text, filters, false, false, null, personFilters);
+      if (newText.trim() === text) newText = "";
+      captureTop.unshift(entry.id);
+      captureContext = context();
       say("Entry added.");
-      refresh();
+      await load();
+      await tick();
+      const row = document.querySelector<HTMLElement>(`.row[data-id="${entry.id}"]`);
+      if (row && origin) {
+        row.scrollIntoView({ block: "nearest" });
+        void captureCard(row, origin, chips);
+      }
+      loadCounts(); loadTags(); loadPersons();
     } catch (e) {
       alert = String(e);
+    } finally {
+      savingNew = false;
     }
   }
 
@@ -729,7 +757,7 @@
 
   // Inbox review: the entry loses its Inbox flag, the next one opens at once. In the Inbox list the row fades out and the gap closes smoothly;
   // in any other list the row stays and the next row opens.
-  const fadeMs = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 200;
+  const fadeMs = ms;
   let leavingId = $state<number | null>(null);
   async function reviewNext() {
     const id = selected;
@@ -899,7 +927,7 @@
       <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
         <span class="sort-label">Sort by</span>
         {#each sorts as s (s.id)}
-          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => (sort = s.id)}>
+          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => { captureTop = []; sort = s.id; void load(); }}>
             <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
           </button>
         {/each}
@@ -960,6 +988,8 @@
             else if (e.key === "Escape") {
               e.stopPropagation();
               adding = false;
+              captureTop = [];
+              void load();
             }
           }} />
       </div>
@@ -976,7 +1006,7 @@
       <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
         {#each rows as r, i (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" data-id={r.id} animate:flip={{ duration: fadeMs() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, i)}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>

@@ -35,8 +35,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - One text line. **Enter** saves the entry, clears the text and stays focused for the next thought.
 - **Sticky tags**: selected tags stay for the next entry.
 - **Tag chips**: as many chips as fit the bar's width. Pinned tags first, most-used tags fill the rest; the others are in a "+N" list. Click toggles.
-- **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a marked chip; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
-- **People (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is for that entry only and never turns a chip on. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of Review.
+- **One-shot tags**: type `#name` in the line (type-ahead list, Tab completes). It stays in the line and shows as a selected chip as soon as the word is complete; Enter saves the entry with that tag and removes the token from the text. Sticky chips are never changed by it: a chip that was off stays off, one that was on stays on. A new name creates a new tag. Names match without regard to case. A line of only tags saves nothing.
+- **People (N12)**: type `+Name` (`+"Two Words"`); prediction starts at the `+`, Tab fills the top match, Enter saves, an unknown name is created. The name stays in the text without the `+`. A typed `+Name` is selected for that entry only; it does not change the remembered selection. Person chips sit after the tags: 2 slots (active ones first, then typed ones, then the most recent), the rest in `+N`; they are sticky like tag chips. `-Name` switches an active person off for that one entry only. A name starts with a letter, so `+5%` and `-3 days` stay text. A person alone does not take an entry out of Review.
 - **Private toggle**: on the bar, sticky like tags.
 - **Review**: set automatically when an entry has no tags; a Review toggle on the bar keeps a tagged entry in Review; sticky like tags.
 - **Clearing**: chosen tags and the toggles stay on until clicked off. Nothing else clears them, not Enter and not Esc.
@@ -52,7 +52,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Lists**: Review (unsorted entries plus everything that needs attention), Open, Waiting, Done, All. Review is a list, not a tag.
 - **People list** in the sidebar below the tags: flat, with counts; click filters (AND with the tag filter); a plain click keeps only that person and drops every other tag and person selection, Ctrl+click adds or removes; the status stays; rename and delete (soft, Undo). A private entry shows no person names in lists; the filter still counts it. The detail panel has a People row.
 - **Sidebar counts**: the numbers next to tags and people count only the entries of the selected status, so Done and Deleted entries count only when that status is selected.
-- **Sorting** by created, modified, status, tag.
+- **Sorting** by created, modified, status, tag. Displayed rows animate to their new positions. New captures temporarily slot into the top position; leaving capture or changing the list, filters or sorter restores normal order.
 - **Detail panel** per entry:
   - text and description (plain text, clickable links)
   - tags
