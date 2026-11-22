@@ -14,6 +14,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
+      - name: Native Perl for vendored OpenSSL (see docs/recipes/build-release.md)
+        shell: pwsh
+        run: |
+          $perl = 'C:\Strawberry\perl\bin\perl.exe'
+          if (-not (Test-Path -LiteralPath $perl)) {
+            throw "Native Strawberry Perl is missing: $perl"
+          }
+          & $perl -MIPC::Cmd -MLocale::Maketext::Simple -e 'print "$^X\n"'
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Native Perl is missing modules required to configure OpenSSL'
+          }
+          "OPENSSL_SRC_PERL=$perl" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Next version (highest of desktop and android, plus one); committed only after the build works
         shell: bash
         run: |
