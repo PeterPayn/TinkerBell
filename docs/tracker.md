@@ -94,3 +94,5 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | V3 | More import sources | Planned | | Beyond text and CSV. Needs the owner's list of sources before a plan. |
 
 | B1 | Windows release prerequisites and build recipe | Implemented (awaiting review) | Codex | PR #106: native Strawberry Perl selected explicitly for vendored OpenSSL with an early module check; release recipe covers both workflows, sequential version commits, rerun limitations and artifact retrieval. YAML, JS and contrast checks passed locally; full make check runs in PR CI. Windows release validation awaits the workflow fix on main. |
+
+| V4 | Capture chips and task motion | In progress | Codex | Phone drawer layering, live typed chips, distinct tag colours, capture-to-top animation and animated sorting across apps. |
