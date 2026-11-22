@@ -169,3 +169,23 @@ export function withTokens(text, { tags = [], persons = [], due = "", important 
   if (iso && !/(^|\s)#due:/i.test(t)) add.push("#due:" + iso);
   return add.length ? `${t} ${add.join(" ")}` : t;
 }
+
+// The same approved swatches as tinkerbell-core::palette. Synced colours win.
+export const TAG_PALETTE = ["#62B8E8", "#B79CF2", "#80C896", "#FFC94D", "#E986B1", "#F2A66F", "#65D1C1", "#92A6FF"];
+export function fallbackColor(name) {
+  const key = String(name).toLowerCase();
+  const named = { work: 0, spec: 1, home: 2, ideas: 3, "team-meeting": 4 };
+  let hash = 0;
+  for (const c of key) hash = (Math.imul(hash, 31) + c.codePointAt(0)) >>> 0;
+  return TAG_PALETTE[named[key] ?? hash % TAG_PALETTE.length];
+}
+
+// Only completed words become selected chips; the final unfinished word stays editable.
+export function completedNames(text, mark) {
+  return namesIn(String(text).replace(/\S+$/, ""), mark);
+}
+export function selectedNames(sticky, typed) {
+  const out = [...sticky];
+  for (const n of typed) if (!out.some((x) => low(x) === low(n))) out.push(n);
+  return out;
+}

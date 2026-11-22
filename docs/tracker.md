@@ -95,4 +95,4 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 
 | B1 | Windows release prerequisites and build recipe | Implemented (awaiting review) | Codex | PR #106: native Strawberry Perl selected explicitly for vendored OpenSSL with an early module check; release recipe covers both workflows, sequential version commits, rerun limitations and artifact retrieval. YAML, JS and contrast checks passed locally; full make check runs in PR CI. Windows release validation awaits the workflow fix on main. |
 
-| V4 | Capture chips and task motion | In progress | Codex | Phone drawer layering, live typed chips, distinct tag colours, capture-to-top animation and animated sorting across apps. |
+| V4 | Capture chips and task motion | Implemented (awaiting review) | Codex | Branch `codex/capture-tags-motion`: phone drawer stacking, immediate selected typed chips, approved fallback colours, selected-first chip tiles in phone/Spark/detail, card-and-chip capture to the top, transient capture ordering and animated list resorting. Shared motion handles consecutive captures and reduced motion. `make check` passed; no app run or screenshots. |
