@@ -13,6 +13,7 @@
     ondeleted,
     onclose,
     reviewNext,
+    nextAny = false,
     onundo,
   }: {
     id: number;
@@ -21,6 +22,8 @@
     onclose: () => void;
     /** Removes the entry from the Inbox and opens the next one. Shown for every entry that is in the Inbox, in any list. */
     reviewNext?: () => void;
+    /** The brief: Next works on every entry, not only Inbox ones. */
+    nextAny?: boolean;
     /** Offers the Undo toast for a single change. */
     onundo?: (label: string, run: () => Promise<void>) => void;
   } = $props();
@@ -277,9 +280,9 @@
   </header>
 
   {#if reviewNext}
-    <div class="d-review-wrap" class:open={!!d?.inbox}>
+    <div class="d-review-wrap" class:open={!!d?.inbox || nextAny}>
       <div class="d-review-inner">
-        <button type="button" class="d-review" disabled={!d?.inbox} tabindex={d?.inbox ? 0 : -1} data-help="sort" onclick={reviewNext}>Reviewed, next item</button>
+        <button type="button" class="d-review" disabled={!d?.inbox && !nextAny} tabindex={d?.inbox || nextAny ? 0 : -1} data-help="sort" onclick={reviewNext}>Reviewed, next item</button>
       </div>
     </div>
   {/if}
