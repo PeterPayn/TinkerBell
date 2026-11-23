@@ -6,8 +6,9 @@ PC welcome popup (API answers stubbed, no core needed):
   tinkerbell-onboarding-password    "But first": Use a password picked, its small form filled
   tinkerbell-onboarding-goodbye     the panel has shrunk into the fairy (window is see-through; shown on a desktop colour)
   tinkerbell-onboarding-replay      the tour as replayed from Help (encrypted with a password)
-Spark on a fresh database (real dev server, `cargo build -p tinkerbell-devserver`):
+Real dev server on a fresh database (`cargo build -p tinkerbell-devserver`):
   tinkerbell-spark-first            the plain first Spark with its empty-line hint
+  tinkerbell-help-tour              TinkerBell's Help tab: "Show the welcome tour again" next to the filter
 Phone (TinkerBell Pocket, real page, empty install):
   tinkerbell-phone-onboarding-welcome, tinkerbell-phone-onboarding-capture
 
@@ -99,6 +100,17 @@ def shoot_pc(b, theme):
     ctx.close()
 
 
+def open_dev(page, path):
+    # The dev server serves one connection at a time; a first load can hang. Try again.
+    for attempt in range(4):
+        try:
+            page.goto(f"http://127.0.0.1:{DEV_PORT}/{path}", wait_until="domcontentloaded", timeout=20000)
+            return
+        except Exception:
+            if attempt == 3:
+                raise
+
+
 def shoot_spark(b, theme):
     ctx = b.new_context(viewport={"width": 760, "height": 96}, device_scale_factor=2, color_scheme=theme)
     page = ctx.new_page()
@@ -112,10 +124,23 @@ def shoot_spark(b, theme):
         route.fulfill(response=r, body=json.dumps(body))
 
     page.route("**/api/status", status)
-    page.goto(f"http://127.0.0.1:{DEV_PORT}/bar.html", wait_until="domcontentloaded", timeout=90000)
+    open_dev(page, "bar.html")
     page.wait_for_timeout(1500)
     page.screenshot(path=name("tinkerbell-spark-first", theme))
     print("spark", theme, errs or "ok")
+    page.unroute_all(behavior="ignoreErrors")
+    ctx.close()
+    ctx = b.new_context(viewport={"width": 1100, "height": 720}, device_scale_factor=1.25, color_scheme=theme)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.route("**/api/status", status)
+    open_dev(page, "main.html")
+    page.wait_for_timeout(1500)
+    page.get_by_role("button", name="Help", exact=True).first.click()
+    page.wait_for_timeout(700)
+    page.screenshot(path=name("tinkerbell-help-tour", theme))
+    print("help", theme, errs or "ok")
+    page.unroute_all(behavior="ignoreErrors")
     ctx.close()
 
 

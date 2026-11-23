@@ -13,6 +13,7 @@ Current Dark and Paper & Vermilion Light screenshots, captured from the real UI 
 | PC goodbye: only the fairy is left | [PNG](tinkerbell-onboarding-goodbye.png) | [PNG](tinkerbell-onboarding-goodbye-light.png) |
 | PC welcome tour (replay from Help) | [PNG](tinkerbell-onboarding-replay.png) | [PNG](tinkerbell-onboarding-replay-light.png) |
 | First Spark (empty line hint) | [PNG](tinkerbell-spark-first.png) | [PNG](tinkerbell-spark-first-light.png) |
+| Help: Show the welcome tour again | [PNG](tinkerbell-help-tour.png) | [PNG](tinkerbell-help-tour-light.png) |
 | Phone tour: welcome | [PNG](tinkerbell-phone-onboarding-welcome.png) | [PNG](tinkerbell-phone-onboarding-welcome-light.png) |
 | Phone tour: first coach mark | [PNG](tinkerbell-phone-onboarding-capture.png) | [PNG](tinkerbell-phone-onboarding-capture-light.png) |
 | Workday desktop scene | [PNG](tinkerbell-desktop.png) | [PNG](tinkerbell-desktop-light.png) |

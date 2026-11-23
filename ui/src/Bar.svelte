@@ -895,6 +895,7 @@
     {#if multi}
       <textarea
         id="line"
+        aria-label="Type a thought"
         class:blurred
         readonly={blurred}
         class:editing
@@ -911,6 +912,7 @@
     {:else}
     <input
       id="line"
+      aria-label="Type a thought"
       class:blurred
       readonly={blurred}
       class:editing

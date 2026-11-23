@@ -21,6 +21,7 @@
   let shrink = $state(false);
   let flying = $state(false);
   let leaving = $state(false);
+  let going = false; // goodbye runs once, even on a double click
   let root = $state<HTMLElement>();
   let mark = $state<HTMLElement>();
   let button = $state<HTMLButtonElement>();
@@ -48,7 +49,8 @@
   const wait = (n: number) => new Promise((done) => setTimeout(done, n));
 
   async function goodbye() {
-    if (shrink || leaving) return;
+    if (going) return;
+    going = true;
     if (!replay) {
       try {
         await api.welcomeDone();

@@ -537,7 +537,7 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transpare
 @keyframes welcome-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .w-drag { flex: none; height: 14px; }
 .w-head { flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 14px; }
-.w-logo { border-radius: 50%; box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent), 0 6px 22px color-mix(in srgb, var(--gold) 28%, transparent); }
+.w-logo { border-radius: 50%; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--gold) 45%, transparent)); } /* a feathered glow from the gold ring itself, no hard ring or gap */
 .w-head h1 { margin: 14px 0 2px; font-size: 22px; font-weight: 600; color: var(--accent); }
 .w-head p { margin: 0; font-size: 13px; color: var(--muted); }
 .w-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
