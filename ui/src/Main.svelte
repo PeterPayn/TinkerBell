@@ -8,7 +8,6 @@
   import { fitChips } from "./lib/fitchips";
   import { PHONE_DROP_TAG } from "./lib/phoneimport";
   import Detail from "./Detail.svelte";
-  import Brief from "./Brief.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
   import Persons from "./Persons.svelte";
@@ -30,8 +29,8 @@
   import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
-  import { dayKey, dueLabel } from "../../phone/snooze.js";
-  import { api, onFolderImport, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec } from "./lib/api";
+  import { dayKey, dueLabel, endOfDay, SOON_DAYS } from "../../phone/snooze.js";
+  import { api, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -57,7 +56,9 @@
     waiting: "Nobody is keeping you waiting.",
     done: "Nothing done yet. It starts with one.",
     deleted: "The bin is empty.",
+    brief: "Brief done. Nothing else needs you today.",
   };
+  const listLabel = (l: List) => (l === "brief" ? "Morning brief" : lists.find((x) => x.id === l)?.label);
   const emptyLine = () =>
     query ? "Nothing found." : filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0 ? "Nothing matches these filters." : emptyLines[list];
   let sort = $state<Sort>("created");
@@ -69,10 +70,13 @@
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showBrief, showHelp, showSettings, showAbout, showPhone];
+    void [list, showHelp, showSettings, showAbout, showPhone];
     drawer = false;
   });
-  let showBrief = $state(false);
+  // The morning brief is a smart list in the normal list view (N45): same filters, rows and Detail.
+  // `briefWin` is the local day it is for; the first row is picked when the brief opens.
+  let briefWin = $state<BriefWindow | null>(null);
+  let pickFirst = false;
   let showAbout = $state(false);
   let showPhone = $state(false);
   let showEndOfDay = $state(false);
@@ -118,23 +122,59 @@
   async function load() {
     const mine = ++seq;
     try {
-      const found = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters);
+      let win: BriefWindow | undefined;
+      if (list === "brief") {
+        const now = await api.now();
+        // The selected entry stays while it is edited; it leaves on snooze, done, delete or Next.
+        win = { today_end: endOfDay(now), soon_end: endOfDay(now, SOON_DAYS), keep: selected };
+      }
+      const found = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters, win);
       if (mine === seq) {
+        briefWin = win ?? null;
         if (captureContext !== context()) captureTop = [];
         // A capture is visible even when the current Review/search view would exclude it.
         const missing = captureTop.filter((id) => !found.some((r) => r.id === id));
-        const open = missing.length ? await api.browse("open", "", "created") : [];
+        const extra = missing.length ? await api.browse("open", "", "created") : [];
         if (mine !== seq) return;
-        rows = [...found, ...open.filter((r) => missing.includes(r.id))].sort((a, b) => {
+        rows = [...found, ...extra.filter((r) => missing.includes(r.id))].sort((a, b) => {
           const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
           return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
         });
         error = "";
+        if (pickFirst) {
+          pickFirst = false;
+          const first = rows.find((r) => !(r.private && !reveals.get(r.id))) ?? rows[0];
+          if (first) await open(first);
+        }
       }
     } catch (e) {
       if (mine === seq) error = String(e);
     }
   }
+
+  /** Opens the morning brief: the brief list with its first entry selected. Looking at it is doing it. */
+  async function openBrief() {
+    view("list");
+    pickFirst = true;
+    if (list === "brief") void load();
+    else list = "brief";
+    try {
+      await api.briefAnswer(dayKey(await api.now()), "yes");
+    } catch {
+      // Spark only asks again; nothing is lost.
+    }
+  }
+
+  // Rows in the brief come grouped by the core; the headers follow the same rule.
+  const briefTitles = ["Due today and overdue", `Due in the next ${SOON_DAYS} days`, "Sitting untouched"];
+  const rowGroups = $derived.by(() => {
+    const w = briefWin;
+    if (list !== "brief" || !w) return [{ key: "all", title: "", rows }];
+    const groupOf = (r: Row) => (r.follow_up_at !== null && r.follow_up_at <= w.today_end ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
+    return [0, 1, 2]
+      .map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rows.filter((r) => groupOf(r) === g) }))
+      .filter((g) => g.rows.length > 0);
+  });
 
   async function loadCounts() {
     for (const l of lists) {
@@ -215,10 +255,9 @@
 
   // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
   let helpTopic = $state("");
-  const inView = $derived(showBrief || showHelp || showSettings || showAbout || showPhone);
+  const inView = $derived(showHelp || showSettings || showAbout || showPhone);
 
-  function view(v: "brief" | "help" | "settings" | "about" | "phone" | "list") {
-    showBrief = v === "brief";
+  function view(v: "help" | "settings" | "about" | "phone" | "list") {
     showHelp = v === "help";
     showSettings = v === "settings";
     showAbout = v === "about";
@@ -230,7 +269,7 @@
   // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
   // something without one offers a small note box; saving it adds an Inbox entry for the developer.
   let note = $state<{ x: number; y: number; what: string } | null>(null);
-  const screenName = $derived(showBrief ? "Morning brief" : showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : "Entry list");
+  const screenName = $derived(showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : list === "brief" ? "Morning brief" : "Entry list");
   onMount(() =>
     installHelpMode((topic, e) => {
       if (!topic) {
@@ -601,20 +640,21 @@
   async function goto() {
     const target = await api.gotoTake();
     if (target === "brief") {
-      showBrief = true;
-      selected = null;
+      void openBrief();
     } else if (target?.startsWith("help:")) {
       helpTopic = target.slice(5);
       view("help");
     } else if (target?.startsWith("entry:")) {
-      showBrief = false;
       selected = Number(target.slice(6));
     }
   }
 
+  const countList = (): List => (list === "brief" ? "all" : list);
+
   async function loadTags() {
-    tags = await api.tagCounts(list);
-    tagFolders = await api.folderNodes("tag", list);
+    // The brief has no status of its own: its tag numbers are those of All open.
+    tags = await api.tagCounts(countList());
+    tagFolders = await api.folderNodes("tag", countList());
     if (tagFolderFilters.some((id) => !tagFolders.some((f) => f.id === id))) tagFolderFilters = tagFolderFilters.filter((id) => tagFolders.some((f) => f.id === id));
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
@@ -641,8 +681,8 @@
   const currentSpec = $derived<ViewSpec>({ list, tag_ids: filters, person_ids: personFilters, tag_folder_ids: tagFolderFilters, person_folder_ids: personFolderFilters });
 
   async function loadPersons() {
-    persons = await api.personCounts(list);
-    personFolders = await api.folderNodes("person", list);
+    persons = await api.personCounts(countList());
+    personFolders = await api.folderNodes("person", countList());
     if (personFolderFilters.some((id) => !personFolders.some((f) => f.id === id))) personFolderFilters = personFolderFilters.filter((id) => personFolders.some((f) => f.id === id));
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));
@@ -756,7 +796,8 @@
   }
 
   // Inbox review: the entry loses its Inbox flag, the next one opens at once. In the Inbox list the row fades out and the gap closes smoothly;
-  // in any other list the row stays and the next row opens.
+  // in any other list the row stays and the next row opens. In the brief, Next takes the entry out of today's brief (no reason asked);
+  // it stays overdue in the lists and comes back tomorrow if it still needs attention.
   const fadeMs = ms;
   let leavingId = $state<number | null>(null);
   async function reviewNext() {
@@ -764,10 +805,11 @@
     if (id === null || leavingId !== null) return;
     const i = rows.findIndex((r) => r.id === id);
     const next = rows[i + 1] ?? rows[i - 1] ?? null;
-    const leaves = list === "inbox";
+    const leaves = list === "inbox" || list === "brief";
     if (leaves) leavingId = id;
     try {
-      await api.updateEntry(id, { inbox: false });
+      if (list === "brief") await api.briefNext(id);
+      else await api.updateEntry(id, { inbox: false });
     } catch (e) {
       error = String(e);
       leavingId = null;
@@ -883,7 +925,7 @@
 <div class="main-body" class:has-detail={selected !== null}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
-      <button type="button" class="special" class:on={showBrief} data-help="brief" onclick={() => view("brief")}>Morning brief</button>
+      <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={openBrief}>Morning brief</button>
       <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (showEndOfDay = true)}>End of day</button>
     </div>
     <Section id="status" title="Status" help="sort">
@@ -908,9 +950,7 @@
     </Section>
   </nav>
 
-  {#if showBrief}
-    <Brief onopen={(id) => (selected = id)} />
-  {:else if showHelp}
+  {#if showHelp}
     <Help topic={helpTopic} onclear={() => (helpTopic = "")} />
   {:else if showSettings}
     <Settings onimported={imported} />
@@ -951,7 +991,7 @@
       {/if}
       <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
-        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{lists.find((l) => l.id === list)?.label} ✕</button>
+        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (list = "all")}>{listLabel(list)} ✕</button>
       {/if}
       {#each filters as id (id)}
         {@const t = tags.find((x) => x.id === id)}
@@ -1003,11 +1043,14 @@
         <span class="empty-line">{emptyLine()}</span>
       </p>
     {:else}
-      <ul class="rows" class:any-ticked={checked.size > 0} data-help="move">
-        {#each rows as r, i (r.id)}
+      <div class="rows" class:any-ticked={checked.size > 0} data-help="move">
+        {#each rowGroups as g (g.key)}
+        {#if g.title}<h3 class="brief-h">{g.title}</h3>{/if}
+        <ul class="row-group">
+        {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
-            onclick={(e) => rowClick(e, r, i)}>
+            onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
@@ -1031,13 +1074,15 @@
             </button>
           </li>
         {/each}
-      </ul>
+        </ul>
+        {/each}
+      </div>
     {/if}
   </section>
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} />
+    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
     <Today onopen={(id) => (selected = id)} />
   {/if}

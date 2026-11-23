@@ -25,7 +25,14 @@ export interface Entry {
   deleted_at: number | null;
 }
 
-export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted";
+export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted" | "brief";
+
+/** The local day for the brief list (Unix seconds); `keep` is the entry being edited. */
+export interface BriefWindow {
+  today_end: number;
+  soon_end: number;
+  keep: number | null;
+}
 export type Sort = "created" | "modified" | "status" | "tag";
 
 /** A list row: the entry plus its tag names. Private text is withheld by the core. */
@@ -322,8 +329,8 @@ export const api = {
   listPick: (kind: ListKind, id: number) => call<null>("list_pick", { kind, id }),
   listClose: () => call<null>("list_close"),
   listKeepOpen: () => call<boolean>("list_keep_open"),
-  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = []) =>
-    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
+  browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = [], brief?: BriefWindow) =>
+    call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds, brief }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content, offset_secs: -new Date().getTimezoneOffset() * 60 }),
@@ -363,6 +370,8 @@ export const api = {
   reviewCount: () => call<number>("review_count"),
   brief: (todayEnd: number, soonEnd: number) =>
     call<Brief>("brief", { today_end: todayEnd, soon_end: soonEnd }),
+  /** Next in the brief: out of today's brief, Inbox flag off. */
+  briefNext: (id: number) => call<null>("brief_next", { id }),
   briefDue: (today: string, hour: number) => call<boolean>("brief_due", { today, hour }),
   briefAnswer: (today: string, answer: BriefAnswer) =>
     call<null>("brief_answer", { today, answer }),
