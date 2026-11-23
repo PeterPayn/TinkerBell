@@ -763,7 +763,7 @@ textarea#line::placeholder { color: var(--muted); }
 /* Hovering a row brings its two buttons in too and they leave with the hover, so moving the mouse down the list
    gives a quick in-and-out flow and any row is one click from Done or Delete. The ::before bridges the 5px gap,
    so the mouse keeps the hover on its way from the row to a button. */
-.act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; }
+.act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; }
 .act.ok::before { left: 100%; }
 .act.del::before { right: 100%; }
 @media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
