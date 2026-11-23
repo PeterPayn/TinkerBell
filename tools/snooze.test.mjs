@@ -64,8 +64,8 @@ test("today counts follow-ups and snoozes like the core", () => {
   const end = at(2026, 11, 23, 23) + 3599;
   assert.equal(inToday({ due: now - 86400, snooze: null }, now, end), true, "overdue");
   assert.equal(inToday({ due: null, snooze: now + 600 }, now, end), true, "snoozed until later today");
-  assert.equal(inToday({ due: null, snooze: now - 100, modified: now - 200 }, now, end), true, "snooze ran out, not touched");
-  assert.equal(inToday({ due: null, snooze: now - 100, modified: now - 50 }, now, end), false, "touched since: settled");
+  assert.equal(inToday({ due: null, snooze: now - 100, timing: now - 200 }, now, end), true, "snooze ran out, timing not changed since");
+  assert.equal(inToday({ due: null, snooze: now - 100, timing: now - 50 }, now, end), false, "follow-up or snooze changed since: settled");
   assert.equal(inToday({ due: now - 86400, snooze: now + 86400 }, now, end), false, "snoozed to a later day");
   assert.equal(inToday({ due: now - 86400, snooze: null, never: true }, now, end), false, "don't remind me");
 });
@@ -74,6 +74,6 @@ test("the due column hides a settled snooze", () => {
   const now = at(2026, 11, 23, 10);
   assert.equal(shownWhen({ due: now + 5, snooze: now + 9 }, now), now + 5, "follow-up first");
   assert.equal(shownWhen({ due: null, snooze: now + 9 }, now), now + 9, "else the snooze");
-  assert.equal(shownWhen({ due: null, snooze: now - 100, modified: now - 200 }, now), now - 100, "ran out, not touched: overdue");
-  assert.equal(shownWhen({ due: null, snooze: now - 100, modified: now - 50 }, now), null, "settled: nothing");
+  assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 200 }, now), now - 100, "ran out, timing unchanged: overdue");
+  assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 50 }, now), null, "settled: nothing");
 });

@@ -15,6 +15,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Each window closes only itself (X closes for real, _ minimizes), and the app ends when both are closed (`docs/ui-ux.md`); a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark and warm-paper Light skins, with System following Windows; the look is set in `ui/themes/*.css`.
 - **Windows 11, 64-bit.** Unsigned exe is fine (one SmartScreen click).
 - **English UI.**
+- **Same feature, same result** (owner rule, 2026-11-23): similar features give similar results everywhere. The briefing, snooze and Today rules are exactly the same on the laptop and the phone: one rule, written once (`phone/snooze.js`, mirrored in the core with tests), never a phone copy that drifts.
 
 ## 3. Concepts
 
@@ -90,7 +91,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - The prompt shows on the bar. On the first open of the day after 5:00, TinkerBell asks: "Morning brief now?" with Yes now, Not today, Snooze (default 1 hour, a setting). The prompt fills the bar's card area with three wide buttons and the due, soon and untouched counts. Opening the brief in TinkerBell counts as doing it for the day; Spark drops the prompt (owner rule, 2026-11-20).
 - Yes opens the main window on a brief: what is due today (overdue first), what is due in the next 3 days, and what has been sitting untouched for a while.
-- "Today" (the detail pane with no entry open) and the brief count the same set: open entries with a follow-up by the end of today, or snoozed until later today, or whose snooze ran out and that were not touched since. Snoozed to a later day: out of Today; a snooze ending within 3 days shows under "Due in the next 3 days". The brief is Today minus what was reviewed today (Next, or snoozed). The phone counts the same way (owner decisions 2026-11-23).
+- "Today" (the detail pane with no entry open) and the brief count the same set: open entries with a follow-up by the end of today, or snoozed until later today, or whose snooze ran out with no follow-up or snooze change since. Only a follow-up or snooze change settles a run-out snooze; editing the text, description or tags does not, so the entry still pops up on the timeline features (Today, brief, Review, due column). Snoozed to a later day: out of Today; a snooze ending within 3 days shows under "Due in the next 3 days". The brief is Today minus what was reviewed today (Next, or snoozed). The phone counts the same way (owner decisions 2026-11-23).
 - The brief is a smart list in the normal list view (N45): search, sort, tag and people filters, the same rows with tags. It opens with the first entry selected.
 - Working through it is a triage queue: snooze, Done, Delete or "Reviewed, next item" takes the entry out of the brief and selects the next one. Editing keeps it there. Next asks no reason; the entry comes back tomorrow if it still needs attention, and an overdue one stays marked late in the other lists.
 

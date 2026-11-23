@@ -650,7 +650,7 @@
     }
   }
 
-  const parts = (r: Row) => ({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, modified: r.modified_at });
+  const parts = (r: Row) => ({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at });
   const countList = (): List => (list === "brief" ? "all" : list);
 
   async function loadTags() {
