@@ -93,6 +93,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 #line:focus { border-color: var(--accent); }
 #line.editing { border-style: dashed; border-color: var(--accent); }
 #line.saving::placeholder { color: transparent; }
+/* Spark's empty line: the hint with key caps (always the same line). Fades out on the first letter. */
+.line-hint { position: absolute; left: 15px; right: 12px; top: 0; height: 36px; line-height: 36px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity var(--fade) ease; }
+.line-hint.multi { top: 4px; }
+.line-hint.gone { opacity: 0; }
+.line-hint kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 0 6px; margin: 0 1px; line-height: 18px; vertical-align: 1px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; }
 .line-wrap { position: relative; }
 /* Save feedback: the saved text turns into a mono accent line and floats away. No sound, no pop-up. */
 .ghost { position: absolute; left: 15px; right: 15px; top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out 450ms ease-out forwards; }
@@ -517,9 +522,18 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 .qr-info { text-align: center; margin: 8px 0 0; }
 
 /* Welcome popup (first start): small, calm, one yellow button. */
-html:has(.welcome), body:has(.welcome) { overflow: hidden; }
-.welcome { position: relative; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; padding: 0 26px 22px; color: var(--fg); background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--gold) 14%, var(--bg)) 0%, var(--bg) 62%); border: 1px solid var(--border-default); user-select: none; animation: welcome-in 220ms ease-out both; transition: opacity 200ms ease; }
+html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transparent; }
+/* The panel is its own layer, so it can shrink into the fairy at the end (the window is transparent). */
+.welcome { position: relative; isolation: isolate; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; padding: 0 26px 22px; color: var(--fg); user-select: none; animation: welcome-in 220ms ease-out backwards; transition: opacity 200ms ease; }
+.welcome::before { content: ""; position: absolute; inset: 0; z-index: -1; box-sizing: border-box; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--gold) 14%, var(--bg)) 0%, var(--bg) 62%); border: 1px solid var(--border-default); clip-path: circle(150% at var(--lx, 50%) var(--ly, 0px)); transition: clip-path 420ms cubic-bezier(.55, 0, .75, .2); }
 .welcome.leaving { opacity: 0; }
+/* Goodbye: the panel shrinks into the fairy, the rest fades, then the window flutters to the tray. */
+.welcome.shrink::before { clip-path: circle(0px at var(--lx, 50%) var(--ly, 0px)); }
+.welcome.shrink > :not(.w-head), .welcome.shrink .w-head > :not(.theme-mark) { opacity: 0; transition: opacity 200ms ease; }
+.welcome .w-logo { transition: transform 720ms ease-in, opacity 200ms ease 560ms; }
+.welcome.flying .w-logo { transform: scale(.3); opacity: 0; }
+.w-step { animation: w-step-in 220ms ease-out backwards; }
+@keyframes w-step-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .w-drag { flex: none; height: 14px; }
 .w-head { flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 14px; }
@@ -535,11 +549,17 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; }
 .w-ico kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; }
 .w-ico .help-q.demo { margin: 0; cursor: default; }
 .w-protect { flex: 1; min-height: 0; overflow-y: auto; padding-top: 4px; }
-.lock-first { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
-.w-big { width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 11px 16px; color: var(--fg); background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
-.w-big:hover { border-color: var(--accent); }
-.w-big.w-go { font-weight: 700; color: #2b2100; background: #ffc94d; border-color: transparent; }
-.w-big.w-go:hover { background: #ffd56f; }
+.lock-first { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+/* The three choices: passive grey until picked; the picked one turns yellow. Colour only, no size change. */
+.w-big { width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 11px 16px; color: var(--fg); background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; transition: background var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
+.w-big:hover:not(:disabled) { border-color: var(--accent); }
+.w-big:disabled { cursor: default; }
+.w-big.on { color: #2b2100; background: #ffc94d; border-color: transparent; }
+.w-big.on:hover:not(:disabled) { background: #ffd56f; }
+.lock-pane { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.lock-pane .lock-form { max-width: none; margin: 0; }
+.lock-pane .lock-input { font-size: 14px; padding: 9px 12px; }
+.lock-pane .recovery-key { margin: 0; }
 .w-foot { flex: none; padding-top: 16px; }
 .w-go { width: 100%; font: inherit; font-size: 15px; font-weight: 700; padding: 11px 16px; color: #2b2100; background: #ffc94d; border: 0; border-radius: var(--radius); cursor: pointer; transition: background 150ms ease, box-shadow 150ms ease; }
 .w-go:hover { background: #ffd56f; }
