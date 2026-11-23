@@ -204,7 +204,7 @@
 :root[data-theme="light"] .help-q { color: var(--text-primary); }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px var(--gold); }
 :root[data-theme="light"] :is(.help-q:hover, .help-q.on)::before { box-shadow: 0 0 0 2px var(--gold); }
-:root[data-theme="light"] .ab-maker-logo { background: #080B12; border-color: var(--gold); }
+:root[data-theme="light"] .ab-maker-logo { background: #080B12; border-color: #FFC94D; } /* logos look as in Dark */
 :root[data-theme="light"] .scan-view { background: #080B12; }
 :root[data-theme="light"] .scan-fail { color: var(--text-primary); background: var(--bg-panel); }
 :root[data-theme="light"] .fx-chip { color: var(--on-gold); background: var(--gold); }

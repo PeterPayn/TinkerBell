@@ -67,7 +67,7 @@
       </div>
     </div>
     <div class="ab-maker">
-      <img class="ab-maker-logo" src={logo} alt="PeterPain Studios logo" />
+      <img class="ab-maker-logo w-logo" src={logo} alt="PeterPain Studios logo" />
       <div class="ab-by"><span class="muted">Made by</span><strong>PeterPain Studios</strong><span class="muted">Gunther Berthold</span></div>
     </div>
   </div>
