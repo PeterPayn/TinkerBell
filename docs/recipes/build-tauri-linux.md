@@ -18,7 +18,7 @@ npm run build --prefix ui          # the crate needs ui/dist
 cargo clippy -p tinkerbell-app --all-targets -- -D warnings
 ```
 
-Or just `make check` (it covers the whole workspace once the libs are installed).
+Or `make check` (the whole workspace, about 30 min; only on the owner's yes, see `CLAUDE.md`).
 
 ## What this does not cover
 
