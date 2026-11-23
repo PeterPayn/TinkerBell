@@ -53,6 +53,8 @@ const SPARK_MAX_HEIGHT: f64 = 380.0;
 /// When the layout last set Spark's height itself (ms since the epoch). A resize that follows
 /// at once is the layout, not the user: only the user's size is remembered.
 static SPARK_AUTO_RESIZE_MS: AtomicU64 = AtomicU64::new(0);
+/// No saved Spark size: Spark measures the width for about 4 tags and 3 people once.
+static SPARK_FIRST_START: AtomicBool = AtomicBool::new(false);
 /// When the list popup was last shown or moved. Showing it can pull focus off Spark; that blur
 /// is not a reason to close the list.
 static LIST_SHOWN_MS: AtomicU64 = AtomicU64::new(0);
@@ -1031,6 +1033,33 @@ fn set_spark_height(app: AppHandle, height: f64) {
     let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
 }
 
+/// First start only (no saved size): set Spark's width (logical pixels) to what
+/// Spark measured for about 4 tags and 3 people. Kept centred; not saved as the user's size.
+#[tauri::command]
+fn spark_first_width(app: AppHandle, width: f64) {
+    if !SPARK_FIRST_START.swap(false, Ordering::Relaxed) {
+        return;
+    }
+    let Some(window) = app.get_webview_window(SPARK) else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let (Ok(size), Ok(pos)) = (window.inner_size(), window.outer_position()) else {
+        return;
+    };
+    let w = (width.clamp(SPARK_MIN_WIDTH, SPARK_WIDTH * 1.5) * scale).round() as u32;
+    if w == size.width {
+        return;
+    }
+    let dx = (i64::from(size.width) - i64::from(w)) / 2;
+    SPARK_AUTO_RESIZE_MS.store(now_ms(), Ordering::Relaxed);
+    let _ = window.set_size(PhysicalSize::new(w, size.height));
+    let _ = window.set_position(PhysicalPosition::new(
+        pos.x + i32::try_from(dx).unwrap_or(0),
+        pos.y,
+    ));
+}
+
 /// Show the full tag or person list in its own small window, so Spark's window never changes.
 /// `left` (Spark's logical pixels) is set when the list opens; an update leaves it out.
 #[tauri::command]
@@ -1323,6 +1352,7 @@ fn remember(shared: &SharedState, app: &AppHandle, change: impl FnOnce(&mut Wind
 /// Put Spark where it was, if that place is still on a screen. The saved size
 /// is kept within the allowed limits.
 fn restore_spark(window: &WebviewWindow, saved: &WindowState) {
+    SPARK_FIRST_START.store(saved.spark_size.is_none(), Ordering::Relaxed);
     if let Some(size) = saved.spark_size {
         let scale = window.scale_factor().unwrap_or(1.0);
         let screen = window
@@ -1644,6 +1674,11 @@ fn finish_setup(
 }
 
 fn main() {
+    if let Ok(day) = env!("TB_BUILD_DAY").parse::<i64>()
+        && day > 0
+    {
+        tinkerbell_core::update::set_build_day(day);
+    }
     if let Ok(dir) = exe_dir() {
         std::panic::set_hook(Box::new(move |info| log(&dir, &format!("panic: {info}"))));
     }
@@ -1697,6 +1732,7 @@ fn main() {
             close_window,
             close_welcome,
             set_spark_height,
+            spark_first_width,
             list_show,
             list_place,
             list_pick,

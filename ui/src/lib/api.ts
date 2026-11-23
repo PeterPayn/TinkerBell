@@ -270,6 +270,13 @@ export interface DbInfo {
   synced?: string | null;
 }
 
+/** Offline update nudge: `show` once the expected release cycle has passed since `built`. */
+export interface UpdateNudge {
+  show: boolean;
+  version: string;
+  built: string | null;
+}
+
 /** Answer of open, create and move. `changed` is false when the user cancelled. */
 export interface DbChange {
   changed: boolean;
@@ -277,7 +284,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
+const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -316,6 +323,7 @@ export const api = {
   toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
+  sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),
   /** Spark's full tag or person list lives in its own small window; these four drive it. */
   listShow: (kind: ListKind, items: ListItem[], left?: number) => call<null>("list_show", { kind, items, left: left ?? null }),
   listPlace: (height: number) => call<null>("list_place", { height }),
@@ -361,6 +369,9 @@ export const api = {
   /** Done entries not celebrated yet, newest first. Marks them celebrated. */
   endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
   reviewCount: () => call<number>("review_count"),
+  updateNudge: () => call<UpdateNudge>("update_nudge"),
+  dismissUpdateNudge: () => call<null>("update_nudge_dismiss"),
+  phoneExeHint: (exe: string, app: string) => call<{ tell: boolean; exe: string }>("phone_exe_hint", { exe, app }),
   brief: (todayEnd: number, soonEnd: number) =>
     call<Brief>("brief", { today_end: todayEnd, soon_end: soonEnd }),
   briefDue: (today: string, hour: number) => call<boolean>("brief_due", { today, hour }),

@@ -73,3 +73,4 @@ He does not always know what lands in these files.
 - Never write user data outside the exe's folder.
 - UI, window and hotkey behaviour: `docs/ui-ux.md` is binding for every UI change (owner rule, 2026-11-19).
 - Gunther handles skins; keep styling in `ui/themes/*.css`, not in logic.
+- Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with Gunther (owner rule, 2026-11-23).

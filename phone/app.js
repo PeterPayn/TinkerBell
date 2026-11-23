@@ -79,6 +79,7 @@ function load() {
       lines,
       sent: Array.isArray(o?.sent) ? o.sent : [],
       sentWhat: typeof o?.sentWhat === "string" ? o.sentWhat : "",
+      knownExe: typeof o?.knownExe === "string" ? o.knownExe : "",
       sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
       sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
@@ -143,6 +144,28 @@ function hideToast() {
   els.toast.classList.remove("on");
   clearTimeout(toastClear);
   toastClear = setTimeout(() => els.toast.replaceChildren(), FADE_MS + 50);
+}
+
+// ---- offline update hint (no network): the build carries the newest PC version known then.
+// An app update that brings a newer PC version says so once. A fresh install only remembers it.
+// The sync hands it to the PC, which tells once per PC + app version when its own is older.
+let appVersion = "";
+function newerVersion(a, b) {
+  const p = (v) => String(v || "").split(".").map((x) => Number(x) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+function checkNewExe() {
+  fetch("version.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
+    appVersion = String(j.version || "");
+    const exe = String(j.exe || "");
+    if (!/^\d+(\.\d+)*$/.test(exe) || !newerVersion(exe, state.knownExe)) return;
+    const had = state.knownExe;
+    state.knownExe = exe;
+    persist();
+    if (had) ask(`A newer TinkerBell for PC is out (${exe}). Ask the publisher for it.`, "Got it", "", "Update for your PC");
+  }).catch(() => {});
 }
 
 // ---- confirm popup (no browser dialogs)
@@ -1140,6 +1163,7 @@ async function openSheet() {
     tasks,
     undefined,
     { stamp: state.laptop.stamp, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })) },
+    { exe: state.knownExe, app: appVersion },
   );
   const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
   state.sentWhat = what; // the PC answers Received with the same counts
@@ -1714,6 +1738,7 @@ els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 persist(); // saves the 3-day purge
 applyTheme();
 render();
+checkNewExe();
 if (!state.settings.hinted) {
   setTimeout(() => {
     if (peekRow()) {
