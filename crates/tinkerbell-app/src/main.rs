@@ -978,6 +978,8 @@ fn build_welcome<M: Manager<tauri::Wry>>(app: &M, dir: &Path, replay: bool) -> t
         .maximizable(false)
         .minimizable(false)
         .decorations(false)
+        .transparent(true)
+        .shadow(false)
         .always_on_top(true)
         .skip_taskbar(true)
         .center()
@@ -998,6 +1000,55 @@ async fn show_welcome(app: AppHandle, state: State<'_, AppState>) -> Result<(), 
         return Ok(());
     }
     build_welcome(&app, &state.dir, true).map_err(|e| e.to_string())
+}
+
+/// Welcome goodbye: the popup is now only the fairy (the rest of the transparent window is
+/// see-through). Move the window so the fairy at `cx`,`cy` (CSS px inside the window) flutters
+/// to the tray area at the bottom right, then close it and open Spark. About 0.7 s.
+#[tauri::command]
+async fn welcome_fly(app: AppHandle, cx: f64, cy: f64) -> Result<(), String> {
+    let Some(window) = app.get_webview_window(WELCOME) else {
+        summon(&app);
+        return Ok(());
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let start = window.outer_position().map_err(|e| e.to_string())?;
+    // The tray sits left of the clock: aim about 190 px left of the right edge, in the taskbar.
+    let (tx, ty) = match window.current_monitor().ok().flatten() {
+        Some(m) => {
+            let (p, size) = (m.position(), m.size());
+            (
+                p.x as f64 + size.width as f64 - 190.0 * scale,
+                p.y as f64 + size.height as f64 - 24.0 * scale,
+            )
+        }
+        None => (start.x as f64 + 400.0, start.y as f64 + 400.0),
+    };
+    let (sx, sy) = (start.x as f64, start.y as f64);
+    let (ex, ey) = (tx - cx * scale, ty - cy * scale);
+    std::thread::spawn(move || {
+        const FRAMES: u32 = 44;
+        let (dx, dy) = (ex - sx, ey - sy);
+        let len = (dx * dx + dy * dy).sqrt().max(1.0);
+        let (nx, ny) = (-dy / len, dx / len); // across the path, for the flutter
+        for i in 1..=FRAMES {
+            let t = i as f64 / FRAMES as f64;
+            let e = t * t * (3.0 - 2.0 * t); // ease in and out
+            let wobble = (t * std::f64::consts::PI * 5.0).sin() * 18.0 * scale * (t * std::f64::consts::PI).sin();
+            let x = sx + dx * e + nx * wobble;
+            let y = sy + dy * e + ny * wobble;
+            let _ = window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
+            std::thread::sleep(std::time::Duration::from_millis(16));
+        }
+        let handle = window.app_handle().clone();
+        let _ = handle.clone().run_on_main_thread(move || {
+            if let Some(w) = handle.get_webview_window(WELCOME) {
+                let _ = w.destroy();
+            }
+            summon(&handle);
+        });
+    });
+    Ok(())
 }
 
 /// The welcome popup was confirmed: close it and hand the keyboard to Spark.
@@ -1751,6 +1802,7 @@ fn main() {
             close_window,
             close_welcome,
             show_welcome,
+            welcome_fly,
             set_spark_height,
             spark_first_width,
             list_show,

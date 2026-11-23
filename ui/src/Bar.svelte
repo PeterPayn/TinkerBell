@@ -901,7 +901,7 @@
         class:saving={ghost !== ""}
         autocomplete="off"
         spellcheck="false"
-        placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, Enter saves, Shift+Enter adds a line (the description)"}
+        placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : ""}
         bind:this={input}
         bind:value={line}
         oninput={() => { oninput(); syncMirror(); }}
@@ -918,7 +918,7 @@
       type="text"
       autocomplete="off"
       spellcheck="false"
-      placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : "Type a thought, press Enter"}
+      placeholder={helpNote ? "No help for that yet. What should it explain? Enter saves" : ""}
       autofocus
       bind:this={input}
       bind:value={line}
@@ -930,6 +930,10 @@
     {#key saves}
       {#if ghost}<span class="ghost">{ghost}</span>{/if}
     {/key}
+    {#if !helpNote}
+      <!-- The empty line's hint, always the same, with key caps (a placeholder cannot show them). -->
+      <span class="line-hint" class:multi class:gone={line !== "" || ghost !== ""} aria-hidden="true">Type a thought, remember on <kbd>Enter</kbd>, <kbd>Esc</kbd> returns to the previous program</span>
+    {/if}
   </div>
   <div class="tags">
     {#if hint !== null}
