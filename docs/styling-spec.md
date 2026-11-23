@@ -18,7 +18,7 @@ Priority: explicit user requirements, this specification, approved image, older 
 
 ## 2. Visual character
 
-A quiet, polished desktop productivity tool: near-black background, charcoal cards, slightly lighter fields, fine grey borders and warm off-white text. Surfaces should remain neutral so colored tags are immediately recognizable.
+A quiet, polished desktop productivity tool: near-black background, charcoal cards, slightly lighter fields, fine warm-grey borders (greys carry the ivory hue; surfaces stay neutral) and warm off-white text. Surfaces should remain neutral so colored tags are immediately recognizable.
 
 Use flat fills. The concept's incidental raster gradients, texture and shading are not requirements. Avoid decorative glow, glass blur, bevels, large shadows and purple/brown color casts.
 
@@ -42,12 +42,12 @@ All values are opaque sRGB hex unless stated otherwise. Reference semantic token
 | background.field | #222428 | Inputs, selects, secondary buttons |
 | background.controlHover | #303338 | Hovered neutral controls |
 | background.controlPressed | #383B41 | Pressed neutral controls |
-| border.subtle | #393C42 | Pane dividers and quiet separators |
-| border.default | #45484F | Card and panel edges |
-| border.control | #777D89 | Editable/control edges |
+| border.subtle | #3E3C37 | Pane dividers and quiet separators |
+| border.default | #4A4842 | Card and panel edges |
+| border.control | #807D73 | Editable/control edges |
 | text.primary | #F2EEE7 | Main text |
-| text.secondary | #ACADB3 | Dates, labels, metadata |
-| text.disabled | #858991 | Disabled elements only |
+| text.secondary | #B3ADA0 | Dates, labels, metadata |
+| text.disabled | #8D897E | Disabled elements only |
 | accent.gold | #FFC94D | Brand, primary action, focus |
 | accent.goldHover | #FFD56F | Primary action hover |
 | accent.goldPressed | #E5B139 | Primary action pressed |
@@ -60,7 +60,7 @@ All values are opaque sRGB hex unless stated otherwise. Reference semantic token
 | status.open | #DE6855 | Open dot |
 | status.waiting | #6AA9FF | Waiting dot |
 | status.done | #80C896 | Done indicator |
-| status.dropped | #999DA6 | Dropped indicator |
+| status.dropped | #A29D91 | Dropped indicator |
 | status.due | #FFC94D | Due count |
 | status.overdue | #FF9B3C | Overdue icon and label |
 | feedback.error | #F18B8B | Error icon and text |
