@@ -1171,7 +1171,13 @@
         onfocusout={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) sortOpen = false; }}
         onkeydown={(e) => { if (e.key === "Escape" && sortOpen) { e.stopPropagation(); sortOpen = false; (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".sort-btn")?.focus(); } }}>
         <button type="button" class="chip sort-btn" aria-haspopup="menu" aria-expanded={sortOpen} title="Sort the list"
-          onclick={() => { sortOpen = !sortOpen; sortPicked = !sortOpen; }}>
+          onclick={(e) => {
+            // A click closes the menu when it is showing (opened by hover or an earlier click), else opens it.
+            const menu = (e.currentTarget as HTMLElement).parentElement;
+            const shown = sortOpen || (!sortPicked && !!menu?.matches(":hover"));
+            sortOpen = !shown;
+            sortPicked = shown;
+          }}>
           <span class="sort-label">Sort by</span>{sortLabel}<span class="sort-caret" aria-hidden="true">▾</span>
         </button>
         <div class="sort-pop" role="menu" aria-label="Sort by">
