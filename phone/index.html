@@ -21,10 +21,11 @@
 </head>
 <body>
   <header>
-    <span class="hspace"></span>
-    <div class="brand"><span class="logo-mark"><img class="logo" src="logo.png" width="32" height="32" alt=""></span><h1>TinkerBell Pocket</h1></div>
-    <button id="clear-sent" type="button" class="chip" disabled></button>
-    <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">&#9776;</button>
+    <div class="hleft"><span class="logo-mark"><img class="logo" src="logo.png" width="32" height="32" alt=""></span></div>
+    <div class="brand"><h1>TinkerBell Pocket</h1></div>
+    <div class="hright">
+      <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">&#9776;</button>
+    </div>
   </header>
 
   <nav id="filters" aria-label="Filter">
@@ -49,6 +50,7 @@
       <button id="cancel-edit" type="button" class="link" disabled>Cancel</button>
     </div>
     <div id="suggest" aria-label="Tag and person suggestions" hidden></div>
+    <div id="sent-bar"><button id="clear-sent" type="button" class="chip" disabled></button></div>
     <div id="c-pop" role="dialog" aria-label="All tags">
       <input id="c-pop-q" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Filter or add" aria-label="Filter or add">
       <div id="c-pop-list"></div>

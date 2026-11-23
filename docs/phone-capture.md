@@ -61,7 +61,7 @@ The laptop is the system of record. The phone only carries entries.
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
 - Delivery: the native Android app "TinkerBell Pocket" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
 - Screen: pending lines newest first, input and **Send to PC** at the bottom. Lines marked sent show a check.
-  One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
+  One chip above the input line, where the tag suggestions come out (owner rule, 2026-11-23): **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
   otherwise **Undo drop (N)** while dropped lines exist.
 - Dropped lines are hidden. **Undo drop** (or the toast's Undo) brings back the latest dropped batch, unsent. After 3 days dropped lines are deleted for good, checked at every page start.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.

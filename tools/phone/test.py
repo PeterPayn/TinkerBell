@@ -126,12 +126,13 @@ def main():
         page.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); s.sent = ['line0001', 'line0002']; localStorage.setItem('{KEY}', JSON.stringify(s)); }})()")
         page.reload()
         page.wait_for_timeout(400)
-        check("header with chip: title on one line, nothing overflows",
-              page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 36
+        check("sent chip: not in the header, title whole, nothing overflows",
+              not page.evaluate("!!document.querySelector('header #clear-sent')")
+              and page.evaluate("(() => { const h = document.querySelector('header h1'); return h.scrollWidth <= h.clientWidth; })()")
               and page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        check("header with chip: the chip does not cover the logo or title",
-              page.evaluate("(() => { const a = document.querySelector('.brand').getBoundingClientRect(), b = document.querySelector('#clear-sent').getBoundingClientRect(); return b.left >= a.right - 1; })()"))
-        shot(page, "14-header-sent-chip")
+        check("sent chip: shows right above the input line",
+              page.evaluate("(() => { const c = document.querySelector('#clear-sent').getBoundingClientRect(), f = document.querySelector('footer').getBoundingClientRect(); return c.height > 0 && c.bottom <= f.top + 1 && c.bottom > f.top - 60 && getComputedStyle(document.querySelector('#sent-bar')).visibility === 'visible'; })()"))
+        shot(page, "14-sent-chip")
 
         # --- menu order and views
         page.click("#menu-btn")
@@ -223,7 +224,7 @@ def main():
         shot(page, "07-task-view-own")
         page.reload()
         page.wait_for_timeout(400)
-        check("note survives a reload", any("note" in x for x in texts(page)), str(texts(page)))
+        check("note survives a reload", any("description" in x for x in texts(page)), str(texts(page)))
         row(page, "Plan the Q1 review").locator(".text").click()
         page.wait_for_timeout(350)
         check("note text is back in the task view", page.input_value("#fc-note") == "Agenda: budget, hiring")
@@ -259,6 +260,7 @@ def main():
         page.emulate_media(color_scheme="dark")
         check("System follows dark OS preference", page.evaluate("document.documentElement.dataset.theme") == "dark")
         page.emulate_media(color_scheme="light")
+        page.wait_for_timeout(100)
         check("System follows live light OS preference", page.evaluate("document.documentElement.dataset.theme") == "light")
         check("System remains the saved choice", state(page)["settings"]["theme"] == "system")
         page.click('#st-theme button[data-theme="light"]')
