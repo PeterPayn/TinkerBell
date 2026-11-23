@@ -134,6 +134,7 @@ footer { position: relative; }
 /* "Sent: did it work?" / "Undo drop" comes out above the input, where the tag suggestions come out; typing with
    suggestions hides it. The list gets room at the bottom so the strip never covers the last row. */
 #sent-bar { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); transition: opacity var(--fade) ease, visibility var(--fade); }
+#sent-bar button.chip { flex: 1; justify-content: center; }
 #sent-bar button.chip:disabled { display: inline-flex; align-items: center; }
 #sent-bar:has(#clear-sent:disabled), footer:has(#suggest:not([hidden])) #sent-bar { opacity: 0; visibility: hidden; pointer-events: none; }
 body:has(#clear-sent:not(:disabled)) main { padding-bottom: 64px; }
