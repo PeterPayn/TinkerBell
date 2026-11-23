@@ -1,6 +1,6 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./snooze.js";
 import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard } from "./motion.js";
@@ -239,9 +239,18 @@ function dueWhen(text) {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when: dueWhen(l.text) }));
-  // The time shown is the follow-up date, else the snooze time (same as the laptop list).
-  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
+  const now = Math.floor(Date.now() / 1000);
+  const todayEnd = Math.floor(endOfToday() / 1000);
+  const own = [...state.lines].reverse().map((l) => {
+    const when = dueWhen(l.text);
+    return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd };
+  });
+  // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
+  // time, and "today" counts snoozes too. A touch on either side (laptop change time, phone change time) settles a run-out snooze.
+  const lap = state.laptop.entries.map((e) => {
+    const parts = { due: e.due || null, snooze: e.snooze || null, modified: Math.max(e.mod || 0, Math.floor((e.at || 0) / 1000)) };
+    return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important };
+  });
   return [...own, ...lap];
 }
 
@@ -259,7 +268,7 @@ function passes(it) {
   if (filter.source === "phone" && it.kind !== "own") return false;
   if (filter.source === "laptop" && it.kind !== "laptop") return false;
   if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
-  if (filter.due && !(it.when && it.when * 1000 <= endOfToday())) return false;
+  if (filter.due && !it.today) return false;
   return true;
 }
 

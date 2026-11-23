@@ -2,16 +2,18 @@
   // The detail pane when no entry is open: its space is always reserved, so the list never
   // moves when an entry opens or closes. It shows what needs attention today.
   import { api, type Brief, type Row } from "./lib/api";
-  import { endOfDay, SOON_DAYS } from "../../phone/snooze.js";
+  import { endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
 
   let { onopen }: { onopen: (id: number) => void } = $props();
 
   let brief = $state<Brief | null>(null);
+  let nowSecs = $state(Math.floor(Date.now() / 1000));
   let error = $state("");
 
   async function load() {
     try {
       const now = await api.now();
+      nowSecs = now;
       brief = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
     } catch (e) {
       error = String(e);
@@ -53,7 +55,7 @@
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
               <span class="text" class:blur={r.private}>{r.text}</span>
-              <span class="meta"><span class="date">{dated ? day(r.follow_up_at) : day(r.modified_at)}</span></span>
+              <span class="meta"><span class="date">{dated ? day(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, modified: r.modified_at }, nowSecs)) : day(r.modified_at)}</span></span>
             </button>
           </li>
         {/each}

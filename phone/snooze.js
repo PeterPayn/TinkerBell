@@ -13,7 +13,8 @@ export const SNOOZE_CHOICES = [
 const MORNING_HOUR = 9;
 
 /** How many days ahead the morning brief looks for follow-ups. */
-export const SOON_DAYS = 7;
+/** Look-ahead of "Due in the next N days" in the brief and the Today panel (owner decision 2026-11-23). */
+export const SOON_DAYS = 3;
 const isWorkday = (d) => d.getDay() !== 0 && d.getDay() !== 6;
 
 function morning(base, addDays) {
@@ -50,6 +51,31 @@ export function snoozeUntil(choice, nowSecs) {
     default:
       return null;
   }
+}
+
+/**
+ * The time a row shows (ui-ux.md): the follow-up date, else the snooze time. A snooze that ran out
+ * and was touched since is settled (same rule as the core's review): it shows nothing.
+ * `e`: { due, snooze, never, modified } in Unix seconds.
+ */
+export function shownWhen(e, nowSecs) {
+  if (e.due) return e.due;
+  if (!e.snooze || e.never) return null;
+  return e.snooze <= nowSecs && (e.modified ?? 0) >= e.snooze ? null : e.snooze;
+}
+
+/**
+ * "Today" (owner decision 2026-11-23, same rule as the core's `in_today`): follow-up due by the end
+ * of today, or snoozed until later today, or a snooze that ran out and was not touched since.
+ * Snoozed to a later day: not today. `e` as for `shownWhen`; closed entries are the caller's to skip.
+ */
+export function inToday(e, nowSecs, todayEnd) {
+  if (e.never) return false;
+  if (e.snooze) {
+    if (e.snooze > todayEnd) return false;
+    if (e.snooze > nowSecs || (e.modified ?? 0) < e.snooze) return true;
+  }
+  return !!e.due && e.due <= todayEnd;
 }
 
 /** "in 2 hours", "tomorrow", "in 5 days", "overdue". Empty text without a time. `late` marks overdue. */
