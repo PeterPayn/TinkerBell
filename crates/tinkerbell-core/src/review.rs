@@ -120,8 +120,8 @@ impl Db {
             if until > now {
                 return None;
             }
-            // Touching the entry after the snooze ended settles it.
-            ended = e.modified_at < until;
+            // Changing the follow-up or snooze after the snooze ended settles it (owner decision 2026-11-23).
+            ended = e.timing_at < until;
         }
         if e.follow_up_at.is_some_and(|f| f <= now) {
             return Some(Reason::FollowUp);
@@ -218,51 +218,85 @@ impl Db {
         Ok(())
     }
 
-    /// The brief group of an entry, or `None` when it is not in the brief.
-    /// Snoozed, closed, deleted and "Next"-ed entries are never in it.
-    pub(crate) fn brief_group(
+    /// "Today" (owner decision 2026-11-23): the entry needs the user today. Open
+    /// entries whose follow-up is due by the end of today, or snoozed until
+    /// later today, or whose snooze ran out with no follow-up or snooze change since
+    /// (`timing_at`, as in `review_reason`). Snoozed to a later day: not today.
+    pub(crate) fn in_today(&self, e: &Entry, today_end: i64) -> bool {
+        if e.deleted_at.is_some() || e.status.is_closed() || e.snooze_never {
+            return false;
+        }
+        if let Some(s) = e.snooze_until {
+            if s > today_end {
+                return false;
+            }
+            if s > self.now() || e.timing_at < s {
+                return true;
+            }
+        }
+        e.follow_up_at.is_some_and(|f| f <= today_end)
+    }
+
+    /// The group of an entry in the Today panel (`seen` is `None`) or in the
+    /// brief (`seen` holds the entries sent on with Next today). The brief is
+    /// Today minus what was reviewed today: Next-ed, or snoozed (still asleep).
+    /// "Soon" is the follow-up, else the running snooze, within the look-ahead.
+    pub(crate) fn day_group(
         &self,
         e: &Entry,
         w: &BriefWindow,
-        seen: &std::collections::HashSet<i64>,
+        seen: Option<&std::collections::HashSet<i64>>,
     ) -> Option<u8> {
         let now = self.now();
-        let asleep = e.snooze_never || e.snooze_until.is_some_and(|s| s > now);
-        if e.deleted_at.is_some() || e.status.is_closed() || asleep || seen.contains(&e.id) {
+        let asleep = e.snooze_until.is_some_and(|s| s > now);
+        if e.deleted_at.is_some() || e.status.is_closed() || e.snooze_never {
             return None;
         }
-        match e.follow_up_at {
-            Some(f) if f <= w.today_end => Some(BRIEF_DUE),
-            Some(f) if f <= w.soon_end => Some(BRIEF_SOON),
-            _ if e.status == Status::Open
-                && e.modified_at <= now - self.rules.get().open_days * DAY =>
-            {
-                Some(BRIEF_UNTOUCHED)
-            }
-            _ if w.keep == Some(e.id) => Some(BRIEF_UNTOUCHED),
-            _ => None,
+        if let Some(seen) = seen
+            && (asleep || seen.contains(&e.id))
+        {
+            return None;
         }
+        if self.in_today(e, w.today_end) {
+            return Some(BRIEF_DUE);
+        }
+        let when = if asleep {
+            e.snooze_until
+        } else {
+            e.follow_up_at
+        };
+        if when.is_some_and(|t| t > w.today_end && t <= w.soon_end) {
+            return Some(BRIEF_SOON);
+        }
+        if e.status == Status::Open
+            && !asleep
+            && e.modified_at <= now - self.rules.get().open_days * DAY
+        {
+            return Some(BRIEF_UNTOUCHED);
+        }
+        (seen.is_some() && w.keep == Some(e.id)).then_some(BRIEF_UNTOUCHED)
     }
 
-    /// The brief for a day: see `BriefWindow`.
+    /// The Today panel for a day (no entry open): see `day_group`.
     pub fn brief(&self, today_end: i64, soon_end: i64) -> Result<Brief> {
         let w = BriefWindow {
             today_end,
             soon_end,
             keep: None,
         };
-        let seen = self.brief_seen(today_end)?;
         let (mut due, mut soon, mut untouched) = (Vec::new(), Vec::new(), Vec::new());
         for e in self.list_entries(None)? {
-            match self.brief_group(&e, &w, &seen) {
+            match self.day_group(&e, &w, None) {
                 Some(BRIEF_DUE) => due.push(e),
                 Some(BRIEF_SOON) => soon.push(e),
                 Some(_) => untouched.push(e),
                 None => {}
             }
         }
-        due.sort_by_key(|e| (e.follow_up_at, e.id));
-        soon.sort_by_key(|e| (e.follow_up_at, e.id));
+        // The time shown is the follow-up date, else the snooze time.
+        let when = |e: &Entry| e.follow_up_at.or(e.snooze_until);
+        due.sort_by_key(|e| (when(e), e.id));
+        soon.sort_by_key(|e| (when(e), e.id));
         untouched.sort_by_key(|e| (e.modified_at, e.id));
         let rows =
             |v: Vec<Entry>| -> Result<Vec<Row>> { v.into_iter().map(|e| self.row_of(e)).collect() };
@@ -433,7 +467,7 @@ mod tests {
     }
 
     #[test]
-    fn snooze_hides_then_returns_once_unless_touched() {
+    fn snooze_hides_then_returns_until_its_timing_changes() {
         let (db, clock) = db();
         let id = mk(&db, "s", "t");
         db.update_entry(
@@ -448,12 +482,22 @@ mod tests {
         assert_eq!(db.review_count().unwrap(), 0);
         clock.store(T0 + 100, Ordering::SeqCst);
         assert_eq!(reasons(&db), [("s".into(), Reason::SnoozeEnded)]);
-        // Any touch after the snooze ended settles it (inbox still counts).
+        // Editing text, description or tags does not settle it (owner decision 2026-11-23).
         clock.store(T0 + 200, Ordering::SeqCst);
         db.update_entry(
             id,
             &EntryPatch {
                 description: Some("x".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(reasons(&db), [("s".into(), Reason::SnoozeEnded)]);
+        // A follow-up or snooze change after it ended settles it (inbox still counts).
+        db.update_entry(
+            id,
+            &EntryPatch {
+                follow_up_at: Some(Some(T0 + 10 * DAY)),
                 ..Default::default()
             },
         )
@@ -635,6 +679,123 @@ mod tests {
         .unwrap();
         assert!(ids(&w).is_empty());
         assert_eq!(ids(&BriefWindow { keep: Some(c), ..w }), vec![c]);
+    }
+
+    /// Owner decisions 2026-11-23: Today and the brief count the same set; the brief is
+    /// Today minus what was reviewed today (Next, or snoozed to later today).
+    #[test]
+    fn today_and_brief_count_follow_ups_and_snoozes_the_same_way() {
+        use crate::browse::Sort;
+        let (db, clock) = db();
+        let today_end = T0 + 3600;
+        let w = BriefWindow {
+            today_end,
+            soon_end: T0 + 3 * DAY,
+            keep: None,
+        };
+        let set = |id: i64, p: EntryPatch| {
+            db.update_entry(id, &p).unwrap();
+        };
+        let overdue = mk(&db, "overdue", "t");
+        set(
+            overdue,
+            EntryPatch {
+                follow_up_at: Some(Some(T0 - DAY)),
+                ..Default::default()
+            },
+        );
+        let later_today = mk(&db, "later today", "t");
+        set(
+            later_today,
+            EntryPatch {
+                snooze_until: Some(Some(T0 + 600)),
+                ..Default::default()
+            },
+        );
+        let ran_out = mk(&db, "ran out", "t");
+        let settled = mk(&db, "settled", "t");
+        let edited = mk(&db, "edited", "t");
+        let tomorrow = mk(&db, "tomorrow", "t");
+        let far = mk(&db, "far", "t");
+        let next_ed = mk(&db, "next-ed", "t");
+        set(
+            next_ed,
+            EntryPatch {
+                follow_up_at: Some(Some(T0 - 60)),
+                ..Default::default()
+            },
+        );
+        // Snoozes set yesterday that ran out by now.
+        clock.store(T0 - DAY, Ordering::SeqCst);
+        set(
+            ran_out,
+            EntryPatch {
+                snooze_until: Some(Some(T0 - 100)),
+                ..Default::default()
+            },
+        );
+        for id in [settled, edited] {
+            set(
+                id,
+                EntryPatch {
+                    snooze_until: Some(Some(T0 - 100)),
+                    ..Default::default()
+                },
+            );
+        }
+        // Overdue, but snoozed to a later day: leaves Today.
+        set(
+            tomorrow,
+            EntryPatch {
+                follow_up_at: Some(Some(T0 - DAY)),
+                snooze_until: Some(Some(T0 + DAY)),
+                ..Default::default()
+            },
+        );
+        set(
+            far,
+            EntryPatch {
+                follow_up_at: Some(Some(T0 - DAY)),
+                snooze_until: Some(Some(T0 + 10 * DAY)),
+                ..Default::default()
+            },
+        );
+        clock.store(T0, Ordering::SeqCst);
+        // After the snooze ended: a text, description or tag edit does not settle it; a timing change does.
+        set(
+            edited,
+            EntryPatch {
+                description: Some("x".into()),
+                ..Default::default()
+            },
+        );
+        set(
+            settled,
+            EntryPatch {
+                follow_up_at: Some(Some(T0 + 30 * DAY)),
+                ..Default::default()
+            },
+        );
+        db.brief_next(next_ed).unwrap();
+
+        let ids = |rows: &[Row]| -> Vec<String> {
+            let mut v: Vec<String> = rows.iter().map(|r| r.entry.text.clone()).collect();
+            v.sort();
+            v
+        };
+        let today = db.brief(today_end, w.soon_end).unwrap();
+        assert_eq!(
+            ids(&today.due),
+            ["edited", "later today", "next-ed", "overdue", "ran out"]
+        );
+        // A snooze ending within the look-ahead shows as due soon; a later one nowhere.
+        assert_eq!(ids(&today.soon), ["tomorrow"]);
+        assert!(!ids(&today.untouched).contains(&"far".to_string()));
+
+        let brief = db
+            .browse_brief(&w, "", Sort::Created, &[], &[], &[], &[])
+            .unwrap();
+        assert_eq!(ids(&brief), ["edited", "overdue", "ran out"]);
     }
 
     #[test]

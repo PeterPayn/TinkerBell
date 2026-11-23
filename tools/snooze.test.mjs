@@ -1,7 +1,7 @@
 // Snooze choices land on working days (Mon-Fri). Run: node --test tools/snooze.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice } from "../phone/snooze.js";
+import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen } from "../phone/snooze.js";
 
 const at = (y, m, d, h = 12) => Math.floor(new Date(y, m - 1, d, h).getTime() / 1000);
 const parts = (secs) => {
@@ -56,4 +56,24 @@ test("due labels in plain words", () => {
   assert.deepEqual(dueLabel(now - 60, now), { text: "overdue", late: true });
   assert.equal(dueLabel(now + 86400, now).text, "tomorrow");
   assert.equal(dueLabel(now + 86400 * 5, now).text, "in 5 days");
+});
+
+// Owner decisions 2026-11-23: Today and the due column follow the same rules as the core.
+test("today counts follow-ups and snoozes like the core", () => {
+  const now = at(2026, 11, 23, 10);
+  const end = at(2026, 11, 23, 23) + 3599;
+  assert.equal(inToday({ due: now - 86400, snooze: null }, now, end), true, "overdue");
+  assert.equal(inToday({ due: null, snooze: now + 600 }, now, end), true, "snoozed until later today");
+  assert.equal(inToday({ due: null, snooze: now - 100, timing: now - 200 }, now, end), true, "snooze ran out, timing not changed since");
+  assert.equal(inToday({ due: null, snooze: now - 100, timing: now - 50 }, now, end), false, "follow-up or snooze changed since: settled");
+  assert.equal(inToday({ due: now - 86400, snooze: now + 86400 }, now, end), false, "snoozed to a later day");
+  assert.equal(inToday({ due: now - 86400, snooze: null, never: true }, now, end), false, "don't remind me");
+});
+
+test("the due column hides a settled snooze", () => {
+  const now = at(2026, 11, 23, 10);
+  assert.equal(shownWhen({ due: now + 5, snooze: now + 9 }, now), now + 5, "follow-up first");
+  assert.equal(shownWhen({ due: null, snooze: now + 9 }, now), now + 9, "else the snooze");
+  assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 200 }, now), now - 100, "ran out, timing unchanged: overdue");
+  assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 50 }, now), null, "settled: nothing");
 });
