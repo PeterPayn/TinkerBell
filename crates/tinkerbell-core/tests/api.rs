@@ -343,6 +343,11 @@ fn detail_hand_off_delete_and_restore() {
     assert_eq!(n(call(&db, "browse", json!({"list": "deleted"}))), 0);
     assert_eq!(n(call(&db, "browse", json!({"list": "all"}))), 1);
 
+    // One row by id, from any list, with its tags.
+    let r = call(&db, "row", json!({"id": id}));
+    assert_eq!(r["id"], id);
+    assert!(r["tags"].is_array());
+
     // History saw the hand-off, status changes and delete.
     let h = call(&db, "history", json!({"id": id}));
     let fields: Vec<&str> = h
