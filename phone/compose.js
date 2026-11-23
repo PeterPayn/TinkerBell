@@ -1,4 +1,4 @@
-// Pocket Spark entry sheet: the pure parts (no DOM), so they can be tested.
+// TinkerBell Pocket entry sheet: the pure parts (no DOM), so they can be tested.
 // Run the tests: node --test tools/compose.test.mjs
 
 const low = (s) => String(s).toLowerCase();

@@ -44,7 +44,7 @@ The exe finds its own folder at start and creates missing folders.
 
 - `tinkerbell-core`: domain types, database, migrations, queries, review rules, import/export. No UI. Fully unit-tested.
 - `tinkerbell-devserver`: dev and test only (never shipped). Serves `ui/dist` and the same commands over HTTP, seeded and with a fixed clock.
-- `phone/` and `android-app/`: Pocket Spark, the phone side (no Rust). `phone/` is a plain HTML/JS page; `android-app/` is a Capacitor shell that ships it inside the Android app `app.tinkerbell.pocketspark`. Built by the manual workflow `android-app` (debug APK, signed bundle with the upload key). Phone and laptop talk only through QR frames (`phone/frames.js`, `tools/frames.test.mjs`); the laptop reads them with its camera and imports through the Spark parser (`phone_import`). Details: `phone-capture.md`, `android-app.md`.
+- `phone/` and `android-app/`: TinkerBell Pocket, the phone side (no Rust). `phone/` is a plain HTML/JS page; `android-app/` is a Capacitor shell that ships it inside the Android app `app.tinkerbell.pocketspark`. Built by the manual workflow `android-app` (debug APK, signed bundle with the upload key). Phone and laptop talk only through QR frames (`phone/frames.js`, `tools/frames.test.mjs`); the laptop reads them with its camera and imports through the Spark parser (`phone_import`). Details: `phone-capture.md`, `android-app.md`.
 - `tinkerbell-app`: the Tauri exe. Windows, hotkey, tray, timers, commands the UI calls. Calls `tinkerbell-core`.
 - `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window: `bar.html` (Spark), `popup.html` (the `list` popup), `main.html` (TinkerBell), `welcome.html`. Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
 
@@ -67,7 +67,7 @@ The exe finds its own folder at start and creates missing folders.
 - `person`: id, name, use_count, deleted_at. Unique name (any case) among live people. `entry_person`: entry_id, person_id (migration 005).
 - `history`: id, entry_id, at, field, old, new.
 - `import_item`: source, source_key (unique pair), raw, imported_at, entry_id.
-- `phone_import`: phone_id (unique), entry_id, imported_at: lines already imported from Pocket Spark (migration 008).
+- `phone_import`: phone_id (unique), entry_id, imported_at: lines already imported from TinkerBell Pocket (migration 008).
 - `person.color` (migration 009). `tag.hidden` and `person.hidden` (migration 010): out of the sidebar and off Spark's chips; typing them still works. Migration 011 removes a hand-made `review` tag (its entries land in Review).
 - `meta`: schema_version and app keys.
 - Full-text search via SQLite FTS5 on text and description.

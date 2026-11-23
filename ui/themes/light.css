@@ -74,6 +74,8 @@
 /* Surfaces and fields. Spark's textarea is transparent on purpose: the mirror
  * draws its text, while #line keeps the caret and selection. */
 :root[data-theme="light"] body { background-color: var(--bg-app); color: var(--text-primary); }
+/* The welcome window is see-through (its panel is a layer that shrinks into the fairy). */
+:root[data-theme="light"] body:has(.welcome) { background: transparent; }
 :root[data-theme="light"] :is(.titlebar, .lists) { background-color: var(--bg-sidebar); }
 :root[data-theme="light"] :is(.detail, .modal, .phone-stage) { background-color: var(--bg-panel); }
 :root[data-theme="light"] :is(.content, .spark-root) { background-color: var(--bg-app); }
@@ -202,7 +204,7 @@
 :root[data-theme="light"] .help-q { color: var(--text-primary); }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px var(--gold); }
 :root[data-theme="light"] :is(.help-q:hover, .help-q.on)::before { box-shadow: 0 0 0 2px var(--gold); }
-:root[data-theme="light"] .ab-maker-logo { background: #080B12; border-color: var(--gold); }
+:root[data-theme="light"] .ab-maker-logo { background: #080B12; border-color: #FFC94D; } /* logos look as in Dark */
 :root[data-theme="light"] .scan-view { background: #080B12; }
 :root[data-theme="light"] .scan-fail { color: var(--text-primary); background: var(--bg-panel); }
 :root[data-theme="light"] .fx-chip { color: var(--on-gold); background: var(--gold); }
@@ -217,8 +219,8 @@
 :root[data-theme="light"] .dside mark { color: var(--text-primary); background: #FCE7AC; }
 :root[data-theme="light"] .dchip { color: var(--text-secondary); background: var(--bg-field); }
 :root[data-theme="light"] .dchip.hit { color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--gold); }
-:root[data-theme="light"] .welcome { background: radial-gradient(120% 70% at 50% 0%, #FCE7AC 0%, var(--bg-app) 62%); }
-:root[data-theme="light"] .w-logo { box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent), 0 6px 22px rgba(120, 90, 0, 0.18); }
+:root[data-theme="light"] .welcome::before { background: radial-gradient(120% 70% at 50% 0%, #FCE7AC 0%, var(--bg-app) 62%); }
+:root[data-theme="light"] .w-logo { filter: drop-shadow(0 0 9px rgba(200, 150, 0, 0.45)); }
 
 /* Row and bulk action borders are solid, never washed out by alpha. */
 :root[data-theme="light"] :is(.act.ok, .bulk-btn.ok) { color: var(--done); border-color: var(--done); background: var(--ok-soft); }
@@ -298,16 +300,14 @@
 }
 :root[data-theme="light"] :is(.help-q, .help-q.on) { color: #302B25; }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px #785A00; }
-/* Frame the existing fairy artwork on paper. Dark mode retains the full asset. */
-:root[data-theme="light"] .theme-mark { position: relative; display: inline-block; flex: none; overflow: hidden; border: 1px solid #302B25; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; }
-:root[data-theme="light"] .theme-mark.mark-24 { width: 24px; height: 24px; }
-:root[data-theme="light"] .theme-mark.mark-38 { width: 38px; height: 38px; }
-:root[data-theme="light"] .theme-mark.mark-64 { width: 64px; height: 64px; }
-:root[data-theme="light"] .theme-mark.mark-84 { width: 84px; height: 84px; }
-:root[data-theme="light"] .theme-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; box-shadow: none; }
 :root[data-theme="light"] :is(.tb-btn, .list) { border-radius: 0; }
 
 /* Offline update nudge: a small dot on the About button (no layout shift), the note in About. */
 .tb-btn.nudge { position: relative; }
 .tb-btn.nudge::after { content: ""; position: absolute; top: 4px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .ab-nudge { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--accent); }
+
+/* Welcome encryption choices: passive paper grey, the picked one turns gold like the light primary button. */
+:root[data-theme="light"] .w-big { background: #EFEBE2; border-color: #D3CDC0; color: #302B25; }
+:root[data-theme="light"] .w-big.on { color: #302B25; background: #FFC94D; border-color: #785A00; }
+:root[data-theme="light"] .w-big.on:hover:not(:disabled) { background: #FFD56F; }

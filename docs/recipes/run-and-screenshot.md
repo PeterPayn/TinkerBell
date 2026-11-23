@@ -1,7 +1,7 @@
 # Recipe: run TinkerBell, test it, take screenshots
 
 Goal: the agent checks its own UI work and sends the owner screenshots, so he does not have to start the app for feedback.
-Design: `docs/architecture.md` §7b.
+Design: `docs/architecture.md` §7b. Build order and traps for a full pass: `docs/recipes/full-check.md`.
 
 **Verified 2026-11-18 (chunk H1):** all steps, end to end with `make shots` (dev server, seed, typing, screenshots of the bar page).
 

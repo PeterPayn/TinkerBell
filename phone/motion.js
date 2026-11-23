@@ -1,4 +1,4 @@
-// Shared geometry-based motion for Pocket Spark and the desktop UI.
+// Shared geometry-based motion for TinkerBell Pocket and the desktop UI.
 const duration = (token, fallback) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();

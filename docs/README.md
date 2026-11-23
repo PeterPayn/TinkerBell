@@ -12,14 +12,16 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `ui-ux.md` | 22 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 21 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
-| `phone-capture.md` | 25 | Plan for phone capture and laptop-to-phone hand-off by QR (Pocket Spark), chunks P1–P24. |
-| `android-app.md` | 2 | Pocket Spark as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
-| `privacy.md` | 1 | Privacy policy for TinkerBell and Pocket Spark (Play needs its link). |
+| `phone-capture.md` | 25 | Plan for phone capture and laptop-to-phone hand-off by QR (TinkerBell Pocket), chunks P1–P24. |
+| `android-app.md` | 2 | TinkerBell Pocket as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
+| `privacy.md` | 1 | Privacy policy for TinkerBell and TinkerBell Pocket (Play needs its link). |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 12 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
 | `recipes/marketing.md` | 9 | Pitch and demo pictures for Signal/WhatsApp: vision, pitch rules, demo-data rules, quality rules, commands. |
-| `recipes/test-phone-app.md` | 4 | Test the phone page (Pocket Spark) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
+| `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
 | `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
+| `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
+| `recipes/full-check.md` | 3 | Verify a change fully without `make check`: build order, commands, times, traps (stale `ui/dist`, one-connection dev server, empty seed, Light theme). |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |

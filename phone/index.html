@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17181a">
-  <title>Pocket Spark</title>
+  <title>TinkerBell Pocket</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
@@ -22,7 +22,7 @@
 <body>
   <header>
     <span class="hspace"></span>
-    <div class="brand"><span class="logo-mark"><img class="logo" src="icon-192.png" width="32" height="32" alt=""></span><h1>Pocket Spark</h1></div>
+    <div class="brand"><span class="logo-mark"><img class="logo" src="logo.png" width="32" height="32" alt=""></span><h1>TinkerBell Pocket</h1></div>
     <button id="clear-sent" type="button" class="chip" disabled></button>
     <button id="menu-btn" type="button" class="icon-btn" aria-label="Menu" aria-haspopup="dialog">&#9776;</button>
   </header>
@@ -75,6 +75,20 @@
   </footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="tour" class="tour" role="dialog" aria-modal="true" aria-label="Welcome tour" hidden>
+    <div id="tour-spot" class="tour-spot"></div>
+    <div id="tour-card" class="card tour-card">
+      <img id="tour-logo" class="tour-logo" src="logo.png" width="64" height="64" alt="">
+      <h2 id="tour-title"></h2>
+      <p id="tour-text"></p>
+      <div class="tour-foot">
+        <span id="tour-dots" class="tour-dots" aria-hidden="true"></span>
+        <button id="tour-skip" type="button" class="link">Skip</button>
+        <button id="tour-next" type="button">Next</button>
+      </div>
+    </div>
+  </div>
 
   <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Send to PC" hidden>
     <div class="card">
@@ -140,6 +154,7 @@
   <div id="help" class="overlay" role="dialog" aria-modal="true" aria-label="Help" hidden>
     <div class="card page">
       <h2>Help</h2>
+      <p><button id="help-tour" type="button" class="link">Show the welcome tour again</button></p>
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
       <h3>Tags for new lines</h3>
@@ -173,11 +188,11 @@
     <div class="card page about">
       <div class="ab-kicker">About</div>
       <div class="ab-top">
-        <span class="logo-mark about-mark"><img class="ab-logo" src="icon-192.png" width="64" height="64" alt=""></span>
-        <div><h2>Pocket Spark</h2><div class="ab-sub">Faster than forgetting.</div></div>
+        <img class="ab-logo badge" src="logo.png" width="64" height="64" alt="">
+        <div><h2>TinkerBell Pocket</h2><div class="ab-sub">Faster than forgetting.</div></div>
       </div>
       <div class="ab-maker">
-        <img class="ab-logo" src="peterpain.png" width="64" height="64" alt="">
+        <img class="ab-logo badge" src="peterpain.png" width="64" height="64" alt="">
         <div><div class="ab-sub">Made by</div><strong>PeterPain Studios</strong></div>
       </div>
       <dl class="ab-rows">
