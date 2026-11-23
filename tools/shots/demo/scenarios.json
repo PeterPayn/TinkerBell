@@ -59,6 +59,119 @@
    ]
   },
   {
+   "name": "main-undo",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     500
+    ],
+    [
+     "click",
+     ".row.sel .act.ok"
+    ],
+    [
+     "wait",
+     560
+    ],
+    [
+     "shot"
+    ],
+    [
+     "wait",
+     1400
+    ],
+    [
+     "hover",
+     ".row-hit >> nth=4"
+    ],
+    [
+     "wait",
+     700
+    ]
+   ]
+  },
+  {
+   "name": "main-sort-open",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "hover",
+     ".sort-btn"
+    ],
+    [
+     "wait",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "main-eod",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     500
+    ],
+    [
+     "click",
+     "button.special:has-text('End of day')"
+    ],
+    [
+     "wait",
+     2500
+    ]
+   ]
+  },
+  {
    "name": "spark-desk",
    "path": "/bar.html",
    "viewport": [

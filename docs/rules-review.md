@@ -104,3 +104,8 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-23 | Today pane rows show tags, people and hand-off like the list rows | `docs/ui-ux.md` Entry panel | Unconfirmed |
 | 2026-11-23 | Important is a big "!" before the text on every list (PC and phone), never a tag among the tags | `docs/ui-ux.md` Entry panel | Unconfirmed |
 | 2026-11-23 | About uses the full width; only the licence list scrolls (top and filter stay), unless it would get a third of the window or less | `docs/ui-ux.md` Screens and help | Unconfirmed |
+| 2026-11-23 | Sorting is one "Sort by <mode>" chip; options drop down on hover or click and close once one is picked | `docs/ui-ux.md` List header | Unconfirmed |
+| 2026-11-23 | Row Done/Delete buttons glide unhurried (about 0.4 s in, 0.3 s out) | `docs/ui-ux.md` List rows | Unconfirmed |
+| 2026-11-23 | Done check mark takes the select box's slot after the box fades, never half in it | `docs/ui-ux.md` List rows | Unconfirmed |
+| 2026-11-23 | Phone: the "!" sits in front of the tick box, centred in the space before it | `docs/ui-ux.md` Entry panel | Unconfirmed |
+| 2026-11-23 | Phone: logo and title centred in the header | `docs/styling-spec.md` | Unconfirmed |
