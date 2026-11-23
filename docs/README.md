@@ -21,5 +21,6 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/marketing.md` | 9 | Pitch and demo pictures for Signal/WhatsApp: vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
 | `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
+| `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |
