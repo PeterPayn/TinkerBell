@@ -831,8 +831,14 @@
     const chrome = window.innerWidth - chipsEl.clientWidth;
     api.sparkFirstWidth(Math.ceil(need + chrome)).catch(() => {});
   }
+  // Folding shows every chip, then folds them back one by one. It runs only when what the top row shows
+  // really changes: each keystroke rebuilds the typed lists as new arrays with the same content, and
+  // refolding on those made the row shake while typing. A text key only changes when the content does.
+  const foldKey = $derived(
+    JSON.stringify([width, row.map((t) => t.name), activeTags.length, activePersons.length, viewing, personChips.map((p) => p.name), pickedPersons.length, typedPersons.map((p) => p.name), effDue, important, info]),
+  );
   $effect(() => {
-    void [width, row.length, activeTags.length, activePersons.length, viewing, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
+    void foldKey;
     fold().then(() => tick()).then(() => { firstWidth(); fit(true); });
   });
   $effect(() => {

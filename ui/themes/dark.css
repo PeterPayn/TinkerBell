@@ -244,6 +244,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .brief-title { margin: 4px 0 8px; font-size: 18px; font-weight: 600; color: var(--accent); }
 .brief-h { margin: 16px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
 .brief-rows { flex: none; overflow: visible; }
+.row-group { display: flex; flex-direction: column; gap: 8px; flex: none; margin: 0; padding: 0; list-style: none; }
 
 /* About window (C11) */
 .modal-back { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); }
@@ -764,7 +765,7 @@ textarea#line::placeholder { color: var(--muted); }
 .bulk-btn { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); font: inherit; font-size: 9px; line-height: 1; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 160ms ease, background var(--fade) ease; }
 .bulk-btn.show { opacity: 1; pointer-events: auto; }
 .bulk-btn.ok { left: -11px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
-.bulk-btn.bad { right: -11px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.bulk-btn.bad { right: -1px; /* -11px into the gutter, plus the 10px scrollbar the list reserves: same line as the row Delete buttons */  color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .bulk-btn.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
 .bulk-btn.bad:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 
