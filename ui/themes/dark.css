@@ -175,6 +175,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 /* Detail panel (C5) */
 .row { padding: 0; }
 .row.sel { background: var(--hover); }
+.row .pin { flex: none; display: inline-flex; color: var(--gold); overflow: hidden; }
 .row-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .detail { flex: none; width: 380px; display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
 .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -333,6 +334,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); }
 .row:hover { background: var(--bg-card-hover); }
 .row.sel, .row.sel:hover { background: var(--bg-card-selected); border-color: var(--vermilion); box-shadow: 0 0 0 1px var(--vermilion); }
+/* Pinned from outside the list: a soft gold glow, inside (the list clips outside) and a little outside. */
+.row.pinned { box-shadow: inset 0 0 16px color-mix(in srgb, var(--gold) 30%, transparent), 0 0 10px 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.row.pinned.sel, .row.pinned.sel:hover { box-shadow: 0 0 0 1px var(--vermilion), inset 0 0 16px color-mix(in srgb, var(--gold) 30%, transparent), 0 0 10px 1px color-mix(in srgb, var(--gold) 45%, transparent); }
 .row { --row-inset: 7px; padding: 4px 8px 4px 6px; } /* 1px border + 6px padding */
 .filters { --row-inset: 7px; }
 .row-hit { border-radius: calc(var(--radius) - 2px); padding: 8px 12px; }
@@ -587,11 +591,28 @@ label.set-label { cursor: pointer; }
 .d-flags { margin: 0 0 10px; gap: 6px; }
 .d-flags .chip.smart { color: var(--muted); background: var(--bg-card); border-color: var(--border-default); transition: background var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
 .d-flags .chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
-.d-swap { animation: fade-in var(--fade) ease both; }
+/* The entry panel's content comes in from the side of the new row (--from: + below, - above, 0 only fades). */
+.d-swap { animation: d-swap-in var(--fade) ease both; }
+@keyframes d-swap-in { from { opacity: 0; transform: translateY(var(--from, 0px)); } to { opacity: 1; transform: none; } }
+/* The header echoes the selected row. */
+.d-head .d-title { flex: 1; min-width: 0; margin-right: 10px; }
+.d-title-in { display: flex; align-items: center; gap: 8px; min-width: 0; animation: fade-in var(--fade) ease both; }
+.d-title-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.d-title-text.blur { filter: blur(5px); user-select: none; }
+.d-pin { flex: none; color: var(--gold); }
+.d-title-in .dot { flex: none; }
+/* The pointer on the entry panel's left border, level with the selected row. */
+/* A stretch of the border lights up around the selected row and fades out over a few rows (height = 2 x POINTER_HALF in Main.svelte). */
+.d-pointer { position: fixed; z-index: 3; width: 11px; height: 280px; margin: -140px 0 0 -8px; color: var(--vermilion); pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
+.d-pointer-bar { position: absolute; left: 7px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: linear-gradient(to bottom, transparent, var(--vermilion) 42%, var(--vermilion) 58%, transparent); }
+.d-pointer svg { position: absolute; left: 0; top: 50%; margin-top: -6px; display: block; }
+.d-pointer.edge { opacity: .4; }
+.d-pointer.jump { transition: opacity var(--fade) ease; }
+@media (max-width: 1042px) { .d-pointer { display: none; } }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.row { transition: opacity var(--fade) ease, background var(--fade) ease, margin var(--fade) ease; }
+.row { transition: opacity var(--fade) ease, background var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease; }
 .row.leaving { opacity: 0; pointer-events: none; }
 
 /* Hide eye (tags and persons): appears on row hover, left of the dot; fades like everything else. */
@@ -739,6 +760,13 @@ textarea#line::placeholder { color: var(--muted); }
 .act.del { left: calc(100% + 5px); --from: 8px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
 .act.del:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+/* Hovering a row brings its two buttons in too and they leave with the hover, so moving the mouse down the list
+   gives a quick in-and-out flow and any row is one click from Done or Delete. The ::before bridges the 5px gap,
+   so the mouse keeps the hover on its way from the row to a button. */
+.act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; }
+.act.ok::before { left: 100%; }
+.act.del::before { right: 100%; }
+@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
 .row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }

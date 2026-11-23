@@ -15,6 +15,8 @@
     reviewNext,
     nextAny = false,
     onundo,
+    pinned = false,
+    from = 0,
   }: {
     id: number;
     onchange: () => void;
@@ -26,6 +28,10 @@
     nextAny?: boolean;
     /** Offers the Undo toast for a single change. */
     onundo?: (label: string, run: () => Promise<void>) => void;
+    /** The row is pinned on top of the list (opened from outside it): the header shows the pin too. */
+    pinned?: boolean;
+    /** Where the content slides in from, in px: positive from below (the new row is further down), 0 just fades. */
+    from?: number;
   } = $props();
 
   let d = $state<Detail | null>(null);
@@ -275,7 +281,18 @@
 
 <aside class="detail" aria-label="Entry detail">
   <header class="d-head">
-    <span class="d-title">Entry</span>
+    <!-- The header echoes the selected row: status dot, pin, the start of its text. -->
+    <span class="d-title">
+      {#if d}
+        {#key d.id}
+          <span class="d-title-in">
+            {#if pinned}<svg class="d-pin" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}
+            <span class="dot {d.status}"></span>
+            <span class="d-title-text" class:blur={locked}>{d.text}</span>
+          </span>
+        {/key}
+      {:else}Entry{/if}
+    </span>
     <button type="button" class="chip" onclick={onclose}>Close</button>
   </header>
 
@@ -291,7 +308,7 @@
 
   {#if d}
   {#key d.id}
-  <div class="d-swap">
+  <div class="d-swap" style:--from="{from}px">
     {#if deleted}
       <div class="d-banner">
         <span>Deleted {dateTime(d.deleted_at)}</span>
