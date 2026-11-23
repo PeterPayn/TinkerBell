@@ -202,7 +202,10 @@
       id: "about",
       cat: "App and data",
       title: "About",
-      steps: ["About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences."],
+      steps: [
+        "About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences.",
+        "A dot on About means a newer version is probably out. TinkerBell never goes online: ask the publisher for it. Got it hides the dot until the next expected release.",
+      ],
     },
     {
       id: "phone",

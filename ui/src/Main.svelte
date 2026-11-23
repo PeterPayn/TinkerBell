@@ -30,7 +30,7 @@
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
   import { dayKey, dueLabel, endOfDay, inToday, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
-  import { api, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec } from "./lib/api";
+  import { api, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec, type UpdateNudge } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
   const lists: { id: List; label: string }[] = [
@@ -78,6 +78,14 @@
   let briefWin = $state<BriefWindow | null>(null);
   let pickFirst = false;
   let showAbout = $state(false);
+  // Offline update nudge (no network): a dot on About once the release cycle has passed.
+  let nudge = $state<UpdateNudge | null>(null);
+  const loadNudge = () => api.updateNudge().then((n) => (nudge = n)).catch(() => {});
+  loadNudge();
+  async function dismissNudge() {
+    await api.dismissUpdateNudge().catch(() => {});
+    loadNudge();
+  }
   let showPhone = $state(false);
   let showEndOfDay = $state(false);
   let showHelp = $state(false);
@@ -905,7 +913,7 @@
 
 </script>
 
-<svelte:window onkeydown={(e) => onKey(e)} onblur={() => reveals.hideAll()} />
+<svelte:window onkeydown={(e) => onKey(e)} onblur={() => reveals.hideAll()} onfocus={loadNudge} />
 
 <div class="main-root">
 <header class="titlebar">
@@ -919,7 +927,7 @@
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showPhone} data-help="phone" onclick={() => view("phone")}>Phone</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
-      <button type="button" class="tb-btn" class:on={showAbout} data-help="about" onclick={() => view("about")}>About</button>
+      <button type="button" class="tb-btn" class:on={showAbout} class:nudge={nudge?.show} data-help="about" onclick={() => view("about")}>About</button>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
     <WindowButtons kind="main" />
@@ -958,7 +966,7 @@
   {:else if showSettings}
     <Settings onimported={imported} />
   {:else if showAbout}
-    <About />
+    <About {nudge} ondismiss={dismissNudge} />
   {:else if showPhone}
     <Phone onchange={refresh} say={say} onshow={showFromPhone} />
   {:else}

@@ -98,9 +98,12 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []
  * lines: [{ id, text, created (epoch ms), state: "open" | "done" | "dropped", at (epoch ms), note }]
  * tasks: [{ id (laptop entry id), base (epoch s), at (epoch ms), state, important, snooze (epoch s or null), note, text }]
  * copy: optional { stamp, held: [{ id, mod (epoch s) }] }, see below.
+ * known: optional { exe, app }: the newest PC version this phone app knows of and its own version.
+ *   Row "X TAB exe TAB app"; older laptops skip unknown rows.
  */
-export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, copy = null) {
+export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, copy = null, known = null) {
   const rows = [
+    ...(known?.exe ? [`X\t${known.exe}\t${known.app || ""}`] : []),
     // What the phone holds of the laptop's data, so the laptop can tell when the phone is out of date:
     // "S TAB stamp" (the list stamp from the last Get from PC) and "K TAB id TAB modified" per laptop entry held.
     ...(copy?.stamp ? [`S\t${copy.stamp}`, ...(copy.held || []).map((h) => `K\t${h.id}\t${Math.floor(h.mod || 0).toString(36)}`)] : []),
@@ -232,11 +235,14 @@ function parseSync(rows) {
   const tasks = [];
   let stamp = null;
   const held = [];
+  let exe = null;
+  let app = "";
   const states = ["open", "waiting", "done", "dropped"];
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
     else if (c[0] === "K" && Number(c[1]) > 0) held.push([Number(c[1]), fromB36(c[2])]);
+    else if (c[0] === "X" && /^\d+(\.\d+)*$/.test(c[1] || "")) { exe = c[1]; app = c[2] || ""; }
     else if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
       lines.push({
         id: c[1],
@@ -261,7 +267,7 @@ function parseSync(rows) {
       });
     }
   }
-  return { lines, tasks, done: [], changes: [], stamp, held };
+  return { lines, tasks, done: [], changes: [], stamp, held, exe, app };
 }
 
 function parseOutbox(rows, head) {

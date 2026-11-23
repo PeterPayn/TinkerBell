@@ -25,7 +25,7 @@ export type ImportResult = { titles: string[]; imported: number; importedDone: n
 export type PhoneChange = { id: number; field: string; value: string };
 /** `stamp` and `held` (payload v6): what the phone last received from the laptop. No stamp: an older phone page. */
 export type PhoneCopy = { stamp?: string | null; held?: [number, number][] };
-export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[] } & PhoneCopy;
+export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[]; exe?: string | null; app?: string } & PhoneCopy;
 
 export function importMessage(r: ImportResult): string {
   const parts: string[] = [];
