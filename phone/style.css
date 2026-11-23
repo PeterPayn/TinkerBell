@@ -189,7 +189,7 @@ li.dropped .text { color: var(--muted); text-decoration: line-through; }
 #act-body button.danger { color: var(--orange); margin-top: 18px; }
 
 /* App shell: logo, hamburger menu, focus view, help and about. */
-.logo { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+.logo { flex: none; width: 32px; height: 32px; border-radius: 50%; }
 button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-height: 1; background: var(--card); color: var(--text); }
 
 .overlay.side { justify-content: flex-end; align-items: stretch; padding: 0; }
@@ -249,7 +249,9 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .ab-rows dd { margin: 0; overflow-wrap: anywhere; }
 .ab-ai h3, .ab-data strong { margin: 0 0 2px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .ab-maker .ab-logo { box-sizing: border-box; padding: 6px; object-fit: contain; border: 2px solid var(--gold); background: #080b12; }
-.ab-top .ab-logo { width: 84px; height: 84px; margin: -10px; clip-path: circle(38.3%); }
+.ab-top .ab-logo { width: 64px; height: 64px; }
+/* Big badges get the soft gold glow, as on the PC (the badge is the same artwork in both themes). */
+.ab-logo.badge, .tour-logo { filter: drop-shadow(0 0 8px rgba(252, 191, 42, .45)); }
 .ab-data p { font-size: 14px; }
 .ab-ai p, .ab-data p { margin: 0; color: var(--muted); }
 .ab-ai p { color: var(--text); }
@@ -438,9 +440,6 @@ header .brand { justify-content: flex-start; gap: 10px; }
 #filters #f-more.active { color: var(--text); border-bottom-color: var(--text); }
 .cchip { border-left-width: 1px; }
 .logo-mark { display: contents; }
-:root[data-theme="light"] .logo-mark { display: inline-block; position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border: 1.5px solid #302B25; border-radius: 50%; background: #FFF8E8; }
-:root[data-theme="light"] .logo-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; }
-:root[data-theme="light"] .logo-mark.about-mark { width: 64px; height: 64px; }
 
 /* Keep field/mirror stacking local; menus and modal pages cover the whole capture footer. */
 :root { --tile-motion: 220ms; --capture-motion: 820ms; }

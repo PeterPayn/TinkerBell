@@ -30,7 +30,8 @@ Goal: Gunther brings a new badge picture (usually from ChatGPT). Every logo file
 | `ui/src/assets/tinkerbell-large.png` | 512 px, badge at 96 %, see-through. Welcome, About, Unlock. |
 | `ui/src/assets/tinkerbell.png` | 96 px, badge at 96 %. Title bar and window buttons (shown at 24 to 38 px). |
 | `crates/tinkerbell-app/icons/icon.png`, `icon.ico` | Exe icon (ico: 16 to 256 px). The tray uses the same icon. |
-| `phone/icon-512.png`, `icon-192.png`, `icon.svg` | Phone page: badge at 77 % on the dark background `#17181A`. |
+| `phone/icon-512.png`, `icon-192.png`, `icon.svg` | Phone home-screen and browser icons: badge at 77 % on the dark background `#17181A`. |
+| `phone/logo.png` | 256 px, badge at 96 %, see-through. Phone header, menu, tour and About. |
 | `android-app/.../mipmap-*/ic_launcher*.png` | Android launcher: square and round at 77 % on dark; adaptive foreground at 58 %, see-through (its background is the colour resource `ic_launcher_background`). |
 | `android-app/.../drawable*/splash.png` | Android splash: dark, badge at 23 % of the shorter side. |
 

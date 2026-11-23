@@ -1693,7 +1693,7 @@ function renderDrawer() {
   top.className = "drawer-head";
   const logo = document.createElement("img");
   logo.className = "logo";
-  logo.src = "icon-192.png";
+  logo.src = "logo.png";
   logo.alt = "";
   const title = document.createElement("h1");
   title.textContent = "TinkerBell Pocket";

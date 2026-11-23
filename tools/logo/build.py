@@ -143,6 +143,8 @@ def main():
     # Phone page: dark square with the badge at 77 %.
     written.append(save(canvas(info, 512, 0.77, DARK_BG), "phone/icon-512.png", rgb=True))
     written.append(save(canvas(info, 192, 0.77, DARK_BG), "phone/icon-192.png", rgb=True))
+    # Phone page badge (header, menu, tour, About): see-through, like the PC's.
+    written.append(save(canvas(info, 256, 0.96), "phone/logo.png"))
     buf = io.BytesIO()
     canvas(info, 256, 0.77, DARK_BG).convert("RGB").save(buf, "PNG")
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image width="256" height="256" '
