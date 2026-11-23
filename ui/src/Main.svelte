@@ -29,7 +29,7 @@
   import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable, MIME } from "./lib/dnd";
-  import { dayKey, dueLabel, endOfDay, SOON_DAYS } from "../../phone/snooze.js";
+  import { dayKey, dueLabel, endOfDay, inToday, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import { api, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec, type UpdateNudge } from "./lib/api";
   import { describe, listenForDrops } from "./lib/drop";
 
@@ -178,7 +178,8 @@
   const rowGroups = $derived.by(() => {
     const w = briefWin;
     if (list !== "brief" || !w) return [{ key: "all", title: "", rows }];
-    const groupOf = (r: Row) => (r.follow_up_at !== null && r.follow_up_at <= w.today_end ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
+    // Same rule as the core: snoozed entries are not in the brief, so "soon" is the follow-up.
+    const groupOf = (r: Row) => (inToday(parts(r), nowSecs, w.today_end) ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
     return [0, 1, 2]
       .map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rows.filter((r) => groupOf(r) === g) }))
       .filter((g) => g.rows.length > 0);
@@ -657,6 +658,7 @@
     }
   }
 
+  const parts = (r: Row) => ({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at });
   const countList = (): List => (list === "brief" ? "all" : list);
 
   async function loadTags() {
@@ -906,7 +908,8 @@
     return () => clearInterval(t);
   });
   // Closed or deleted entries have nothing coming up; "never remind" has no snooze time to show.
-  const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(r.follow_up_at ?? (r.snooze_never ? null : r.snooze_until), nowSecs));
+  // The follow-up, else the snooze time; a run-out snooze touched since shows nothing (owner decision 2026-11-23).
+  const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(shownWhen(parts(r), nowSecs), nowSecs));
 
 </script>
 

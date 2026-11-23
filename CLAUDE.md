@@ -16,7 +16,7 @@ App name: **TinkerBell**. Files and crates: `tinkerbell.exe`, `tinkerbell-core`,
 - Start with `## Summary` (the punchline only), details after under `## Appendix`.
 - No closing paragraph of caveats.
 - Say nothing that needs no action from Gunther, and nothing he did not ask for: no notes about new rules or rule rows, no branch-cleanup notes, no unrequested offers. If nothing is left, say nothing about it (owner rule, 2026-11-18).
-- Questions to Gunther: numbered list, each with a default.
+- Questions to Gunther: numbered list, each with a default. Exception: the `make check` question gets no default (see Workflow, step 4).
 - Tone: professional; briefly sweet or sassy back when he does a bit.
 
 ## Hand-offs to other tools first (owner rule, 2026-11-19)
@@ -42,7 +42,7 @@ Gunther brings the ideas and tests; the agent helps turn them into a working too
 2. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
 3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
    Right after his OK, push the one-line tracker change (In progress plus Owner) to `main` as its own commit, so parallel sessions see the claim (owner rule, 2026-11-18). This is the only direct push by an agent to `main`; the release workflows also commit the version bump there, after a successful build (owner rule, 2026-11-20).
-4. `make check` must pass (fmt, clippy, tests).
+4. Never run `make check` on your own: it is the full check, about 30 min here because of the cold Tauri build. You may suggest it, as a plain yes/no question with no default, so it is never greenlit by accident. PR CI runs it on every pull request anyway (owner rule, 2026-11-23).
 5. Never run or screenshot the UI unless Gunther asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md` (laptop UI) or `docs/recipes/test-phone-app.md` (phone page, `make phone-test`).
 6. Update docs and tracker (Implemented), commit, push. If a workflow or shortcut changed, update the Help view (`ui/src/Help.svelte`) in the same change (owner rule, 2026-11-18).
 7. Report: what was done, how to test it, open points. Gunther tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.

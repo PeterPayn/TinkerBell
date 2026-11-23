@@ -120,7 +120,8 @@
         got = count = r.count;
         stop();
         status = "Checking…";
-        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], exe: r.exe ?? null, app: r.app ?? "" };
+        // stamp and held: what the phone last got from the laptop, so the import can say when the phone is out of date.
+        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, held: r.held ?? [], exe: r.exe ?? null, app: r.app ?? "" };
         const found = await planPhoneBatch(batch);
         if (found.length > 0) pending = { batch, found };
         else await finish(batch, {});
