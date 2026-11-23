@@ -77,6 +77,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 - TinkerBell title bar menu order, left to right: Tasks, Settings, Phone, Help, About (owner rule, 2026-11-20). Phone opens a small menu with Scan phone entries and Send to phone; there is no Phone block in the sidebar. The Database is the last block of Settings, not its own screen.
 - Settings, Help and About are full in-app screens in the main area, never popups. Popups are for confirmations and small pickers.
+- (owner rule, 2026-11-23) About uses the full width. With the licences open, only the licence list scrolls: the top part and the filter line stay in view. If the list would get a third of the window or less, the whole screen scrolls instead.
 - Help is sorted into groups that start closed. The filter box on top opens every group with a match and shows only matching items.
 - Help mode: the yellow ? in the TinkerBell title bar. Cursor becomes a question mark; things with a `data-help="<help id>"` glow under the pointer. A click opens Help filtered to that help id and ends the mode (Esc or the ? ends it too). A new feature with a help text gets its `data-help` in the same change.
 - The yellow ? is in the window buttons of both Spark and TinkerBell. In Spark a click opens TinkerBell's Help on that topic (through the goto channel, `help:<id>`).

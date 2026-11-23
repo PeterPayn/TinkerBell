@@ -273,10 +273,14 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .lic { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .lic li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
 .muted { color: var(--muted); }
-/* About view: header, details with a support card, collapsible licences. */
-.about { max-width: 980px; }
+/* About view: header, details with a support card, collapsible licences.
+   Full width. Open licences fill the leftover height and only the list scrolls, so the top and the filter stay in view.
+   The list keeps at least a third of the window; below that the whole screen scrolls instead. */
+.about > * { flex: none; }
+.about > .lic-box.open { flex: 1 0 auto; display: flex; flex-direction: column; }
+.lic-box.open .lic { flex: 1 1 0; min-height: 33vh; overflow-y: auto; scrollbar-gutter: stable; }
 .ab-kicker { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.ab-head { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); }
+.ab-head { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34%, 460px); gap: 32px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); }
 .ab-app, .ab-maker { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .ab-maker { position: relative; align-self: stretch; }
 .ab-maker::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; border-left: 1px solid var(--border-subtle); }
@@ -288,7 +292,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-pill { display: inline-block; padding: 1px 9px; font-size: 12px; font-weight: 500; color: var(--text-primary); background: var(--bg-field); border: 1px solid var(--border-control); border-radius: 8px; vertical-align: middle; }
 .ab-by { display: flex; flex-direction: column; gap: 1px; }
 .ab-by strong { font-size: 18px; font-weight: 600; color: var(--text-primary); }
-.ab-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
+.ab-main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34%, 460px); gap: 32px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
 .ab-details { min-width: 0; }
 .ab-details h3 { margin: 0 0 10px; font-size: 20px; font-weight: 600; color: var(--text-primary); }
 .ab-rows { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 0; font-size: 14px; align-items: center; }
@@ -306,11 +310,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-coffee { grid-column: 1 / -1; justify-self: start; margin-top: 6px; padding: 9px 20px; color: var(--gold); font-weight: 500; text-decoration: none; border: 1.5px solid var(--gold); border-radius: 8px; }
 .ab-coffee:hover { background: var(--bg-control-hover); color: var(--gold-hover); border-color: var(--gold-hover); }
 .lic-box { margin-top: 14px; }
-.lic-box summary { display: flex; align-items: center; gap: 12px; list-style: none; }
-.lic-box summary::-webkit-details-marker { display: none; }
-.lic-box summary { font-size: 17px; color: var(--text-primary); }
+.lic-head { display: flex; align-items: center; gap: 12px; padding: 0; font: inherit; font-size: 17px; color: var(--text-primary); text-align: left; background: none; border: 0; cursor: pointer; }
 .ab-chev { transition: transform var(--fade) ease; color: var(--muted); }
-.lic-box[open] .ab-chev { transform: rotate(90deg); }
+.lic-box.open .ab-chev { transform: rotate(90deg); }
 .lic-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .lic-filter { flex: 1; min-width: 0; font-size: 13px; padding: 5px 8px; }
 .lic-count { flex: none; font-size: 12px; white-space: nowrap; }
