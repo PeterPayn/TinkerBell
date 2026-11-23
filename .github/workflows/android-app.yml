@@ -23,7 +23,8 @@ jobs:
         run: |
           v=$(tools/next-version.sh android)
           echo "ANDROID_VERSION_NAME=$v" >> "$GITHUB_ENV"
-          printf '{"version":"%s"}\n' "$v" > phone/version.json
+          # "exe": the newest PC version released so far, for the offline update hint.
+          printf '{"version":"%s","exe":"%s"}\n' "$v" "$(tr -d '\r\n' < VERSION-DESKTOP)" > phone/version.json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
