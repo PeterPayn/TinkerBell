@@ -467,7 +467,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .sorts .chip.on .sort-arrow { visibility: visible; }
 
 /* Help: closed groups, filter box */
-.help-filter { margin: 4px 0 10px; }
+.help-top { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.help-top .help-filter { flex: 1; min-width: 0; margin: 0; }
+.help-top .chip { flex: none; }
 .help-topic { margin: 0 0 10px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .help-cat { display: flex; align-items: center; gap: 8px; width: 100%; font: inherit; font-size: 14px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 12px; margin-top: 6px; cursor: pointer; text-align: left; }
 .help-cat:hover { border-color: var(--line); }
@@ -841,7 +843,7 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 :root[data-theme="dark"] .tb-btn.on { background: transparent; color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
 :root[data-theme="dark"] .tb-btn { border-radius: 0; }
 
-/* Capture and tile geometry are shared with Pocket Spark; skin owns duration and appearance. */
+/* Capture and tile geometry are shared with TinkerBell Pocket; skin owns duration and appearance. */
 :root { --tile-motion: 220ms; --capture-motion: 820ms; }
 .capture-flight, .capture-chip { position: fixed; z-index: 80; margin: 0; pointer-events: none; list-style: none; }
 .capture-flight { overflow: hidden; box-shadow: 0 8px 24px #0004; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); padding: 8px 12px; }

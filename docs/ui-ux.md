@@ -155,9 +155,16 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - After turning on, the recovery key is shown once in large type with Copy and an "I saved the recovery key" check; Done stays disabled until it is ticked. Done then deletes old unprotected backups.
 - A locked start shows one small unlock window: password field, "Forgot password?" switches to the recovery key. Nothing else (Spark, tray, hotkey) exists until it is unlocked. Closing it ends the app.
 - Passwords need 8 characters or more and are typed twice when set.
-- First start on a new, empty database: the Welcome popup asks once, before the Spark intro: Windows login (Windows only), password, or "Not now" (highlighted). The text says it can be changed later in both directions. Existing databases get no prompt.
+- First start on a new, empty database: the Welcome popup asks once, before the Spark intro, under the heading "Encrypt your to-dos?": Windows login (Windows only), password, or "Not now" (highlighted). The text says what encryption does and that Settings, Database switches it later. Existing databases get no prompt.
 
-## Pocket Spark entry sheet (owner rule, 2026-11-21)
+## Welcome tour and replay (owner rule, 2026-11-23)
+
+- PC: the Welcome popup's intro lists the hotkey, Enter and Esc, the eye, the TinkerBell button, and help mode (the yellow ?, then the thing; Help opens on it).
+- Help has "Show the welcome tour again" next to its filter box. The replay is the same popup without the encryption question; one line says whether the database is encrypted (Windows login or password) and that Settings, Database changes it. No decision is asked.
+- Phone (TinkerBell Pocket): a coach-mark tour over the real controls on the first start of an empty install (welcome, entry line, tags for new lines, swipe, Send/Get from PC, menu). Skip ends it. Help, "Show the welcome tour again", replays it.
+- The phone app is called "TinkerBell Pocket" everywhere the user sees it. Package id and storage keys keep `pocketspark`.
+
+## TinkerBell Pocket entry sheet (owner rule, 2026-11-21)
 
 - The phone remembers the tags and people that were on for the last entry, also after the app is closed.
 - Tapping the entry line opens a sheet above it with room for about 5 tags and 3 people, due chips, and always an All button for each. The All list opens as a popover above the sheet. Tapping the list folds the sheet down again.

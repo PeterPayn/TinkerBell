@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the Pocket Spark phone page in headless Chrome, as a phone: touch screen, 360x800 CSS px (a 1080x2400 phone at 3x).
+"""Test the TinkerBell Pocket phone page in headless Chrome, as a phone: touch screen, 360x800 CSS px (a 1080x2400 phone at 3x).
 
 Usage: python3 -I tools/phone/test.py [OUT_DIR]        (default OUT_DIR /tmp/ps-shots)
 
@@ -16,7 +16,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/ps-shots"
 KEY = "pocketspark.v1"
 NOW = 1_800_000_000_000  # a fixed "created" time (ms); the page's own clock is the real one
 
-SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open", "hinted": True}
+SETTINGS = {"theme": "dark", "celebrate": True, "vibrate": False, "start": "open", "hinted": True, "toured": True}
 
 
 def seed():
@@ -287,11 +287,37 @@ def main():
         check("Delete dropped lines removes only them", len(state(page)["lines"]) == 3)
         ctx.close()
 
+        # --- welcome tour (P25): first start of an empty install, Next walks the coach marks
+        ctx = b.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme="dark")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.goto(base)
+        page.wait_for_timeout(900)
+        check("empty install shows the welcome tour", page.is_visible("#tour"))
+        for _ in range(5):
+            page.click("#tour-next")
+            page.wait_for_timeout(250)
+        check("last tour step says Let's go", page.inner_text("#tour-next") == "Let's go")
+        page.click("#tour-next")
+        page.wait_for_timeout(300)
+        check("tour ends and is not shown again", not page.is_visible("#tour") and state(page)["settings"]["toured"] is True)
+        page.reload()
+        page.wait_for_timeout(900)
+        check("no tour after a restart", not page.is_visible("#tour"))
+        ctx.close()
+
         # --- help and about
         ctx, page = fresh(b, base)
         menu(page, "Help")
         check("help opens", "drop a task" in page.inner_text("#help").lower())
         shot(page, "12-help")
+        page.click("#help-tour")
+        page.wait_for_timeout(400)
+        check("Help replays the welcome tour", page.is_visible("#tour") and "TinkerBell Pocket" in page.inner_text("#tour-title"))
+        page.click("#tour-skip")
+        page.wait_for_timeout(300)
+        check("Skip ends the tour", not page.is_visible("#tour"))
+        menu(page, "Help")
         page.click("#help-close")
         page.wait_for_timeout(300)
         menu(page, "About")

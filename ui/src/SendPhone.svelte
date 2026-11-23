@@ -6,7 +6,7 @@
   import { api, type Outbox } from "./lib/api";
 
   // Send to phone: shows the tag and person names and the entries tagged ToPhone as QR codes for
-  // Pocket Spark's camera. The transfer is one way, so TinkerBell asks afterwards whether the phone
+  // TinkerBell Pocket's camera. The transfer is one way, so TinkerBell asks afterwards whether the phone
   // got the entries and what to do with them here (docs/phone-capture.md).
   let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string) => void; inline?: boolean } = $props();
 
@@ -83,7 +83,7 @@
     {#if box && box.private_skipped > 0}
       <p class="d-note">{plural(box.private_skipped, "private entry", "private entries")} not sent. Settings, Privacy turns this on.</p>
     {/if}
-    <p class="d-note qr-how">Phone: Pocket Spark, Get from PC, point the camera here.</p>
+    <p class="d-note qr-how">Phone: TinkerBell Pocket, Get from PC, point the camera here.</p>
     <div class="confirm-btns qr-btns">
       <button type="button" class="chip" onclick={onclose}>Close</button>
       <button type="button" class="chip on" onclick={done} disabled={!box}>Done</button>

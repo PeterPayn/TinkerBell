@@ -1,7 +1,7 @@
 name: android-app
 
 # Manual only: Actions minutes and artifact storage are metered.
-# Builds "TinkerBell Pocket Spark" (Capacitor shell around phone/).
+# Builds "TinkerBell Pocket" (Capacitor shell around phone/).
 # Always: a debug APK (sideload test). With the four upload-key secrets: also the signed bundle for Play.
 on:
   workflow_dispatch:

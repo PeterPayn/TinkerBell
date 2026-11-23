@@ -87,8 +87,9 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Release builds (desktop and APK) take the highest of VERSION-DESKTOP and VERSION-ANDROID, add 1 to the third number, commit it to main; phone About shows it. Phone text is ivory | android-app.md | Unconfirmed |
 | 2026-11-20 | Phone out-of-date notice: the laptop is the master; it says so after a scan when the phone copy is older, or after Keep PC | phone-capture.md, Help | Unconfirmed |
 | 2026-11-20 | Release workflows commit the version bump to `main` only after the build and tests worked | CLAUDE.md (workflow 3), workflows | Unconfirmed |
-| 2026-11-21 | Pocket Spark entry sheet: remembered tags and people, 5 tags and 3 people plus All lists, tag pop on a new entry | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-21 | TinkerBell Pocket entry sheet: remembered tags and people, 5 tags and 3 people plus All lists, tag pop on a new entry | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-21 | Protection: optional, recovery key (not a master password), Windows login or password, 8+ characters, 1 s wait after a wrong try, no lockout | ui-ux.md, requirements.md | Unconfirmed |
 
 | 2026-11-22 | Typed tags immediately selected; selected chips outrank popular suggestions; chip tiles glide; new captures collect tags and settle first; normal sorting resumes on returning to the list, with animated row movement in all apps | ui-ux.md | Unconfirmed |
 | 2026-11-23 | Same feature, same result: similar features give similar results; briefing, snooze and Today rules are exactly the same on laptop and phone (one shared rule). | `docs/requirements.md` §2 | Unconfirmed |
+| 2026-11-23 | Welcome tour replay from Help on PC and phone; the replay only reminds where encryption is managed, no decision; phone app is named TinkerBell Pocket. | `docs/ui-ux.md` Welcome tour and replay | Unconfirmed |

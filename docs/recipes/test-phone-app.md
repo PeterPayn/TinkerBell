@@ -1,4 +1,4 @@
-# Recipe: test the phone app (Pocket Spark) yourself
+# Recipe: test the phone app (TinkerBell Pocket) yourself
 
 Goal: the agent checks its own phone-page work: real taps and swipes on a phone-sized touch screen, checks on the result, screenshots to look at. Gunther only needs to try what cannot run here.
 Same rule as the laptop UI: run it only when Gunther asks (`CLAUDE.md`, workflow 5).

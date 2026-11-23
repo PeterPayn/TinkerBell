@@ -106,7 +106,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Import plain text (one line = one entry) and CSV.
 - **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into Review.
 - Imports never create duplicates when run twice.
-- Phone side: the Android app **Pocket Spark** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy.
+- Phone side: the Android app **TinkerBell Pocket** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy.
 - Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.
 
 ## 10. Data safety
@@ -120,7 +120,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 ## 11. Scope by version
 
 - **v1**: capture bar, main window, tags and folders, statuses and handing off, snooze and Review list, saved views, morning brief, privacy blur and hide from capture, backups, text/CSV import and export, drop file import.
-- **v1.1**: Skins: Dark and Light (V1, built). (Phone capture, Pocket Spark, is already built: `phone-capture.md`.)
+- **v1.1**: Skins: Dark and Light (V1, built). (Phone capture, TinkerBell Pocket, is already built: `phone-capture.md`.)
 - **v2**: encrypted database with password or Windows login and a recovery key (V2, built). More import sources.
 
 ## 12. Non-goals

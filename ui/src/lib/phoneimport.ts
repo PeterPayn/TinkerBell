@@ -1,4 +1,4 @@
-// Import of lines handed over from the phone (Pocket Spark). Each line goes through the
+// Import of lines handed over from the phone (TinkerBell Pocket). Each line goes through the
 // same reading as a line typed in Spark; the phone id and time are kept (docs/phone-capture.md).
 import { api, type PhoneConflict, type PhoneSyncItem, type Rule } from "./api";
 import { composeText, plusNames } from "./persons";

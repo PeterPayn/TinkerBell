@@ -40,7 +40,7 @@ const LIST_GAP: f64 = 4.0;
 /// The x of the "+N" button that opened the list, in Spark's logical pixels.
 static LIST_LEFT: Mutex<f64> = Mutex::new(0.0);
 const WELCOME_WIDTH: f64 = 460.0;
-const WELCOME_HEIGHT: f64 = 580.0;
+const WELCOME_HEIGHT: f64 = 640.0;
 /// Spark's size in logical pixels.
 const SPARK_WIDTH: f64 = 960.0;
 const SPARK_HEIGHT: f64 = 64.0;
@@ -966,6 +966,38 @@ fn shutdown(app: &AppHandle) {
     app.exit(0);
 }
 
+/// The welcome popup. `replay` (Help, "Show the welcome tour again") skips the
+/// encryption question and only reminds where encryption is managed.
+fn build_welcome<M: Manager<tauri::Wry>>(app: &M, dir: &Path, replay: bool) -> tauri::Result<()> {
+    WebviewWindowBuilder::new(app, WELCOME, WebviewUrl::App("welcome.html".into()))
+        .title("Welcome to TinkerBell")
+        .inner_size(WELCOME_WIDTH, WELCOME_HEIGHT)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .center()
+        .focused(true)
+        .initialization_script(if replay { "window.__tbReplay = true;" } else { "" })
+        .data_directory(dir.join("data").join("webview"))
+        .disable_drag_drop_handler()
+        .build()?;
+    Ok(())
+}
+
+/// Help, "Show the welcome tour again". Async: building a window in a sync
+/// command can deadlock on Windows.
+#[tauri::command]
+async fn show_welcome(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(WELCOME) {
+        let _ = window.set_focus();
+        return Ok(());
+    }
+    build_welcome(&app, &state.dir, true).map_err(|e| e.to_string())
+}
+
 /// The welcome popup was confirmed: close it and hand the keyboard to Spark.
 #[tauri::command]
 fn close_welcome(app: AppHandle) {
@@ -1605,20 +1637,7 @@ fn finish_setup(
     // First start on an empty database: a small welcome popup, centered, on top.
     // Closing it any other way than its button shows it again next start.
     if db.welcome_pending().unwrap_or(false) {
-        WebviewWindowBuilder::new(app, WELCOME, WebviewUrl::App("welcome.html".into()))
-            .title("Welcome to TinkerBell")
-            .inner_size(WELCOME_WIDTH, WELCOME_HEIGHT)
-            .resizable(false)
-            .maximizable(false)
-            .minimizable(false)
-            .decorations(false)
-            .always_on_top(true)
-            .skip_taskbar(true)
-            .center()
-            .focused(true)
-            .data_directory(dir.join("data").join("webview"))
-            .disable_drag_drop_handler()
-            .build()?;
+        build_welcome(app, &dir, false)?;
     }
     build_tray(app)?;
 
@@ -1696,6 +1715,7 @@ fn main() {
             toggle_maximize,
             close_window,
             close_welcome,
+            show_welcome,
             set_spark_height,
             list_show,
             list_place,

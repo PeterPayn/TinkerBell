@@ -8,7 +8,7 @@
   import { PHONE_DROP_TAG, type Received } from "./lib/phoneimport";
   import qrcode from "../../phone/qr.js";
 
-  // Play Store internal-test link for Pocket Spark. Scan it with the phone to install the app.
+  // Play Store internal-test link for TinkerBell Pocket. Scan it with the phone to install the app.
   const APP_URL = "https://play.google.com/apps/internaltest/4698942447217553525";
   const appQr = (() => {
     const q = qrcode(0, "M");
@@ -129,7 +129,7 @@
   <div class="phone-left">
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
-    <p><b>Send to phone</b> sends every open task that has the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors.ToPhone ?? undefined}>ToPhone</span>, plus your tag and person names. Open Pocket Spark on the phone, choose Get from PC and point the camera at the codes shown here.</p>
+    <p><b>Send to phone</b> sends every open task that has the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors.ToPhone ?? undefined}>ToPhone</span>, plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
     <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors[PHONE_DROP_TAG] ?? undefined}>{PHONE_DROP_TAG}</span>.</p>
     <div class="phone-app" aria-label="Phone app">
       <div class="phone-app-qr" role="img" aria-label="QR code to install the phone app">{@html appQr}</div>
