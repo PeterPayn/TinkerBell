@@ -160,7 +160,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Welcome tour and replay (owner rule, 2026-11-23)
 
-- Light theme: the fairy mark has the same fairy size as Dark everywhere (the gold ring is clipped, a thin line drawn at the disc's edge).
+- Light theme: Dark is the master for the fairy mark: same circle, same fairy, everywhere. The artwork is unscaled; only its thin gold ring is painted over with the light line colour.
 - PC: the Welcome popup introduces TinkerBell and her capture companion Spark (the user may not know either name). The intro lists the hotkey (Spark opens on top of everything), Enter and Esc as keys, the eye (spy mode: every window can hide from screenshots and screen sharing), the TinkerBell and Spark buttons that switch between to-do manager and capture window, and help mode (the yellow ?, then the thing; Help opens on it).
 - Help has "Show the welcome tour again" next to its filter box. The replay is the same popup without the encryption question; one line says whether the database is encrypted (Windows login or password) and that Settings, Database changes it. No decision is asked.
 - Phone (TinkerBell Pocket): a coach-mark tour over the real controls on the first start of an empty install (welcome, entry line, tags for new lines, swipe, Send/Get from PC, menu). Skip ends it. Help, "Show the welcome tour again", replays it.
