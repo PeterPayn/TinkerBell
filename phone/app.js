@@ -194,13 +194,18 @@ function nameColor(mark, name) {
   const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
   return hit?.color || fallbackColor(name);
 }
-function richText(text) {
+// `bang`: Important shows as the big "!" in front of the text (as in TinkerBell), so its #important word is left out.
+function richText(text, bang = false) {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)/g)) {
     const start = m.index + m[1].length;
     if (start > last) out.push(text.slice(last, start));
     const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
+    if (bang && mark === "#" && /^important$/i.test(name)) {
+      last = start + word.length;
+      continue;
+    }
     const span = document.createElement("span");
     span.textContent = mark === "#" && /^(due:|important$|private$)/i.test(name) ? word : name; // chips show names, not # and +
     const special = mark === "#" && /^(due:|important$|private$)/i.test(name);
@@ -305,7 +310,7 @@ let firstRender = true;
 let captureTop = []; // transient capture order; view/filter changes restore normal ordering
 function patchRow(old, fresh) {
   for (const c of ["done", "dropped", "editing"]) old.classList.toggle(c, fresh.classList.contains(c));
-  for (const sel of [".dot", ".when"]) {
+  for (const sel of [".dot", ".imp", ".when"]) {
     const o = old.querySelector(sel);
     const n = fresh.querySelector(sel);
     const changed = o.textContent !== n.textContent;
@@ -380,13 +385,12 @@ function render() {
       box.textContent = it.done ? "✓" : "";
       const text = document.createElement("span");
       text.className = "text";
-      if (it.important) {
-        const star = document.createElement("span");
-        star.className = "star";
-        star.textContent = "★";
-        text.append(star);
-      }
-      text.append(...richText(it.text));
+      // Important: a big "!" between the box and the text, in the gap the row already has (no width of its own).
+      const imp = document.createElement("span");
+      imp.className = "imp" + (it.important ? " on" : "");
+      imp.textContent = it.important ? "!" : "";
+      if (it.important) imp.setAttribute("aria-label", "Important");
+      text.append(...richText(it.text, true));
       if (popId && it.kind === "own" && it.id === popId) {
         for (const t of text.querySelectorAll(".tok")) {
           t.classList.add("pop");
@@ -405,7 +409,7 @@ function render() {
       const when = document.createElement("span");
       when.className = "when" + (due.late && !it.done ? " late" : "");
       when.textContent = it.done ? "" : due.text;
-      li.append(dot, box, text, when);
+      li.append(dot, box, imp, text, when);
       if (it.kind === "laptop") {
         const more = document.createElement("button");
         more.type = "button";
@@ -1469,7 +1473,11 @@ function renderFocus() {
   const closed = it.dropped || (!own && it.done); // a dropped task, or a done PC task, can only be reopened
   const now = Math.floor(Date.now() / 1000);
   els.fcSource.textContent = own ? "Made on this phone" : "From the PC";
-  els.fcText.replaceChildren(...richText((it.important ? "★ " : "") + it.text));
+  const bang = document.createElement("span");
+  bang.className = "imp on";
+  bang.textContent = "!";
+  bang.setAttribute("aria-label", "Important");
+  els.fcText.replaceChildren(...(it.important ? [bang] : []), ...richText(it.text, true));
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
