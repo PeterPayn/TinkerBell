@@ -6,7 +6,7 @@ Easily missed:
 
 - **Tracker:** `docs/tracker.md`. Before you start a chunk, set it In progress with your name in Owner. Never take a chunk another agent owns. Never set Reviewed; only Gunther does.
 - **Branches:** one session, one branch, PR at the first push, never merge unless Gunther asks, and say in your reply whether the work is merged, in a PR, or only on a branch.
-- **Gate:** `make check` must pass before you commit.
+- **Full check:** never run `make check` on your own (about 30 min). Suggest it as a yes/no question with no default; run it only on Gunther's yes. PR CI runs it on every pull request.
 - **Run it:** never run the app or take screenshots unless Gunther asks; if a chunk seems to need it, ask him first (see `CLAUDE.md`). When he says yes, follow `docs/recipes/run-and-screenshot.md`.
 - **Owner rules:** at session start run `grep -n Unconfirmed docs/rules-review.md` and put due rows into your first reply; log every rule you add there.
 - **Reply format:** `## Summary` first, `## Appendix` after.
