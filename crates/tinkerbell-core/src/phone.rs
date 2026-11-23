@@ -31,6 +31,8 @@ pub struct OutEntry {
     pub snooze: Option<i64>,
     /// The entry's `modified_at`: the phone keeps it as the point both sides agreed on.
     pub modified: i64,
+    /// The entry's `timing_at`: when its follow-up or snooze last changed (settles a run-out snooze).
+    pub timing: i64,
     /// The entry's description, shown on the phone as its note.
     pub note: String,
 }
@@ -212,6 +214,7 @@ impl Db {
                         important: e.important,
                         snooze: e.snooze_until,
                         modified: e.modified_at,
+                        timing: e.timing_at,
                         note: e.description,
                     });
                 }

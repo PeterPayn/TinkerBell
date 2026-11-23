@@ -10,3 +10,6 @@ export function dayKey(nowSecs: number): string;
 export function endOfDay(nowSecs: number, addDays?: number): number;
 export function hourOf(nowSecs: number): number;
 export function closestChoice(until: number | null, never: boolean, nowSecs: number): SnoozeChoice | null;
+export interface DueParts { due: number | null; snooze: number | null; never?: boolean; timing?: number }
+export function shownWhen(e: DueParts, nowSecs: number): number | null;
+export function inToday(e: DueParts, nowSecs: number, todayEnd: number): boolean;

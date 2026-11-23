@@ -199,7 +199,7 @@ impl Db {
         let mut top: HashSet<i64> = HashSet::new();
         for entry in found {
             let keep = match brief {
-                Some(w) => match self.brief_group(&entry, w, &seen) {
+                Some(w) => match self.day_group(&entry, w, Some(&seen)) {
                     Some(g) => {
                         groups.insert(entry.id, g);
                         true
