@@ -87,7 +87,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-20 | Release builds (desktop and APK) take the highest of VERSION-DESKTOP and VERSION-ANDROID, add 1 to the third number, commit it to main; phone About shows it. Phone text is ivory | android-app.md | Unconfirmed |
 | 2026-11-20 | Phone out-of-date notice: the laptop is the master; it says so after a scan when the phone copy is older, or after Keep PC | phone-capture.md, Help | Unconfirmed |
 | 2026-11-20 | Release workflows commit the version bump to `main` only after the build and tests worked | CLAUDE.md (workflow 3), workflows | Unconfirmed |
-| 2026-11-21 | Pocket Spark entry sheet: remembered tags and people, 5 tags and 3 people plus All lists, tag pop on a new entry | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-21 | TinkerBell Pocket entry sheet: remembered tags and people, 5 tags and 3 people plus All lists, tag pop on a new entry | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-21 | Protection: optional, recovery key (not a master password), Windows login or password, 8+ characters, 1 s wait after a wrong try, no lockout | ui-ux.md, requirements.md | Unconfirmed |
 
 | 2026-11-22 | Typed tags immediately selected; selected chips outrank popular suggestions; chip tiles glide; new captures collect tags and settle first; normal sorting resumes on returning to the list, with animated row movement in all apps | ui-ux.md | Unconfirmed |
@@ -95,3 +95,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-23 | Offline update hints: staleness nudge on the release cycle (2 weeks, from 24 Dec monthly, from 1 Mar every 2 months), "ask the publisher"; phone tells once per new PC version; sync tells once per PC + app version; revisit when publicly downloadable | requirements.md §14, CLAUDE.md | Unconfirmed |
 | 2026-11-23 | Spark first start: one line, width for about 4 tags and 3 people; restart keeps the user's size; only the user's height makes it multi-line | ui-ux.md | Unconfirmed |
 | 2026-11-23 | A new phone app stays compatible with an older exe for 3 months after a PC release or the next two PC releases (whichever is later), unless a significant update breaks it on purpose | requirements.md §14 | Unconfirmed |
+| 2026-11-23 | Welcome tour replay from Help on PC and phone; the replay only reminds where encryption is managed, no decision; phone app is named TinkerBell Pocket. | `docs/ui-ux.md` Welcome tour and replay | Unconfirmed |
+| 2026-11-23 | Welcome goodbye: panel shrinks into the fairy, flutters to the tray, Spark opens plain (no brief on day one); "But first" encryption choices turn yellow when picked, others passive; Spark's empty line always shows the Enter/Esc hint with key caps; Light fairy mark = Dark artwork with glow. | `docs/ui-ux.md` | Unconfirmed |

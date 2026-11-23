@@ -1,4 +1,4 @@
-# Phone capture via QR hand-off ("Pocket Spark")
+# Phone capture via QR hand-off ("TinkerBell Pocket")
 
 Status per chunk: `tracker.md` (P1–P16).
 
@@ -13,7 +13,7 @@ nothing extra installed on the laptop.
 
 ## How it works for the user
 
-1. On the phone, open "Pocket Spark" from the home screen.
+1. On the phone, open "TinkerBell Pocket" from the home screen.
 2. Type a line, press Enter. It is saved on the phone. The field stays open for the next line.
 3. Back at the laptop, tap **Send to PC** on the phone. The phone shows a QR code.
    If the lines don't fit in one code, it cycles through several codes on its own.
@@ -59,7 +59,7 @@ The laptop is the system of record. The phone only carries entries.
 - Each line gets a unique ID and a timestamp when it is typed.
 - One list of phone-made lines and laptop entries: tick, filter, swipe right to finish, swipe left to drop, tap to open the task (see "One list, two-way" and "App shell").
 - Dark look, matching Spark. Same smooth-transition rule as the laptop (`ui-ux.md`): sheets, toast, type-ahead bar and the empty note fade (the type-ahead bar floats above the input, so nothing moves); rows fade in, and a removed row fades out before its space closes; dot, tick box and due colour change smoothly. One time, `--fade` (200 ms) in `phone/style.css`; reduced-motion users get none.
-- Delivery: the native Android app "TinkerBell Pocket Spark" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
+- Delivery: the native Android app "TinkerBell Pocket" (`android-app.md`), which ships this page inside the app. The page holds code only, never data.
 - Screen: pending lines newest first, input and **Send to PC** at the bottom. Lines marked sent show a check.
   One header chip: **Sent (N): did it work?** while lines wait for confirmation (Yes drops exactly the last QR batch, Not yet keeps them),
   otherwise **Undo drop (N)** while dropped lines exist.
@@ -146,7 +146,7 @@ P1–P16, P23 and P24 in `tracker.md`. P10, P21 and P22 (laptop to phone) need t
 
 1. **Encryption?** Parked. The format reserves `v2` for it. Until then any QR in TinkerBell's format can be imported, and lines sit unencrypted in the phone's browser storage.
 2. **Tag/person autocomplete on the phone?** Built in P22 (owner decision 2026-11-20, replaces 2026-11-19): only tag and person names, and ToPhone entries, go from laptop to phone.
-3. **Phone page name?** Default: "Pocket Spark".
+3. **Phone page name?** Default: "TinkerBell Pocket".
 
 ## Terms
 
@@ -181,4 +181,4 @@ Every phone line and every changed PC task carries the time of its last change. 
 
 ## Appearance
 
-Pocket Spark offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light uses the approved Paper & Vermilion (E) treatment: a light header, paper-framed fairy logo, text tabs with a vermilion selection line, and bright-gold actions with dark ink. Dark keeps obsidian surfaces and a gold navigation line; both modes use thin chip boundaries. Theme choices do not transfer with tasks.
+TinkerBell Pocket offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light uses the approved Paper & Vermilion (E) treatment: a light header, paper-framed fairy logo, text tabs with a vermilion selection line, and bright-gold actions with dark ink. Dark keeps obsidian surfaces and a gold navigation line; both modes use thin chip boundaries. Theme choices do not transfer with tasks.

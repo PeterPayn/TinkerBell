@@ -12,4 +12,5 @@ Build numbers: Windows and Android get their own number from the shared counter 
 - Privacy: private entries blur, each window can hide from screenshots and screen sharing.
 - Optional database protection: password or Windows login, with a recovery key.
 - Dark and Light themes, help mode (yellow ?), backups, text and CSV import and export.
-- Pocket Spark Android app: capture with an entry sheet and remembered tags, swipe to finish, two-way transfer with the PC by QR.
+- Welcome tour on first start, on the PC and on the phone; Help shows it again.
+- TinkerBell Pocket Android app: capture with an entry sheet and remembered tags, swipe to finish, two-way transfer with the PC by QR.

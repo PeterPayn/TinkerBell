@@ -1,4 +1,4 @@
-//! Lines handed over from the phone (Pocket Spark, `docs/phone-capture.md`).
+//! Lines handed over from the phone (TinkerBell Pocket, `docs/phone-capture.md`).
 //! The phone page keeps a random id per line. The ids that were imported are
 //! stored, so scanning the same batch twice does nothing.
 

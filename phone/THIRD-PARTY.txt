@@ -1,7 +1,7 @@
-Pocket Spark: third-party notices
+TinkerBell Pocket: third-party notices
 =================================
 
-Pocket Spark (the phone page in this folder) contains the code below.
+TinkerBell Pocket (the phone page in this folder) contains the code below.
 
 1. jsQR 1.4.0 (phone/jsqr.js), Copyright (c) Cosmo Wolfe. Apache License 2.0.
    Full licence text follows at the end of this file.

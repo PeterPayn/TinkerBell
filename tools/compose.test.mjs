@@ -1,4 +1,4 @@
-// Pocket Spark entry sheet: slots, remembered tags, tokens. Run: node --test tools/compose.test.mjs
+// TinkerBell Pocket entry sheet: slots, remembered tags, tokens. Run: node --test tools/compose.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { namesIn, pickSlots, swapIn, withTokens, dueWord, parseDue, dueOfText, usable, isTopic } from "../phone/compose.js";

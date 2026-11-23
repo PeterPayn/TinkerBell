@@ -60,14 +60,14 @@
   <h1 class="ab-kicker">About</h1>
   <div class="ab-head">
     <div class="ab-app">
-      <span class="theme-mark mark-84" data-tauri-drag-region><img class="ab-app-logo" src={appLogo} alt="TinkerBell logo" /></span>
+      <span class="theme-mark mark-84" data-tauri-drag-region><img class="ab-app-logo w-logo" src={appLogo} alt="TinkerBell logo" /></span>
       <div>
         <div class="ab-name"><h2>TinkerBell</h2></div>
         <p class="ab-tag">Faster than forgetting.</p>
       </div>
     </div>
     <div class="ab-maker">
-      <img class="ab-maker-logo" src={logo} alt="PeterPain Studios logo" />
+      <img class="ab-maker-logo w-logo" src={logo} alt="PeterPain Studios logo" />
       <div class="ab-by"><span class="muted">Made by</span><strong>PeterPain Studios</strong><span class="muted">Gunther Berthold</span></div>
     </div>
   </div>

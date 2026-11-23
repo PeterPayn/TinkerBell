@@ -39,9 +39,9 @@ const els = {
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
 // notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
 // a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
-// settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on)
+// settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
-const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false };
+const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 let state = load();
 let editingId = null;
@@ -72,6 +72,7 @@ function load() {
       vibrate: st.vibrate !== false,
       start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
       hinted: st.hinted === true,
+      toured: st.toured === true,
     };
     return {
       settings,
@@ -1015,6 +1016,67 @@ function peekRow() {
   setTimeout(() => li.classList.remove("peeking"), 1800);
   return true;
 }
+// ---- welcome tour (P25): coach marks over the real controls, first start and again from Help
+els.tour = $("tour");
+const TOUR = [
+  { title: "Welcome to TinkerBell Pocket", text: "Faster than forgetting. Catch a to-do in seconds, here or on the PC." },
+  { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
+  { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
+  { at: "#list li, #empty", title: "Done or dropped", text: "Swipe a row right when it is done, left to drop it. Tap a row to open it.", peek: true },
+  { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell." },
+  { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
+];
+let tourStep = 0;
+function showTourStep() {
+  const step = TOUR[tourStep];
+  const spot = $("tour-spot");
+  const card = $("tour-card");
+  $("tour-title").textContent = step.title;
+  $("tour-text").textContent = step.text;
+  $("tour-logo").hidden = !!step.at;
+  $("tour-next").textContent = tourStep === TOUR.length - 1 ? "Let's go" : "Next";
+  $("tour-skip").hidden = tourStep === TOUR.length - 1;
+  $("tour-dots").replaceChildren(...TOUR.map((_, i) => {
+    const d = document.createElement("i");
+    if (i === tourStep) d.className = "on";
+    return d;
+  }));
+  const vh = window.innerHeight;
+  const target = step.at && document.querySelector(step.at);
+  if (!target) {
+    spot.className = "tour-spot none";
+    Object.assign(spot.style, { top: vh / 2 + "px", left: "50%", width: "0px", height: "0px" });
+    card.style.top = Math.max(16, (vh - card.offsetHeight) / 2) + "px";
+    return;
+  }
+  const r = target.getBoundingClientRect();
+  const pad = 6;
+  spot.className = "tour-spot";
+  Object.assign(spot.style, { top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px" });
+  const gap = 14;
+  const below = r.top + r.height / 2 < vh / 2;
+  card.style.top = (below ? Math.min(vh - card.offsetHeight - 16, r.bottom + pad + gap) : Math.max(16, r.top - pad - gap - card.offsetHeight)) + "px";
+  if (step.peek) setTimeout(peekRow, 500);
+}
+function startTour() {
+  closeCompose();
+  els.field.blur();
+  closeDrawer();
+  els.help.hidden = true;
+  tourStep = 0;
+  els.tour.hidden = false;
+  showTourStep();
+}
+function endTour() { els.tour.hidden = true; }
+$("tour-next").addEventListener("click", () => {
+  if (tourStep >= TOUR.length - 1) return endTour();
+  tourStep += 1;
+  showTourStep();
+});
+$("tour-skip").addEventListener("click", endTour);
+window.addEventListener("resize", () => { if (!els.tour.hidden) showTourStep(); });
+$("help-tour").addEventListener("click", startTour);
+
 $("help-peek").addEventListener("click", () => {
   els.help.hidden = true;
   setTimeout(() => { if (!peekRow()) toast("Add a line first, then swipe it."); }, 350);
@@ -1631,10 +1693,10 @@ function renderDrawer() {
   top.className = "drawer-head";
   const logo = document.createElement("img");
   logo.className = "logo";
-  logo.src = "icon-192.png";
+  logo.src = "logo.png";
   logo.alt = "";
   const title = document.createElement("h1");
-  title.textContent = "Pocket Spark";
+  title.textContent = "TinkerBell Pocket";
   top.append(logo, title);
 
   const views = [
@@ -1752,7 +1814,14 @@ persist(); // saves the 3-day purge
 applyTheme();
 render();
 checkNewExe();
-if (!state.settings.hinted) {
+// First start: the welcome tour. An install that already has lines skips it (Help replays it).
+const touring = !state.settings.toured && !allItems().length;
+if (!state.settings.toured) {
+  state.settings.toured = true;
+  persist();
+}
+if (touring) setTimeout(startTour, 400);
+else if (!state.settings.hinted) {
   setTimeout(() => {
     if (peekRow()) {
       state.settings.hinted = true;

@@ -210,9 +210,9 @@
     {
       id: "phone",
       cat: "App and data",
-      title: "Capture on the phone (Pocket Spark)",
+      title: "Capture on the phone (TinkerBell Pocket)",
       steps: [
-        "Open Pocket Spark on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
+        "Open TinkerBell Pocket on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
         "At the laptop, tap Send to PC on the phone. It shows a QR code, or several in a row.",
         "Open the Phone tab, click Scan phone entries and hold the phone up to the webcam. The camera shows on the Phone screen. When it is done, a big green Received box shows how many lines and tasks arrived, with the new tasks listed below. A red Incomplete box means something was left out. On the phone, answer Yes only after green; after red, answer Not yet. Show in Tasks lists them by the tag FromPhone. The bar fills, then the lines land in your Review, tagged FromPhone, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes. The lines stay on the phone, so a later change on either side syncs again. Scanning the same lines again adds nothing twice. If a task changed on both the laptop and the phone, a Decide window opens: click the version to keep, or use Keep all PC, Keep all latest or Keep all phone. Abort offers to stop the whole transfer or only the tasks you did not decide. On the phone answer Not yet if you aborted.",
@@ -242,6 +242,7 @@
       steps: [
         "Help is sorted into groups that start closed. Click a group to open it.",
         "Type in the filter box on top: groups with a match open by themselves and show only what matches.",
+        "Show the welcome tour again, next to the filter box, replays the first-start tour. It also says whether your to-dos are encrypted; Settings, Database changes that.",
         "The yellow ? in the top right of TinkerBell and of Spark starts help mode. The cursor becomes a question mark and things that have help glow when you point at them. Click one to see only its help; from Spark this opens TinkerBell on that help. Esc or the ? again ends the mode.",
         "If what you click has no help yet, a small box asks what it should explain (in Spark the normal text line asks it). Saving it adds an entry to your Review, tagged help-request, that says to contact the developer about what you wrote and what you clicked.",
       ],
@@ -299,7 +300,10 @@
 
 <section class="content help" data-help="help">
   <h1 class="brief-title">Help</h1>
-  <input class="d-input help-filter" type="search" bind:value={query} placeholder="Filter help" aria-label="Filter help" />
+  <div class="help-top">
+    <input class="d-input help-filter" type="search" bind:value={query} placeholder="Filter help" aria-label="Filter help" />
+    <button type="button" class="chip" data-help="help" onclick={() => api.showWelcome().catch(() => {})}>Show the welcome tour again</button>
+  </div>
   {#if topicHit}
     <p class="help-topic">Help for what you clicked. <button type="button" class="chip" onclick={() => onclear?.()}>Show all</button></p>
   {:else if topic}

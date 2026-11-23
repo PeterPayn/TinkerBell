@@ -1,6 +1,6 @@
-# Pocket Spark as an Android app (P8, P9)
+# TinkerBell Pocket as an Android app (P8, P9)
 
-App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capacitor shell (`android-app/`) wraps `phone/`: the page ships inside the app, no hosting, data stays on each phone. Target API 36, min 24.
+App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor shell (`android-app/`) wraps `phone/`: the page ships inside the app, no hosting, data stays on each phone. Target API 36, min 24.
 
 ## How it is built
 
@@ -17,9 +17,9 @@ App name "TinkerBell Pocket Spark", package `app.tinkerbell.pocketspark`. A Capa
    `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. Base64 it (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore")) | Set-Clipboard`
 3. TinkerBell repo, Settings, Secrets and variables, Actions, four secrets: `ANDROID_KEYSTORE_BASE64` (the clipboard), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
-4. Play Console: create app "TinkerBell Pocket Spark" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone). Privacy policy URL: the GitHub link to `docs/privacy.md`, once the repo is public. The app asks for no INTERNET permission; check the page and the camera on the first APK.
+4. Play Console: create app "TinkerBell Pocket" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone). Privacy policy URL: the GitHub link to `docs/privacy.md`, once the repo is public. The app asks for no INTERNET permission; check the page and the camera on the first APK.
 5. Tell Claude "key is in". Claude runs the workflow once; you upload the `.aab` to open testing and share the opt-in link.
 
 ## Not covered
 
-iPhone: not covered (no hosting). Icons come from `phone/icon-512.png`; a new icon means regenerating the launcher images in `android-app/android/app/src/main/res/mipmap-*`.
+iPhone: not covered (no hosting). Icons and splash screens come from `tools/logo/build.py` (`docs/recipes/logo-update.md`).
