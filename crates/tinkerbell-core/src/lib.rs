@@ -23,6 +23,7 @@ pub mod safety;
 pub mod settings;
 pub mod smart;
 pub mod tag;
+pub mod update;
 pub mod view;
 pub mod window_state;
 

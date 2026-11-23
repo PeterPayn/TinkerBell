@@ -306,3 +306,8 @@
 :root[data-theme="light"] .theme-mark.mark-84 { width: 84px; height: 84px; }
 :root[data-theme="light"] .theme-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; box-shadow: none; }
 :root[data-theme="light"] :is(.tb-btn, .list) { border-radius: 0; }
+
+/* Offline update nudge: a small dot on the About button (no layout shift), the note in About. */
+.tb-btn.nudge { position: relative; }
+.tb-btn.nudge::after { content: ""; position: absolute; top: 4px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ab-nudge { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--accent); }

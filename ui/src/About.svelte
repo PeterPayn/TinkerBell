@@ -1,13 +1,19 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
-  import { api, call, openUrl } from "./lib/api";
+  import { api, call, openUrl, type UpdateNudge } from "./lib/api";
   import { ms } from "./lib/motion";
   import about from "./lib/about.generated.json";
   import appLogo from "./assets/tinkerbell-large.png";
   import logo from "./assets/peterpain.png";
 
   const KOFI_URL = "https://ko-fi.com/peterpain";
+
+  // Offline update nudge: Main loads it (the About button shows the dot), "Got it" clears it.
+  let { nudge = null, ondismiss = () => {} }: { nudge?: UpdateNudge | null; ondismiss?: () => void } = $props();
+  const builtText = $derived(
+    nudge?.built ? new Date(`${nudge.built}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "",
+  );
 
   let schema = $state<number | null>(null);
   let dbPath = $state("");
@@ -74,7 +80,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4h8.5L21 13.5 13.5 21 3 12.5Z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>
           Version
         </dt>
-        <dd>{about.version}</dd>
+        <dd>{about.version}{#if builtText}<span class="muted"> · built {builtText}</span>{/if}</dd>
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+          Updates
+        </dt>
+        <dd>
+          {#if nudge?.show}
+            <span class="ab-nudge">
+              <span>A newer version is probably out. Ask the publisher for it.</span>
+              <button type="button" class="chip" onclick={ondismiss}>Got it</button>
+            </span>
+          {:else}
+            <span class="muted">No public download yet. Ask the publisher for the newest version.</span>
+          {/if}
+        </dd>
         {#if schema !== null}
           <dt>
             <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg>

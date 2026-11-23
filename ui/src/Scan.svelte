@@ -3,7 +3,7 @@
   import jsQR from "jsqr";
   import { FrameCollector } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
-  import type { PhoneConflict } from "./lib/api";
+  import { api, type PhoneConflict } from "./lib/api";
   import { receivedOf } from "./lib/received";
   import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
 
@@ -37,7 +37,13 @@
     status = "Importing…";
     try {
       const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions, batch);
-      ondone(importMessage(res), receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, importMessage(res)));
+      let msg = importMessage(res);
+      // Offline update hint: once per PC version + app version, when the phone knows a newer PC version.
+      if (batch.exe) {
+        const hint = await api.phoneExeHint(batch.exe, batch.app ?? "").catch(() => null);
+        if (hint?.tell) msg += ` Your phone knows a newer TinkerBell for PC (${hint.exe}). Ask the publisher for it.`;
+      }
+      ondone(msg, receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, msg));
       onclose();
     } catch (e) {
       failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
@@ -114,7 +120,8 @@
         got = count = r.count;
         stop();
         status = "Checking…";
-        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [] };
+        // stamp and held: what the phone last got from the laptop, so the import can say when the phone is out of date.
+        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, held: r.held ?? [], exe: r.exe ?? null, app: r.app ?? "" };
         const found = await planPhoneBatch(batch);
         if (found.length > 0) pending = { batch, found };
         else await finish(batch, {});

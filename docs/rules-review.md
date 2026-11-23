@@ -92,4 +92,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 
 | 2026-11-22 | Typed tags immediately selected; selected chips outrank popular suggestions; chip tiles glide; new captures collect tags and settle first; normal sorting resumes on returning to the list, with animated row movement in all apps | ui-ux.md | Unconfirmed |
 | 2026-11-23 | Same feature, same result: similar features give similar results; briefing, snooze and Today rules are exactly the same on laptop and phone (one shared rule). | `docs/requirements.md` §2 | Unconfirmed |
+| 2026-11-23 | Offline update hints: staleness nudge on the release cycle (2 weeks, from 24 Dec monthly, from 1 Mar every 2 months), "ask the publisher"; phone tells once per new PC version; sync tells once per PC + app version; revisit when publicly downloadable | requirements.md §14, CLAUDE.md | Unconfirmed |
+| 2026-11-23 | Spark first start: one line, width for about 4 tags and 3 people; restart keeps the user's size; only the user's height makes it multi-line | ui-ux.md | Unconfirmed |
+| 2026-11-23 | A new phone app stays compatible with an older exe for 3 months after a PC release or the next two PC releases (whichever is later), unless a significant update breaks it on purpose | requirements.md §14 | Unconfirmed |
 | 2026-11-23 | Welcome tour replay from Help on PC and phone; the replay only reminds where encryption is managed, no decision; phone app is named TinkerBell Pocket. | `docs/ui-ux.md` Welcome tour and replay | Unconfirmed |
