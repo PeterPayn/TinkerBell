@@ -92,7 +92,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 ## List rows (owner rule, 2026-11-19)
 
 - (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting, Done and Dropped keep theirs. The same holds for any other state that is the default. Audit N27 (2026-11-20): the entry panel says "Status" without a value while Open; open-entry dots carry no tooltip; Spark smart chips and counts are real choices or numbers, not default marks.
-- A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time.
+- A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time; a snooze that ran out and was touched since is settled and shows nothing (owner decision 2026-11-23, `shownWhen` in `phone/snooze.js`).
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.
 
