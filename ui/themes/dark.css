@@ -591,7 +591,22 @@ label.set-label { cursor: pointer; }
 .d-flags { margin: 0 0 10px; gap: 6px; }
 .d-flags .chip.smart { color: var(--muted); background: var(--bg-card); border-color: var(--border-default); transition: background var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
 .d-flags .chip.smart.on { color: var(--on-accent); background: var(--smart); border-color: var(--smart); }
-.d-swap { animation: fade-in var(--fade) ease both; }
+/* The entry panel's content comes in from the side of the new row (--from: + below, - above, 0 only fades). */
+.d-swap { animation: d-swap-in var(--fade) ease both; }
+@keyframes d-swap-in { from { opacity: 0; transform: translateY(var(--from, 0px)); } to { opacity: 1; transform: none; } }
+/* The header echoes the selected row. */
+.d-head .d-title { flex: 1; min-width: 0; margin-right: 10px; }
+.d-title-in { display: flex; align-items: center; gap: 8px; min-width: 0; animation: fade-in var(--fade) ease both; }
+.d-title-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.d-title-text.blur { filter: blur(5px); user-select: none; }
+.d-pin { flex: none; color: var(--gold); }
+.d-title-in .dot { flex: none; }
+/* The pointer on the entry panel's left border, level with the selected row. */
+.d-pointer { position: fixed; z-index: 3; width: 3px; height: 28px; margin: -14px 0 0 -1px; background: var(--vermilion); border-radius: 2px; pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
+.d-pointer::before { content: ""; position: absolute; right: 100%; top: 50%; margin-top: -6px; border: 6px solid transparent; border-right-color: var(--vermilion); border-left-width: 0; }
+.d-pointer.edge { opacity: .4; }
+.d-pointer.jump { transition: opacity var(--fade) ease; }
+@media (max-width: 1042px) { .d-pointer { display: none; } }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

@@ -846,6 +846,56 @@
     selected = r.id;
   }
 
+  // The pointer on the entry panel's left border, level with the selected row: it ties the panel to its row.
+  // It glides when the selection or the rows move; scrolling moves it at once. Off-screen rows: it waits at the edge.
+  let pointer = $state<{ x: number; y: number; edge: boolean } | null>(null);
+  let pointerScroll = $state(false);
+  let pointerTimer: ReturnType<typeof setTimeout>;
+  function placePointer() {
+    const row = selected === null || inView ? null : document.querySelector<HTMLElement>(".row.sel");
+    const view = row?.closest<HTMLElement>(".rows");
+    const det = document.querySelector<HTMLElement>(".main-body > .detail");
+    if (!row || !view || !det) return void (pointer = null);
+    const r = row.getBoundingClientRect(), v = view.getBoundingClientRect();
+    const mid = r.top + r.height / 2;
+    const y = Math.min(Math.max(mid, v.top + 12), v.bottom - 12);
+    pointer = { x: det.getBoundingClientRect().left, y, edge: y !== mid };
+  }
+  function scrolled() {
+    pointerScroll = true;
+    placePointer();
+    clearTimeout(pointerTimer);
+    pointerTimer = setTimeout(() => (pointerScroll = false), 120);
+  }
+  onMount(() => {
+    document.addEventListener("scroll", scrolled, true);
+    window.addEventListener("resize", placePointer);
+    return () => {
+      document.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("resize", placePointer);
+    };
+  });
+  $effect(() => {
+    void [selected, rows, inView, list];
+    // Once now, once more when the rows have glided into place.
+    tick().then(placePointer);
+    const t = setTimeout(placePointer, ms() + 40);
+    return () => clearTimeout(t);
+  });
+
+  // The entry panel's content slides in from the side of the new row: from below when it is further down the list.
+  let swapFrom = $state(0);
+  let prevSel: number | null = null;
+  $effect(() => {
+    const now = selected;
+    untrack(() => {
+      const a = prevSel === null ? -1 : rows.findIndex((r) => r.id === prevSel);
+      const b = now === null ? -1 : rows.findIndex((r) => r.id === now);
+      swapFrom = a < 0 || b < 0 || a === b ? 0 : b > a ? 18 : -18;
+    });
+    prevSel = now;
+  });
+
   const scrollToSel = () => document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: ms() ? "smooth" : "auto" });
 
   /** Opens an entry from anywhere (Today, Spark, Undo) the same way: a row already in the list is selected
@@ -1158,9 +1208,12 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
+    <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
     <Today onopen={(id) => void show(id)} />
+  {/if}
+  {#if pointer}
+    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" aria-hidden="true" transition:fade={{ duration: fadeMs() }}></div>
   {/if}
 </div>
 </div>
