@@ -130,3 +130,11 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - App starts in under 1 second; idle memory under 150 MB.
 - Runs from a fresh folder on the company laptop without admin rights.
 - A colleague looking at the screen or a screen share cannot read private entries.
+
+## 14. Updates (offline) (owner rule, 2026-11-23)
+
+TinkerBell never goes online to look for updates. There is no public download yet, so every hint says to ask the publisher. Revisit the texts once TinkerBell becomes publicly downloadable (`CLAUDE.md`, Rules).
+
+- **Staleness nudge (PC)**: the exe knows the day it was built. After one expected release cycle a dot shows on About; About says a newer version is probably out. "Got it" quiets it for one more cycle. A newer exe starts its own count. Cycle by build day: every 2 weeks until 24 Dec 2026, every month until 1 Mar 2027, then every 2 months.
+- **Phone**: the Play Store updates the app. Each app build carries the newest PC version released at that time. An app update that brings a newer PC version says so once (a fresh install only remembers it).
+- **Sync**: the phone hands that version to the PC. When it is newer than the running exe, the scan result says so, once per PC version and app version.

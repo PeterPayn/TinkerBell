@@ -47,7 +47,7 @@
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
   // At least two slots after the tags (N13), up to as many as fit (fold() trims them first); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
-  const PERSON_ROW = 2;
+  const PERSON_ROW = 3; // people keep at least 3 slots before tags fold (owner, 2026-11-23)
   const PERSON_MAX = 8;
   let personCap = $state(PERSON_MAX); // person slots that fit in the top line right now
   let personChips = $state<Person[]>([]); // every live person, most recent first
@@ -735,17 +735,19 @@
   // The height the layout needs. The long empty chin below the line was an automatic size
   // (the card used to ask for the maximum). Now only the content decides, plus whatever
   // taller size the user dragged (`userH`).
-  let userH = 0;
+  // A window taller than a fresh one (64 px) at load was restored from the user's last size: keep it.
+  let userH = $state(window.innerHeight > 70 ? window.innerHeight : 0);
   function needed(): number {
     const content = Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0));
     return Math.max(content, userH);
   }
-  // One line or many: pulled taller than the single-line layout plus room for a second line,
-  // the input becomes a multi-line field that fills the space; smaller again, it snaps back.
+  // One line or many: only a height the user chose (dragged, or restored from last time) makes the
+  // input multi-line. Automatic growth (the brief card, a popover) never does, so Spark returns to
+  // one line when the card closes.
   const SECOND_LINE = 28;
   let winH = $state(window.innerHeight);
   let singleH = $state(MIN_H);
-  let multi = $derived(!card && winH - singleH >= SECOND_LINE);
+  let multi = $derived(!card && userH > 0 && Math.min(userH, winH) - singleH >= SECOND_LINE);
   const natural = () => (multi ? singleH : Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)));
   function measureSingle() {
     if (!multi && grid) singleH = Math.min(MAX_H, Math.max(MIN_H, grid.offsetHeight));
@@ -798,9 +800,40 @@
       await tick();
     }
   }
+  // First start (no saved size): measure what about 4 tags and 3 people need and ask the shell
+  // for that width once. The shell ignores it when a size was saved.
+  let measured = false;
+  function firstWidth() {
+    if (measured || !chipsEl) return;
+    measured = true;
+    const GAP = 6;
+    const probe = (cls: string, text: string) => {
+      const b = document.createElement("button");
+      b.className = cls;
+      b.textContent = text;
+      b.style.visibility = "hidden";
+      b.style.position = "absolute";
+      chipsEl!.append(b);
+      const w = b.offsetWidth + GAP;
+      b.remove();
+      return w;
+    };
+    const tag = probe("chip tagchip", "project");
+    const person = probe("chip personchip", "Frank");
+    const more = probe("chip more", "+9");
+    const kids = [...chipsEl.children] as HTMLElement[];
+    const fixed = kids
+      .filter((k) => !k.classList.contains("tagchip") && !k.classList.contains("personchip") && !k.classList.contains("more"))
+      .reduce((sum, k) => sum + k.offsetWidth + GAP, 0);
+    const hasPersonSep = pItems.length > 0;
+    const sep = hasPersonSep ? 0 : 1 + GAP;
+    const need = fixed + sep + 4 * tag + 3 * person + 2 * more;
+    const chrome = window.innerWidth - chipsEl.clientWidth;
+    api.sparkFirstWidth(Math.ceil(need + chrome)).catch(() => {});
+  }
   $effect(() => {
     void [width, row.length, activeTags.length, activePersons.length, viewing, personChips.length, pickedPersons.length, typedPersons.length, effDue, important, info];
-    fold().then(() => tick()).then(() => fit(true));
+    fold().then(() => tick()).then(() => { firstWidth(); fit(true); });
   });
   $effect(() => {
     // A single-line input cannot hold line breaks: snapping back joins the lines with spaces.
