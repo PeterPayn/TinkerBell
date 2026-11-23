@@ -18,7 +18,7 @@ Priority: explicit user requirements, this specification, approved image, older 
 
 ## 2. Visual character
 
-A quiet, polished desktop productivity tool: near-black background, charcoal cards, slightly lighter fields, fine warm-grey borders (greys carry the ivory hue; surfaces stay neutral) and warm off-white text. Surfaces should remain neutral so colored tags are immediately recognizable.
+A quiet, polished desktop productivity tool: near-black background, charcoal cards, slightly lighter fields, fine warm-grey borders (greys carry the ivory hue) and warm off-white text. Surfaces should remain neutral so colored tags are immediately recognizable.
 
 Use flat fills. The concept's incidental raster gradients, texture and shading are not requirements. Avoid decorative glow, glass blur, bevels, large shadows and purple/brown color casts.
 
