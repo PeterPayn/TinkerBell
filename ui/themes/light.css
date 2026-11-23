@@ -80,7 +80,7 @@
 :root[data-theme="light"] :is(.titlebar, .lists) { background-color: var(--bg-sidebar); }
 :root[data-theme="light"] :is(.detail, .modal, .phone-stage) { background-color: var(--bg-panel); }
 :root[data-theme="light"] :is(.content, .spark-root) { background-color: var(--bg-app); }
-:root[data-theme="light"] :is(.list-box, .name-pop, .help-note, .pick-pop, .tb-menu-pop, .toast, .winnote) {
+:root[data-theme="light"] :is(.list-box, .name-pop, .help-note, .pick-pop, .tb-menu-pop, .sort-pop, .toast, .winnote) {
   color: var(--text-primary);
   background-color: var(--bg-field);
   border-color: var(--border-control);
@@ -212,7 +212,7 @@
 
 /* Fixed shadows and scrims from dark.css, now warm and quieter. */
 :root[data-theme="light"] .modal-back { background: rgba(48, 43, 37, 0.32); }
-:root[data-theme="light"] :is(.name-pop, .help-note, .pick-pop, .tb-menu-pop) { box-shadow: 0 6px 18px rgba(48, 43, 37, 0.18); }
+:root[data-theme="light"] :is(.name-pop, .help-note, .pick-pop, .tb-menu-pop, .sort-pop) { box-shadow: 0 6px 18px rgba(48, 43, 37, 0.18); }
 @media (max-width: 760px) {
   :root[data-theme="light"] .lists.open { box-shadow: 4px 0 16px rgba(48, 43, 37, 0.18); }
 }
@@ -228,7 +228,6 @@
 :root[data-theme="light"] :is(.act.ok:hover, .bulk-btn.ok:hover) { background: #D2E6D6; }
 :root[data-theme="light"] :is(.act.del, .bulk-btn.bad) { color: var(--danger); border-color: var(--danger); background: var(--error-soft); }
 :root[data-theme="light"] :is(.act.del:hover, .bulk-btn.bad:hover) { background: #F4DCE2; }
-:root[data-theme="light"] .fx-tick { stroke: var(--done); }
 /* Preserve each confetti piece's inline hue and existing motion, but give ivory
  * pieces an ink edge so they remain visible on paper. No background override. */
 :root[data-theme="light"] :is(.confetti, .eod-bit) { box-shadow: inset 0 0 0 1px rgba(48, 43, 37, 0.35); }

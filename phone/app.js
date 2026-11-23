@@ -432,7 +432,7 @@ function render() {
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to PC (${toSend})` : "Send to PC";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
-  // One header chip: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
+  // One chip above the input line: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
   els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";

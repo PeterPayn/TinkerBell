@@ -62,6 +62,19 @@
   const emptyLine = () =>
     query ? "Nothing found." : filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0 ? "Nothing matches these filters." : emptyLines[list];
   let sort = $state<Sort>("created");
+  // The sort menu: one chip with the current mode. Hovering opens it (a click or Enter does too); picking a mode closes
+  // it and keeps it shut until the mouse leaves, so the list can resort in view.
+  let sortOpen = $state(false);
+  let sortPicked = $state(false);
+  const sortLabel = $derived(sorts.find((s) => s.id === sort)?.label ?? "");
+  function pickSort(id: Sort) {
+    sortOpen = false;
+    sortPicked = true;
+    if (id === sort) return;
+    captureTop = [];
+    sort = id;
+    void load();
+  }
   let query = $state("");
   let rows = $state<Row[]>([]);
   let counts = $state<Partial<Record<List, number>>>({});
@@ -1152,14 +1165,29 @@
     <header class="tools" data-help="sort">
       <input bind:this={search} bind:value={query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
-      <span class="sorts" role="group" aria-label="Sort by" data-help="sort">
-        <span class="sort-label">Sort by</span>
-        {#each sorts as s (s.id)}
-          <button type="button" class="chip" class:on={sort === s.id} aria-pressed={sort === s.id} title={sort === s.id ? `Sorted by ${s.label}` : `Sort by ${s.label}`} onclick={() => { captureTop = []; sort = s.id; void load(); }}>
-            <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
-          </button>
-        {/each}
-      </span>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="sort-menu" class:open={sortOpen} class:picked={sortPicked} data-help="sort"
+        onmouseleave={() => { sortOpen = false; sortPicked = false; }}
+        onfocusout={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) sortOpen = false; }}
+        onkeydown={(e) => { if (e.key === "Escape" && sortOpen) { e.stopPropagation(); sortOpen = false; (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".sort-btn")?.focus(); } }}>
+        <button type="button" class="chip sort-btn" aria-haspopup="menu" aria-expanded={sortOpen} title="Sort the list"
+          onclick={(e) => {
+            // A click closes the menu when it is showing (opened by hover or an earlier click), else opens it.
+            const menu = (e.currentTarget as HTMLElement).parentElement;
+            const shown = sortOpen || (!sortPicked && !!menu?.matches(":hover"));
+            sortOpen = !shown;
+            sortPicked = shown;
+          }}>
+          <span class="sort-label">Sort by</span>{sortLabel}<span class="sort-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="sort-pop" role="menu" aria-label="Sort by">
+          {#each sorts as s (s.id)}
+            <button type="button" role="menuitemradio" class="sort-opt" class:on={sort === s.id} aria-checked={sort === s.id} onclick={() => pickSort(s.id)}>
+              <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
+            </button>
+          {/each}
+        </div>
+      </div>
     </header>
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
@@ -1171,7 +1199,7 @@
         </button>
       {:else}
         <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="{list === "done" ? "Reopen" : "Done"} all ticked" title="{list === "done" ? "Reopen" : "Done"} all ticked ({checked.size})" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+          <span class="done-check" aria-hidden="true">✓</span><span>all</span>
         </button>
         <button type="button" class="bulk-btn bad" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Delete all ticked" title="Delete all ticked ({checked.size})" onclick={() => dropDelete(ticked(), true)}>
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
@@ -1240,7 +1268,7 @@
           <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <span class="done-check" aria-hidden="true">✓</span>
             </button>
             {#if list !== "deleted"}
               <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" title="Delete" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>

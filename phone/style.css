@@ -27,11 +27,13 @@ header {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 56px;
 }
-/* Logo and title sit centred between the menu button and the sent chip; a spacer as wide as the button (menu on the right) keeps them centred in the bar when the chip is hidden. */
+/* Header: logo in the left corner, title centred in the bar, menu in the right corner. The two corner groups share
+   the rest equally, so the title stays in the middle. (owner rule, 2026-11-23) */
 .brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
-header .brand { flex: 1; }
-header .hspace { flex: none; width: 44px; }
-header:has(#clear-sent:not(:disabled)) .hspace { display: none; }
+header .brand { flex: 0 1 auto; }
+header .hleft, header .hright { flex: 1 1 0; display: flex; align-items: center; }
+header .hleft { justify-content: flex-start; }
+header .hright { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: max-content; }
 h1 { margin: 0; padding-top: 4px; font-size: 18px; line-height: 28px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; margin-top: 40px; }
@@ -131,6 +133,13 @@ select {
 footer { position: relative; }
 #suggest { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); transition: opacity var(--fade) ease, visibility var(--fade); }
 #suggest[hidden] { display: flex; opacity: 0; visibility: hidden; pointer-events: none; }
+/* "Sent: did it work?" / "Undo drop" comes out above the input, where the tag suggestions come out; typing with
+   suggestions hides it. The list gets room at the bottom so the strip never covers the last row. */
+#sent-bar { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); transition: opacity var(--fade) ease, visibility var(--fade); }
+#sent-bar button.chip { flex: 1; justify-content: center; }
+#sent-bar button.chip:disabled { display: inline-flex; align-items: center; }
+#sent-bar:has(#clear-sent:disabled), footer:has(#suggest:not([hidden])) #sent-bar { opacity: 0; visibility: hidden; pointer-events: none; }
+body:has(#clear-sent:not(:disabled)) main { padding-bottom: 64px; }
 #suggest button { flex: none; min-height: 36px; padding: 4px 12px; font-size: 14px; background: var(--card); color: var(--text); border-left: 6px solid var(--line); }
 li .box {
   flex: none; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 8px;
@@ -149,7 +158,11 @@ li .dot.waiting { background: var(--blue); }
 li .dot.done { background: var(--ok); }
 /* Important: a big "!" in the existing gap between the box and the text, same as in TinkerBell. It takes no width
    of its own (out of the row's flow), so rows and texts stay exactly where they are. 52px = padding, dot, gap, box. */
-li > .imp { position: absolute; left: 52px; top: 50%; width: 6px; overflow: visible; transform: translateY(-50%); }
+/* Important: the big "!" sits in front of the select box, centred in the space between the row edge and the box.
+   A row that also shows a status dot puts the dot and the "!" side by side in that space. */
+li > .imp { position: absolute; left: 13px; top: 50%; width: 6px; overflow: visible; transform: translate(-50%, -50%); }
+li:has(> .dot:is(.waiting, .done, .dropped)) > .imp { left: 20px; }
+li:has(> .imp.on) > .dot:is(.waiting, .done, .dropped) { transform: translateX(-5px); }
 .imp { text-align: center; font-size: 20px; font-weight: 800; line-height: 1; color: var(--important); pointer-events: none; }
 .imp:not(.on) { display: none; }
 #fc-text .imp { display: inline-block; width: auto; margin-right: 8px; font-size: 1.1em; }
@@ -435,8 +448,6 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
 
 /* E: one quiet header, text navigation and stable, thin chip boundaries. */
-header .hspace { display: none; }
-header .brand { justify-content: flex-start; gap: 10px; }
 #filters { gap: 0; border-bottom: 1px solid var(--line); }
 #filters .tab, #filters #f-more { color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
 :root[data-theme="light"] #filters { background: var(--bg); border-bottom-color: #D4D0C6; }
