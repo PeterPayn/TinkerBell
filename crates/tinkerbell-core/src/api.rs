@@ -188,6 +188,9 @@ struct ListEntries {
 struct Browse {
     #[serde(default)]
     list: List,
+    /// Needed for the brief list: the local day.
+    #[serde(default)]
+    brief: Option<crate::review::BriefWindow>,
     #[serde(default)]
     query: String,
     #[serde(default)]
@@ -517,6 +520,17 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "browse" => {
             let a: Browse = args(name, value)?;
+            if let (List::Brief, Some(w)) = (a.list, a.brief.as_ref()) {
+                return out(db.browse_brief(
+                    w,
+                    &a.query,
+                    a.sort,
+                    &a.tag_ids,
+                    &a.person_ids,
+                    &a.tag_folder_ids,
+                    &a.person_folder_ids,
+                )?);
+            }
             out(db.browse_filtered(
                 a.list,
                 &a.query,
@@ -714,6 +728,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: BriefRange = args(name, value)?;
             out(db.brief(a.today_end, a.soon_end)?)
         }
+        "brief_next" => out(db.brief_next(args::<Id>(name, value)?.id)?),
         "brief_due" => {
             let a: BriefDay = args(name, value)?;
             out(db.brief_due(&a.today, a.hour)?)

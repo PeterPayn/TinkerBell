@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
 use crate::folder::FolderKind;
-use crate::review::Reason;
+use crate::review::{BriefWindow, Reason};
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
@@ -27,6 +27,8 @@ pub enum List {
     All,
     /// Soft-deleted entries, kept for restore.
     Deleted,
+    /// Today's morning brief; needs a `BriefWindow` (see `browse_brief`).
+    Brief,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
@@ -74,6 +76,8 @@ impl Db {
             // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
             List::All => searching || !entry.status.is_closed(),
             List::Deleted => true,
+            // Only `browse_brief` knows the day; without it the brief is empty.
+            List::Brief => false,
         }
     }
 
@@ -125,6 +129,50 @@ impl Db {
         tag_folder_ids: &[i64],
         person_folder_ids: &[i64],
     ) -> Result<Vec<Row>> {
+        self.browse_inner(
+            list,
+            query,
+            sort,
+            [tag_ids, person_ids, tag_folder_ids, person_folder_ids],
+            None,
+        )
+    }
+
+    /// Today's brief with the usual search, sort and filters. Rows come grouped
+    /// (due, soon, untouched); inside a group the chosen sort stays.
+    #[allow(clippy::too_many_arguments)]
+    pub fn browse_brief(
+        &self,
+        w: &BriefWindow,
+        query: &str,
+        sort: Sort,
+        tag_ids: &[i64],
+        person_ids: &[i64],
+        tag_folder_ids: &[i64],
+        person_folder_ids: &[i64],
+    ) -> Result<Vec<Row>> {
+        self.browse_inner(
+            List::Brief,
+            query,
+            sort,
+            [tag_ids, person_ids, tag_folder_ids, person_folder_ids],
+            Some(w),
+        )
+    }
+
+    fn browse_inner(
+        &self,
+        list: List,
+        query: &str,
+        sort: Sort,
+        [tag_ids, person_ids, tag_folder_ids, person_folder_ids]: [&[i64]; 4],
+        brief: Option<&BriefWindow>,
+    ) -> Result<Vec<Row>> {
+        let seen = match brief {
+            Some(w) => self.brief_seen(w.today_end)?,
+            None => HashSet::new(),
+        };
+        let mut groups: std::collections::HashMap<i64, u8> = Default::default();
         let tag_groups: Vec<HashSet<i64>> = tag_folder_ids
             .iter()
             .map(|&f| self.folder_member_ids(FolderKind::Tag, f))
@@ -150,7 +198,16 @@ impl Db {
         // Important entries that are due go to the top, whatever the sort.
         let mut top: HashSet<i64> = HashSet::new();
         for entry in found {
-            let keep = self.in_list(list, &entry, cutoff, searching);
+            let keep = match brief {
+                Some(w) => match self.brief_group(&entry, w, &seen) {
+                    Some(g) => {
+                        groups.insert(entry.id, g);
+                        true
+                    }
+                    None => false,
+                },
+                None => self.in_list(list, &entry, cutoff, searching),
+            };
             if !keep {
                 continue;
             }
@@ -200,6 +257,9 @@ impl Db {
         sort_rows(&mut rows, sort, searching);
         // Stable: inside each group the chosen sort stays.
         rows.sort_by_key(|r| !top.contains(&r.entry.id));
+        if brief.is_some() {
+            rows.sort_by_key(|r| groups.get(&r.entry.id).copied());
+        }
         Ok(rows)
     }
 }
