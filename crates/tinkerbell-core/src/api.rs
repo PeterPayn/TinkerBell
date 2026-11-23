@@ -382,6 +382,11 @@ struct WithTag {
 }
 
 #[derive(Deserialize)]
+struct DetailWidth {
+    width: Option<i64>,
+}
+
+#[derive(Deserialize)]
 struct PhoneExe {
     exe: String,
     #[serde(default)]
@@ -417,6 +422,11 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "schema_version" => out(db.schema_version()?),
         "settings_view" => out(db.settings_view()?),
         "welcome_pending" => out(db.welcome_pending()?),
+        "detail_width" => out(db.detail_width()?),
+        "set_detail_width" => {
+            let a: DetailWidth = args(name, value)?;
+            out(db.set_detail_width(a.width)?)
+        }
         "welcome_done" => out(db.finish_welcome()?),
         "set_setting" => {
             let a: SetSetting = args(name, value)?;
