@@ -27,11 +27,12 @@ header {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 56px;
 }
-/* Logo and title sit centred between the menu button and the sent chip; a spacer as wide as the button (menu on the right) keeps them centred in the bar when the chip is hidden. */
+/* Logo and title sit centred in the bar: the empty left side and the right group (sent chip, menu) share the rest
+   equally, so the chip coming and going does not move the title. Only a chip too wide for its half pushes it left. */
 .brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
-header .brand { flex: 1; }
-header .hspace { flex: none; width: 44px; }
-header:has(#clear-sent:not(:disabled)) .hspace { display: none; }
+header .brand { flex: 0 1 auto; }
+header .hspace, header .hright { flex: 1 1 0; }
+header .hright { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: max-content; }
 h1 { margin: 0; padding-top: 4px; font-size: 18px; line-height: 28px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscroll-behavior: contain; }
 #empty { color: var(--muted); text-align: center; margin-top: 40px; }
@@ -149,7 +150,11 @@ li .dot.waiting { background: var(--blue); }
 li .dot.done { background: var(--ok); }
 /* Important: a big "!" in the existing gap between the box and the text, same as in TinkerBell. It takes no width
    of its own (out of the row's flow), so rows and texts stay exactly where they are. 52px = padding, dot, gap, box. */
-li > .imp { position: absolute; left: 52px; top: 50%; width: 6px; overflow: visible; transform: translateY(-50%); }
+/* Important: the big "!" sits in front of the select box, centred in the space between the row edge and the box.
+   A row that also shows a status dot puts the dot and the "!" side by side in that space. */
+li > .imp { position: absolute; left: 13px; top: 50%; width: 6px; overflow: visible; transform: translate(-50%, -50%); }
+li:has(> .dot:is(.waiting, .done, .dropped)) > .imp { left: 20px; }
+li:has(> .imp.on) > .dot:is(.waiting, .done, .dropped) { transform: translateX(-5px); }
 .imp { text-align: center; font-size: 20px; font-weight: 800; line-height: 1; color: var(--important); pointer-events: none; }
 .imp:not(.on) { display: none; }
 #fc-text .imp { display: inline-block; width: auto; margin-right: 8px; font-size: 1.1em; }
@@ -435,8 +440,6 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
 
 /* E: one quiet header, text navigation and stable, thin chip boundaries. */
-header .hspace { display: none; }
-header .brand { justify-content: flex-start; gap: 10px; }
 #filters { gap: 0; border-bottom: 1px solid var(--line); }
 #filters .tab, #filters #f-more { color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
 :root[data-theme="light"] #filters { background: var(--bg); border-bottom-color: #D4D0C6; }

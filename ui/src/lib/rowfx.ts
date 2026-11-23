@@ -36,18 +36,21 @@ function confetti(x: number, y: number) {
   }
 }
 
-/** A check mark draws itself at the left of the row (a short stroke, then the long one). */
+/** The Done check mark (the same green ✓ as End of day) pops in at the left of the row. The row's select box fades out
+ *  first and the mark takes its slot, so it never sits half in the box and looks like a missed tick. */
 async function drawTick(li: HTMLElement) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "fx-tick");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", "M5 12.5l4.5 4.5L19 7");
-  path.setAttribute("pathLength", "1");
-  path.style.strokeDasharray = "1";
-  svg.appendChild(path);
-  li.appendChild(svg);
-  await finished(path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 240, easing: "ease-out", fill: "forwards" }));
+  const tick = document.createElement("span");
+  tick.className = "fx-tick done-check";
+  tick.setAttribute("aria-hidden", "true");
+  tick.textContent = "✓";
+  const cb = li.querySelector<HTMLElement>(".row-check");
+  if (cb) {
+    const c = cb.getBoundingClientRect();
+    tick.style.left = `${c.left + c.width / 2 - li.getBoundingClientRect().left - 11}px`;
+    await finished(cb.animate([{ opacity: getComputedStyle(cb).opacity }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" }));
+  }
+  li.appendChild(tick);
+  await finished(tick.animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 350, easing: "ease-out", fill: "forwards" }));
   await new Promise((r) => setTimeout(r, 90));
 }
 
