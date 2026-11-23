@@ -1213,7 +1213,9 @@
     <Today onopen={(id) => void show(id)} />
   {/if}
   {#if pointer}
-    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" aria-hidden="true" transition:fade={{ duration: fadeMs() }}></div>
+    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" aria-hidden="true" transition:fade={{ duration: fadeMs() }}>
+      <svg viewBox="0 0 10 28" width="10" height="28"><path d="M7 1.5a1.5 1.5 0 0 1 3 0v25a1.5 1.5 0 0 1-3 0zM0 14l7-6v12z" fill="currentColor" /></svg>
+    </div>
   {/if}
 </div>
 </div>

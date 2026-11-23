@@ -602,8 +602,8 @@ label.set-label { cursor: pointer; }
 .d-pin { flex: none; color: var(--gold); }
 .d-title-in .dot { flex: none; }
 /* The pointer on the entry panel's left border, level with the selected row. */
-.d-pointer { position: fixed; z-index: 3; width: 3px; height: 28px; margin: -14px 0 0 -1px; background: var(--vermilion); border-radius: 2px; pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
-.d-pointer::before { content: ""; position: absolute; right: 100%; top: 50%; margin-top: -6px; border: 6px solid transparent; border-right-color: var(--vermilion); border-left-width: 0; }
+.d-pointer { position: fixed; z-index: 3; width: 10px; height: 28px; margin: -14px 0 0 -8px; color: var(--vermilion); pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
+.d-pointer svg { display: block; }
 .d-pointer.edge { opacity: .4; }
 .d-pointer.jump { transition: opacity var(--fade) ease; }
 @media (max-width: 1042px) { .d-pointer { display: none; } }
