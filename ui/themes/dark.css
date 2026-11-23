@@ -760,6 +760,13 @@ textarea#line::placeholder { color: var(--muted); }
 .act.del { left: calc(100% + 5px); --from: 8px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
 .act.del:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+/* Hovering a row brings its two buttons in too and they leave with the hover, so moving the mouse down the list
+   gives a quick in-and-out flow and any row is one click from Done or Delete. The ::before bridges the 5px gap,
+   so the mouse keeps the hover on its way from the row to a button. */
+.act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; }
+.act.ok::before { left: 100%; }
+.act.del::before { right: 100%; }
+@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
 .row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
