@@ -27,10 +27,12 @@ header {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-bottom: 1px solid var(--line); min-height: 56px;
 }
-/* Logo and title sit centred in the bar: the empty left side and the right group (menu) share the rest equally. */
+/* Header: logo in the left corner, title centred in the bar, menu in the right corner. The two corner groups share
+   the rest equally, so the title stays in the middle. (owner rule, 2026-11-23) */
 .brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 header .brand { flex: 0 1 auto; }
-header .hspace, header .hright { flex: 1 1 0; }
+header .hleft, header .hright { flex: 1 1 0; display: flex; align-items: center; }
+header .hleft { justify-content: flex-start; }
 header .hright { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: max-content; }
 h1 { margin: 0; padding-top: 4px; font-size: 18px; line-height: 28px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscroll-behavior: contain; }
