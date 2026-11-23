@@ -100,3 +100,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-23 | Entry panel always matches a selected list row; an entry opened from elsewhere is selected in the list (scrolled to, or pinned on top), all animated | `docs/ui-ux.md` Row actions | Unconfirmed |
 | 2026-11-23 | Entry panel tied to its row: pointer on the panel border, header echoes the row, content slides in from the row's side | `docs/ui-ux.md` Entry panel | Unconfirmed |
 | 2026-11-23 | Row Done/Delete buttons also glide in on hover and out when it leaves | `docs/ui-ux.md` Row actions | Unconfirmed |
+| 2026-11-23 | About uses the full width; only the licence list scrolls (top and filter stay), unless it would get a third of the window or less | `docs/ui-ux.md` Screens and help | Unconfirmed |

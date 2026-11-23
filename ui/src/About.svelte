@@ -20,6 +20,7 @@
   let filter = $state("");
   let copied = $state(false);
   let pathCopied = $state(false);
+  let licOpen = $state(false);
 
   const all = [...about.js, ...about.rust];
   const shown = $derived.by(() => {
@@ -135,11 +136,13 @@
     </aside>
   </div>
 
-  <details class="lic-box">
-    <summary>
+  <!-- A div, not <details>: the open box must be a flex column so the list alone takes the leftover height and scrolls. -->
+  <div class="lic-box" class:open={licOpen}>
+    <button type="button" class="lic-head" aria-expanded={licOpen} onclick={() => (licOpen = !licOpen)}>
       <svg class="ab-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       Third-party licences <span class="ab-pill">{all.length} packages</span>
-    </summary>
+    </button>
+    {#if licOpen}
     <p class="d-note">TinkerBell is built from these open source packages. The licence is named after each one.</p>
     <div class="lic-tools">
       <input class="d-input lic-filter" type="search" placeholder="Filter licences" aria-label="Filter licences" bind:value={filter} />
@@ -153,5 +156,6 @@
         <li class="muted">No licence matches.</li>
       {/each}
     </ul>
-  </details>
+    {/if}
+  </div>
 </section>
