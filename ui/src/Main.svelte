@@ -2,7 +2,7 @@
   import { fly, fade, slide } from "svelte/transition";
   import { captureCard } from "../../phone/motion.js";
   import { ms, rowOut } from "./lib/motion";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { playRows, resetRows, type Fx } from "./lib/rowfx";
   import { fitChips } from "./lib/fitchips";
@@ -125,6 +125,38 @@
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
   let captureTop: number[] = [];
+  // Rows shown on top only because they were pinned (not part of the list itself).
+  let pinned = $state<number[]>([]);
+  // Entries pinned by `show` (opened from Today, Spark, Undo). They leave again once the selection moves on.
+  const forced = new Set<number>();
+  // Forced rows outside the list's filter wear a pin and a soft glow while they are pinned.
+  let marked = $state<number[]>([]);
+  let lastSel: number | null = null;
+  $effect(() => {
+    const now = selected;
+    const prev = lastSel;
+    lastSel = now;
+    if (prev === null || prev === now || !forced.has(prev)) return;
+    forced.delete(prev);
+    captureTop = captureTop.filter((x) => x !== prev);
+    untrack(() => {
+      if (!marked.includes(prev)) return;
+      // First the pin slides out and the glow fades; then the row fades out and the rows below glide up.
+      marked = marked.filter((x) => x !== prev);
+      setTimeout(() => {
+        if (selected === prev) {
+          // Picked again in the meantime: it stays, pin and all.
+          forced.add(prev);
+          captureTop = [prev, ...captureTop];
+          marked = [...marked, prev];
+          return;
+        }
+        if (!pinned.includes(prev)) return;
+        pinned = pinned.filter((x) => x !== prev);
+        rows = rows.filter((r) => r.id !== prev);
+      }, ms());
+    });
+  });
   let captureContext = "";
   const context = () => JSON.stringify([list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters]);
   async function load() {
@@ -140,11 +172,14 @@
       if (mine === seq) {
         briefWin = win ?? null;
         if (captureContext !== context()) captureTop = [];
-        // A capture is visible even when the current Review/search view would exclude it.
+        // A capture, or an entry opened from outside the list (Today, Spark, Undo), stays visible on top
+        // even when the current list, filter or search would exclude it.
         const missing = captureTop.filter((id) => !found.some((r) => r.id === id));
-        const extra = missing.length ? await api.browse("open", "", "created") : [];
+        const extra = (await Promise.all(missing.map((id) => api.row(id).catch(() => null)))).filter((r): r is Row => r !== null);
         if (mine !== seq) return;
-        rows = [...found, ...extra.filter((r) => missing.includes(r.id))].sort((a, b) => {
+        pinned = extra.map((r) => r.id);
+        marked = marked.filter((id) => pinned.includes(id));
+        rows = [...found, ...extra].sort((a, b) => {
           const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
           return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
         });
@@ -178,10 +213,12 @@
   const rowGroups = $derived.by(() => {
     const w = briefWin;
     if (list !== "brief" || !w) return [{ key: "all", title: "", rows }];
+    // A pinned entry sits on top of the brief, above the groups.
+    const top = rows.filter((r) => pinned.includes(r.id));
     // Same rule as the core: snoozed entries are not in the brief, so "soon" is the follow-up.
     const groupOf = (r: Row) => (inToday(parts(r), nowSecs, w.today_end) ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
-    return [0, 1, 2]
-      .map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rows.filter((r) => groupOf(r) === g) }))
+    const rest = rows.filter((r) => !pinned.includes(r.id));
+    return [{ key: "pin", title: "", rows: top }, ...[0, 1, 2].map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rest.filter((r) => groupOf(r) === g) }))]
       .filter((g) => g.rows.length > 0);
   });
 
@@ -225,7 +262,8 @@
     search?.focus();
     // Entries come in from Spark while this window is hidden: refresh on focus.
     window.addEventListener("focus", () => {
-      captureTop = [];
+      // The selected entry keeps its place; other pins go.
+      captureTop = captureTop.filter((id) => id === selected);
       refresh();
       goto();
     });
@@ -479,6 +517,8 @@
   $effect(() => {
     const ids = rows.map((r) => r.id);
     const gone = selected !== null && !ids.includes(selected) ? lastIds.indexOf(selected) : -1;
+    // Hard rule: the panel on the right always shows a row of the list. A selection that was never a row drops.
+    if (selected !== null && !ids.includes(selected) && gone < 0) selected = null;
     if (gone >= 0 && selected !== null) {
       const now = new Map(rows.map((r) => [r.id, r]));
       const fit = (id: number) => {
@@ -654,7 +694,8 @@
       helpTopic = target.slice(5);
       view("help");
     } else if (target?.startsWith("entry:")) {
-      selected = Number(target.slice(6));
+      if (inView) view("list");
+      await show(Number(target.slice(6)));
     }
   }
 
@@ -805,6 +846,79 @@
     selected = r.id;
   }
 
+  // The pointer on the entry panel's left border, level with the selected row: it ties the panel to its row.
+  // It glides when the selection or the rows move; scrolling moves it at once. Off-screen rows: it waits at the edge.
+  let pointer = $state<{ x: number; y: number; edge: boolean; clip: string } | null>(null);
+  const POINTER_HALF = 140; // half the height of the glowing stretch of the border (fades out over a few rows); keep in step with .d-pointer
+  let pointerScroll = $state(false);
+  let pointerTimer: ReturnType<typeof setTimeout>;
+  function placePointer() {
+    const row = selected === null || inView ? null : document.querySelector<HTMLElement>(".row.sel");
+    const view = row?.closest<HTMLElement>(".rows");
+    const det = document.querySelector<HTMLElement>(".main-body > .detail");
+    if (!row || !view || !det) return void (pointer = null);
+    const r = row.getBoundingClientRect(), v = view.getBoundingClientRect();
+    const mid = r.top + r.height / 2;
+    const y = Math.min(Math.max(mid, v.top + 12), v.bottom - 12);
+    // The stretch never reaches past the panel's own top or bottom.
+    const d = det.getBoundingClientRect();
+    const clip = `inset(${Math.max(0, d.top - (y - POINTER_HALF))}px 0 ${Math.max(0, y + POINTER_HALF - d.bottom)}px 0)`;
+    pointer = { x: d.left, y, edge: y !== mid, clip };
+  }
+  function scrolled() {
+    pointerScroll = true;
+    placePointer();
+    clearTimeout(pointerTimer);
+    pointerTimer = setTimeout(() => (pointerScroll = false), 120);
+  }
+  onMount(() => {
+    document.addEventListener("scroll", scrolled, true);
+    window.addEventListener("resize", placePointer);
+    return () => {
+      document.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("resize", placePointer);
+    };
+  });
+  $effect(() => {
+    void [selected, rows, inView, list];
+    // Once now, once more when the rows have glided into place.
+    tick().then(placePointer);
+    const t = setTimeout(placePointer, ms() + 40);
+    return () => clearTimeout(t);
+  });
+
+  // The entry panel's content slides in from the side of the new row: from below when it is further down the list.
+  let swapFrom = $state(0);
+  let prevSel: number | null = null;
+  $effect(() => {
+    const now = selected;
+    untrack(() => {
+      const a = prevSel === null ? -1 : rows.findIndex((r) => r.id === prevSel);
+      const b = now === null ? -1 : rows.findIndex((r) => r.id === now);
+      swapFrom = a < 0 || b < 0 || a === b ? 0 : b > a ? 18 : -18;
+    });
+    prevSel = now;
+  });
+
+  const scrollToSel = () => document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: ms() ? "smooth" : "auto" });
+
+  /** Opens an entry from anywhere (Today, Spark, Undo) the same way: a row already in the list is selected
+   *  and scrolled into view; any other is pinned on top of the list (fading in) and selected. */
+  async function show(id: number) {
+    if (!rows.some((r) => r.id === id)) {
+      captureTop = [id, ...captureTop.filter((x) => x !== id)];
+      captureContext = context();
+      forced.add(id);
+      await load();
+      if (pinned.includes(id)) marked = [...marked, id];
+    }
+    const r = rows.find((x) => x.id === id);
+    if (!r) return;
+    await open(r);
+    await tick();
+    scrollToSel();
+  }
+
   // Inbox review: the entry loses its Inbox flag, the next one opens at once. In the Inbox list the row fades out and the gap closes smoothly;
   // in any other list the row stays and the next row opens. In the brief, Next takes the entry out of today's brief (no reason asked);
   // it stays overdue in the lists and comes back tomorrow if it still needs attention.
@@ -828,7 +942,7 @@
     if (next) await open(next);
     else if (leaves) selected = null;
     await tick();
-    document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    scrollToSel();
     await new Promise((done) => setTimeout(done, fadeMs()));
     await load();
     loadCounts();
@@ -840,7 +954,7 @@
   function deleted(id: number) {
     offerUndo("Entry deleted.", async () => {
       await api.restoreEntry(id);
-      selected = id;
+      await show(id);
     });
     refresh();
   }
@@ -1060,7 +1174,7 @@
         <ul class="row-group">
         {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -1072,6 +1186,11 @@
             {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
+            {#if marked.includes(r.id)}
+              <span class="pin" title="Pinned: opened from outside this list" transition:slide={{ axis: "x", duration: ms() }}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            {/if}
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
@@ -1093,9 +1212,15 @@
   {/if}
 
   {#if selected !== null}
-    <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
+    <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
-    <Today onopen={(id) => (selected = id)} />
+    <Today onopen={(id) => void show(id)} />
+  {/if}
+  {#if pointer}
+    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" style:clip-path={pointer.clip} aria-hidden="true" transition:fade={{ duration: fadeMs() }}>
+      <span class="d-pointer-bar"></span>
+      <svg viewBox="0 0 8 12" width="8" height="12"><path d="M0 6l8-6v12z" fill="currentColor" /></svg>
+    </div>
   {/if}
 </div>
 </div>

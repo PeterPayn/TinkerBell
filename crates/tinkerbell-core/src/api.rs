@@ -556,6 +556,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.import_file(&a.name, &a.content)?)
         }
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
+        "row" => out(db.row(args::<Id>(name, value)?.id)?),
 
         "list_tags" => out(db.list_tags()?),
         "chip_tags" => out(db.chip_tags(args::<FindTags>(name, value)?.limit.max(1))?),

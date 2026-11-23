@@ -424,6 +424,8 @@ export const api = {
   detail: (id: number) => call<Detail>("detail", { id }),
   reveal: (id: number) => call<Revealed>("reveal", { id }),
   history: (id: number) => call<HistoryRow[]>("history", { id }),
+  /** One entry as a list row, from any list (deleted too). */
+  row: (id: number) => call<Row>("row", { id }),
   updateEntry: (id: number, patch: EntryPatch) => call<Entry>("update_entry", { id, patch }),
   setStatus: (id: number, status: Status) => call<Entry>("set_status", { id, status }),
   handOff: (id: number, to: string, followUpAt: number | null) =>
