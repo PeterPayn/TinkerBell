@@ -288,6 +288,7 @@
           <span class="d-title-in">
             {#if pinned}<svg class="d-pin" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}
             <span class="dot {d.status}"></span>
+            {#if d.important}<span class="imp-mark on" aria-label="Important">!</span>{/if}
             <span class="d-title-text" class:blur={locked}>{d.text}</span>
           </span>
         {/key}
