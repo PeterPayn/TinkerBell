@@ -108,5 +108,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-23 | Row Done/Delete buttons glide unhurried (about 0.4 s in, 0.3 s out) | `docs/ui-ux.md` List rows | Unconfirmed |
 | 2026-11-23 | Done check mark takes the select box's slot after the box fades, never half in it | `docs/ui-ux.md` List rows | Unconfirmed |
 | 2026-11-23 | Phone: the "!" sits in front of the tick box, centred in the space before it | `docs/ui-ux.md` Entry panel | Unconfirmed |
-| 2026-11-23 | Phone: logo and title centred in the header | `docs/styling-spec.md` | Unconfirmed |
+| 2026-11-23 | Phone header: logo top-left, title centred, menu top-right | `docs/styling-spec.md` | Unconfirmed |
 | 2026-11-23 | Phone: "Sent: did it work?" chip comes out above the input line (where tag suggestions appear), not in the header | phone-capture.md | Unconfirmed |
