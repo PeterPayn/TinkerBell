@@ -79,6 +79,25 @@ pub enum BriefAnswer {
 
 const KEY_DONE_DAY: &str = "brief_done_day";
 const KEY_SNOOZE_UNTIL: &str = "brief_snooze_until";
+/// Entries taken out of the brief with "Next": "id:secs,id:secs".
+const KEY_SEEN: &str = "brief_seen";
+
+/// The local day the brief is for. The UI knows the local day, so it passes
+/// where today ends and where the look-ahead ends (Unix seconds).
+/// `keep`: the selected entry stays in the brief while it is being edited;
+/// it leaves only when it is snoozed, closed, deleted or sent on with Next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct BriefWindow {
+    pub today_end: i64,
+    pub soon_end: i64,
+    #[serde(default)]
+    pub keep: Option<i64>,
+}
+
+/// Brief group: due today or overdue, due soon, sitting untouched.
+pub const BRIEF_DUE: u8 = 0;
+pub const BRIEF_SOON: u8 = 1;
+pub const BRIEF_UNTOUCHED: u8 = 2;
 
 impl Db {
     pub fn rules(&self) -> Rules {
@@ -151,25 +170,95 @@ impl Db {
             .count())
     }
 
-    /// The brief for a day. The UI knows the local day, so it passes where
-    /// today ends and where the look-ahead ends (Unix seconds).
-    pub fn brief(&self, today_end: i64, soon_end: i64) -> Result<Brief> {
+    /// Ids sent on with "Next" during the day that ends at `today_end`.
+    pub(crate) fn brief_seen(&self, today_end: i64) -> Result<std::collections::HashSet<i64>> {
+        let since = today_end - DAY;
+        Ok(self
+            .seen_pairs()?
+            .into_iter()
+            .filter(|&(_, at)| at > since)
+            .map(|(id, _)| id)
+            .collect())
+    }
+
+    fn seen_pairs(&self) -> Result<Vec<(i64, i64)>> {
+        Ok(self
+            .meta_get(KEY_SEEN)?
+            .unwrap_or_default()
+            .split(',')
+            .filter_map(|p| {
+                let (id, at) = p.split_once(':')?;
+                Some((id.parse().ok()?, at.parse().ok()?))
+            })
+            .collect())
+    }
+
+    /// "Next" in the brief: the entry leaves today's brief (it comes back
+    /// tomorrow if it still needs attention) and loses its Inbox flag.
+    /// Nothing else changes: an overdue entry stays overdue in the lists.
+    pub fn brief_next(&self, id: i64) -> Result<()> {
         let now = self.now();
-        let stale_before = now - self.rules.get().open_days * DAY;
+        let mut pairs: Vec<(i64, i64)> = self
+            .seen_pairs()?
+            .into_iter()
+            .filter(|&(i, at)| i != id && at > now - 2 * DAY)
+            .collect();
+        pairs.push((id, now));
+        let text: Vec<String> = pairs.iter().map(|(i, at)| format!("{i}:{at}")).collect();
+        self.meta_set(KEY_SEEN, &text.join(","))?;
+        if self.get_entry(id)?.inbox {
+            self.update_entry(
+                id,
+                &crate::entry::EntryPatch {
+                    inbox: Some(false),
+                    ..Default::default()
+                },
+            )?;
+        }
+        Ok(())
+    }
+
+    /// The brief group of an entry, or `None` when it is not in the brief.
+    /// Snoozed, closed, deleted and "Next"-ed entries are never in it.
+    pub(crate) fn brief_group(
+        &self,
+        e: &Entry,
+        w: &BriefWindow,
+        seen: &std::collections::HashSet<i64>,
+    ) -> Option<u8> {
+        let now = self.now();
+        let asleep = e.snooze_never || e.snooze_until.is_some_and(|s| s > now);
+        if e.deleted_at.is_some() || e.status.is_closed() || asleep || seen.contains(&e.id) {
+            return None;
+        }
+        match e.follow_up_at {
+            Some(f) if f <= w.today_end => Some(BRIEF_DUE),
+            Some(f) if f <= w.soon_end => Some(BRIEF_SOON),
+            _ if e.status == Status::Open
+                && e.modified_at <= now - self.rules.get().open_days * DAY =>
+            {
+                Some(BRIEF_UNTOUCHED)
+            }
+            _ if w.keep == Some(e.id) => Some(BRIEF_UNTOUCHED),
+            _ => None,
+        }
+    }
+
+    /// The brief for a day: see `BriefWindow`.
+    pub fn brief(&self, today_end: i64, soon_end: i64) -> Result<Brief> {
+        let w = BriefWindow {
+            today_end,
+            soon_end,
+            keep: None,
+        };
+        let seen = self.brief_seen(today_end)?;
         let (mut due, mut soon, mut untouched) = (Vec::new(), Vec::new(), Vec::new());
         for e in self.list_entries(None)? {
-            if e.status.is_closed() {
-                continue;
-            }
-            match e.follow_up_at {
-                Some(f) if f <= today_end => due.push(e),
-                Some(f) if f <= soon_end => soon.push(e),
-                _ => {
-                    let asleep = e.snooze_never || e.snooze_until.is_some_and(|s| s > now);
-                    if e.status == Status::Open && !asleep && e.modified_at <= stale_before {
-                        untouched.push(e);
-                    }
-                }
+            match self.brief_group(&e, &w, &seen) {
+                Some(BRIEF_DUE) => due.push(e),
+                Some(BRIEF_SOON) => soon.push(e),
+                Some(_) => untouched.push(e),
+                None => {}
             }
         }
         due.sort_by_key(|e| (e.follow_up_at, e.id));
@@ -481,6 +570,71 @@ mod tests {
         assert_eq!(b.due.len(), 1);
         assert_eq!(b.soon.len(), 1);
         assert!(b.untouched.is_empty());
+    }
+
+    #[test]
+    fn brief_list_leaves_on_snooze_and_next_and_keeps_the_edited_one() {
+        use crate::browse::Sort;
+        let (db, _) = db();
+        let a = mk(&db, "a", "t");
+        let b = mk(&db, "b", "t");
+        let c = mk(&db, "c", "t");
+        for id in [a, b, c] {
+            db.update_entry(
+                id,
+                &EntryPatch {
+                    follow_up_at: Some(Some(T0 - DAY)),
+                    inbox: Some(true),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        }
+        let w = BriefWindow {
+            today_end: T0 + 3600,
+            soon_end: T0 + 7 * DAY,
+            keep: None,
+        };
+        let ids = |w: &BriefWindow| -> Vec<i64> {
+            db.browse_brief(w, "", Sort::Created, &[], &[], &[], &[])
+                .unwrap()
+                .iter()
+                .map(|r| r.entry.id)
+                .collect()
+        };
+        assert_eq!(ids(&w).len(), 3);
+        // Snooze: leaves the brief.
+        db.update_entry(
+            a,
+            &EntryPatch {
+                snooze_until: Some(Some(T0 + 600)),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        // Next: leaves the brief, stays overdue, loses Inbox.
+        db.brief_next(b).unwrap();
+        assert_eq!(ids(&w), vec![c]);
+        let gone = db.get_entry(b).unwrap();
+        assert_eq!(gone.follow_up_at, Some(T0 - DAY));
+        assert!(!gone.inbox);
+        // Tomorrow it is back.
+        let tomorrow = BriefWindow {
+            today_end: T0 + DAY + 3600,
+            ..w
+        };
+        assert!(ids(&tomorrow).contains(&b));
+        // The one being edited stays even when it no longer matches.
+        db.update_entry(
+            c,
+            &EntryPatch {
+                follow_up_at: Some(None),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(ids(&w).is_empty());
+        assert_eq!(ids(&BriefWindow { keep: Some(c), ..w }), vec![c]);
     }
 
     #[test]
