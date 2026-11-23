@@ -161,7 +161,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Welcome tour and replay (owner rule, 2026-11-23)
 
-- Light theme: the fairy mark is the same artwork as Dark (gold ring with its feathered glow into the background), everywhere.
+- Light theme: the fairy mark is the same artwork as Dark, everywhere. The big logo has only a feathered gold glow that starts at its gold ring (no hard ring around it).
 - PC: the Welcome popup introduces TinkerBell and her capture companion Spark (the user may not know either name). The intro lists the hotkey (Spark opens on top of everything), Enter and Esc as keys, the eye (spy mode: every window can hide from screenshots and screen sharing), the TinkerBell and Spark buttons that switch between to-do manager and capture window, help mode (the yellow ?, then the thing; Help opens on it), and last the encryption line (first start: optional, with a password or linked to the Windows login).
 - Goodbye (owner rule, 2026-11-23): the panel shrinks smoothly into the fairy logo (the window is see-through), the fairy flutters towards the tray at the bottom right, then Spark opens. The first Spark is the plain input line: no morning brief on the day of the first start. Reduced motion: the popup just fades.
 - Help has "Show the welcome tour again" next to its filter box. The replay is the same popup without the encryption question; one line says whether the database is encrypted (Windows login or password) and that Settings, Database changes it. No decision is asked.
