@@ -1,5 +1,5 @@
-"""Onboarding shots for the marketing pack: the PC welcome popup (encryption question, tour as replayed
-from Help) and the phone welcome tour, Dark and Light. Needs `npm run build --prefix ui` first.
+"""Onboarding shots for the marketing pack: the PC welcome popup (first-start tour, then the optional
+encryption question; the tour as replayed from Help) and the phone welcome tour, Dark and Light. Needs `npm run build --prefix ui` first.
 Usage: python3 -I tools/shots/onboarding.py [OUT_DIR] (default /tmp/out). API answers are stubbed; no core runs."""
 import json, os, sys, threading, http.server, functools
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ serve(os.path.join(REPO, "phone"), 8792)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for theme in ["dark", "light"]:
-        for name, replay, lock in [("encrypt", False, "off"), ("tour", True, "password")]:
+        for name, replay, lock in [("tour", False, "off"), ("replay", True, "password")]:
             ctx = b.new_context(viewport={"width": 460, "height": 640}, device_scale_factor=2, color_scheme=theme)
             page = ctx.new_page()
             errs = []
@@ -32,6 +32,10 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.dataset.theme") == theme
             suffix = "" if theme == "dark" else "-light"
             page.screenshot(path=f"{OUT}/tinkerbell-onboarding-{name}{suffix}.png")
+            if not replay:
+                page.click(".w-go")
+                page.wait_for_timeout(500)
+                page.screenshot(path=f"{OUT}/tinkerbell-onboarding-encrypt{suffix}.png")
             print("pc", name, theme, errs or "ok")
             ctx.close()
     for theme in ["dark", "light"]:

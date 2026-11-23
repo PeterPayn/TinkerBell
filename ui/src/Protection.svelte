@@ -94,7 +94,7 @@
     {#if info.protection === "off"}
       <p class="d-note">
         {first
-          ? "Encryption locks the database file: without your Windows login or a password, nobody can read it. You can switch it on or off later in Settings, Database."
+          ? "Optional: TinkerBell can encrypt its files, with a password or linked to your Windows login. Then nobody else can read them. You can change this any time in Settings, Database."
           : "The database file is readable by anyone who gets it. Turn protection on to encrypt it."}
       </p>
       {#if form === "enable-password"}
@@ -107,13 +107,20 @@
           <button type="button" class="chip on" disabled={busy || !!mismatch} onclick={() => enable("password")}>Protect</button>
           <button type="button" class="chip" disabled={busy} onclick={reset}>Cancel</button>
         </div>
+      {:else if first}
+        <div class="lock-first">
+          {#if info.windows_ok}
+            <button type="button" class="w-big" disabled={busy} onclick={() => enable("windows")}>Link to my Windows login</button>
+          {/if}
+          <button type="button" class="w-big" disabled={busy} onclick={() => (form = "enable-password")}>Use a password…</button>
+          <button type="button" class="w-big w-go" disabled={busy} onclick={() => onfinished?.()}>Not now</button>
+        </div>
       {:else}
         <div class="db-actions">
           {#if info.windows_ok}
             <button type="button" class="chip" disabled={busy} onclick={() => enable("windows")}>Protect with Windows login</button>
           {/if}
           <button type="button" class="chip" disabled={busy} onclick={() => (form = "enable-password")}>Protect with a password…</button>
-          {#if first}<button type="button" class="chip on" disabled={busy} onclick={() => onfinished?.()}>Not now</button>{/if}
         </div>
       {/if}
     {:else}

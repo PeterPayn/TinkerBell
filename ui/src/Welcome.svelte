@@ -13,8 +13,10 @@
   // Replay (Help, "Show the welcome tour again"): no question, only a reminder where encryption is managed.
   const replay = (window as unknown as { __tbReplay?: boolean }).__tbReplay === true;
   let lock = $state<"off" | "windows" | "password" | null>(null);
-  // First question: encrypt the database? Skipped when it is encrypted already or encryption is not available (dev server).
-  let step = $state<"wait" | "protect" | "intro">("wait");
+  // Intro first, then the optional encryption question. The question is skipped on replay,
+  // when the database is encrypted already, or when encryption is not available (dev server).
+  let step = $state<"wait" | "intro" | "protect">("wait");
+  const asks = $derived(!replay && lock === "off");
   let button = $state<HTMLButtonElement>();
 
   onMount(() => {
@@ -23,14 +25,15 @@
       .protectionInfo()
       .then((i) => {
         lock = i.protection;
-        step = !replay && i.protection === "off" ? "protect" : "intro";
+        step = "intro";
+        queueMicrotask(() => button?.focus());
       })
       .catch(() => (step = "intro"));
   });
 
-  function toIntro() {
-    step = "intro";
-    queueMicrotask(() => button?.focus());
+  function next() {
+    if (asks) step = "protect";
+    else enter();
   }
 
   async function enter() {
@@ -57,7 +60,7 @@
     <span class="theme-mark mark-84" data-tauri-drag-region><img class="w-logo" src={logo} alt="" width="84" height="84" draggable="false" data-tauri-drag-region /></span>
     {#if step === "protect"}
       <h1 data-tauri-drag-region>Encrypt your to-dos?</h1>
-      <p data-tauri-drag-region>One question before we start.</p>
+      <p data-tauri-drag-region>One last question.</p>
     {:else}
       <h1 data-tauri-drag-region>This is TinkerBell</h1>
       <p data-tauri-drag-region>and her capture companion Spark, who lives in your tray and catches every to-do.</p>
@@ -65,7 +68,7 @@
   </header>
 
   {#if step === "protect"}
-    <section class="w-protect"><Protection first onfinished={toIntro} /></section>
+    <section class="w-protect"><Protection first onfinished={enter} /></section>
   {:else if step === "intro"}
 
   <ul class="w-list">
@@ -106,7 +109,7 @@
   </ul>
 
   <footer class="w-foot">
-    <button type="button" class="w-go" bind:this={button} onclick={enter}>Enter Never-forgetagain-Land</button>
+    <button type="button" class="w-go" bind:this={button} onclick={next}>{asks ? "Next" : "Enter Never-forgetagain-Land"}</button>
   </footer>
   {/if}
 </main>
