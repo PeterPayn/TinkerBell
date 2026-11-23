@@ -45,6 +45,8 @@
   --fg: var(--text-primary);
   --muted: var(--text-secondary);
   --accent: var(--gold);
+  /* The big "!" of Important entries in every list. */
+  --important: var(--accent);
   --radius: 10px;
   --line: var(--border-control);
   --line-soft: var(--border-subtle);
@@ -177,7 +179,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row.sel { background: var(--hover); }
 .row .pin { flex: none; display: inline-flex; color: var(--gold); overflow: hidden; }
 .row-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
-.detail { flex: none; width: 380px; display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
+.detail { flex: none; width: var(--detail-w, 380px); display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
 .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .d-title { font-size: 15px; font-weight: 600; color: var(--accent); }
 .d-body { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -346,7 +348,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .dot { background: var(--status-open); }
 .row .tag { color: var(--tag-ink); border-color: transparent; background: var(--tag-color, var(--text-secondary)); font-weight: 600; }
 .row .tag.plain { color: var(--text-secondary); background: none; border: 1px solid var(--border-default); font-weight: 400; }
-.detail { width: 380px; background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
+.detail { width: var(--detail-w, 380px); background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
 .d-title { color: var(--text-primary); }
 .d-done { color: var(--on-gold); background: var(--gold); border-color: var(--gold); font-weight: 600; }
 .d-done:hover { background: var(--gold-hover); }
@@ -611,6 +613,22 @@ label.set-label { cursor: pointer; }
 .d-pointer.edge { opacity: .4; }
 .d-pointer.jump { transition: opacity var(--fade) ease; }
 @media (max-width: 1042px) { .d-pointer { display: none; } }
+/* The divider between the list and the panel (Today or an entry): the panel's border stays the resting line; a 7 px grab
+   zone sits on it, and a thin accent line lights up after a short hover and while dragging or focused. */
+.splitter { flex: none; position: relative; width: 0; z-index: 4; outline: none; }
+.splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -3px; width: 7px; cursor: col-resize; }
+.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 3px; background: var(--accent); opacity: 0; pointer-events: none; transition: opacity var(--fade) ease; }
+.splitter:hover::after { opacity: 0.6; transition-delay: 250ms; }
+.splitter.on::after, .splitter:focus-visible::after { opacity: 1; transition-delay: 0s; }
+.main-body.splitting, .main-body.splitting * { cursor: col-resize !important; user-select: none; }
+@media (max-width: 1042px) { .splitter { display: none; } }
+/* Important: a big "!" in the row's existing left padding (between the tick box and the status dot). It takes no
+   width of its own, so rows and texts stay exactly where they are. The header of the entry panel shows it in line. */
+.row-hit { position: relative; }
+.row-hit > .imp-mark { position: absolute; left: 1px; top: 50%; width: 10px; transform: translateY(-50%); }
+.imp-mark { text-align: center; font-size: 18px; font-weight: 800; line-height: 1; color: var(--important); pointer-events: none; }
+.imp-mark:not(.on) { display: none; }
+.d-title-in .imp-mark { flex: none; }
 .d-review { flex: none; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--on-gold, var(--on-accent)); background: var(--gold, var(--accent)); border: 1px solid var(--gold, var(--accent)); border-radius: var(--radius); cursor: pointer; animation: fade-in var(--fade) ease both; transition: opacity var(--fade) ease, background var(--fade) ease; }
 .d-review:hover:not(:disabled) { background: var(--gold-hover, var(--accent)); border-color: var(--gold-hover, var(--accent)); }
 .d-review:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

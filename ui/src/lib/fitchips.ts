@@ -25,7 +25,7 @@ export function fitChips(meta: HTMLElement, _key?: string) {
     const cs = getComputedStyle(row);
     const inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const rowGap = parseFloat(cs.columnGap) || 10;
-    const others = [...row.children].filter((c) => c !== meta && !c.classList.contains("text")).reduce((n, c) => n + (c as HTMLElement).offsetWidth + rowGap, 0);
+    const others = [...row.children].filter((c) => c !== meta && !c.classList.contains("text") && getComputedStyle(c).position !== "absolute" && (c as HTMLElement).offsetWidth > 0).reduce((n, c) => n + (c as HTMLElement).offsetWidth + rowGap, 0);
     const metaOthers = [...meta.children].filter((c) => !c.classList.contains("fit") && !c.classList.contains("more")).reduce((n, c) => n + (c as HTMLElement).offsetWidth + GAP, 0);
     const avail = inner - others - metaOthers - MIN_TITLE;
     const sized = chips.filter((c) => widths.has(c));

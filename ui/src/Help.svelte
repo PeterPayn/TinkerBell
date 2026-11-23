@@ -130,6 +130,8 @@
       title: "Reminders and Review",
       steps: [
         "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
+        "The Today pane on the right shows what is due today and soon, with each entry's tags and people. Drag the line between the list and the pane to make the pane wider or narrower, or focus it and use the arrow keys; double-click it to reset. The width stays as you left it, also after a restart.",
+        "An Important entry has a big ! in front of its text, in every list and on the phone.",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
         "The Review lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",
       ],

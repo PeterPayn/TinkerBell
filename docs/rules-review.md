@@ -100,4 +100,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-23 | Entry panel always matches a selected list row; an entry opened from elsewhere is selected in the list (scrolled to, or pinned on top), all animated | `docs/ui-ux.md` Row actions | Unconfirmed |
 | 2026-11-23 | Entry panel tied to its row: pointer on the panel border, header echoes the row, content slides in from the row's side | `docs/ui-ux.md` Entry panel | Unconfirmed |
 | 2026-11-23 | Row Done/Delete buttons also glide in on hover and out when it leaves | `docs/ui-ux.md` Row actions | Unconfirmed |
+| 2026-11-23 | Divider between list and right panel is a draggable splitter, 320 to 720 px, width saved and kept | `docs/ui-ux.md` Entry panel | Unconfirmed |
+| 2026-11-23 | Today pane rows show tags, people and hand-off like the list rows | `docs/ui-ux.md` Entry panel | Unconfirmed |
+| 2026-11-23 | Important is a big "!" before the text on every list (PC and phone), never a tag among the tags | `docs/ui-ux.md` Entry panel | Unconfirmed |
 | 2026-11-23 | About uses the full width; only the licence list scrolls (top and filter stay), unless it would get a third of the window or less | `docs/ui-ux.md` Screens and help | Unconfirmed |

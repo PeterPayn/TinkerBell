@@ -24,6 +24,10 @@ const NUMBERS: [&str; 5] = [
     "brief_snooze_minutes",
 ];
 const WINDOW_STATE: &str = "window_state";
+const DETAIL_WIDTH: &str = "detail_width";
+/// The widths the divider between the list and the entry panel may be saved at, in CSS pixels.
+/// The window can still narrow the panel further while it is small; the saved width comes back when it grows.
+pub const DETAIL_WIDTH_RANGE: (i64, i64) = (320, 720);
 
 /// Allowed range per number setting, so a typo cannot switch a rule off.
 pub fn number_range(key: &str) -> (i64, i64) {
@@ -217,6 +221,31 @@ impl Db {
         self.write_setting(WINDOW_STATE, &state.to_json())
     }
 
+    /// The entry panel's width as the user last dragged it. None: never dragged (the skin's default).
+    pub fn detail_width(&self) -> Result<Option<i64>> {
+        let (lo, hi) = DETAIL_WIDTH_RANGE;
+        Ok(self
+            .setting_text(DETAIL_WIDTH)?
+            .and_then(|t| t.parse::<i64>().ok())
+            .filter(|w| (lo..=hi).contains(w)))
+    }
+
+    /// Save the dragged width, kept inside the allowed range. None goes back to the default.
+    pub fn set_detail_width(&self, width: Option<i64>) -> Result<()> {
+        self.writable()?;
+        match width {
+            Some(w) => {
+                let (lo, hi) = DETAIL_WIDTH_RANGE;
+                self.write_setting(DETAIL_WIDTH, &w.clamp(lo, hi).to_string())
+            }
+            None => {
+                self.conn
+                    .execute("DELETE FROM settings WHERE key = ?1", [DETAIL_WIDTH])?;
+                Ok(())
+            }
+        }
+    }
+
     /// Seed the window state from the old `window-state.json`, once.
     /// True if it seeded.
     pub fn seed_window_state(&self, old: &WindowState) -> Result<bool> {
@@ -382,6 +411,20 @@ mod tests {
         assert!(db.seed_window_state(&old).unwrap());
         assert!(!db.seed_window_state(&WindowState::default()).unwrap());
         assert_eq!(db.window_state().unwrap(), old);
+    }
+
+    #[test]
+    fn detail_width_is_kept_in_range_and_resets() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.detail_width().unwrap(), None);
+        db.set_detail_width(Some(450)).unwrap();
+        assert_eq!(db.detail_width().unwrap(), Some(450));
+        db.set_detail_width(Some(5000)).unwrap();
+        assert_eq!(db.detail_width().unwrap(), Some(DETAIL_WIDTH_RANGE.1));
+        db.set_detail_width(Some(10)).unwrap();
+        assert_eq!(db.detail_width().unwrap(), Some(DETAIL_WIDTH_RANGE.0));
+        db.set_detail_width(None).unwrap();
+        assert_eq!(db.detail_width().unwrap(), None);
     }
 
     #[test]

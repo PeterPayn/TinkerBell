@@ -3,7 +3,7 @@
   --bg: #17181a; --panel: #1c1d20; --card: #282a2e; --field: #222428;
   --line: #3e3c37; --text: #f1ead8; --muted: #b3ada0;
   --gold: #ffc94d; --on-gold: #191b20; --vermilion: #de6855;
-  --accent: var(--gold); --ok: #80c896; --blue: #6aa9ff; --orange: #ff9b3c; --grey: #938f84;
+  --accent: var(--gold); --important: var(--accent); --ok: #80c896; --blue: #6aa9ff; --orange: #ff9b3c; --grey: #938f84;
   --ok-bg: #243329; --drop-bg: #35302a;
   color-scheme: dark;
 }
@@ -147,7 +147,12 @@ li.done .text { color: var(--muted); text-decoration: line-through; }
 li .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
 li .dot.waiting { background: var(--blue); }
 li .dot.done { background: var(--ok); }
-li .star { color: var(--accent); margin-right: 4px; }
+/* Important: a big "!" in the existing gap between the box and the text, same as in TinkerBell. It takes no width
+   of its own (out of the row's flow), so rows and texts stay exactly where they are. 52px = padding, dot, gap, box. */
+li > .imp { position: absolute; left: 52px; top: 50%; width: 6px; overflow: visible; transform: translateY(-50%); }
+.imp { text-align: center; font-size: 20px; font-weight: 800; line-height: 1; color: var(--important); pointer-events: none; }
+.imp:not(.on) { display: none; }
+#fc-text .imp { display: inline-block; width: auto; margin-right: 8px; font-size: 1.1em; }
 /* Due time in plain words, fixed width at the end of the row. */
 li .when { flex: none; text-align: right; font-size: 12px; color: var(--muted); }
 li .when.late { color: var(--orange); font-weight: 600; }
@@ -165,7 +170,7 @@ li .more { flex: none; width: 32px; min-height: 32px; height: 32px; padding: 0; 
 
 /* Rows fade in; a removed row fades first, then its space closes. The dot, box and due time change colour smoothly. */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-li.entering, li .star, li .time, li .when.flash { animation: fade-in var(--fade) ease both; }
+li.entering, li .imp.on, li .time, li .when.flash { animation: fade-in var(--fade) ease both; }
 li .dot { transition: background-color var(--fade) ease; }
 li .box { transition: background-color var(--fade) ease, border-color var(--fade) ease; }
 li .when { transition: color var(--fade) ease; }

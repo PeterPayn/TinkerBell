@@ -887,6 +887,69 @@
     return () => clearTimeout(t);
   });
 
+  // The divider between the list and the panel on the right (Today or an entry): drag it, or focus it and use the
+  // arrow keys; a double-click puts it back. The chosen width is saved in the database, so it stays across views and
+  // restarts. A small window narrows the panel further; the saved width comes back when the window grows.
+  const DETAIL_MIN = 320, DETAIL_MAX = 720, LIST_MIN = 420, SPLIT_STEP = 16;
+  let mainBody = $state<HTMLElement>();
+  let savedDetailW = $state<number | null>(null);
+  let splitRoom = $state(0); // width shared by the list and the panel
+  let splitting = $state(false);
+  const detailMax = $derived(Math.max(DETAIL_MIN, Math.min(DETAIL_MAX, splitRoom - LIST_MIN)));
+  const fitDetail = (w: number) => Math.round(Math.min(Math.max(w, DETAIL_MIN), detailMax));
+  const detailW = $derived(savedDetailW === null ? null : fitDetail(savedDetailW));
+  function measureSplit() {
+    if (!mainBody) return;
+    const side = mainBody.querySelector<HTMLElement>(":scope > .lists");
+    const inFlow = side && getComputedStyle(side).position !== "fixed";
+    splitRoom = mainBody.clientWidth - (inFlow ? side.offsetWidth : 0);
+  }
+  onMount(() => {
+    api.detailWidth().then((w) => (savedDetailW = w)).catch(() => {});
+    const ro = new ResizeObserver(() => { measureSplit(); placePointer(); });
+    if (mainBody) ro.observe(mainBody);
+    measureSplit();
+    return () => ro.disconnect();
+  });
+  const panelW = () => mainBody?.querySelector<HTMLElement>(":scope > .detail")?.offsetWidth ?? 380;
+  function setDetailW(w: number) {
+    savedDetailW = fitDetail(w);
+    void tick().then(placePointer);
+  }
+  const saveDetailW = () => void api.setDetailWidth(savedDetailW).catch(() => {});
+  function splitDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    measureSplit();
+    const bar = e.currentTarget as HTMLElement;
+    const startX = e.clientX, startW = panelW();
+    bar.setPointerCapture(e.pointerId);
+    splitting = true;
+    const move = (ev: PointerEvent) => setDetailW(startW - (ev.clientX - startX));
+    // Fires after pointerup and pointercancel, and also when the divider goes away mid-drag, so the drag always ends.
+    const up = () => {
+      splitting = false;
+      bar.removeEventListener("pointermove", move);
+      bar.removeEventListener("lostpointercapture", up);
+      saveDetailW();
+    };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("lostpointercapture", up);
+  }
+  function splitKey(e: KeyboardEvent) {
+    const w = panelW();
+    const next = e.key === "ArrowLeft" ? w + SPLIT_STEP : e.key === "ArrowRight" ? w - SPLIT_STEP : e.key === "Home" ? DETAIL_MAX : e.key === "End" ? DETAIL_MIN : null;
+    if (next === null) return;
+    e.preventDefault();
+    setDetailW(next);
+    saveDetailW();
+  }
+  function splitReset() {
+    savedDetailW = null;
+    void tick().then(placePointer);
+    saveDetailW();
+  }
+
   // The entry panel's content slides in from the side of the new row: from below when it is further down the list.
   let swapFrom = $state(0);
   let prevSel: number | null = null;
@@ -1047,7 +1110,7 @@
     <WindowButtons kind="main" />
   </div>
 </header>
-<div class="main-body" class:has-detail={selected !== null}>
+<div class="main-body" class:has-detail={selected !== null} class:splitting bind:this={mainBody} style:--detail-w={detailW === null ? undefined : `${detailW}px`}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
       <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={openBrief}>Morning brief</button>
@@ -1192,6 +1255,7 @@
               </span>
             {/if}
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
+            <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
@@ -1211,10 +1275,17 @@
   </section>
   {/if}
 
+  {#if selected !== null || !inView}
+    <!-- A focusable separator is an interactive ARIA widget (a window splitter); Svelte's check does not know that. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div class="splitter" class:on={splitting} role="separator" aria-orientation="vertical" aria-label="Panel width. Drag, or use the arrow keys; double-click resets."
+      aria-valuemin={DETAIL_MIN} aria-valuemax={detailMax} aria-valuenow={detailW ?? 380} tabindex="0" data-help="reminders"
+      title="Drag to resize. Double-click resets." onpointerdown={splitDown} onkeydown={splitKey} ondblclick={splitReset}></div>
+  {/if}
   {#if selected !== null}
     <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
-    <Today onopen={(id) => void show(id)} />
+    <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} />
   {/if}
   {#if pointer}
     <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" style:clip-path={pointer.clip} aria-hidden="true" transition:fade={{ duration: fadeMs() }}>
