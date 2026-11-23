@@ -602,8 +602,10 @@ label.set-label { cursor: pointer; }
 .d-pin { flex: none; color: var(--gold); }
 .d-title-in .dot { flex: none; }
 /* The pointer on the entry panel's left border, level with the selected row. */
-.d-pointer { position: fixed; z-index: 3; width: 10px; height: 28px; margin: -14px 0 0 -8px; color: var(--vermilion); pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
-.d-pointer svg { display: block; }
+/* A stretch of the border lights up around the selected row and fades out over a few rows (height = 2 x POINTER_HALF in Main.svelte). */
+.d-pointer { position: fixed; z-index: 3; width: 11px; height: 280px; margin: -140px 0 0 -8px; color: var(--vermilion); pointer-events: none; transition: top var(--fade) ease, opacity var(--fade) ease; }
+.d-pointer-bar { position: absolute; left: 7px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: linear-gradient(to bottom, transparent, var(--vermilion) 42%, var(--vermilion) 58%, transparent); }
+.d-pointer svg { position: absolute; left: 0; top: 50%; margin-top: -6px; display: block; }
 .d-pointer.edge { opacity: .4; }
 .d-pointer.jump { transition: opacity var(--fade) ease; }
 @media (max-width: 1042px) { .d-pointer { display: none; } }

@@ -848,7 +848,8 @@
 
   // The pointer on the entry panel's left border, level with the selected row: it ties the panel to its row.
   // It glides when the selection or the rows move; scrolling moves it at once. Off-screen rows: it waits at the edge.
-  let pointer = $state<{ x: number; y: number; edge: boolean } | null>(null);
+  let pointer = $state<{ x: number; y: number; edge: boolean; clip: string } | null>(null);
+  const POINTER_HALF = 140; // half the height of the glowing stretch of the border (fades out over a few rows); keep in step with .d-pointer
   let pointerScroll = $state(false);
   let pointerTimer: ReturnType<typeof setTimeout>;
   function placePointer() {
@@ -859,7 +860,10 @@
     const r = row.getBoundingClientRect(), v = view.getBoundingClientRect();
     const mid = r.top + r.height / 2;
     const y = Math.min(Math.max(mid, v.top + 12), v.bottom - 12);
-    pointer = { x: det.getBoundingClientRect().left, y, edge: y !== mid };
+    // The stretch never reaches past the panel's own top or bottom.
+    const d = det.getBoundingClientRect();
+    const clip = `inset(${Math.max(0, d.top - (y - POINTER_HALF))}px 0 ${Math.max(0, y + POINTER_HALF - d.bottom)}px 0)`;
+    pointer = { x: d.left, y, edge: y !== mid, clip };
   }
   function scrolled() {
     pointerScroll = true;
@@ -1213,8 +1217,9 @@
     <Today onopen={(id) => void show(id)} />
   {/if}
   {#if pointer}
-    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" aria-hidden="true" transition:fade={{ duration: fadeMs() }}>
-      <svg viewBox="0 0 10 28" width="10" height="28"><path d="M7 1.5a1.5 1.5 0 0 1 3 0v25a1.5 1.5 0 0 1-3 0zM0 14l7-6v12z" fill="currentColor" /></svg>
+    <div class="d-pointer" class:edge={pointer.edge} class:jump={pointerScroll} style:left="{pointer.x}px" style:top="{pointer.y}px" style:clip-path={pointer.clip} aria-hidden="true" transition:fade={{ duration: fadeMs() }}>
+      <span class="d-pointer-bar"></span>
+      <svg viewBox="0 0 8 12" width="8" height="12"><path d="M0 6l8-6v12z" fill="currentColor" /></svg>
     </div>
   {/if}
 </div>
