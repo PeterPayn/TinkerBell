@@ -126,12 +126,13 @@ def main():
         page.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); s.sent = ['line0001', 'line0002']; localStorage.setItem('{KEY}', JSON.stringify(s)); }})()")
         page.reload()
         page.wait_for_timeout(400)
-        check("header with chip: title on one line, nothing overflows",
-              page.evaluate("document.querySelector('header h1').getBoundingClientRect().height") < 36
+        check("sent chip: not in the header, title whole, nothing overflows",
+              not page.evaluate("!!document.querySelector('header #clear-sent')")
+              and page.evaluate("(() => { const h = document.querySelector('header h1'); return h.scrollWidth <= h.clientWidth; })()")
               and page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        check("header with chip: the chip does not cover the logo or title",
-              page.evaluate("(() => { const a = document.querySelector('.brand').getBoundingClientRect(), b = document.querySelector('#clear-sent').getBoundingClientRect(); return b.left >= a.right - 1; })()"))
-        shot(page, "14-header-sent-chip")
+        check("sent chip: shows right above the input line",
+              page.evaluate("(() => { const c = document.querySelector('#clear-sent').getBoundingClientRect(), f = document.querySelector('footer').getBoundingClientRect(); return c.height > 0 && c.bottom <= f.top + 1 && c.bottom > f.top - 60 && getComputedStyle(document.querySelector('#sent-bar')).visibility === 'visible'; })()"))
+        shot(page, "14-sent-chip")
 
         # --- menu order and views
         page.click("#menu-btn")
