@@ -984,7 +984,11 @@ fn build_welcome<M: Manager<tauri::Wry>>(app: &M, dir: &Path, replay: bool) -> t
         .skip_taskbar(true)
         .center()
         .focused(true)
-        .initialization_script(if replay { "window.__tbReplay = true;" } else { "" })
+        .initialization_script(if replay {
+            "window.__tbReplay = true;"
+        } else {
+            ""
+        })
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
@@ -1034,7 +1038,10 @@ async fn welcome_fly(app: AppHandle, cx: f64, cy: f64) -> Result<(), String> {
         for i in 1..=FRAMES {
             let t = i as f64 / FRAMES as f64;
             let e = t * t * (3.0 - 2.0 * t); // ease in and out
-            let wobble = (t * std::f64::consts::PI * 5.0).sin() * 18.0 * scale * (t * std::f64::consts::PI).sin();
+            let wobble = (t * std::f64::consts::PI * 5.0).sin()
+                * 18.0
+                * scale
+                * (t * std::f64::consts::PI).sin();
             let x = sx + dx * e + nx * wobble;
             let y = sy + dy * e + ny * wobble;
             let _ = window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
