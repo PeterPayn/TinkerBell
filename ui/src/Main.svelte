@@ -129,6 +129,8 @@
   let pinned = $state<number[]>([]);
   // Entries pinned by `show` (opened from Today, Spark, Undo). They leave again once the selection moves on.
   const forced = new Set<number>();
+  // Forced rows outside the list's filter wear a pin and a soft glow while they are pinned.
+  let marked = $state<number[]>([]);
   let lastSel: number | null = null;
   $effect(() => {
     const now = selected;
@@ -137,11 +139,22 @@
     if (prev === null || prev === now || !forced.has(prev)) return;
     forced.delete(prev);
     captureTop = captureTop.filter((x) => x !== prev);
-    // The row fades out and the rows below glide up (the list's own transitions); no reload needed.
     untrack(() => {
-      if (!pinned.includes(prev)) return;
-      pinned = pinned.filter((x) => x !== prev);
-      rows = rows.filter((r) => r.id !== prev);
+      if (!marked.includes(prev)) return;
+      // First the pin slides out and the glow fades; then the row fades out and the rows below glide up.
+      marked = marked.filter((x) => x !== prev);
+      setTimeout(() => {
+        if (selected === prev) {
+          // Picked again in the meantime: it stays, pin and all.
+          forced.add(prev);
+          captureTop = [prev, ...captureTop];
+          marked = [...marked, prev];
+          return;
+        }
+        if (!pinned.includes(prev)) return;
+        pinned = pinned.filter((x) => x !== prev);
+        rows = rows.filter((r) => r.id !== prev);
+      }, ms());
     });
   });
   let captureContext = "";
@@ -165,6 +178,7 @@
         const extra = (await Promise.all(missing.map((id) => api.row(id).catch(() => null)))).filter((r): r is Row => r !== null);
         if (mine !== seq) return;
         pinned = extra.map((r) => r.id);
+        marked = marked.filter((id) => pinned.includes(id));
         rows = [...found, ...extra].sort((a, b) => {
           const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
           return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
@@ -842,6 +856,7 @@
       captureContext = context();
       forced.add(id);
       await load();
+      if (pinned.includes(id)) marked = [...marked, id];
     }
     const r = rows.find((x) => x.id === id);
     if (!r) return;
@@ -1105,7 +1120,7 @@
         <ul class="row-group">
         {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -1117,6 +1132,11 @@
             {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
+            {#if marked.includes(r.id)}
+              <span class="pin" title="Pinned: opened from outside this list" transition:slide={{ axis: "x", duration: ms() }}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            {/if}
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
