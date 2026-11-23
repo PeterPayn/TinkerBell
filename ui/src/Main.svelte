@@ -125,6 +125,8 @@
   // Newest request wins, so a slow answer never overwrites a newer one.
   let seq = 0;
   let captureTop: number[] = [];
+  // Rows shown on top only because they were pinned (not part of the list itself).
+  let pinned = $state<number[]>([]);
   let captureContext = "";
   const context = () => JSON.stringify([list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters]);
   async function load() {
@@ -140,11 +142,13 @@
       if (mine === seq) {
         briefWin = win ?? null;
         if (captureContext !== context()) captureTop = [];
-        // A capture is visible even when the current Review/search view would exclude it.
+        // A capture, or an entry opened from outside the list (Today, Spark, Undo), stays visible on top
+        // even when the current list, filter or search would exclude it.
         const missing = captureTop.filter((id) => !found.some((r) => r.id === id));
-        const extra = missing.length ? await api.browse("open", "", "created") : [];
+        const extra = (await Promise.all(missing.map((id) => api.row(id).catch(() => null)))).filter((r): r is Row => r !== null);
         if (mine !== seq) return;
-        rows = [...found, ...extra.filter((r) => missing.includes(r.id))].sort((a, b) => {
+        pinned = extra.map((r) => r.id);
+        rows = [...found, ...extra].sort((a, b) => {
           const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
           return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
         });
@@ -178,10 +182,12 @@
   const rowGroups = $derived.by(() => {
     const w = briefWin;
     if (list !== "brief" || !w) return [{ key: "all", title: "", rows }];
+    // A pinned entry sits on top of the brief, above the groups.
+    const top = rows.filter((r) => pinned.includes(r.id));
     // Same rule as the core: snoozed entries are not in the brief, so "soon" is the follow-up.
     const groupOf = (r: Row) => (inToday(parts(r), nowSecs, w.today_end) ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
-    return [0, 1, 2]
-      .map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rows.filter((r) => groupOf(r) === g) }))
+    const rest = rows.filter((r) => !pinned.includes(r.id));
+    return [{ key: "pin", title: "", rows: top }, ...[0, 1, 2].map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rest.filter((r) => groupOf(r) === g) }))]
       .filter((g) => g.rows.length > 0);
   });
 
@@ -225,7 +231,8 @@
     search?.focus();
     // Entries come in from Spark while this window is hidden: refresh on focus.
     window.addEventListener("focus", () => {
-      captureTop = [];
+      // The selected entry keeps its place; other pins go.
+      captureTop = captureTop.filter((id) => id === selected);
       refresh();
       goto();
     });
@@ -479,6 +486,8 @@
   $effect(() => {
     const ids = rows.map((r) => r.id);
     const gone = selected !== null && !ids.includes(selected) ? lastIds.indexOf(selected) : -1;
+    // Hard rule: the panel on the right always shows a row of the list. A selection that was never a row drops.
+    if (selected !== null && !ids.includes(selected) && gone < 0) selected = null;
     if (gone >= 0 && selected !== null) {
       const now = new Map(rows.map((r) => [r.id, r]));
       const fit = (id: number) => {
@@ -654,7 +663,8 @@
       helpTopic = target.slice(5);
       view("help");
     } else if (target?.startsWith("entry:")) {
-      selected = Number(target.slice(6));
+      if (inView) view("list");
+      await show(Number(target.slice(6)));
     }
   }
 
@@ -805,6 +815,23 @@
     selected = r.id;
   }
 
+  const scrollToSel = () => document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: ms() ? "smooth" : "auto" });
+
+  /** Opens an entry from anywhere (Today, Spark, Undo) the same way: a row already in the list is selected
+   *  and scrolled into view; any other is pinned on top of the list (fading in) and selected. */
+  async function show(id: number) {
+    if (!rows.some((r) => r.id === id)) {
+      captureTop = [id, ...captureTop.filter((x) => x !== id)];
+      captureContext = context();
+      await load();
+    }
+    const r = rows.find((x) => x.id === id);
+    if (!r) return;
+    await open(r);
+    await tick();
+    scrollToSel();
+  }
+
   // Inbox review: the entry loses its Inbox flag, the next one opens at once. In the Inbox list the row fades out and the gap closes smoothly;
   // in any other list the row stays and the next row opens. In the brief, Next takes the entry out of today's brief (no reason asked);
   // it stays overdue in the lists and comes back tomorrow if it still needs attention.
@@ -828,7 +855,7 @@
     if (next) await open(next);
     else if (leaves) selected = null;
     await tick();
-    document.querySelector(".row.sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    scrollToSel();
     await new Promise((done) => setTimeout(done, fadeMs()));
     await load();
     loadCounts();
@@ -840,7 +867,7 @@
   function deleted(id: number) {
     offerUndo("Entry deleted.", async () => {
       await api.restoreEntry(id);
-      selected = id;
+      await show(id);
     });
     refresh();
   }
@@ -1095,7 +1122,7 @@
   {#if selected !== null}
     <Detail id={selected} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
-    <Today onopen={(id) => (selected = id)} />
+    <Today onopen={(id) => void show(id)} />
   {/if}
 </div>
 </div>

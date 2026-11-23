@@ -64,6 +64,31 @@ pub struct Row {
 }
 
 impl Db {
+    /// One entry as a list row, whatever list it sits in (deleted included).
+    /// The main window pins it on top when it is opened from outside the list.
+    pub fn row(&self, id: i64) -> Result<Row> {
+        let mut entry = self.get_entry(id)?;
+        let tags = self
+            .tags_of_entry(id)?
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        let persons = if entry.private {
+            Vec::new()
+        } else {
+            self.persons_of_entry(id)?
+                .into_iter()
+                .map(|p| p.name)
+                .collect()
+        };
+        mask_private(&mut entry);
+        Ok(Row {
+            entry,
+            tags,
+            persons,
+        })
+    }
+
     /// Whether `entry` belongs to `list`. `searching` lets closed entries into All open.
     fn in_list(&self, list: List, entry: &Entry, cutoff: i64, searching: bool) -> bool {
         match list {
