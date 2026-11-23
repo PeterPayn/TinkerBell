@@ -1,6 +1,6 @@
 # Privacy policy
 
-Applies to TinkerBell (Windows) and Pocket Spark (Android).
+Applies to TinkerBell (Windows) and TinkerBell Pocket (Android).
 
 - No account, no sign-in, no tracking, no ads.
 - Your notes stay on your device: the TinkerBell folder on your PC, the app storage on your phone.

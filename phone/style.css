@@ -368,7 +368,7 @@ li.peeking { transition: transform .35s ease; }
 }
 .cchip.pick.on { color: var(--on-gold); text-shadow: none; }
 
-/* Pocket Spark parity with the approved desktop palettes. Geometry is unchanged. */
+/* TinkerBell Pocket parity with the approved desktop palettes. Geometry is unchanged. */
  :root[data-theme="light"] {
   --bg: #FCFAF4; --panel: #F1EEE6; --card: #FFFDF7; --field: #FFFDF7;
   --line: #81776A; --text: #302B25; --muted: #625B51;
@@ -453,3 +453,23 @@ footer { position: relative; z-index: 1; isolation: isolate; }
 .capture-flight { overflow: hidden; box-shadow: 0 8px 24px #0004; }
 .capture-reserved { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { :root { --tile-motion: 0ms; --capture-motion: 0ms; } }
+
+/* Welcome tour (P25): coach marks. A spotlight hole over the real control, a card next to it. */
+.tour { position: fixed; inset: 0; z-index: 60; transition: opacity var(--fade) ease, visibility var(--fade); }
+.tour[hidden] { display: block; opacity: 0; visibility: hidden; pointer-events: none; }
+.tour-spot {
+  position: fixed; border-radius: 12px; border: 2px solid var(--gold);
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .72);
+  transition: top var(--fade) ease, left var(--fade) ease, width var(--fade) ease, height var(--fade) ease, border-color var(--fade) ease;
+}
+.tour-spot.none { border-color: transparent; }
+.tour-card { position: fixed; left: 16px; right: 16px; width: auto; margin: 0 auto; transition: top var(--fade) ease, opacity var(--fade) ease; }
+.tour-card h2 { color: var(--accent); }
+.tour-card p { margin: 0 0 14px; line-height: 1.45; }
+.tour-logo { display: block; margin: 0 auto 10px; border-radius: 50%; }
+.tour-logo[hidden] { display: none; }
+.tour-foot { display: flex; align-items: center; gap: 8px; }
+.tour-dots { flex: 1; display: flex; gap: 6px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background var(--fade) ease; }
+.tour-dots i.on { background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }

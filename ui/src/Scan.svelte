@@ -7,7 +7,7 @@
   import { receivedOf } from "./lib/received";
   import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
 
-  // Scan from phone: the webcam reads the QR codes that Pocket Spark shows, collects the frames,
+  // Scan from phone: the webcam reads the QR codes that TinkerBell Pocket shows, collects the frames,
   // and imports the lines when the batch is complete. The camera is off as soon as it is done or closed.
   let { onclose, ondone, inline = false }: { onclose: () => void; ondone: (message: string, got?: Received) => void; inline?: boolean } = $props();
 

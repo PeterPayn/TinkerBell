@@ -2,7 +2,7 @@
 
 Faster than forgetting.
 
-TinkerBell is a small to-do and quick-note tool for a Windows work laptop. Spark, a tiny capture bar, opens on a hotkey. Everything stays in one portable folder. Pocket Spark is the phone companion: it captures notes and hands them to the PC through QR codes.
+TinkerBell is a small to-do and quick-note tool for a Windows work laptop. Spark, a tiny capture bar, opens on a hotkey. Everything stays in one portable folder. TinkerBell Pocket is the phone companion: it captures notes and hands them to the PC through QR codes.
 
 ## Download
 

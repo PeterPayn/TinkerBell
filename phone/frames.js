@@ -1,4 +1,4 @@
-// Pocket Spark transfer format (docs/phone-capture.md). Pure functions, no
+// TinkerBell Pocket transfer format (docs/phone-capture.md). Pure functions, no
 // DOM: the phone page and the tests use this file, and the laptop decoder (P3)
 // follows the same spec.
 //

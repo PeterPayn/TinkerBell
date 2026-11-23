@@ -5,11 +5,14 @@
   import bell from "./assets/tinkerbell.png";
   import Protection from "./Protection.svelte";
 
-  // The first-start popup: what Spark is, in five short lines and one button.
+  // The first-start popup: what Spark is, in a few short lines and one button.
   // The hotkey is read from the database (through the shell status), never typed in here.
   let keys = $state(["Win", "Y"]);
   let leaving = $state(false);
-  // First question: protect the database? Skipped when it is protected already or protection is not available (dev server).
+  // Replay (Help, "Show the welcome tour again"): no question, only a reminder where encryption is managed.
+  const replay = (window as unknown as { __tbReplay?: boolean }).__tbReplay === true;
+  let lock = $state<"off" | "windows" | "password" | null>(null);
+  // First question: encrypt the database? Skipped when it is encrypted already or encryption is not available (dev server).
   let step = $state<"wait" | "protect" | "intro">("wait");
   let button = $state<HTMLButtonElement>();
 
@@ -17,7 +20,10 @@
     api.status().then((s) => (keys = s.hotkey.split("+"))).catch(() => {});
     api
       .protectionInfo()
-      .then((i) => (step = i.protection === "off" ? "protect" : "intro"))
+      .then((i) => {
+        lock = i.protection;
+        step = !replay && i.protection === "off" ? "protect" : "intro";
+      })
       .catch(() => (step = "intro"));
   });
 
@@ -32,7 +38,7 @@
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise((done) => setTimeout(done, calm ? 0 : 220));
     try {
-      await api.welcomeDone();
+      if (!replay) await api.welcomeDone();
     } catch {
       // A read-only database cannot save it; the popup then returns next start.
     }
@@ -49,7 +55,7 @@
   <header class="w-head" data-tauri-drag-region>
     <span class="theme-mark mark-84" data-tauri-drag-region><img class="w-logo" src={logo} alt="" width="84" height="84" draggable="false" data-tauri-drag-region /></span>
     {#if step === "protect"}
-      <h1 data-tauri-drag-region>Lock your to-dos?</h1>
+      <h1 data-tauri-drag-region>Encrypt your to-dos?</h1>
       <p data-tauri-drag-region>One question before we start.</p>
     {:else}
       <h1 data-tauri-drag-region>This is Spark</h1>
@@ -82,8 +88,20 @@
     </li>
     <li>
       <span class="w-ico"><span class="help-q demo" aria-hidden="true">?</span></span>
-      <p>For everything else, click the <b>?</b> and then the thing you need help with.</p>
+      <p><b>Help for anything.</b> Click the yellow <b>?</b> at the top of Spark or TinkerBell, then the thing you need. Help opens right on it. Help also replays this tour.</p>
     </li>
+    {#if replay && lock}
+      <li>
+        <span class="w-ico">
+          <svg viewBox="0 0 12 12" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="5.4" width="7.6" height="5.2" rx="1"/><path d="M3.9 5.4V3.9a2.1 2.1 0 0 1 4.2 0v1.5"/></svg>
+        </span>
+        {#if lock === "off"}
+          <p><b>Encryption is off.</b> Settings, Database turns it on with your Windows login or a password.</p>
+        {:else}
+          <p><b>Encrypted</b> with your {lock === "windows" ? "Windows login" : "password"}. Settings, Database changes it.</p>
+        {/if}
+      </li>
+    {/if}
   </ul>
 
   <footer class="w-foot">

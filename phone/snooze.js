@@ -1,5 +1,5 @@
 // Snooze times, date helpers and the plain-words due label. One module for the laptop UI and
-// Pocket Spark (types: snooze.d.ts; tests: tools/snooze.test.mjs). Local time, unix seconds.
+// TinkerBell Pocket (types: snooze.d.ts; tests: tools/snooze.test.mjs). Local time, unix seconds.
 // Every timed choice lands on a working day (Mon-Fri). Holidays are not skipped here; the
 // detail panel only hints (core `holidays`).
 

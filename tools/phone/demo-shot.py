@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Marketing shot of the phone page (Pocket Spark) with Avengers demo data. Usage: python3 -I tools/phone/demo-shot.py [OUT_PNG] (default /tmp/out/tinkerbell-phone.png)."""
+"""Marketing shot of the phone page (TinkerBell Pocket) with Avengers demo data. Usage: python3 -I tools/phone/demo-shot.py [OUT_PNG] (default /tmp/out/tinkerbell-phone.png)."""
 import functools, http.server, json, os, sys, threading, time
 from playwright.sync_api import sync_playwright
 OUT=sys.argv[1] if len(sys.argv)>1 else "/tmp/out/tinkerbell-phone.png"

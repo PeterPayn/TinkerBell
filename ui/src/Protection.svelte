@@ -94,7 +94,7 @@
     {#if info.protection === "off"}
       <p class="d-note">
         {first
-          ? "Encrypt your to-dos so nobody can read the file without your Windows login or a password. You can switch it on or off later in Settings, Database, in both directions."
+          ? "Encryption locks the database file: without your Windows login or a password, nobody can read it. You can switch it on or off later in Settings, Database."
           : "The database file is readable by anyone who gets it. Turn protection on to encrypt it."}
       </p>
       {#if form === "enable-password"}
