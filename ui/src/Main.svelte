@@ -2,7 +2,7 @@
   import { fly, fade, slide } from "svelte/transition";
   import { captureCard } from "../../phone/motion.js";
   import { ms, rowOut } from "./lib/motion";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { playRows, resetRows, type Fx } from "./lib/rowfx";
   import { fitChips } from "./lib/fitchips";
@@ -127,6 +127,23 @@
   let captureTop: number[] = [];
   // Rows shown on top only because they were pinned (not part of the list itself).
   let pinned = $state<number[]>([]);
+  // Entries pinned by `show` (opened from Today, Spark, Undo). They leave again once the selection moves on.
+  const forced = new Set<number>();
+  let lastSel: number | null = null;
+  $effect(() => {
+    const now = selected;
+    const prev = lastSel;
+    lastSel = now;
+    if (prev === null || prev === now || !forced.has(prev)) return;
+    forced.delete(prev);
+    captureTop = captureTop.filter((x) => x !== prev);
+    // The row fades out and the rows below glide up (the list's own transitions); no reload needed.
+    untrack(() => {
+      if (!pinned.includes(prev)) return;
+      pinned = pinned.filter((x) => x !== prev);
+      rows = rows.filter((r) => r.id !== prev);
+    });
+  });
   let captureContext = "";
   const context = () => JSON.stringify([list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters]);
   async function load() {
@@ -823,6 +840,7 @@
     if (!rows.some((r) => r.id === id)) {
       captureTop = [id, ...captureTop.filter((x) => x !== id)];
       captureContext = context();
+      forced.add(id);
       await load();
     }
     const r = rows.find((x) => x.id === id);
