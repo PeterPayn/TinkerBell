@@ -22,4 +22,4 @@ App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor 
 
 ## Not covered
 
-iPhone: not covered (no hosting). Icons come from `phone/icon-512.png`; a new icon means regenerating the launcher images in `android-app/android/app/src/main/res/mipmap-*`.
+iPhone: not covered (no hosting). Icons and splash screens come from `tools/logo/build.py` (`docs/recipes/logo-update.md`).
