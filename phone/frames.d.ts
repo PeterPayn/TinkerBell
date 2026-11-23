@@ -11,7 +11,7 @@ export function encodeOutbox(outbox: Outbox, dataChars?: number): Promise<{ batc
 export function parseFrame(text: string): { batch: string; n: number; count: number; data: string } | null;
 export type CollectResult =
   | { status: "ignored" | "progress" | "error"; got: number; count: number }
-  | { status: "done"; got: number; count: number; batch: string; lines: PhoneLine[]; tasks?: PhoneTask[]; done: number[]; changes: PhoneChange[]; outbox?: Outbox; exe?: string | null; app?: string };
+  | { status: "done"; got: number; count: number; batch: string; lines: PhoneLine[]; tasks?: PhoneTask[]; done: number[]; changes: PhoneChange[]; outbox?: Outbox; stamp?: string | null; held?: [number, number][]; exe?: string | null; app?: string };
 export class FrameCollector {
   constructor(heads?: string[]);
   reset(): void;

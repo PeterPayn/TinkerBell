@@ -1,6 +1,6 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./snooze.js";
 import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard } from "./motion.js";
@@ -101,7 +101,8 @@ function normEntry(e) {
   const base = b
     ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text, note: b.note ?? "" }
     : { ...cur, note: "" };
-  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0 };
+  // timing: when the follow-up or snooze last changed (older saves: the change time).
+  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0, timing: e.timing ?? e.mod ?? 0 };
 }
 
 function persist() {
@@ -262,9 +263,18 @@ function dueWhen(text) {
 }
 
 function allItems() {
-  const own = [...state.lines].reverse().map((l) => ({ kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when: dueWhen(l.text) }));
-  // The time shown is the follow-up date, else the snooze time (same as the laptop list).
-  const lap = state.laptop.entries.map((e) => ({ kind: "laptop", id: String(e.id), text: e.text, when: e.due || e.snooze || null, done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important }));
+  const now = Math.floor(Date.now() / 1000);
+  const todayEnd = Math.floor(endOfToday() / 1000);
+  const own = [...state.lines].reverse().map((l) => {
+    const when = dueWhen(l.text);
+    return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd };
+  });
+  // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
+  // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
+  const lap = state.laptop.entries.map((e) => {
+    const parts = { due: e.due || null, snooze: e.snooze || null, timing: e.timing || 0 };
+    return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important };
+  });
   return [...own, ...lap];
 }
 
@@ -282,7 +292,7 @@ function passes(it) {
   if (filter.source === "phone" && it.kind !== "own") return false;
   if (filter.source === "laptop" && it.kind !== "laptop") return false;
   if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
-  if (filter.due && !(it.when && it.when * 1000 <= endOfToday())) return false;
+  if (filter.due && !it.today) return false;
   return true;
 }
 
@@ -544,6 +554,8 @@ function dropLaptop(id) {
 function change(e, prop, value) {
   e[prop] = value;
   e.at = Date.now();
+  // A snooze change settles a snooze that ran out (same rule as the laptop's timing_at).
+  if (prop === "snooze") e.timing = Math.floor(e.at / 1000);
   persist();
   render();
   els.actSheet.hidden = true;
@@ -1326,7 +1338,8 @@ function applyOutbox(o) {
       if (base.note) state.notes["laptop:" + e.id] = base.note;
       else delete state.notes["laptop:" + e.id];
     }
-    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0 };
+    const timing = Math.max(e.timing ?? e.modified ?? 0, was?.timing || 0);
+    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0, timing };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));

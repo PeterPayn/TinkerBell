@@ -21,6 +21,8 @@ export interface Entry {
   source: string;
   created_at: number;
   modified_at: number;
+  /** When the follow-up or snooze last changed (settles a run-out snooze). */
+  timing_at: number;
   closed_at: number | null;
   deleted_at: number | null;
 }
