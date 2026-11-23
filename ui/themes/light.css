@@ -298,13 +298,14 @@
 }
 :root[data-theme="light"] :is(.help-q, .help-q.on) { color: #302B25; }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px #785A00; }
-/* Frame the existing fairy artwork on paper. Dark mode retains the full asset. */
-:root[data-theme="light"] .theme-mark { position: relative; display: inline-block; flex: none; overflow: hidden; border: 1px solid #302B25; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; }
+:root[data-theme="light"] .theme-mark { position: relative; display: inline-block; flex: none; box-sizing: border-box; }
 :root[data-theme="light"] .theme-mark.mark-24 { width: 24px; height: 24px; }
 :root[data-theme="light"] .theme-mark.mark-38 { width: 38px; height: 38px; }
 :root[data-theme="light"] .theme-mark.mark-64 { width: 64px; height: 64px; }
 :root[data-theme="light"] .theme-mark.mark-84 { width: 84px; height: 84px; }
-:root[data-theme="light"] .theme-mark > img { position: absolute; left: 50%; top: 50%; width: 137.5%; height: 137.5%; max-width: none; transform: translate(-50%, -50%); border-radius: 0; box-shadow: none; }
+/* Same fairy size as Dark: the image keeps its full size, the gold ring is clipped away and a thin line drawn at the cream disc's edge. */
+:root[data-theme="light"] .theme-mark > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; box-shadow: none; clip-path: circle(36.4% at 50% 50%); }
+:root[data-theme="light"] .theme-mark::after { content: ""; position: absolute; inset: 13.6%; border: 1px solid #302B25; border-radius: 50%; pointer-events: none; }
 :root[data-theme="light"] :is(.tb-btn, .list) { border-radius: 0; }
 
 /* Offline update nudge: a small dot on the About button (no layout shift), the note in About. */

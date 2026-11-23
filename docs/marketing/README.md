@@ -7,8 +7,9 @@ Current Dark and Paper & Vermilion Light screenshots, captured from the real UI 
 | Spark capture | [PNG](tinkerbell-spark.png) | [PNG](tinkerbell-spark-light.png) |
 | TinkerBell and Today | [PNG](tinkerbell-main.png) | [PNG](tinkerbell-main-light.png) |
 | TinkerBell Pocket | [PNG](tinkerbell-phone.png) | [PNG](tinkerbell-phone-light.png) |
-| PC welcome: encryption question | [PNG](tinkerbell-onboarding-encrypt.png) | [PNG](tinkerbell-onboarding-encrypt-light.png) |
-| PC welcome tour (replay) | [PNG](tinkerbell-onboarding-tour.png) | [PNG](tinkerbell-onboarding-tour-light.png) |
+| PC welcome tour (first start) | [PNG](tinkerbell-onboarding-tour.png) | [PNG](tinkerbell-onboarding-tour-light.png) |
+| PC welcome: optional encryption | [PNG](tinkerbell-onboarding-encrypt.png) | [PNG](tinkerbell-onboarding-encrypt-light.png) |
+| PC welcome tour (replay from Help) | [PNG](tinkerbell-onboarding-replay.png) | [PNG](tinkerbell-onboarding-replay-light.png) |
 | Phone tour: welcome | [PNG](tinkerbell-phone-onboarding-welcome.png) | [PNG](tinkerbell-phone-onboarding-welcome-light.png) |
 | Phone tour: first coach mark | [PNG](tinkerbell-phone-onboarding-capture.png) | [PNG](tinkerbell-phone-onboarding-capture-light.png) |
 | Workday desktop scene | [PNG](tinkerbell-desktop.png) | [PNG](tinkerbell-desktop-light.png) |

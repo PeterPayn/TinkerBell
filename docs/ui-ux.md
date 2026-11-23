@@ -156,10 +156,11 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - After turning on, the recovery key is shown once in large type with Copy and an "I saved the recovery key" check; Done stays disabled until it is ticked. Done then deletes old unprotected backups.
 - A locked start shows one small unlock window: password field, "Forgot password?" switches to the recovery key. Nothing else (Spark, tray, hotkey) exists until it is unlocked. Closing it ends the app.
 - Passwords need 8 characters or more and are typed twice when set.
-- First start on a new, empty database: the Welcome popup asks once, before the Spark intro, under the heading "Encrypt your to-dos?": Windows login (Windows only), password, or "Not now" (highlighted). The text says what encryption does and that Settings, Database switches it later. Existing databases get no prompt.
+- First start on a new, empty database: after the intro (its button reads Next), the Welcome popup asks once "Encrypt your to-dos?". The text says encryption is optional, with a password or linked to the Windows login, and that Settings, Database changes it any time. Three large buttons, stacked: "Link to my Windows login" (Windows only), "Use a password…", "Not now" (highlighted). Existing databases get no prompt.
 
 ## Welcome tour and replay (owner rule, 2026-11-23)
 
+- Light theme: the fairy mark has the same fairy size as Dark everywhere (the gold ring is clipped, a thin line drawn at the disc's edge).
 - PC: the Welcome popup introduces TinkerBell and her capture companion Spark (the user may not know either name). The intro lists the hotkey (Spark opens on top of everything), Enter and Esc as keys, the eye (spy mode: every window can hide from screenshots and screen sharing), the TinkerBell and Spark buttons that switch between to-do manager and capture window, and help mode (the yellow ?, then the thing; Help opens on it).
 - Help has "Show the welcome tour again" next to its filter box. The replay is the same popup without the encryption question; one line says whether the database is encrypted (Windows login or password) and that Settings, Database changes it. No decision is asked.
 - Phone (TinkerBell Pocket): a coach-mark tour over the real controls on the first start of an empty install (welcome, entry line, tags for new lines, swipe, Send/Get from PC, menu). Skip ends it. Help, "Show the welcome tour again", replays it.
