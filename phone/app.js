@@ -385,7 +385,7 @@ function render() {
       box.textContent = it.done ? "✓" : "";
       const text = document.createElement("span");
       text.className = "text";
-      // Important: a big "!" between the box and the text; the slot stays on every row so the texts line up.
+      // Important: a big "!" between the box and the text, in the gap the row already has (no width of its own).
       const imp = document.createElement("span");
       imp.className = "imp" + (it.important ? " on" : "");
       imp.textContent = it.important ? "!" : "";

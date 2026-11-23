@@ -926,16 +926,15 @@
     bar.setPointerCapture(e.pointerId);
     splitting = true;
     const move = (ev: PointerEvent) => setDetailW(startW - (ev.clientX - startX));
+    // Fires after pointerup and pointercancel, and also when the divider goes away mid-drag, so the drag always ends.
     const up = () => {
       splitting = false;
       bar.removeEventListener("pointermove", move);
-      bar.removeEventListener("pointerup", up);
-      bar.removeEventListener("pointercancel", up);
+      bar.removeEventListener("lostpointercapture", up);
       saveDetailW();
     };
     bar.addEventListener("pointermove", move);
-    bar.addEventListener("pointerup", up);
-    bar.addEventListener("pointercancel", up);
+    bar.addEventListener("lostpointercapture", up);
   }
   function splitKey(e: KeyboardEvent) {
     const w = panelW();
@@ -1256,7 +1255,7 @@
               </span>
             {/if}
             <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
-            <span class="imp-mark" class:on={r.important} data-help="smart" title={r.important ? "Important" : undefined} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
+            <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
               {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}

@@ -56,7 +56,7 @@
           <li class="row">
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
-              <span class="imp-mark" class:on={r.important} title={r.important ? "Important" : undefined} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
+              <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
               <span class="text" class:blur={r.private}>{r.text}</span>
               <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
                 {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={tagColor.get(t) ?? undefined} class:plain={!tagColor.get(t)}>{t}</span>{/each}
