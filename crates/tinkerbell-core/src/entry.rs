@@ -60,6 +60,9 @@ pub struct Entry {
     pub modified_at: i64,
     pub closed_at: Option<i64>,
     pub deleted_at: Option<i64>,
+    /// When the follow-up date or the snooze last changed. Only this settles a
+    /// snooze that ran out; text, description or tag edits do not (owner decision 2026-11-23).
+    pub timing_at: i64,
 }
 
 /// Reads "field present" as `Some(..)`, so `null` means clear (`Some(None)`)
@@ -100,7 +103,7 @@ pub struct HistoryRow {
 }
 
 const COLS: &str = "id, text, description, status, handed_to, follow_up_at, private, inbox, \
-    snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at, important";
+    snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at, important, timing_at";
 
 pub(crate) fn map_entry(r: &Row) -> rusqlite::Result<Entry> {
     Ok(Entry {
@@ -120,6 +123,7 @@ pub(crate) fn map_entry(r: &Row) -> rusqlite::Result<Entry> {
         closed_at: r.get(13)?,
         deleted_at: r.get(14)?,
         important: r.get(15)?,
+        timing_at: r.get(16)?,
     })
 }
 
@@ -171,7 +175,7 @@ impl Db {
         let now = self.now();
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
-            "INSERT INTO entry (text, source, created_at, modified_at) VALUES (?1, ?2, ?3, ?3)",
+            "INSERT INTO entry (text, source, created_at, modified_at, timing_at) VALUES (?1, ?2, ?3, ?3, ?3)",
             params![text, source, now],
         )?;
         let id = tx.last_insert_rowid();
@@ -245,6 +249,10 @@ impl Db {
     pub fn update_entry(&self, id: i64, patch: &EntryPatch) -> Result<Entry> {
         self.writable()?;
         let cur = self.get_entry(id)?;
+        // A change to the follow-up or the snooze moves `timing_at`.
+        let timing = patch.follow_up_at.is_some_and(|v| v != cur.follow_up_at)
+            || patch.snooze_until.is_some_and(|v| v != cur.snooze_until)
+            || patch.snooze_never.is_some_and(|v| v != cur.snooze_never);
         let tx = self.conn.unchecked_transaction()?;
         let mut changed = false;
         // Field names are literals below, never user input.
@@ -307,6 +315,12 @@ impl Db {
         }
         if changed {
             self.touch(id)?;
+        }
+        if timing {
+            self.conn.execute(
+                "UPDATE entry SET timing_at = ?1 WHERE id = ?2",
+                params![self.now(), id],
+            )?;
         }
         tx.commit()?;
         self.get_entry(id)

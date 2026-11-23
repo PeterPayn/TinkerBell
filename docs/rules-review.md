@@ -91,3 +91,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-21 | Protection: optional, recovery key (not a master password), Windows login or password, 8+ characters, 1 s wait after a wrong try, no lockout | ui-ux.md, requirements.md | Unconfirmed |
 
 | 2026-11-22 | Typed tags immediately selected; selected chips outrank popular suggestions; chip tiles glide; new captures collect tags and settle first; normal sorting resumes on returning to the list, with animated row movement in all apps | ui-ux.md | Unconfirmed |
+| 2026-11-23 | Same feature, same result: similar features give similar results; briefing, snooze and Today rules are exactly the same on laptop and phone (one shared rule). | `docs/requirements.md` §2 | Unconfirmed |

@@ -120,8 +120,8 @@ impl Db {
             if until > now {
                 return None;
             }
-            // Touching the entry after the snooze ended settles it.
-            ended = e.modified_at < until;
+            // Changing the follow-up or snooze after the snooze ended settles it (owner decision 2026-11-23).
+            ended = e.timing_at < until;
         }
         if e.follow_up_at.is_some_and(|f| f <= now) {
             return Some(Reason::FollowUp);
@@ -220,8 +220,8 @@ impl Db {
 
     /// "Today" (owner decision 2026-11-23): the entry needs the user today. Open
     /// entries whose follow-up is due by the end of today, or snoozed until
-    /// later today, or whose snooze ran out and that were not touched since
-    /// (touching settles it, as in `review_reason`). Snoozed to a later day: not today.
+    /// later today, or whose snooze ran out with no follow-up or snooze change since
+    /// (`timing_at`, as in `review_reason`). Snoozed to a later day: not today.
     pub(crate) fn in_today(&self, e: &Entry, today_end: i64) -> bool {
         if e.deleted_at.is_some() || e.status.is_closed() || e.snooze_never {
             return false;
@@ -230,7 +230,7 @@ impl Db {
             if s > today_end {
                 return false;
             }
-            if s > self.now() || e.modified_at < s {
+            if s > self.now() || e.timing_at < s {
                 return true;
             }
         }
@@ -467,7 +467,7 @@ mod tests {
     }
 
     #[test]
-    fn snooze_hides_then_returns_once_unless_touched() {
+    fn snooze_hides_then_returns_until_its_timing_changes() {
         let (db, clock) = db();
         let id = mk(&db, "s", "t");
         db.update_entry(
@@ -482,12 +482,22 @@ mod tests {
         assert_eq!(db.review_count().unwrap(), 0);
         clock.store(T0 + 100, Ordering::SeqCst);
         assert_eq!(reasons(&db), [("s".into(), Reason::SnoozeEnded)]);
-        // Any touch after the snooze ended settles it (inbox still counts).
+        // Editing text, description or tags does not settle it (owner decision 2026-11-23).
         clock.store(T0 + 200, Ordering::SeqCst);
         db.update_entry(
             id,
             &EntryPatch {
                 description: Some("x".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(reasons(&db), [("s".into(), Reason::SnoozeEnded)]);
+        // A follow-up or snooze change after it ended settles it (inbox still counts).
+        db.update_entry(
+            id,
+            &EntryPatch {
+                follow_up_at: Some(Some(T0 + 10 * DAY)),
                 ..Default::default()
             },
         )
@@ -704,6 +714,7 @@ mod tests {
         );
         let ran_out = mk(&db, "ran out", "t");
         let settled = mk(&db, "settled", "t");
+        let edited = mk(&db, "edited", "t");
         let tomorrow = mk(&db, "tomorrow", "t");
         let far = mk(&db, "far", "t");
         let next_ed = mk(&db, "next-ed", "t");
@@ -723,13 +734,15 @@ mod tests {
                 ..Default::default()
             },
         );
-        set(
-            settled,
-            EntryPatch {
-                snooze_until: Some(Some(T0 - 100)),
-                ..Default::default()
-            },
-        );
+        for id in [settled, edited] {
+            set(
+                id,
+                EntryPatch {
+                    snooze_until: Some(Some(T0 - 100)),
+                    ..Default::default()
+                },
+            );
+        }
         // Overdue, but snoozed to a later day: leaves Today.
         set(
             tomorrow,
@@ -748,11 +761,18 @@ mod tests {
             },
         );
         clock.store(T0, Ordering::SeqCst);
-        // Touched after its snooze ended: settled.
+        // After the snooze ended: a text, description or tag edit does not settle it; a timing change does.
+        set(
+            edited,
+            EntryPatch {
+                description: Some("x".into()),
+                ..Default::default()
+            },
+        );
         set(
             settled,
             EntryPatch {
-                description: Some("x".into()),
+                follow_up_at: Some(Some(T0 + 30 * DAY)),
                 ..Default::default()
             },
         );
@@ -766,7 +786,7 @@ mod tests {
         let today = db.brief(today_end, w.soon_end).unwrap();
         assert_eq!(
             ids(&today.due),
-            ["later today", "next-ed", "overdue", "ran out"]
+            ["edited", "later today", "next-ed", "overdue", "ran out"]
         );
         // A snooze ending within the look-ahead shows as due soon; a later one nowhere.
         assert_eq!(ids(&today.soon), ["tomorrow"]);
@@ -775,7 +795,7 @@ mod tests {
         let brief = db
             .browse_brief(&w, "", Sort::Created, &[], &[], &[], &[])
             .unwrap();
-        assert_eq!(ids(&brief), ["overdue", "ran out"]);
+        assert_eq!(ids(&brief), ["edited", "overdue", "ran out"]);
     }
 
     #[test]

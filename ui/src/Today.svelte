@@ -55,7 +55,7 @@
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
               <span class="text" class:blur={r.private}>{r.text}</span>
-              <span class="meta"><span class="date">{dated ? day(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, modified: r.modified_at }, nowSecs)) : day(r.modified_at)}</span></span>
+              <span class="meta"><span class="date">{dated ? day(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs)) : day(r.modified_at)}</span></span>
             </button>
           </li>
         {/each}

@@ -100,7 +100,8 @@ function normEntry(e) {
   const base = b
     ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text, note: b.note ?? "" }
     : { ...cur, note: "" };
-  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0 };
+  // timing: when the follow-up or snooze last changed (older saves: the change time).
+  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0, timing: e.timing ?? e.mod ?? 0 };
 }
 
 function persist() {
@@ -246,9 +247,9 @@ function allItems() {
     return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd };
   });
   // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
-  // time, and "today" counts snoozes too. A touch on either side (laptop change time, phone change time) settles a run-out snooze.
+  // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
   const lap = state.laptop.entries.map((e) => {
-    const parts = { due: e.due || null, snooze: e.snooze || null, modified: Math.max(e.mod || 0, Math.floor((e.at || 0) / 1000)) };
+    const parts = { due: e.due || null, snooze: e.snooze || null, timing: e.timing || 0 };
     return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important };
   });
   return [...own, ...lap];
@@ -530,6 +531,8 @@ function dropLaptop(id) {
 function change(e, prop, value) {
   e[prop] = value;
   e.at = Date.now();
+  // A snooze change settles a snooze that ran out (same rule as the laptop's timing_at).
+  if (prop === "snooze") e.timing = Math.floor(e.at / 1000);
   persist();
   render();
   els.actSheet.hidden = true;
@@ -1311,7 +1314,8 @@ function applyOutbox(o) {
       if (base.note) state.notes["laptop:" + e.id] = base.note;
       else delete state.notes["laptop:" + e.id];
     }
-    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0 };
+    const timing = Math.max(e.timing ?? e.modified ?? 0, was?.timing || 0);
+    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0, timing };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
