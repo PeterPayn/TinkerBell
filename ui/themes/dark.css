@@ -848,3 +848,8 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 .capture-flight .act, .capture-flight .row-check { visibility: hidden; }
 .capture-reserved { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { :root { --tile-motion: 0ms; --capture-motion: 0ms; } }
+
+/* Offline update nudge: a small dot on the About button (no layout shift), the note in About. */
+.tb-btn.nudge { position: relative; }
+.tb-btn.nudge::after { content: ""; position: absolute; top: 4px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ab-nudge { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--accent); }

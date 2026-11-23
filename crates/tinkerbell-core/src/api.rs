@@ -382,6 +382,13 @@ struct WithTag {
 }
 
 #[derive(Deserialize)]
+struct PhoneExe {
+    exe: String,
+    #[serde(default)]
+    app: String,
+}
+
+#[derive(Deserialize)]
 struct HolidayArgs {
     date: String,
 }
@@ -727,6 +734,26 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "brief" => {
             let a: BriefRange = args(name, value)?;
             out(db.brief(a.today_end, a.soon_end)?)
+        }
+        "update_nudge" => {
+            let built = crate::update::build_day();
+            let show = match built {
+                Some(day) => db.update_nudge(crate::update::VERSION, day)?,
+                None => false,
+            };
+            out(json!({
+                "show": show,
+                "version": crate::update::VERSION,
+                "built": built.map(|d| crate::safety::civil_date(d * 86_400, 0)),
+            }))
+        }
+        "update_nudge_dismiss" => out(db.dismiss_update_nudge(crate::update::VERSION)?),
+        "phone_exe_hint" => {
+            let a: PhoneExe = args(name, value)?;
+            out(json!({
+                "tell": db.phone_exe_hint(crate::update::VERSION, &a.exe, &a.app)?,
+                "exe": a.exe,
+            }))
         }
         "brief_next" => out(db.brief_next(args::<Id>(name, value)?.id)?),
         "brief_due" => {

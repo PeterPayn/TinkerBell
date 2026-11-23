@@ -205,3 +205,14 @@ test("the list stamp and the held entries ride along in v6 and L3", async () => 
   assert.equal(o.outbox.stamp, "0123456789");
   assert.equal(o.outbox.tags.length, 1);
 });
+
+test("sync carries the newest PC version the phone knows; without it the field is null", async () => {
+  const lines = [{ id: "a1b2c3d4", text: "call Frank", created: 1_700_000_000_000, state: "open", at: 1_700_000_000_000, note: "" }];
+  const r = await run((await encodeSync(lines, [], undefined, null, { exe: "0.2.15", app: "0.2.16" })).frames);
+  assert.equal(r.status, "done");
+  assert.equal(r.exe, "0.2.15");
+  assert.equal(r.app, "0.2.16");
+  assert.equal(r.lines.length, 1);
+  const plain = await run((await encodeSync(lines, [])).frames);
+  assert.equal(plain.exe, null);
+});
