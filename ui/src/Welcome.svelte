@@ -3,9 +3,10 @@
   import { api } from "./lib/api";
   import logo from "./assets/tinkerbell-large.png";
   import bell from "./assets/tinkerbell.png";
+  import spark from "./assets/spark.png";
   import Protection from "./Protection.svelte";
 
-  // The first-start popup: what Spark is, in a few short lines and one button.
+  // The first-start popup: who TinkerBell and Spark are, in a few short lines and one button.
   // The hotkey is read from the database (through the shell status), never typed in here.
   let keys = $state(["Win", "Y"]);
   let leaving = $state(false);
@@ -58,8 +59,8 @@
       <h1 data-tauri-drag-region>Encrypt your to-dos?</h1>
       <p data-tauri-drag-region>One question before we start.</p>
     {:else}
-      <h1 data-tauri-drag-region>This is Spark</h1>
-      <p data-tauri-drag-region>It lives in your tray and catches every to-do.</p>
+      <h1 data-tauri-drag-region>This is TinkerBell</h1>
+      <p data-tauri-drag-region>and her capture companion Spark, who lives in your tray and catches every to-do.</p>
     {/if}
   </header>
 
@@ -70,21 +71,21 @@
   <ul class="w-list">
     <li>
       <span class="w-ico keys">{#each keys as key, i}{#if i}<i>+</i>{/if}<kbd>{key}</kbd>{/each}</span>
-      <p><b>Press it anywhere.</b> Spark opens and you can type away.</p>
+      <p><b>Press it anywhere.</b> Spark opens on top of everything and you can type away.</p>
     </li>
     <li>
-      <span class="w-ico"><kbd>Enter</kbd></span>
+      <span class="w-ico keys"><kbd>Enter</kbd><kbd>Esc</kbd></span>
       <p><b>Enter</b> saves the to-do. <b>Esc</b> takes you back to the window you came from.</p>
     </li>
     <li>
       <span class="w-ico">
         <svg viewBox="0 0 12 12" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
       </span>
-      <p><b>Always on top.</b> The eye is spy mode: it hides Spark from screenshots and screen sharing.</p>
+      <p><b>Spy mode.</b> The eye in each window hides it from screenshots and screen sharing.</p>
     </li>
     <li>
-      <span class="w-ico"><img src={bell} width="24" height="24" alt="" draggable="false" /></span>
-      <p>This button opens <b>TinkerBell</b>, where you manage your to-dos. There, the Spark button brings Spark back.</p>
+      <span class="w-ico"><img src={bell} width="24" height="24" alt="" draggable="false" /><img src={spark} width="24" height="24" alt="" draggable="false" /></span>
+      <p><b>Two windows.</b> These buttons switch between <b>TinkerBell</b>, your to-do manager, and <b>Spark</b>, the capture window.</p>
     </li>
     <li>
       <span class="w-ico"><span class="help-q demo" aria-hidden="true">?</span></span>

@@ -160,7 +160,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 
 ## Welcome tour and replay (owner rule, 2026-11-23)
 
-- PC: the Welcome popup's intro lists the hotkey, Enter and Esc, the eye, the TinkerBell button, and help mode (the yellow ?, then the thing; Help opens on it).
+- PC: the Welcome popup introduces TinkerBell and her capture companion Spark (the user may not know either name). The intro lists the hotkey (Spark opens on top of everything), Enter and Esc as keys, the eye (spy mode: every window can hide from screenshots and screen sharing), the TinkerBell and Spark buttons that switch between to-do manager and capture window, and help mode (the yellow ?, then the thing; Help opens on it).
 - Help has "Show the welcome tour again" next to its filter box. The replay is the same popup without the encryption question; one line says whether the database is encrypted (Windows login or password) and that Settings, Database changes it. No decision is asked.
 - Phone (TinkerBell Pocket): a coach-mark tour over the real controls on the first start of an empty install (welcome, entry line, tags for new lines, swipe, Send/Get from PC, menu). Skip ends it. Help, "Show the welcome tour again", replays it.
 - The phone app is called "TinkerBell Pocket" everywhere the user sees it. Package id and storage keys keep `pocketspark`.
