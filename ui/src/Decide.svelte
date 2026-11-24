@@ -111,7 +111,7 @@
   function all(which: "pc" | "phone" | "latest") {
     conflicts
       .filter((c) => !side[c.key])
-      .forEach((c, i) => pick(c.key, which === "latest" ? (c.phone_at > c.pc_at ? "phone" : "pc") : which, Math.min(i, 24) * 70));
+      .forEach((c, i) => pick(c.key, which === "latest" ? (c.phone_at > c.pc_at ? "phone" : "pc") : which, Math.min(i, 24) * fade * 0.35));
   }
 
   onMount(() => root?.querySelector<HTMLElement>(".dside")?.focus());
