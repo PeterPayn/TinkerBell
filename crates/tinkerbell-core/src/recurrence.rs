@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::browse::PRIVATE_PLACEHOLDER;
 use crate::db::{Db, DbError, Result};
-use crate::entry::EntryPatch;
 use crate::smart::{
     civil_from_days, days_from_civil, format_date, parse_date, weekday, weekday_of,
 };
@@ -269,8 +268,7 @@ impl Db {
     /// Makes the copies that are due on or before `today`. A schedule that
     /// missed several dates makes one copy, not one per date. Paused schedules
     /// make none. Safe to call often, and from both windows. Returns how many
-    /// copies were made. Not one transaction (entry creation has its own), so
-    /// the copy is made first: a crash in between could repeat a copy, never lose one.
+    /// copies were made. Each copy and its schedule advance commit together.
     pub fn run_recurrences(&self, today: &str) -> Result<usize> {
         self.writable()?;
         let today_days = parse_date(today).ok_or(DbError::BadSchedule)?;
@@ -316,34 +314,41 @@ impl Db {
                 .iter()
                 .map(|p| p.id)
                 .collect();
-            let id = self.create_entry_tagged(
-                &e.text,
-                "recurring",
-                &tag_ids,
-                e.private,
-                false,
-                Some(self.now()),
+            let now = self.now();
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute(
+                "INSERT INTO entry (text, description, status, handed_to, follow_up_at,
+                 private, inbox, important, snooze_until, snooze_never, source,
+                 created_at, modified_at, timing_at, recurrence_id)
+                 VALUES (?1, ?2, 'open', NULL, ?3, ?4, 0, ?5, NULL, 0, 'recurring',
+                 ?3, ?3, ?3, ?6)",
+                params![e.text, e.description, now, e.private, e.important, s.id],
             )?;
-            for person_id in &person_ids {
-                self.attach_person(id, *person_id)?;
+            let id = tx.last_insert_rowid();
+            for tag_id in &tag_ids {
+                tx.execute(
+                    "INSERT INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)",
+                    params![id, tag_id],
+                )?;
+                tx.execute("UPDATE tag SET use_count = use_count + 1 WHERE id = ?1", [tag_id])?;
             }
-            self.update_entry(
-                id,
-                &EntryPatch {
-                    description: Some(e.description.clone()),
-                    inbox: Some(false),
-                    important: Some(e.important),
-                    ..EntryPatch::default()
-                },
+            for person_id in &person_ids {
+                tx.execute(
+                    "INSERT INTO entry_person (entry_id, person_id) VALUES (?1, ?2)",
+                    params![id, person_id],
+                )?;
+                tx.execute("UPDATE person SET use_count = use_count + 1 WHERE id = ?1", [person_id])?;
+            }
+            tx.execute(
+                "INSERT INTO history (entry_id, at, field, old, new)
+                 VALUES (?1, ?2, 'created', NULL, ?3)",
+                params![id, now, e.text],
             )?;
-            self.conn.execute(
-                "UPDATE entry SET recurrence_id = ?1 WHERE id = ?2",
-                params![s.id, id],
-            )?;
-            self.conn.execute(
+            tx.execute(
                 "UPDATE recurrence SET next_date = ?1 WHERE id = ?2",
                 params![format_date(s.rule.next_after(last)), s.id],
             )?;
+            tx.commit()?;
             made += 1;
         }
         Ok(made)

@@ -5,6 +5,11 @@
 // crates/tinkerbell-core/src/api.rs.
 
 export type Status = "open" | "waiting" | "done";
+export type BatchOperation =
+  | { kind: "status"; id: number; status: Status }
+  | { kind: "delete" | "restore"; id: number }
+  | { kind: "attach_tag" | "detach_tag"; id: number; tag_id: number }
+  | { kind: "attach_person" | "detach_person"; id: number; person_id: number };
 
 export interface Entry {
   id: number;
@@ -349,6 +354,11 @@ export const api = {
   listKeepOpen: () => call<boolean>("list_keep_open"),
   browse: (list: List, query = "", sort: Sort = "created", tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = [], brief?: BriefWindow) =>
     call<Row[]>("browse", { list, query, sort, tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds, brief }),
+  listCounts: (tagIds: number[] = [], personIds: number[] = [], tagFolderIds: number[] = [], personFolderIds: number[] = []) =>
+    call<Record<"all" | "inbox" | "open" | "waiting" | "done" | "deleted", number>>("list_counts",
+      { tag_ids: tagIds, person_ids: personIds, tag_folder_ids: tagFolderIds, person_folder_ids: personFolderIds }),
+  sidebarTags: (list: List) => call<{ items: TagNode[]; folders: FolderNode[] }>("sidebar_tags", { list }),
+  sidebarPeople: (list: List) => call<{ items: PersonCount[]; folders: FolderNode[] }>("sidebar_people", { list }),
   now: () => call<number>("now"),
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content, offset_secs: -new Date().getTimezoneOffset() * 60 }),
@@ -434,6 +444,7 @@ export const api = {
   row: (id: number) => call<Row>("row", { id }),
   updateEntry: (id: number, patch: EntryPatch) => call<Entry>("update_entry", { id, patch }),
   setStatus: (id: number, status: Status) => call<Entry>("set_status", { id, status }),
+  applyMany: (operations: BatchOperation[]) => call<BatchOperation[]>("apply_many", { operations }),
   handOff: (id: number, to: string, followUpAt: number | null) =>
     call<Entry>("hand_off", { id, to, follow_up_at: followUpAt }),
   takeBack: (id: number) => call<Entry>("take_back", { id }),

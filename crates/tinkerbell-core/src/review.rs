@@ -820,4 +820,26 @@ mod tests {
         assert_eq!(db.goto_take().unwrap().as_deref(), Some("entry:3"));
         assert_eq!(db.goto_take().unwrap(), None);
     }
+
+    #[test]
+    fn shared_today_vectors() {
+        let now = 1_800_000_000_i64;
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(move || now);
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tools/rules-cases.json")).unwrap();
+        for c in cases.as_array().unwrap() {
+            let id = db.create_entry(c["name"].as_str().unwrap(), "test").unwrap();
+            let offset = |v: &serde_json::Value| v.as_i64().map(|n| now + n);
+            db.conn.execute(
+                "UPDATE entry SET follow_up_at = ?1, snooze_until = ?2, timing_at = ?3,
+                 snooze_never = ?4 WHERE id = ?5",
+                rusqlite::params![offset(&c["due"]), offset(&c["snooze"]),
+                    offset(&c["timing"]), c["never"].as_bool().unwrap(), id],
+            ).unwrap();
+            let e = db.get_entry(id).unwrap();
+            assert_eq!(db.in_today(&e, now + 36_000), c["today"].as_bool().unwrap(),
+                "{}", c["name"]);
+        }
+    }
 }

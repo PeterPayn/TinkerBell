@@ -206,6 +206,18 @@ struct Browse {
     person_folder_ids: Vec<i64>,
 }
 
+#[derive(Deserialize, Default)]
+struct CountFilters {
+    #[serde(default)]
+    tag_ids: Vec<i64>,
+    #[serde(default)]
+    person_ids: Vec<i64>,
+    #[serde(default)]
+    tag_folder_ids: Vec<i64>,
+    #[serde(default)]
+    person_folder_ids: Vec<i64>,
+}
+
 #[derive(Deserialize)]
 struct TagColor {
     id: i64,
@@ -242,6 +254,11 @@ struct PhoneIds {
 #[derive(Deserialize)]
 struct EntryIds {
     ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+struct BatchArgs {
+    operations: Vec<crate::batch::BatchOperation>,
 }
 
 #[derive(Deserialize)]
@@ -507,6 +524,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: SetStatus = args(name, value)?;
             out(db.set_status(a.id, a.status)?)
         }
+        "apply_many" => {
+            let a: BatchArgs = args(name, value)?;
+            out(db.apply_many(&a.operations)?)
+        }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
         "set_recurrence" => {
             let a: SetRecurrence = args(name, value)?;
@@ -550,6 +571,18 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "recent_entries" => out(db.recent_entries(args::<Recent>(name, value)?.limit)?),
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
+        "list_counts" => {
+            let a: CountFilters = args(name, value)?;
+            out(db.list_counts(&a.tag_ids, &a.person_ids, &a.tag_folder_ids, &a.person_folder_ids)?)
+        }
+        "sidebar_tags" => {
+            let list = list_arg(name, value)?;
+            out(json!({ "items": db.tag_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Tag, list)? }))
+        }
+        "sidebar_people" => {
+            let list = list_arg(name, value)?;
+            out(json!({ "items": db.person_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Person, list)? }))
+        }
         "browse" => {
             let a: Browse = args(name, value)?;
             if let (List::Brief, Some(w)) = (a.list, a.brief.as_ref()) {

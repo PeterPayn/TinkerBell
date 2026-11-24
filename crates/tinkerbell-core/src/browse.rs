@@ -63,7 +63,58 @@ pub struct Row {
     pub persons: Vec<String>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct ListCounts {
+    pub all: usize,
+    pub inbox: usize,
+    pub open: usize,
+    pub waiting: usize,
+    pub done: usize,
+    pub deleted: usize,
+}
+
 impl Db {
+    /// Sidebar counts use one transport call and the same filter semantics as browse.
+    pub fn list_counts(
+        &self,
+        tag_ids: &[i64],
+        person_ids: &[i64],
+        tag_folder_ids: &[i64],
+        person_folder_ids: &[i64],
+    ) -> Result<ListCounts> {
+        let tag_groups: Vec<HashSet<i64>> = tag_folder_ids.iter()
+            .map(|&id| self.folder_member_ids(FolderKind::Tag, id)).collect::<Result<_>>()?;
+        let person_groups: Vec<HashSet<i64>> = person_folder_ids.iter()
+            .map(|&id| self.folder_member_ids(FolderKind::Person, id)).collect::<Result<_>>()?;
+        let tag_links: HashSet<(i64, i64)> = {
+            let mut q = self.conn.prepare("SELECT entry_id, tag_id FROM entry_tag")?;
+            let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<std::result::Result<_, _>>()?
+        };
+        let person_links: HashSet<(i64, i64)> = {
+            let mut q = self.conn.prepare("SELECT entry_id, person_id FROM entry_person")?;
+            let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<std::result::Result<_, _>>()?
+        };
+        let matches = |id| {
+            tag_ids.iter().all(|&tag| tag_links.contains(&(id, tag)))
+                && person_ids.iter().all(|&person| person_links.contains(&(id, person)))
+                && tag_groups.iter().all(|group| group.iter().any(|&tag| tag_links.contains(&(id, tag))))
+                && person_groups.iter().all(|group| group.iter().any(|&person| person_links.contains(&(id, person))))
+        };
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
+        let mut counts = ListCounts { all: 0, inbox: 0, open: 0, waiting: 0, done: 0, deleted: 0 };
+        for e in self.list_entries(None)?.into_iter().chain(self.deleted_entries()?) {
+            if !matches(e.id) { continue; }
+            if e.deleted_at.is_some() { counts.deleted += 1; continue; }
+            if self.in_list(List::All, &e, cutoff, false) { counts.all += 1; }
+            if self.in_list(List::Inbox, &e, cutoff, false) { counts.inbox += 1; }
+            if self.in_list(List::Open, &e, cutoff, false) { counts.open += 1; }
+            if self.in_list(List::Waiting, &e, cutoff, false) { counts.waiting += 1; }
+            if self.in_list(List::Done, &e, cutoff, false) { counts.done += 1; }
+        }
+        Ok(counts)
+    }
     /// One entry as a list row, whatever list it sits in (deleted included).
     /// The main window pins it on top when it is opened from outside the list.
     pub fn row(&self, id: i64) -> Result<Row> {
@@ -286,6 +337,58 @@ impl Db {
             rows.sort_by_key(|r| groups.get(&r.entry.id).copied());
         }
         Ok(rows)
+    }
+}
+
+#[cfg(test)]
+mod load_test {
+    use super::*;
+    use std::time::Instant;
+    use rusqlite::params;
+
+    #[test]
+    #[ignore = "run with cargo test -p tinkerbell-core -- --ignored bench"]
+    fn bench_10k_refresh() {
+        let db = Db::open_in_memory().unwrap();
+        let tag = db.create_tag("Benchmark").unwrap();
+        let person = db.create_person("Tester").unwrap();
+        let tx = db.conn.unchecked_transaction().unwrap();
+        for n in 0..10_000_i64 {
+            tx.execute(
+                "INSERT INTO entry (text, source, created_at, modified_at, timing_at,
+                 status, closed_at, deleted_at, follow_up_at)
+                 VALUES (?1, 'benchmark', ?2, ?2, ?2, ?3, ?4, ?5, ?6)",
+                params![format!("Task {n}"), 1_800_000_000 - n,
+                    if n % 7 == 0 { "done" } else if n % 5 == 0 { "waiting" } else { "open" },
+                    (n % 7 == 0).then_some(1_800_000_000 - n),
+                    (n % 19 == 0).then_some(1_800_000_000 - n),
+                    (n % 3 == 0).then_some(1_800_000_000 + n)],
+            ).unwrap();
+            let id = tx.last_insert_rowid();
+            if n % 2 == 0 {
+                tx.execute("INSERT INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)", params![id, tag]).unwrap();
+            }
+            if n % 3 == 0 {
+                tx.execute("INSERT INTO entry_person (entry_id, person_id) VALUES (?1, ?2)", params![id, person]).unwrap();
+            }
+        }
+        tx.commit().unwrap();
+        let start = Instant::now();
+        let rows = db.browse_filtered(List::Open, "", Sort::Created, &[], &[], &[], &[]).unwrap();
+        let list = start.elapsed();
+        let start = Instant::now();
+        let counts = db.list_counts(&[], &[], &[], &[]).unwrap();
+        let count = start.elapsed();
+        let start = Instant::now();
+        let tags = db.tag_counts_for(List::Open).unwrap();
+        let people = db.person_counts_for(List::Open).unwrap();
+        let folders = db.folder_nodes(FolderKind::Tag, List::Open).unwrap();
+        let sidebar = start.elapsed();
+        let start = Instant::now();
+        let brief = db.brief(1_800_000_000 + 36_000, 1_800_000_000 + 3 * 86_400).unwrap();
+        let brief_time = start.elapsed();
+        eprintln!("10k: list={list:?} counts={count:?} sidebar={sidebar:?} brief={brief_time:?}; rows={} all={} tags={} people={} folders={} brief={}",
+            rows.len(), counts.all, tags.len(), people.len(), folders.len(), brief.due.len() + brief.soon.len() + brief.untouched.len());
     }
 }
 
