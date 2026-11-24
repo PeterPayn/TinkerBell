@@ -51,6 +51,9 @@ pub enum DbError {
     },
     #[error("the database is read-only: update TinkerBell")]
     ReadOnly,
+    /// A stand-in database after a failed reopen: reads work, every write fails with this text.
+    #[error("{0}")]
+    StandIn(String),
     #[error("the text is empty")]
     EmptyText,
     #[error("not found")]
@@ -100,6 +103,8 @@ pub struct Db {
     local_offset: std::cell::Cell<i32>,
     /// Key of an encrypted database (V2); copies made by `backup_to` use it too.
     key: Option<crate::crypt::Key>,
+    /// Set on a stand-in database (see `Db::stand_in`): the text every write fails with.
+    stand_in: Option<String>,
 }
 
 fn system_now() -> i64 {
@@ -207,6 +212,7 @@ impl Db {
                     rules: Default::default(),
                     local_offset: Default::default(),
                     key: key.cloned(),
+                    stand_in: None,
                 });
             }
             if version > 0 && version < SCHEMA_VERSION {
@@ -225,6 +231,7 @@ impl Db {
             rules: Default::default(),
             local_offset: Default::default(),
             key: key.cloned(),
+            stand_in: None,
         };
         // N7: default colors for top-level tags that have none (own colors stay).
         db.assign_missing_colors()?;
@@ -250,7 +257,38 @@ impl Db {
             rules: Default::default(),
             local_offset: Default::default(),
             key: None,
+            stand_in: None,
         })
+    }
+
+    /// Read-only empty database that stands in when a reopen failed. Writes fail with `note`.
+    pub fn stand_in(note: &str) -> Result<Db> {
+        let mut db = Db::open_in_memory()?;
+        db.read_only = true;
+        db.stand_in = Some(note.to_string());
+        Ok(db)
+    }
+
+    /// The standing note of a stand-in database, `None` for a real one.
+    pub fn stand_in_note(&self) -> Option<&str> {
+        self.stand_in.as_deref()
+    }
+
+    /// Random ID of this database (UUID v4, `meta` key `db_id`), made on first call. A copied file shares it.
+    /// A read-only database without an ID gets none (`None`).
+    pub fn database_id(&self) -> Result<Option<String>> {
+        if self.stand_in.is_some() {
+            return Ok(None);
+        }
+        if let Some(id) = self.meta_get("db_id")? {
+            return Ok(Some(id));
+        }
+        if self.read_only {
+            return Ok(None);
+        }
+        let id = new_uuid_v4();
+        self.meta_set("db_id", &id)?;
+        Ok(Some(id))
     }
 
     /// Replace the clock (tests, and the dev server's fixed time).
@@ -316,12 +354,32 @@ impl Db {
 
     /// Every write goes through this check.
     pub(crate) fn writable(&self) -> Result<()> {
-        if self.read_only {
+        if let Some(note) = &self.stand_in {
+            Err(DbError::StandIn(note.clone()))
+        } else if self.read_only {
             Err(DbError::ReadOnly)
         } else {
             Ok(())
         }
     }
+}
+
+/// 36-character UUID v4 from the OS random source.
+fn new_uuid_v4() -> String {
+    use chacha20poly1305::aead::{OsRng, rand_core::RngCore};
+    let mut b = [0u8; 16];
+    OsRng.fill_bytes(&mut b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..]
+    )
 }
 
 fn backup_before_upgrade(path: &Path, from: i64) -> Result<()> {
@@ -343,5 +401,31 @@ mod tests {
         backup_before_upgrade(&path, 3).unwrap();
         let copy = dir.path().join("backups").join("pre-upgrade-v3.db");
         assert_eq!(std::fs::read(copy).unwrap(), b"old data");
+    }
+
+    #[test]
+    fn database_id_is_made_once_and_survives_reopening() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.db");
+        let id = Db::open(&path).unwrap().database_id().unwrap().unwrap();
+        assert_eq!(id.len(), 36);
+        assert_eq!(&id[14..15], "4");
+        assert_eq!(Db::open(&path).unwrap().database_id().unwrap().unwrap(), id);
+        let other = Db::open_in_memory()
+            .unwrap()
+            .database_id()
+            .unwrap()
+            .unwrap();
+        assert_ne!(other, id);
+    }
+
+    #[test]
+    fn stand_in_reads_but_every_write_fails_with_its_note() {
+        let db = Db::stand_in("Restart TinkerBell.").unwrap();
+        assert!(db.is_read_only());
+        assert_eq!(db.stand_in_note(), Some("Restart TinkerBell."));
+        assert_eq!(db.database_id().unwrap(), None);
+        let err = db.meta_set("k", "v").unwrap_err();
+        assert_eq!(err.to_string(), "Restart TinkerBell.");
     }
 }

@@ -46,6 +46,10 @@ pub struct SyncItem {
     /// When the phone changed it (unix seconds).
     pub at: i64,
     pub phone: Version,
+    /// The laptop `modified_at` the user saw in the Decide dialog. A decision for the phone only holds while the
+    /// task is still that version; if it changed meanwhile, it is a conflict again (optimistic concurrency control).
+    #[serde(default)]
+    pub pc_seen: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -160,7 +164,12 @@ impl Db {
             let take_phone = if !laptop_changed {
                 true
             } else {
-                match decisions.get(&it.key).map(String::as_str) {
+                let decision = decisions.get(&it.key).map(String::as_str);
+                let decision = match decision {
+                    Some("phone") if it.pc_seen.is_some_and(|seen| seen != modified) => None,
+                    other => other,
+                };
+                match decision {
                     Some("phone") => true,
                     Some("pc") => {
                         out.kept_pc += 1;
@@ -264,6 +273,7 @@ mod tests {
             base,
             at,
             phone,
+            pc_seen: None,
         }
     }
 
@@ -426,6 +436,7 @@ mod tests {
             base: 0,
             at: 1_200,
             phone: v(text, state),
+            pc_seen: None,
         };
         // Laptop untouched since the import: the phone's drop wins.
         let o = db
@@ -461,5 +472,46 @@ mod tests {
             )
             .unwrap();
         assert_eq!(o.gone, 2);
+    }
+
+    #[test]
+    fn a_decision_for_the_phone_holds_only_while_the_laptop_task_is_unchanged() {
+        let mut db = db_at(1_000);
+        let id = db.create_entry("send invoice", "spark").unwrap();
+        let base = db.get_entry(id).unwrap().modified_at;
+        db.set_clock(|| 2_000);
+        db.update_entry(
+            id,
+            &EntryPatch {
+                text: Some("send invoice today".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let mut it = item(id, base, 1_500, v("send the invoice", "open"));
+        it.pc_seen = Some(2_000); // what the dialog showed
+        let mut d = none();
+        d.insert("e:1".to_string(), "phone".to_string());
+        // The laptop task changes again while the dialog is open: the decision no longer holds.
+        db.set_clock(|| 3_000);
+        db.update_entry(
+            id,
+            &EntryPatch {
+                text: Some("send invoice today, with the PDF".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let o = db.phone_sync(std::slice::from_ref(&it), &d, false).unwrap();
+        assert_eq!((o.applied, o.conflicts.len()), (0, 1));
+        assert_eq!(o.conflicts[0].pc_at, 3_000);
+        assert_eq!(
+            db.get_entry(id).unwrap().text,
+            "send invoice today, with the PDF"
+        );
+        // Decided against what is there now: it goes through.
+        it.pc_seen = Some(3_000);
+        let o = db.phone_sync(std::slice::from_ref(&it), &d, false).unwrap();
+        assert_eq!(o.applied, 1);
     }
 }

@@ -62,7 +62,7 @@
         <p class="d-note">
           {info.default ? "This is the standard place, next to the exe." : "Chosen by you. The exe remembers it."}
           {#if info.synced}<span class="db-warn"> Careful: this folder is synced by {info.synced}. Sync can damage a database file. A local folder is safer.</span>{/if}
-          {#if info.read_only}<strong class="db-warn"> Read-only: this file is newer than this TinkerBell. Please update.</strong>{/if}
+          {#if info.stand_in}<strong class="db-warn"> {info.stand_in}</strong>{:else if info.read_only}<strong class="db-warn"> Read-only: this file is newer than this TinkerBell. Please update.</strong>{/if}
         </p>
       {/if}
       <div class="db-actions">

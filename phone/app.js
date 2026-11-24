@@ -75,6 +75,7 @@ function load() {
       tags: Array.isArray(l?.tags) ? l.tags : [],
       persons: Array.isArray(l?.persons) ? l.persons : [],
       entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
+      dbId: typeof l?.dbId === "string" ? l.dbId : null,
     };
     // A closed line the laptop has confirmed is tidied away after 3 days.
     const lines = (Array.isArray(o?.lines) ? o.lines : []).filter((l) => !((l.done || l.drop) && l.synced !== undefined && (l.at || l.created) <= l.synced && now - (l.at || l.created) > DROP_KEEP_MS));
@@ -1272,7 +1273,7 @@ async function openSheet() {
     lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
     tasks,
     undefined,
-    { stamp: state.laptop.stamp, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })) },
+    { stamp: state.laptop.stamp, dbId: state.laptop.dbId || null, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })) },
     { exe: state.knownExe, app: appVersion },
   );
   const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
@@ -1442,6 +1443,7 @@ function applyOutbox(o) {
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
   state.laptop.stamp = o.stamp || null;
+  state.laptop.dbId = o.dbId || null;
   state.laptop.tags = o.tags;
   state.laptop.persons = o.persons;
   state.laptop.entries = [...incoming, ...state.laptop.entries.filter((e) => !ids.has(e.id))];
