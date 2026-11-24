@@ -131,7 +131,7 @@
           <button type="button" data-st="open">Open</button>
           <button type="button" data-st="waiting">Waiting</button>
           <button type="button" data-st="done">Done</button>
-          <button type="button" data-st="dropped">Dropped</button>
+          <button type="button" data-st="dropped">Deleted</button>
         </div>
         <div class="pair" id="fc-row1">
           <button id="fc-edit" type="button" class="wide secondary">Edit text</button>
@@ -162,20 +162,20 @@
       <h3>Tags for new lines</h3>
       <p>Tap the box at the bottom. A sheet opens above it with your tags, your people and a due day. Tap a tag to switch it on. It stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box shows how many are on. A tag you type counts for that line only. A finished #tag or +person gets a pill, the stored casing and a selected chip immediately. Selected chips take priority over popular unselected chips; tiles glide into their new positions. Important is for one line, Private stays on until you switch it off. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. All tags and All people open the full lists: type to filter, or to add a new one. New lines lift into a card, collect their tags and settle at the top while the existing rows glide down. Tap the list above to close the sheet and restore its normal ordering.</p>
       <h3>Open a task</h3>
-      <p>Tap a row. The task opens big. There you can mark it done, drop it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
+      <p>Tap a row. The task opens big. There you can mark it done, delete it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>
       <p>Swipe the row to the right, tap the box, or open the task and tap Mark done. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
-      <h3>Drop a task</h3>
-      <p>Swipe the row to the left. Dropped means you will not do it. The row goes grey, Undo is shown, and you find it under Dropped in the menu. Open it and tap the grey button to bring it back. A dropped PC task is closed on the PC with the next Send to PC. A dropped phone line is never sent.</p>
+      <h3>Delete a task</h3>
+      <p>Swipe the row to the left. The row goes grey, Undo is shown, and you find it under Deleted in the menu. Open it and tap the grey button to bring it back. A deleted PC task goes to Deleted on the PC with the next Send to PC, where it can be restored. A deleted phone line is never sent.</p>
       <p><button id="help-peek" type="button" class="link">Show the swipe hint</button></p>
-      <h3>Delete a phone line</h3>
-      <p>Open the line and tap Delete for good. Undo is shown. In Settings you can delete all dropped lines at once.</p>
+      <h3>Delete a phone line for good</h3>
+      <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
       <h3>Find things</h3>
       <p>The menu lists Open, Waiting, Done and All, and every tag. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Send to PC</h3>
-      <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo drop brings them back for 3 days.</p>
+      <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo send brings them back for 3 days.</p>
       <h3>Get from PC</h3>
       <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from PC and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone.</p>
       <h3>Description</h3>
@@ -233,7 +233,7 @@
       </div>
       <h3>Feel</h3>
       <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>
-      <label class="setting"><input id="st-vibrate" type="checkbox"><span>Vibrate on done and drop</span></label>
+      <label class="setting"><input id="st-vibrate" type="checkbox"><span>Vibrate on done and delete</span></label>
       <h3>Start</h3>
       <label class="setting col"><span>The app opens on</span>
         <select id="st-start">
@@ -245,7 +245,7 @@
       </label>
       <h3>Data</h3>
       <p id="st-dropped-info"></p>
-      <button id="st-clear-dropped" type="button" class="wide secondary danger">Delete dropped lines</button>
+      <button id="st-clear-dropped" type="button" class="wide secondary danger">Empty Deleted</button>
     </div>
   </div>
 

@@ -20,7 +20,7 @@ pub enum List {
     Inbox,
     Open,
     Waiting,
-    /// Done and dropped, closed within the last 30 days.
+    /// Done, closed within the last 30 days.
     Done,
     /// Everything that is not deleted.
     #[default]
@@ -39,7 +39,7 @@ pub enum Sort {
     Created,
     /// Last changed first.
     Modified,
-    /// Open, waiting, done, dropped.
+    /// Open, waiting, done.
     Status,
     /// First tag name, A to Z; untagged entries last.
     Tag,
@@ -98,7 +98,7 @@ impl Db {
             List::Open => entry.status == Status::Open,
             List::Waiting => entry.status == Status::Waiting,
             List::Done => entry.status.is_closed() && entry.closed_at.unwrap_or(0) >= cutoff,
-            // "All open": everything not done, dropped or deleted. Closed entries stay searchable.
+            // "All open": everything not done or deleted. Closed entries stay searchable.
             List::All => searching || !entry.status.is_closed(),
             List::Deleted => true,
             // Only `browse_brief` knows the day; without it the brief is empty.

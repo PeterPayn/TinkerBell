@@ -285,7 +285,7 @@ li::after {
 }
 li.swipe-right::after { content: "\2713  Done"; right: 100%; margin-right: 12px; color: var(--ok); opacity: .55; }
 li.swipe-right.swipe-ready::after { opacity: 1; }
-li.swipe-left::after { content: "Drop  \2715"; left: 100%; margin-left: 12px; color: var(--orange); opacity: .55; }
+li.swipe-left::after { content: "Delete  \2715"; left: 100%; margin-left: 12px; color: var(--orange); opacity: .55; }
 li.swipe-left.drop-ready::after { opacity: 1; }
 li.swipe-ready { background: var(--ok-bg); border-color: var(--ok); }
 li.drop-ready { background: var(--drop-bg); border-color: var(--orange); }

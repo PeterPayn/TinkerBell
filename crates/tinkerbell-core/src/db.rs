@@ -32,6 +32,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/016_from_phone_tag.sql"),
     include_str!("../migrations/017_saved_view.sql"),
     include_str!("../migrations/018_timing_at.sql"),
+    include_str!("../migrations/019_drop_removed_system_words.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -66,6 +67,10 @@ pub enum DbError {
     DuplicatePerson,
     #[error("a tag with this name already exists")]
     DuplicateTag,
+    /// A system word as a personal tag name (#45): `important`, `private`, `review`,
+    /// `inbox`, `due:…`, `every:…`.
+    #[error("{name} is a system tag. Use the {chip} chip.")]
+    ReservedName { name: String, chip: &'static str },
     #[error("this phone line was already imported")]
     AlreadyImported,
     #[error("a color looks like #1a2b3c")]

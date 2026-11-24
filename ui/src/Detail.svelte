@@ -338,7 +338,7 @@
 
       <span class="d-label" data-help="sort">Status</span>
       <div class="chips" data-help="sort" role="group" aria-label="Status">
-        {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"], ["dropped", "Dropped"]] as [st, label] (st)}
+        {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"]] as [st, label] (st)}
           <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && runUndo(`Entry set to ${label}.`, () => api.setStatus(id, st as Status))}>{label}</button>
         {/each}
       </div>

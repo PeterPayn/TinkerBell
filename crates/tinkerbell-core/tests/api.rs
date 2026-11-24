@@ -2,9 +2,13 @@ use serde_json::{Value, json};
 use tinkerbell_core::Db;
 use tinkerbell_core::api::{ApiError, dispatch};
 
+/// A new database without the seeded ToPhone tag (migration 019), so tag lists start empty.
 fn db() -> Db {
     let mut db = Db::open_in_memory().unwrap();
     db.set_clock(|| 1_000);
+    for t in db.list_tags().unwrap() {
+        db.delete_tag(t.id).unwrap();
+    }
     db
 }
 
@@ -540,6 +544,7 @@ fn chips_after_pinned_go_by_latest_use_then_by_count() {
         .unwrap()
         .iter()
         .map(|t| t["name"].as_str().unwrap())
+        .filter(|n| *n != "ToPhone") // seeded by migration 019, never used here
         .collect();
     assert_eq!(names, ["new-once", "mid", "old-busy", "unused"]);
 }

@@ -60,8 +60,8 @@ The exe finds its own folder at start and creates missing folders.
 ## 5. Data model
 
 - Tags and people carry a hand-made `position` (migration 007). Lists sort by it, then by name; a trigger puts new rows last; `reorder_tag` (over all tags) and `reorder_person` move a row before or after another.
-- `entry`: id, text, description, status (open/waiting/done/dropped), handed_to, follow_up_at, private, inbox, important (migration 006), snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
-- `tag`: id, name, color, pinned, use_count, deleted_at, position, hidden, folder_id. Unique name (any case) among live tags. No nesting (migration 013 dropped `parent_id`).
+- `entry`: id, text, description, status (open/waiting/done; `dropped` is no longer stored: migration 019 moved those entries to Deleted as done, and an old phone payload or CSV with `dropped` deletes the entry), handed_to, follow_up_at, private, inbox, important (migration 006), snooze_until, snooze_never, source, created_at, modified_at, closed_at, deleted_at.
+- `tag`: id, name, color, pinned, use_count, deleted_at, position, hidden, folder_id. Unique name (any case) among live tags. No nesting (migration 013 dropped `parent_id`). System words (`important`, `private`, `review`, `inbox`, `due:…`, `every:…`; `system.rs`) are never tag names: create, rename and find-or-create refuse them with `DbError::ReservedName`, import turns them into the flag. One word list each in the core and in `phone/compose.js` (Spark imports it), both checked against `tools/system-words.json`. ToPhone is seeded by migration 019.
 - `folder`: id, kind (`tag` or `person`), name, position, collapsed, deleted_at. `tag.folder_id` and `person.folder_id` point at it (N33); deleting a folder is soft and clears its members.
 - `entry_tag`: entry_id, tag_id.
 - `person`: id, name, use_count, deleted_at. Unique name (any case) among live people. `entry_person`: entry_id, person_id (migration 005).

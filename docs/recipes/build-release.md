@@ -9,6 +9,7 @@ They build the current `main`, run their tests, and upload downloadable artifact
 - The request must authorize the builds: Actions minutes and artifact storage are metered.
 - Explain that a successful release also commits its version bump to `main`.
 - Check that required fixes are merged to `main`. A workflow run from another branch still checks out `main`; it cannot validate an unmerged fix.
+- If the release raises the schema version (a new migration since the last release), add its fixture first: `cargo run -p tinkerbell-core --example make_fixture -- crates/tinkerbell-core/tests/fixtures/vN.db` (architecture §6b), commit it to `main`.
 - Run the workflows one at a time. Wait for the first version commit before starting the second, so each gets the next version.
 
 ## Windows prerequisite: native Perl

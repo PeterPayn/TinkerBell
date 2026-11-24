@@ -19,6 +19,6 @@
       "tags": ["ideas"], "age_days": 20, "inbox": false },
     { "text": "Check the Annex 11 wording", "tags": [], "age_days": 0, "inbox": true },
     { "text": "Book train tickets", "tags": ["home"], "status": "done", "age_days": 9, "inbox": false },
-    { "text": "Old plan that got dropped", "tags": ["ideas"], "status": "dropped", "age_days": 40, "inbox": false }
+    { "text": "Old plan that got deleted", "tags": ["ideas"], "status": "dropped", "age_days": 40, "inbox": false }
   ]
 }
