@@ -1,7 +1,7 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./snooze.js";
-import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard } from "./motion.js";
 import { topLayer } from "./back.js";
@@ -30,7 +30,7 @@ const els = {
 };
 
 // state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
-// dropped = lines the laptop confirmed: hidden, restorable with "Undo drop", gone for good after 3 days
+// dropped = lines the laptop confirmed: hidden, restorable with "Undo send", gone for good after 3 days
 // laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
 // ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
 // the phone changed since (status, Important, snooze, text) is the difference;
@@ -39,7 +39,7 @@ const els = {
 // entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
 // notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
-// a phone line has `drop` (epoch ms) while it is dropped: grey, never sent, brought back or deleted for good in the task view;
+// a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
@@ -275,12 +275,11 @@ function lapChanged(e) {
 const lapTasks = () => state.laptop.entries.filter(lapChanged).map((e) => ({ id: e.id, base: e.mod || 0, at: e.at || Date.now(), ...lapSnap(e) }));
 
 const isImportant = (text) => /(^|\s)#important(\s|$)/i.test(text);
-const SMART = new Set(["important", "private", "inbox"]);
 function tagsOf(text) {
   const out = [];
   for (const m of text.matchAll(/(^|\s)#([^\s#+]+)/g)) {
     const n = m[2].toLowerCase();
-    if (!n.includes(":") && !SMART.has(n) && !out.includes(n)) out.push(n);
+    if (!n.includes(":") && !systemWord(n) && !out.includes(n)) out.push(n);
   }
   return out;
 }
@@ -463,10 +462,10 @@ function render() {
   els.send.disabled = toSend === 0;
   els.send.textContent = toSend ? `Send to PC (${toSend})` : "Send to PC";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
-  // One chip above the input line: "Sent: did it work?" while lines wait for confirmation, else "Undo drop" while dropped lines exist.
+  // One chip above the input line: "Sent: did it work?" while lines wait for confirmation, else "Undo send" while confirmed lines can come back.
   const dropped = state.dropped.length;
   els.clearSent.disabled = pendingSent === 0 && dropped === 0;
-  els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo drop (${dropped})` : "Nothing sent";
+  els.clearSent.textContent = pendingSent ? `Sent (${pendingSent}): did it work?` : dropped ? `Undo send (${dropped})` : "Nothing sent";
   const editing = editingId || editingLap;
   els.label.textContent = editingLap ? "Editing a task" : "Editing a line";
   els.label.parentElement.hidden = !editing; // the "New line" caption is gone; the row shows only while editing
@@ -567,7 +566,7 @@ function dropOwn(id) {
   buzz(10);
   render();
   renderSuggest();
-  toast("Line dropped.", { label: "Undo", run: () => reopenOwn(id) });
+  toast("Line deleted.", { label: "Undo", run: () => reopenOwn(id) });
 }
 
 function reopenOwn(id) {
@@ -585,7 +584,7 @@ function dropLaptop(id) {
   const was = e.status;
   buzz(10);
   change(e, "status", "dropped");
-  toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
+  toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
 }
 
 // ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
@@ -626,18 +625,18 @@ function openActions(id) {
   els.actBody.replaceChildren(
     doneButton,
     button("Edit text", false, () => startEditLap(id)),
-    ...(dropped ? [button("Dropped (tap to bring back)", true, () => change(e, "status", "open"))] : [
+    ...(dropped ? [button("Deleted (tap to bring back)", true, () => change(e, "status", "open"))] : [
       button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting")),
     ]),
     button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important)),
     head,
     ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
     ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
-    ...(dropped ? [] : [button("Drop task", false, () => {
+    ...(dropped ? [] : [button("Delete task", false, () => {
       const was = e.status;
       linger("laptop:" + id);
       change(e, "status", "dropped");
-      toast("Task dropped.", { label: "Undo", run: () => change(e, "status", was) });
+      toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
     }, "danger")]),
   );
   els.actSheet.hidden = false;
@@ -1059,7 +1058,7 @@ const TOUR = [
   { title: "Welcome to TinkerBell Pocket", text: "Faster than forgetting. Catch a to-do in seconds, here or on the PC." },
   { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
-  { at: "#list li, #empty", title: "Done or dropped", text: "Swipe a row right when it is done, left to drop it. Tap a row to open it.", peek: true },
+  { at: "#list li, #empty", title: "Done or deleted", text: "Swipe a row right when it is done, left to delete it. Tap a row to open it.", peek: true },
   { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
 ];
@@ -1512,7 +1511,7 @@ function renderFocus() {
   bang.setAttribute("aria-label", "Important");
   els.fcText.replaceChildren(...(it.important ? [bang] : []), ...richText(it.text, true));
   const due = dueLabel(it.when, now);
-  els.fcMeta.textContent = [it.dropped ? "Dropped" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
+  els.fcMeta.textContent = [it.dropped ? "Deleted" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
   for (const b of els.fcStatus.querySelectorAll("button")) b.classList.toggle("on", b.dataset.st === cur);
   els.fcRow1.hidden = closed;
@@ -1744,7 +1743,7 @@ function renderDrawer() {
     ["open", "Open", items.filter(open).length],
     ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
     ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
-    ["dropped", "Dropped", items.filter((it) => it.dropped).length],
+    ["dropped", "Deleted", items.filter((it) => it.dropped).length],
     ["all", "All", items.length],
   ];
   const tagCount = new Map();
@@ -1811,7 +1810,7 @@ function renderSettings() {
   els.stVibrate.checked = state.settings.vibrate;
   els.stStart.value = state.settings.start;
   const n = state.lines.filter((l) => l.drop).length;
-  els.stDroppedInfo.textContent = n ? `${plural(n, "dropped phone line")}. Dropped PC tasks are not counted here.` : "No dropped phone lines.";
+  els.stDroppedInfo.textContent = n ? `${plural(n, "deleted phone line")} in Deleted. Deleted PC tasks are not counted here.` : "No deleted phone lines.";
   els.stClearDropped.disabled = n === 0;
 }
 
@@ -1837,7 +1836,7 @@ els.stVibrate.addEventListener("change", () => {
 els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
 els.stClearDropped.addEventListener("click", async () => {
   const n = state.lines.filter((l) => l.drop).length;
-  if (!n || !(await ask(`Delete ${plural(n, "dropped line")} for good?`, "Delete"))) return;
+  if (!n || !(await ask(`Delete ${plural(n, "deleted line")} for good?`, "Delete"))) return;
   for (const l of state.lines.filter((x) => x.drop)) delete state.notes["own:" + l.id];
   state.lines = state.lines.filter((l) => !l.drop);
   persist();

@@ -17,7 +17,7 @@ pub struct Rules {
     pub open_days: i64,
     /// Waiting entries unchanged this long need review.
     pub waiting_days: i64,
-    /// Done and dropped entries leave the default lists after this long.
+    /// Done entries leave the default lists after this long.
     pub closed_hide_days: i64,
     /// The morning brief is offered from this local hour on.
     pub brief_hour: u32,

@@ -2,13 +2,27 @@
 // Run the tests: node --test tools/compose.test.mjs
 
 const low = (s) => String(s).toLowerCase();
-const SMART = new Set(["important", "private", "inbox"]);
+
+/**
+ * System words (#44, #45): typed as a tag they switch a system tag, never make a topic.
+ * One list for Pocket and the PC UI (spark.ts imports it); the core has the same list
+ * (`crates/tinkerbell-core/src/system.rs`), all checked against `tools/system-words.json`.
+ * Returns "important", "private", "review", "due", "every" or null. `inbox` is the old name of review.
+ */
+export function systemWord(name) {
+  const n = low(name).trim().replace(/^#+/, "");
+  if (n === "important" || n === "private") return n;
+  if (n === "review" || n === "inbox") return "review";
+  if (n.startsWith("due:")) return "due";
+  if (n.startsWith("every:")) return "every";
+  return null;
+}
 
 /** A name that can be typed as one word after # or +. */
 export const usable = (n) => typeof n === "string" && /^[^\s#+]+$/.test(n);
 
 /** Tags typed as plain topics have no smart or due meaning. */
-export const isTopic = (n) => usable(n) && !n.includes(":") && !SMART.has(low(n));
+export const isTopic = (n) => usable(n) && !n.includes(":") && !systemWord(n);
 
 /** Names in a line after the mark (# or +), as typed, each once, smart and due words left out. */
 export function namesIn(text, mark) {

@@ -14,6 +14,9 @@ pub enum Status {
     Open,
     Waiting,
     Done,
+    /// The old "will not do" (Drop was removed on 2026-11-24). It still arrives from
+    /// old phone payloads and CSV files and means: done, then deleted (restorable).
+    /// Nothing stores it any more; see `Db::set_status`.
     Dropped,
 }
 
@@ -36,7 +39,7 @@ impl Status {
         }
     }
 
-    /// Done and dropped entries are closed.
+    /// Done entries are closed (and the old Dropped).
     pub fn is_closed(self) -> bool {
         matches!(self, Status::Done | Status::Dropped)
     }
@@ -334,9 +337,15 @@ impl Db {
         Ok(())
     }
 
-    /// Sets the status. Done and dropped stamp `closed_at`; reopening clears it.
+    /// Sets the status. Done stamps `closed_at`; reopening clears it.
+    /// `Dropped` is never stored: the entry is set to done and then deleted.
     pub fn set_status(&self, id: i64, status: Status) -> Result<Entry> {
         self.writable()?;
+        if status == Status::Dropped {
+            self.set_status(id, Status::Done)?;
+            self.delete_entry(id)?;
+            return self.get_entry(id);
+        }
         let cur = self.get_entry(id)?;
         if cur.status == status {
             return Ok(cur);
