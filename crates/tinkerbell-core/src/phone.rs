@@ -38,7 +38,7 @@ pub struct OutEntry {
 }
 
 /// One change made on the phone to a laptop entry. `field` is `status`
-/// (`waiting`, `open` or `dropped`), `important` (`1` or `0`), `snooze` (unix
+/// (`waiting`, `open`, or `dropped`, which deletes the entry), `important` (`1` or `0`), `snooze` (unix
 /// seconds, empty clears it) or `text` (the new task line).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct PhoneMark {
@@ -560,7 +560,8 @@ mod tests {
         assert_eq!(db.get_entry(b).unwrap().text, "New wording");
         assert_eq!(db.phone_apply(&[mk(b, "text", "  ")]).unwrap(), 0);
         assert_eq!(db.phone_apply(&[mk(b, "status", "dropped")]).unwrap(), 1);
-        assert_eq!(db.get_entry(b).unwrap().status, Status::Dropped);
+        let e = db.get_entry(b).unwrap();
+        assert_eq!((e.status, e.deleted_at.is_some()), (Status::Done, true));
         // Closed entries are left alone.
         db.set_status(a, Status::Done).unwrap();
         assert_eq!(db.phone_apply(&[mk(a, "status", "waiting")]).unwrap(), 0);

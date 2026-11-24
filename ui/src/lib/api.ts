@@ -4,7 +4,7 @@
 // No logic lives here. Command names and shapes are defined in
 // crates/tinkerbell-core/src/api.rs.
 
-export type Status = "open" | "waiting" | "done" | "dropped";
+export type Status = "open" | "waiting" | "done";
 
 export interface Entry {
   id: number;
@@ -229,7 +229,7 @@ export interface Outbox {
   stamp: string;
 }
 
-/** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done | dropped. */
+/** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done, or dropped from an old phone (means deleted). */
 export interface PhoneVersion {
   text: string;
   state: string;

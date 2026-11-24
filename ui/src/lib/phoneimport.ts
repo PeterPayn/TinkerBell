@@ -13,7 +13,7 @@ export type Received = { ok: boolean; headline: string; problem: string; titles:
 
 /**
  * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).
- * From payload v6 a line also has `state` (open | done | dropped), `at` (epoch ms of the phone's last change) and `note`.
+ * From payload v6 a line also has `state` (open | done | dropped; dropped is an old phone's delete), `at` (epoch ms of the phone's last change) and `note`.
  */
 export type PhoneLine = { id: string; text: string; created: number; done?: number | null; state?: string; at?: number; note?: string };
 /** A laptop task the phone changed (payload v6). `base` and `at`: base is epoch seconds, at epoch ms. */
@@ -50,8 +50,8 @@ async function importLine(l: PhoneLine): Promise<boolean> {
   if (!text) return false; // a line of only tags has nothing to save
   const tagIds: number[] = [];
   let priv = false;
-  const dropped = l.state === "dropped"; // a line dropped on the phone arrives dropped and skips the Inbox
-  const closed = !!l.done || dropped; // a line ticked off on the phone arrives done and skips the Inbox
+  const deleted = l.state === "dropped"; // an old phone's dropped line arrives done and deleted (restorable)
+  const closed = !!l.done || deleted; // a line ticked off on the phone arrives done and skips the Inbox
   const inbox = !closed; // other phone lines always stay in the Inbox, even with tags
   let important = false;
   let due: string | null = null;
@@ -62,7 +62,7 @@ async function importLine(l: PhoneLine): Promise<boolean> {
     else if (smart?.smart === "private") priv = true;
     else if (smart?.smart === "important") important = true;
     else if (smart?.smart === "due") due = smart.date ?? due;
-    else if (smart?.smart === "every") repeat = smart.rule ?? null;
+    else if (smart?.smart === "every") repeat = smart.rule ?? repeat;
     else {
       const tag = await api.findOrCreateTag(name);
       if (!tagIds.includes(tag.id)) tagIds.push(tag.id);
@@ -81,8 +81,10 @@ async function importLine(l: PhoneLine): Promise<boolean> {
     doneAt: l.done ? Math.floor(l.done / 1000) : null,
   });
   if (repeat && !closed) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
-  if (dropped) await api.setStatus(made.id, "dropped");
-  else if (l.state === "waiting") await api.setStatus(made.id, "waiting");
+  if (deleted) {
+    await api.setStatus(made.id, "done");
+    await api.deleteEntry(made.id);
+  } else if (l.state === "waiting") await api.setStatus(made.id, "waiting");
   if (l.note?.trim()) await api.updateEntry(made.id, { description: l.note.trim() });
   await api.phoneBaseline(l.id); // the phone and the laptop agree on it as it is now
   return true;

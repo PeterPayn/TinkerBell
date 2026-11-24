@@ -35,7 +35,7 @@
   const left = $derived(conflicts.filter((c) => phase[c.key] !== "gone").length);
 
   const WHO = ["pc", "phone"] as const;
-  const STATE_NAME: Record<string, string> = { open: "Open", waiting: "Waiting", done: "Done", dropped: "Dropped" };
+  const STATE_NAME: Record<string, string> = { open: "Open", waiting: "Waiting", done: "Done", dropped: "Deleted" };
 
   function when(sec: number): string {
     if (!sec) return "";

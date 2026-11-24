@@ -25,7 +25,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Person**: a name linked to entries, typed `+Name`. A flat list: no parent, no inheritance.
 - **Review**: entries not yet sorted properly.
 - **Private**: entry is blurred until revealed.
-- **Status**: Open, Waiting (handed off), Done, Dropped.
+- **Status**: Open, Waiting (handed off), Done. There is no Dropped (removed 2026-11-24): an entry you will not do is deleted (restorable from Deleted). Old dropped entries moved to Deleted with migration 019.
 - **Snooze**: hide an entry from reminders until a date.
 
 ## 4. Quick capture bar (named **Spark**; the big window is **TinkerBell**)
@@ -66,7 +66,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 ## 6. Life cycle
 
-- Created → Open. Handing off sets Waiting. Closing sets Done or Dropped and fills the closed date.
+- Created → Open. Handing off sets Waiting. Closing sets Done and fills the closed date.
 - Every change updates modified and writes a history row.
 - Nothing is erased by a user action: delete is a soft delete, recoverable. A migration may merge or remove rows Gunther asked to retire (e.g. retired tags).
 
@@ -75,7 +75,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Snooze choices: Later today, Tomorrow morning, In 3 working days, Next Monday, Pick a date, Don't remind me. The timed choices land on Mon–Fri; a picked date is kept as picked. A snooze date on a public holiday (setting `holiday_state`, default `SN`) shows a quiet hint in the detail panel: "Move to the day before or after?" Day before/after are the nearest working days that are not holidays. Ignoring it keeps the date.
 - **Repeating entries**: a fixed schedule (daily, every weekday, weekly on a weekday, monthly on a day; short months use their last day). Set with `#every:day|weekdays|<weekday>|month` or the Repeat field. A copy appears on each date whether or not earlier copies are closed; after a long break one copy, not one per missed date. With two open copies of one schedule, Review asks "Pause this schedule?" (Pause or Keep going; ignoring keeps it running; asked again only after the open count dropped below two). Resume is in the detail panel. Ending a schedule keeps its copies.
 - **Add to calendar**: the detail panel writes an `.ics` event (date, time, length; default follow-up date or next working day, 09:00, 30 min) into `calendar` next to the exe and opens it with the default calendar app. Private entries are not sent.
-- **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; dropped and deleted ones are skipped.
+- **End of day**: a button in TinkerBell celebrates every Done entry not celebrated yet, once, item by item with confetti, grouped by the day it was done. Private entries show as "Private item"; deleted ones are skipped.
 - The Review also collects:
   - Open entries unchanged for 14 days
   - Waiting entries unchanged for 7 days, or past their follow-up date
@@ -83,7 +83,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
   - Review entries
   - Any open or waiting entry whose follow-up date has come
   - A snooze that ended counts once; touching the entry afterwards settles it
-- Done and Dropped entries hide from the Done and All lists after 30 days, never deleted. Search still finds them.
+- Done entries hide from the Done and All lists after 30 days, never deleted. Search still finds them.
 - Due items show as a label on the bar ("3 due"). It is not clickable; due items are handled in TinkerBell's Review. No Windows pop-ups.
 - Thresholds are settings.
 

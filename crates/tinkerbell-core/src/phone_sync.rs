@@ -19,7 +19,7 @@ use crate::entry::{EntryPatch, Status};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Version {
     pub text: String,
-    /// `open`, `waiting`, `done` or `dropped`.
+    /// `open`, `waiting`, `done`, or `dropped` from an old phone (means deleted).
     pub state: String,
     #[serde(default)]
     pub important: bool,
@@ -290,7 +290,9 @@ mod tests {
             )
             .unwrap();
         assert_eq!((o.applied, o.conflicts.len()), (1, 0));
-        assert_eq!(db.get_entry(id).unwrap().status, Status::Dropped);
+        // An old "dropped" from the phone deletes the task (done, restorable).
+        let e = db.get_entry(id).unwrap();
+        assert_eq!((e.status, e.deleted_at.is_some()), (Status::Done, true));
     }
 
     #[test]
@@ -351,8 +353,8 @@ mod tests {
         assert_eq!(o.applied, 1);
         let e = db.get_entry(id).unwrap();
         assert_eq!(
-            (e.text.as_str(), e.status),
-            ("send the invoice", Status::Dropped)
+            (e.text.as_str(), e.status, e.deleted_at.is_some()),
+            ("send the invoice", Status::Done, true)
         );
     }
 
@@ -366,7 +368,8 @@ mod tests {
         let o = db
             .phone_sync(&[item(id, base, 1_500, v("x", "dropped"))], &none(), false)
             .unwrap();
-        assert_eq!((o.same, o.conflicts.len(), o.applied), (1, 0, 0));
+        // Dropped on the laptop means deleted there: the phone's drop finds it gone.
+        assert_eq!((o.gone, o.conflicts.len(), o.applied), (1, 0, 0));
     }
 
     #[test]
@@ -429,9 +432,11 @@ mod tests {
             .phone_sync(&[it("call Frank", "dropped")], &none(), false)
             .unwrap();
         assert_eq!(o.applied, 1);
-        assert_eq!(db.get_entry(id).unwrap().status, Status::Dropped);
-        // The laptop reopens it later; the phone edits the text: both changed, so a conflict.
+        let e = db.get_entry(id).unwrap();
+        assert_eq!((e.status, e.deleted_at.is_some()), (Status::Done, true));
+        // The laptop restores and reopens it later; the phone edits the text: both changed, so a conflict.
         db.set_clock(|| 3_000);
+        db.restore_entry(id).unwrap();
         db.set_status(id, Status::Open).unwrap();
         let o = db
             .phone_sync(&[it("call Frank at 5", "open")], &none(), false)

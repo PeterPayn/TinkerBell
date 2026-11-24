@@ -25,7 +25,7 @@ pub struct EndOfDay {
 
 impl Db {
     /// Done, not deleted, not celebrated yet: returned newest first and marked
-    /// celebrated now. Dropped entries are not celebrated. Private text never
+    /// celebrated now. Deleted entries (an old "dropped" too) are not celebrated. Private text never
     /// leaves the core.
     pub fn end_of_day(&self) -> Result<EndOfDay> {
         self.writable()?;
