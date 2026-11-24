@@ -21,7 +21,6 @@
   import Phone from "./Phone.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable } from "./lib/dnd";
-  import { dayKey, dueLabel, endOfDay, inToday, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import EntryList from "./EntryList.svelte";
   import Splitter from "./Splitter.svelte";
   import PanelPointer from "./PanelPointer.svelte";
