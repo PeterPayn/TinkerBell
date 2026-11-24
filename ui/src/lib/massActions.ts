@@ -80,7 +80,7 @@ export function createMassActions(ctx: Context) {
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(todo.length)} ctx.deleted.`, async () => {
+    moved(`${plural(todo.length)} deleted.`, async () => {
       for (const id of todo) await api.restoreEntry(id);
     });
   }
@@ -134,9 +134,9 @@ export function createMassActions(ctx: Context) {
       ctx.alert = String(e);
       return;
     }
-    ctx.checked = new Set([...checked].filter((id) => id !== r.id));
+    ctx.checked = new Set([...ctx.checked].filter((id) => id !== r.id));
     ctx.refresh();
-    ctx.offerUndo(fx === "delete" ? "Entry ctx.deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
+    ctx.offerUndo(fx === "delete" ? "Entry deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
   }
   // The entry panel's Delete and Done, and the Delete key, take the row's own path (same effect, same Undo toast).
   // An entry that is not in the list (opened from outside it) has no row to play: Delete falls back to a plain delete.
