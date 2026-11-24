@@ -29,3 +29,16 @@ export function rowOut(node: HTMLElement, { duration }: { duration: number }) {
   const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = node;
   return { duration, css: (t: number) => `position:absolute;top:${offsetTop}px;left:${offsetLeft}px;width:${offsetWidth}px;height:${offsetHeight}px;opacity:${t};pointer-events:none;` };
 }
+
+// A row that measures itself (Spark's chips fold into "+N" step by step): things fade in, and fade out
+// where they stand without holding space, so the measuring never counts a leaving chip. A chip added and
+// removed again before it was ever drawn (one fold step) leaves at once instead of flashing.
+export function slotIn(node: HTMLElement, { duration }: { duration: number }) {
+  node.dataset.fresh = "1";
+  requestAnimationFrame(() => requestAnimationFrame(() => delete node.dataset.fresh));
+  return { duration, css: (t: number) => `opacity:${t}` };
+}
+export function slotOut(node: HTMLElement, { duration }: { duration: number }) {
+  if (node.dataset.fresh) return { duration: 0 };
+  return rowOut(node, { duration });
+}

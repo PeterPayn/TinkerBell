@@ -696,11 +696,13 @@
     refresh();
   }
 
-  // Spark can send this window to an entry ("Do now") or to the brief.
+  // Spark can send this window to an entry ("Do now"), the brief, help, or Settings (its warning chip).
   async function goto() {
     const target = await api.gotoTake();
     if (target === "brief") {
       void openBrief();
+    } else if (target === "settings") {
+      view("settings");
     } else if (target?.startsWith("help:")) {
       helpTopic = target.slice(5);
       view("help");

@@ -48,6 +48,10 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-20) Pull Spark taller and the input becomes a multi-line field that fills the space; with less room than two lines it is a single-line input again (the lines are joined with spaces). Enter saves, Shift+Enter adds a line. The first line is the title, the rest the description, drawn greyer (no italics: the field underneath is not italic, so its caret would drift from the drawn text). Tags and people typed in the description count for the whole entry.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 - (owner rule, 2026-11-23) The empty line always shows the same hint with key caps: "Type a thought, remember on [Enter], [Esc] returns to the previous program". It fades out with the first letter.
+- (owner rule, 2026-11-24) Spark never changes its height or shoves chips on its own. Short messages (drop result, failed save, help note saved) fade in over the right end of the field for 4 s; the next key press clears them. Standing problems (hotkey not registered, a startup note) are a fixed warning chip ("⚠ Hotkey", "⚠ Note") in the flags group, full text on hover; a click opens TinkerBell Settings. There is no message row.
+- (owner rule, 2026-11-24) A typed `#every:…` lights the "▾" chip (dashed, like a typed due date) and shows "Repeat: every Monday" in its list; a click there takes the word out of the line. No Repeat chip in the row.
+- (owner rule, 2026-11-24) Every swap fades: the suggestion row and the chip row crossfade in one slot; chips that fold or leave fade out where they stand (the others glide), "+N", the people separator, the warning chip and "N due" fade in and out; the "+N"/"▾" list fades its box in and out, and its window hides after the fade.
+- (owner rule, 2026-11-24) Spark tells its own resize from a drag by size, not by time: the layout's resize is the exact height it asked for; any other size is the user's and is kept (and saved).
 
 ## Mass actions (owner rule, 2026-11-19)
 
