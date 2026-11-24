@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import Modal from "./Modal.svelte";
   import jsQR from "jsqr";
   import { FrameCollector } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
@@ -135,8 +136,6 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), close())} />
-
 {#snippet panel()}
   <header class="d-head"><span class="d-title">Scan phone entries</span></header>
   <div class="scan-view">
@@ -162,9 +161,7 @@
 {:else if inline}
   <div class="phone-panel" role="region" aria-label="Scan phone entries">{@render panel()}</div>
 {:else}
-  <div class="modal-back" role="presentation" onclick={close}>
-    <div class="modal scan" role="dialog" aria-modal="true" aria-label="Scan phone entries" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-      {@render panel()}
-    </div>
-  </div>
+  <Modal label="Scan phone entries" cls="scan" onclose={close}>
+    {@render panel()}
+  </Modal>
 {/if}

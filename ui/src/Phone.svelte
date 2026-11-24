@@ -6,6 +6,7 @@
   import SendPhone from "./SendPhone.svelte";
   import { receiveFx } from "./lib/phonefx";
   import { ms } from "./lib/motion";
+  import { uiState } from "./lib/uistate.svelte";
   import { PHONE_DROP_TAG, type Received } from "./lib/phoneimport";
   import qrcode from "../../phone/qr.js";
 
@@ -23,10 +24,10 @@
   // (or a red Incomplete), so you know at a glance whether the phone may answer Yes.
   let { onchange, say, onshow }: { onchange: () => void; say: (message: string) => void; onshow: () => void } = $props();
 
-  const KEY = "tinkerbell.phone.last";
+  const KEY = "ui.phone.last";
   const readLast = (): { text: string; at: number } | null => {
     try {
-      return JSON.parse(localStorage.getItem(KEY) ?? "null");
+      return JSON.parse(uiState.get(KEY) ?? "null");
     } catch {
       return null;
     }
@@ -73,23 +74,12 @@
     "Thank the colleague who fixed it without being asked",
     "Walk to the window and look at a tree for one minute",
   ];
-  const TEST_KEY = "tinkerbell.phone.test";
-  const readTest = (): number => {
-    try {
-      return Number.parseInt(localStorage.getItem(TEST_KEY) ?? "0", 10) || 0;
-    } catch {
-      return 0;
-    }
-  };
-  let testAt = readTest();
+  const TEST_KEY = "ui.phone.test_at";
+  let testAt = Number.parseInt(uiState.get(TEST_KEY) ?? "0", 10) || 0;
   async function addTest() {
     const text = TESTS[testAt % TESTS.length];
     testAt = (testAt + 1) % TESTS.length;
-    try {
-      localStorage.setItem(TEST_KEY, String(testAt));
-    } catch {
-      // The cycle restarts next time, still works.
-    }
+    uiState.set(TEST_KEY, String(testAt));
     try {
       const tag = await api.findOrCreateTag("ToPhone");
       await api.createEntry(text, [tag.id]);
@@ -103,11 +93,7 @@
 
   function remember(text: string) {
     last = { text, at: Date.now() };
-    try {
-      localStorage.setItem(KEY, JSON.stringify(last));
-    } catch {
-      // Not remembered, still works.
-    }
+    uiState.set(KEY, JSON.stringify(last));
   }
   const when = (at: number) => new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -147,10 +133,15 @@
   {#if mode !== "idle"}
   <div class="phone-stage" transition:fade={{ duration: ms() }}>
     {#if mode === "scan"}
-      <Scan inline onclose={() => mode === "scan" && (mode = "idle")} ondone={scanned} />
+      <div class="stage-pane" transition:fade={{ duration: ms() }}>
+        <Scan inline onclose={() => mode === "scan" && (mode = "idle")} ondone={scanned} />
+      </div>
     {:else if mode === "send"}
-      <SendPhone inline onclose={() => mode === "send" && (mode = "idle")} ondone={(message) => { say(message); onchange(); remember(message); }} />
+      <div class="stage-pane" transition:fade={{ duration: ms() }}>
+        <SendPhone inline onclose={() => mode === "send" && (mode = "idle")} ondone={(message) => { say(message); onchange(); remember(message); }} />
+      </div>
     {:else if mode === "result" && got}
+      <div class="stage-pane" transition:fade={{ duration: ms() }}>
       <div class="phone-panel recv">
         <header class="d-head"><span class="d-title">Received from the phone</span></header>
         <div class="got-box" class:bad={!got.ok} role="status">
@@ -165,6 +156,7 @@
           <button type="button" class="chip" onclick={() => (mode = "idle")}>Close</button>
           <button type="button" class="chip on" onclick={onshow}>Show in Tasks</button>
         </div>
+      </div>
       </div>
     {/if}
   </div>

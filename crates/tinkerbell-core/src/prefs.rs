@@ -248,6 +248,35 @@ impl Db {
         }
     }
 
+    /// Small remembered screen state (sidebar sections open or closed, the last phone transfer,
+    /// the test-task position): every key starts with `ui.`. The UI loads them all at once.
+    pub fn ui_state(&self) -> Result<std::collections::BTreeMap<String, String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT key, value FROM settings WHERE key LIKE 'ui.%'")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    /// Save one `ui.` value; an empty value forgets the key.
+    pub fn set_ui_state(&self, key: &str, value: &str) -> Result<()> {
+        let ok_key = key.len() <= 64
+            && key.starts_with("ui.")
+            && key
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+        if !ok_key || value.len() > 2000 {
+            return Err(DbError::BadImport(format!("bad setting {key}")));
+        }
+        self.writable()?;
+        if value.is_empty() {
+            self.conn
+                .execute("DELETE FROM settings WHERE key = ?1", [key])?;
+            return Ok(());
+        }
+        self.write_setting(key, value)
+    }
+
     /// Seed the window state from the old `window-state.json`, once.
     /// True if it seeded.
     pub fn seed_window_state(&self, old: &WindowState) -> Result<bool> {
@@ -413,6 +442,21 @@ mod tests {
         assert!(db.seed_window_state(&old).unwrap());
         assert!(!db.seed_window_state(&WindowState::default()).unwrap());
         assert_eq!(db.window_state().unwrap(), old);
+    }
+
+    #[test]
+    fn ui_state_keeps_only_ui_keys_and_forgets_empty_values() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(db.ui_state().unwrap().is_empty());
+        db.set_ui_state("ui.section.tags", "closed").unwrap();
+        db.set_ui_state("ui.phone.test_at", "3").unwrap();
+        assert!(db.set_ui_state("hide_spark", "1").is_err());
+        assert!(db.set_ui_state("ui.bad key", "x").is_err());
+        let all = db.ui_state().unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all["ui.section.tags"], "closed");
+        db.set_ui_state("ui.section.tags", "").unwrap();
+        assert_eq!(db.ui_state().unwrap().len(), 1);
     }
 
     #[test]
