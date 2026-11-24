@@ -1,0 +1,161 @@
+# Review issues (2026-11-24)
+
+Deep review of all three apps (TinkerBell, Spark, TinkerBell Pocket) on `main` at `af38eb2`. Gunther accepted every point and the defaults below.
+**How to use:** one session takes one group (RV…) or one refactor (RF…), in the order of the tracker rows. Do every item of the group, then tick it here and set the tracker row. When a group is done and reviewed, delete it from this file (git keeps it). Item numbers (#1–#43) are the review numbers.
+File and line references are from `af38eb2`; grep if they moved.
+
+## Decisions taken (2026-11-24)
+
+- Drop is removed (decision of 2026-11-21 confirmed): no Dropped status in the UI anywhere. Existing dropped entries move to Deleted (restorable). See RV7.
+- Tag and person suggestions in the entry panel become a dropdown under the field (an allowed "new pane" pattern), not a row that pushes content. See RV3.
+- Spark messages never add a row or resize Spark: short messages fade over the field row; standing problems show as a fixed warning chip. See RV5.
+- New (#43): adding an entry in TinkerBell ("+ New entry") gives access to all tags and people by clicking, not only by typing `#tag` / `+name`. See RV3.
+
+## Order and dependencies
+
+| # | Group | Needs first | Watch |
+|---|---|---|---|
+| 1 | RV1 Motion foundation | – | Every later motion uses its tokens. |
+| 2 | RV2 Entry panel correctness | RV1 | – |
+| 3 | RV3 Tag picking (panel dropdown, New entry chips) | RV2 | Shares `ChipPick.svelte` with RV2. |
+| 4 | RF1 Split Main.svelte | RV2, RV3 | Pure refactor, no behaviour change. |
+| 5 | RV4 List view motion | RF1 | Open branch `claude/brief-smart-list` (N45) touches the brief groups: bring it in first. |
+| 6 | RV5 Spark | RV1 | – |
+| 7 | RV6 Dialogs, settings, small PC pieces | RV1 | – |
+| 8 | RV7 Data model cleanup (Drop, seeds, fixtures) | – | Migration: take the next free number after checking open branches. |
+| 9 | RV8 Core calls and speed | – | Best before RF3. |
+| 10 | RV9 Pocket | – | – |
+| 11 | RF2 Split Bar.svelte | RV5 | Pure refactor. |
+| 12 | RF3 Typed API bindings and error codes | RV8 | Pure refactor plus friendlier error texts. |
+
+---
+
+## RV1 Motion foundation
+
+Goal: one place for timings, one reduced-motion switch, so every later fix reuses them. Small group, do first.
+
+- [ ] **#19 One reduced-motion switch on the PC.** Add a global rule in `ui/themes/dark.css` like Pocket's (`phone/style.css:194`): under `prefers-reduced-motion`, all transitions and animations 1 ms. Keep `--fade: 0ms`. Remove the per-selector duplicates that the global rule covers. Check the hard-coded ones it now catches: row buttons 320/400 ms (`dark.css:812–813`), row tick boxes 110 ms (`:873`), help-mode glow (`:517`, stop it, keep the outline), `materialize` (`:849`).
+- [ ] **#20 Timings into the theme.** New tokens in both themes (no other new names): `--motion-row` (row Done/Delete effects), `--motion-pop` (pops, confetti), `--motion-glide` (row buttons, 400 ms), `--motion-fly` (phone transfer). Read them in `ui/src/lib/rowfx.ts`, `phonefx.ts` and `Phone.svelte` (its stage uses a fixed `200`, use `ms()`) through one helper in `lib/motion.ts` (`token(name, fallback)`, 0 under reduced motion; same idea as `phone/motion.js:2`).
+- [ ] **#21 Styling out of logic.** The pin needle's inline `transform`/`transition` (`WindowButtons.svelte:63`) becomes a class (`.pin.off svg { transform: rotate(45deg) }`) in the themes.
+
+Test: `npm test`/`tools/js-test.sh`; switch Windows "Animation effects" off: nothing moves, nothing breaks. Done when: no duration number left in `ui/src/**` except through `motion.ts`.
+
+## RV2 Entry panel correctness
+
+Goal: the panel always shows the selected row, starts clean for each entry, and every change it makes can be undone. Today's hard rule (ui-ux.md "Hard rule: the entry panel always shows the selected row").
+
+- [ ] **#33 Stale answers.** `Detail.svelte` `load()` (59–81) gets a sequence guard like `Main.svelte:139` (drop an answer whose id is no longer current). Same for `run()` and the holiday hint (already guarded).
+- [ ] **#32 State bleeds between entries.** On id change reset: `showCal`, `calNote`, `tagText`, `suggest`, `personText`, `personSuggest`, `error`. Keep `showMore` (intended). Do it in the id `$effect` next to `load()`.
+- [ ] **#24 Undo gaps.** Hand off, Take back, Repeat and Restore use `runUndo` (Detail 138, 407, 187, 316). Extend `snap()` with `handed_to`, `follow_up_at` and the schedule (rule + paused); the undo puts them back (`takeBack`/`handOff`, `setRecurrence`). Restore's undo deletes again.
+- [ ] **#23 One delete path.** Panel Delete (`Detail.svelte:250`) and the Delete key (`Main.svelte:1085`) call the same function as the row button (`rowAct(r, "delete")`), so the "swallowed by the bin" plays everywhere. Same for the panel's Done status chip: it plays the row's Done effect when the row is in the list. Pass a `ondelete`/`ondone` callback into Detail instead of calling the api there.
+- [ ] **#27 Links.** Panel links call `openUrl` like About (`Detail.svelte:362`, `api.ts:529`). The link finder matches only what `open_url` accepts (https, its character set); an http link shows as text with a small "only https links open" note.
+- [ ] **#7 (part) Panel content that appears.** Holiday hint, private note, link list, calendar form and its note, More/Less, the error line: fade and fold in and out (`slide` + `fade` with `ms()`), never a hard cut. The error line gets a close ✕ and goes away on the next entry.
+
+Test: arrow-key through 20 rows fast, the panel matches the selected row; open the calendar form, click another row, the form is closed; hand off then Ctrl+Z restores status and name. Add a vitest or node test where the logic is pure (snap/undo diff). Done when: ui-ux.md "Entry panel" section mentions the delete/done path and the undo list.
+
+## RV3 Tag picking: panel dropdown and New entry
+
+Goal: picking tags and people works the same in Spark, the entry panel and the New entry row: chips to click, "+N" for all, typing as a shortcut. Uses one component.
+
+- [ ] **#7 (part) Suggestions as a dropdown.** The tag and person suggestions in the panel (`Detail.svelte:373–389`) open as a dropdown under the "Add tag…/Add person…" field (absolute, fades, keyboard: Up/Down, Enter, Tab, Esc), never a row that pushes the content. Build it as `lib/Suggest.svelte` (or a mode of ChipPick) so RV3's New entry uses the same.
+- [ ] **#43 New entry with all tags and people.** The "+ New entry" row (`Main.svelte:1239–1252`) gets a chip strip under the input, Spark-style: tags then people, the most common in fixed slots, selected ones always shown, "+N" opens the full list (ChipPick's popover), a click switches one on or off. Start selection = the current filters (as today). Typed `#tag` and `+name` still work and light their chip. Give `ChipPick.svelte` a draft mode: no `entryId`, `attached` held by the caller, `onattach`/`ondetach` only change the draft; the pool key becomes a prop (`poolKey`) instead of `entryId`. Also Private, Important and the due date chips (same set as the panel's quick row). The strip has a fixed height; the row slides open and closed as today.
+- [ ] Help text for New entry and the panel's tag row in `Help.svelte`; ui-ux.md gets the rule (owner rule, 2026-11-24, see the Folders/Entry panel bullet "Tags and People rows work like Spark").
+
+Test: New entry with no filters, pick two tags and a person by clicking, Enter: the entry has them; the strip keeps them for the next entry until clicked off or the row closes. Done when: no part of the panel moves while suggestions show.
+
+## RF1 Split Main.svelte (refactor, solo)
+
+Goal: smaller files, cheaper agent sessions, no behaviour change. `Main.svelte` is 1352 lines.
+
+- [ ] **#40 (Main)** Move out, keeping names and behaviour:
+  - `lib/undo.svelte.ts`: undo toast state, stack (50), `offerUndo`, Ctrl+Z.
+  - `lib/listState.svelte.ts`: list, sort, query, filters (tag, person, folders), `context()`, `load()` with its sequence guard, pinned/forced/marked rows.
+  - `lib/massActions.ts`: dropStatus/Delete/Restore/Tag/Person and their apply functions.
+  - `EntryList.svelte`: filter row, rows, empty state, new-entry row.
+  - `Splitter.svelte` and `PanelPointer.svelte`.
+  - Screens become one value: `let screen = $state<"tasks" | "settings" | "phone" | "help" | "about">("tasks")` instead of four booleans (`Main.svelte:102–105, 320`).
+- [ ] Update `docs/architecture.md` §3 with the UI file map.
+
+Test: full manual pass over the ui-ux.md list sections plus `npm test`; suggest `make check` to Gunther (yes/no, no default). Done when: Main.svelte under 400 lines, no visible change.
+
+## RV4 List view motion
+
+Goal: every swap in the list view is smooth, nothing jumps. ui-ux.md "Transitions are always smooth" and "Layout stays put".
+
+- [ ] **#1 Screen switch.** Tasks, Settings, Phone, Help, About crossfade: the old screen fades out while the new fades in, stacked in one grid cell so nothing jumps (`Main.svelte:1154–1304`; today only some fade in, `dark.css:224`). With RF1's `screen` value use one `{#key screen}` with `fade`.
+- [ ] **#2 Panel ↔ Today.** Closing an entry fades Today in; opening one fades Today out while the panel slides in (`Main.svelte:1313–1317`). Both sit in the same reserved column.
+- [ ] **#3 Brief group headers.** When a group empties, its header fades and folds, and groups below glide (`Main.svelte:1263–1265`). Use `|global` on the row fade or give the group block its own `slide`, and `animate:flip` on groups. Bring in `claude/brief-smart-list` first.
+- [ ] **#4 Filter chips.** Chips and Clear fade in and out; the row keeps its fixed height (`Main.svelte:1209–1234`).
+- [ ] **#5 Alert banner.** Becomes an overlay toast-style bar that does not push the list; it fades; it has a ✕; mass-action errors go to the notice toast instead (`Main.svelte:1164`, writes at 430, 462, 494, 516, 578, 588, 622, 658). Startup notes (`api.status().note`) keep the bar until closed.
+- [ ] **#6 Today pane.** Reloads when the list changes (Main passes a `version` that `refresh()` bumps) and on focus; rows use the list's `in:fade`/`out:rowOut`/`animate:flip` (`Today.svelte:23, 39`).
+- [ ] **#29 Today dates.** Due sections use the list's plain words (`dueLabel`, e.g. "tomorrow", "overdue"); "Sitting untouched" shows "untouched 9 days". Same column width as the list.
+- [ ] **#12 Toasts.** The notice glides up and down when Undo shows or goes (transition on `bottom`); a new Undo crossfades its label (`Main.svelte:1343–1352`).
+
+Test: run through each list with Gunther's eyes, reduced motion on and off. Done when: no `{#if}` in the list view swaps visible content without a transition, except the empty state's instant exit (by design).
+
+## RV5 Spark
+
+Goal: Spark never changes size or shoves chips on its own; every swap fades. ui-ux.md "Spark".
+
+- [ ] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (goto channel `settings`). Remove the hint grid row.
+- [ ] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
+- [ ] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
+- [ ] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
+- [ ] **#17 List popup.** The +N/▾ list window fades its box in and out like the brief card (`Popup.svelte:103`, `.list-box`); hide the window only after the fade.
+- [ ] **#41 User resize detection.** Replace the 600 ms timer guess (`Bar.svelte:768–779`) with a flag the shell sets: `set_spark_height` marks the next resize event as automatic (in `main.rs`, emit `spark-auto-resize` done) so a real drag is never lost.
+
+Test: drop a file on Spark, type `#every:monday`, type `#ta`, fold the window narrow: Spark's height never changes, no chip moves sideways except by the flip. Windows-only parts (tray, hotkey) ask Gunther. Done when: ui-ux.md Spark section lists the message and Repeat behaviour.
+
+## RV6 Dialogs, settings and small PC pieces
+
+Goal: every dialog and small control follows the same look and the same fade.
+
+- [ ] **#8 Dialogs.** End of day, Decide (open), the help-note pop-in and the window note fade in and out like Confirm (`EndOfDay.svelte:89`, `Decide.svelte:126`, `HelpNote.svelte`, `WindowButtons.svelte:87`). One shared `Modal.svelte` (backdrop + frame + fade + Esc + focus) used by Confirm, End of day, Decide, Scan and Send modals.
+- [ ] **#9 Protection.** Forms fold and fade open and closed; the "passwords don't match" line has a reserved line like FirstLock (`Protection.svelte:98, 121`); messages fade.
+- [ ] **#10 One eye.** The title-bar eye uses `EyeButton.svelte` (strike line fades), not two swapped SVGs (`WindowButtons.svelte:54`).
+- [ ] **#11 Phone stage.** Send, Scan and Received crossfade inside the stage (`Phone.svelte:146–169`).
+- [ ] **#26 Settings bug.** Remove the `phone_private` reset link from the Theme row (`Settings.svelte:177`). On/off settings read "Reset to on/off".
+- [ ] **#28 Lock icon.** Replace the 🔒/🔓 emoji in rows (`Main.svelte:1289`) with line icons in the theme style (lock / open lock SVG, `--muted`).
+- [ ] **#30 Maximize.** The button shows the "restore" icon while maximized (listen to the window's resize/maximized state).
+- [ ] **#22 Settings into the database.** Sidebar section open/closed (`Section.svelte:14`), last phone transfer and the test-task position (`Phone.svelte:28, 78, 106`) move to `settings` (new keys in `prefs.rs`; the key lists at `prefs.rs:12`). The theme cache in localStorage stays (it only avoids a flash; the database stays the source).
+- [ ] **#25 Help.** Help texts for the Spark pin needle and the splitter (own help ids); fix `data-help="protection"` (add the topic or point to `database`); the splitter's `data-help` points to its own topic.
+
+Test: open and close each dialog with reduced motion on and off; restart: section states come back. Done when: no `localStorage` use in `ui/src` except `theme.ts`.
+
+## RV7 Data model cleanup
+
+Goal: the data model matches the decisions; upgrades stay safe.
+
+- [ ] **Drop removed (decision 2026-11-24).** New migration (next free number): entries with status `dropped` get `deleted_at` (their `closed_at`, else now) and status `done`; `closed_at` stays. PC UI: remove the Dropped chip (`Detail.svelte:341`) and the "Drop N" confirm text (`Main.svelte:411–414`). Core: `Status::Dropped` stays parseable for old phone payloads and maps to delete (compatibility rule, architecture §6b); nothing produces it any more. Pocket: user-visible "drop" words go ("Undo drop" → "Undo", "Clear dropped" → "Clear confirmed"); internal keys keep their names. Update requirements.md (Status line, §"Done and Dropped"), ui-ux.md (Mass actions), phone-capture.md.
+- [ ] **#31 ToPhone seed.** Seed the ToPhone tag in the same migration (like FromPhone in 016); remove `findOrCreateTag("ToPhone")` from `Main.svelte:265`.
+- [ ] **#42 Fixtures.** If a build with schema 18 went to testers (check the 0.2.16/0.2.17 release commits), add `tests/fixtures/v18.db`; add one for the new schema at its release (recipe in `build-release.md` if missing).
+
+Test: `cargo test -p tinkerbell-core` (migration test with a dropped entry, fixture upgrade); a phone payload with a dropped mark still imports. Done when: `grep -rn -i dropped ui/src` finds nothing user-visible.
+
+## RV8 Core calls and speed
+
+Goal: fewer round trips, nothing blocks the windows, batches are all-or-nothing, PC and phone rules provably the same.
+
+- [ ] **#36 One counts call.** Core `list_counts(filters…) -> {all, inbox, open, waiting, done, deleted}` with COUNT queries; `loadCounts` uses it with a sequence guard (`Main.svelte:238–242`). Bundle `tag_counts` + `folder_nodes` (tags) and the people pair into one call each, or one `sidebar(list)` call. Goal: one action → at most 4 calls.
+- [ ] **#37 Off the UI thread.** `api`, `export_csv`, `add_to_calendar`, `protect_database`, `change_protection`, `unprotect_database` become `#[tauri::command(async)]` (`main.rs:116, 128, 142, 619…`). Check the `Mutex` guard is not held across an await.
+- [ ] **#34 Batches in one transaction.** Core `set_status_many`, `delete_many`, `restore_many`, `attach_tag_many`/`detach_tag_many`, `attach_person_many`, each one transaction, returning what changed (for Undo). Mass actions use them (`Main.svelte:427, 459, 491, 584, 620`); a failure changes nothing.
+- [ ] **#39 Shared test cases.** One JSON file (`tools/rules-cases.json`) with cases for Today/brief membership, due label and `shownWhen`; run by `cargo test` (review.rs `in_today`, browse grouping) and the node tests (`phone/snooze.js`). Industry name: golden test vectors.
+
+Test: `cargo test`, `tools/js-test.sh`; time a refresh before and after in the dev server. Done when: architecture.md §4 notes async commands and the batch calls.
+
+## RV9 Pocket
+
+Goal: Android habits work; nothing in the footer jumps.
+
+- [ ] **#35 Back button.** Add `@capacitor/app`; Back closes the top layer first (popover, sheet, scan, focus card, settings, about, help, drawer, tour), and only on the plain list leaves the app. Support Android's predictive back (`android:enableOnBackInvokedCallback`).
+- [ ] **#18 Editing caption.** The footer "editing" row (`.mode`, `style.css:59`, `app.js:470`) fades and slides in a reserved slot instead of `display:none` pushing the footer.
+
+Test: `make phone-test` for the caption; Back needs a phone (ask Gunther, or an emulator if available). Done when: help mentions Back where it lists gestures.
+
+## RF2 Split Bar.svelte (refactor, solo)
+
+- [ ] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines.
+
+## RF3 Typed API bindings and error codes (refactor, solo)
+
+- [ ] **#38** Generate TypeScript types from the Rust structs (specta or ts-rs) into `ui/src/lib/api.gen.ts`; `api.ts` keeps only the call wrappers. `ApiError` gets codes (`not_found`, `bad_args`, `locked`, `read_only`, …); the UI maps codes to plain sentences ("This entry no longer exists.") instead of showing raw texts (`String(e)` in Detail, Main, Today, Views). A test fails when the generated file is stale.
