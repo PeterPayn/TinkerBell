@@ -53,7 +53,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-20) Checkboxes are switches everywhere (muted when off, the accent when on, the knob in the middle for "some ticked"); no square boxes.
 - (owner rule, 2026-11-20) There are no status buttons above the list: a status is set in the entry panel (one entry) or by dragging onto a status in the sidebar (several). Ticked rows are acted on with the two gutter buttons in the filter row (see Row actions). The All box sits exactly above the boxes in the rows. Rows keep inner padding.
 - A change to one entry in the detail panel (status, snooze, due date, flags, tags, people) shows the Undo toast for 8 seconds, like delete. Every offered Undo also goes on an undo history (last 50); Ctrl+Z (outside text fields) steps back through it, newest first, with a short "Undone: ..." note. Text typing keeps the field's own undo. No confirm popup.
-- Every change to more than one entry (status, Delete, Drop, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
+- Every change to more than one entry (status, Delete, Restore, drop on a tag or person; buttons or drag) opens a confirm popup first. It names the action and the number of entries; Cancel has the focus, Esc cancels. One entry acts at once, with Undo.
 
 ## Tags and people in the sidebar (owner rule, 2026-11-19)
 
@@ -101,7 +101,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## List rows (owner rule, 2026-11-19)
 
-- (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting, Done and Dropped keep theirs. The same holds for any other state that is the default. Audit N27 (2026-11-20): the entry panel says "Status" without a value while Open; open-entry dots carry no tooltip; Spark smart chips and counts are real choices or numbers, not default marks.
+- (owner rule, 2026-11-19) The default state gets no marking. Entries shown in a list are mostly Open, so Open has no dot (the slot stays, rows keep their alignment); Waiting and Done keep theirs. The same holds for any other state that is the default. Audit N27 (2026-11-20): the entry panel says "Status" without a value while Open; open-entry dots carry no tooltip; Spark smart chips and counts are real choices or numbers, not default marks.
 - A row shows no created date. It shows when the entry is due, in plain words ("in 2 hours", "tomorrow", "in 5 days", "overdue"), in a fixed-width column at the end, so the tags sit in the same place on every row. The due time is the follow-up date, else the snooze time; a snooze that ran out is settled once the follow-up or snooze changed after it ended (`timing_at`), and then shows nothing; text, description or tag edits do not settle it (owner decision 2026-11-23, `shownWhen` in `phone/snooze.js`).
 - The snooze option closest to the saved time is lit; it can move on later days.
 - All tag and chip text is centered.

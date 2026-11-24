@@ -261,8 +261,6 @@
   });
 
   onMount(async () => {
-    // The tag for entries that go to the phone exists from the start, so it can be picked and typed.
-    api.findOrCreateTag("ToPhone").then(() => refresh()).catch(() => {});
     // Repeating entries that came due while the app was closed.
     try {
       await api.runRecurrences(dayKey(await api.now()));
@@ -408,10 +406,10 @@
     if (prev.length === 0) return;
     if (prev.length > 1) {
       ask = {
-        title: status === "dropped" ? `Drop ${plural(prev.length)}?` : `Set ${plural(prev.length)} to ${label}?`,
+        title: `Set ${plural(prev.length)} to ${label}?`,
         text: `${plural(prev.length)} will be set to ${label}. Undo stays for 8 seconds.`,
-        action: status === "dropped" ? `Drop ${prev.length}` : `${label} ${prev.length}`,
-        danger: status === "dropped",
+        action: `${label} ${prev.length}`,
+        danger: false,
         run: () => applyStatus(prev, status, label, fx),
       };
       return;

@@ -1,0 +1,19 @@
+{
+  "_": "System words (#44, #45): the same cases for the core (system.rs) and the JS side (phone/compose.js, used by spark.ts). Each system pair is [word, kind].",
+  "system": [
+    ["important", "important"],
+    ["Important", "important"],
+    ["#important", "important"],
+    ["private", "private"],
+    ["PRIVATE", "private"],
+    ["review", "review"],
+    ["Review", "review"],
+    ["inbox", "review"],
+    ["#Inbox", "review"],
+    ["due:fri", "due"],
+    ["Due:2026-12-01", "due"],
+    ["every:mon", "every"],
+    ["EVERY:2w", "every"]
+  ],
+  "personal": ["work", "importantly", "privacy", "reviews", "inboxes", "due", "every", "overdue:fri", "Shopping"]
+}

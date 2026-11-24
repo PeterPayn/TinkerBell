@@ -166,8 +166,8 @@ fn tag_names_are_unique_ignoring_case() {
         db.rename_tag(home, "Work"),
         Err(DbError::DuplicateTag)
     ));
-    db.rename_tag(home, "private").unwrap();
-    assert_eq!(db.get_tag(home).unwrap().name, "private");
+    db.rename_tag(home, "personal").unwrap();
+    assert_eq!(db.get_tag(home).unwrap().name, "personal");
     // A deleted tag frees its name; restoring it then fails while the name is taken.
     db.delete_tag(work).unwrap();
     let again = db.create_tag("work").unwrap();
@@ -508,4 +508,123 @@ fn migration_16_renames_phonedrop_or_merges_it_into_fromphone() {
         );
         assert_eq!(db.entries_with_tag(from.id).unwrap().len(), 1);
     }
+}
+
+/// #45: a system word is never a personal tag name, in any case, with or without `#`.
+#[test]
+fn system_words_are_not_tag_names() {
+    let db = db();
+    for name in [
+        "important",
+        "Private",
+        "#review",
+        "INBOX",
+        "due:fri",
+        "Every:mon",
+    ] {
+        assert!(
+            matches!(db.create_tag(name), Err(DbError::ReservedName { .. })),
+            "{name}"
+        );
+        assert!(
+            matches!(
+                db.find_or_create_tag(name),
+                Err(DbError::ReservedName { .. })
+            ),
+            "{name}"
+        );
+    }
+    let t = db.create_tag("work").unwrap();
+    let err = db.rename_tag(t, "Important").unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Important is a system tag. Use the Important chip."
+    );
+    db.create_tag("importantly").unwrap();
+    db.create_tag("due").unwrap();
+}
+
+/// Migration 19: dropped entries go to Deleted as done, ToPhone is there, and tags named
+/// after a flag are folded into the flag and removed (a deleted one too).
+#[test]
+fn migration_19_removes_drop_and_folds_system_tags() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/v18.db");
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("tinkerbell.db");
+    std::fs::copy(&fixture, &path).unwrap();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "UPDATE entry SET status = 'dropped', closed_at = 500 WHERE text = 'Buy coffee';
+             INSERT INTO tag (name) VALUES ('Important'), ('inbox'), ('due:fri');
+             INSERT INTO tag (name, deleted_at) VALUES ('private', 1);
+             INSERT INTO entry_tag (entry_id, tag_id) VALUES
+               ((SELECT id FROM entry WHERE text LIKE 'Call Christian%'), (SELECT id FROM tag WHERE name = 'Important')),
+               ((SELECT id FROM entry WHERE text LIKE 'Call Christian%'), (SELECT id FROM tag WHERE name = 'inbox')),
+               ((SELECT id FROM entry WHERE text LIKE 'Call Christian%'), (SELECT id FROM tag WHERE name = 'private'));
+             UPDATE entry SET inbox = 0, important = 0, private = 0 WHERE text LIKE 'Call Christian%';",
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+
+    let coffee = db
+        .deleted_entries()
+        .unwrap()
+        .into_iter()
+        .find(|e| e.text == "Buy coffee")
+        .expect("the dropped entry is in Deleted");
+    assert_eq!(coffee.status, Status::Done);
+    assert_eq!(
+        (coffee.closed_at, coffee.deleted_at),
+        (Some(500), Some(500))
+    );
+    db.restore_entry(coffee.id).unwrap();
+    assert_eq!(db.get_entry(coffee.id).unwrap().status, Status::Done);
+
+    let call = &db.search("christian").unwrap()[0];
+    assert!(call.important && call.inbox, "live flag tags are folded in");
+    assert!(!call.private, "a deleted tag sets no flag");
+    let of_call: Vec<String> = db
+        .tags_of_entry(call.id)
+        .unwrap()
+        .into_iter()
+        .map(|t| t.name)
+        .collect();
+    assert_eq!(of_call, ["spec"]);
+
+    let names: Vec<String> = db
+        .list_tags()
+        .unwrap()
+        .into_iter()
+        .map(|t| t.name)
+        .collect();
+    assert!(names.contains(&"ToPhone".to_string()));
+    assert!(names.contains(&"due:fri".to_string()), "date words stay");
+    for gone in ["important", "inbox", "private"] {
+        assert!(
+            !names.iter().any(|n| n.eq_ignore_ascii_case(gone)),
+            "{gone}"
+        );
+    }
+    let to_phone = db
+        .list_tags()
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "ToPhone")
+        .unwrap();
+    assert!(
+        to_phone.color.is_some(),
+        "the seeded tag gets its color on open"
+    );
+}
+
+/// An old "dropped" (CSV, phone) is stored as done and deleted, never as dropped.
+#[test]
+fn dropped_is_stored_as_done_and_deleted() {
+    let db = db();
+    let id = db.create_entry("x", "spark").unwrap();
+    let e = db.set_status(id, Status::Dropped).unwrap();
+    assert_eq!((e.status, e.deleted_at.is_some()), (Status::Done, true));
+    assert!(db.list_entries(Some(Status::Dropped)).unwrap().is_empty());
 }

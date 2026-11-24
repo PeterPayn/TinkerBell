@@ -14,6 +14,7 @@ use serde::Serialize;
 
 use crate::db::{Db, DbError, Result};
 use crate::entry::{EntryPatch, Status};
+use crate::system::{SystemWord, system_word};
 
 /// `source` of imported entries and of their `import_item` rows.
 const SOURCE: &str = "import";
@@ -219,15 +220,34 @@ impl Db {
         if known > 0 {
             return Ok(None);
         }
+        // A system word in the tags sets its flag instead of making a tag (#45).
+        let (mut private, mut review, mut important) = (item.private, false, false);
         let mut tag_ids = Vec::new();
         for name in &item.tags {
-            let id = self.find_or_create_tag(name)?.id;
-            if !tag_ids.contains(&id) {
-                tag_ids.push(id);
+            match system_word(name) {
+                Some(SystemWord::Private) => private = true,
+                Some(SystemWord::Review) => review = true,
+                Some(SystemWord::Important) => important = true,
+                // A date word in a file has no "today" to read it against: left out.
+                Some(SystemWord::Due | SystemWord::Every) => {}
+                None => {
+                    let id = self.find_or_create_tag(name)?.id;
+                    if !tag_ids.contains(&id) {
+                        tag_ids.push(id);
+                    }
+                }
             }
         }
-        let id =
-            self.create_entry_tagged(&item.text, SOURCE, &tag_ids, item.private, false, None)?;
+        let id = self.create_entry_tagged(&item.text, SOURCE, &tag_ids, private, review, None)?;
+        if important {
+            self.update_entry(
+                id,
+                &EntryPatch {
+                    important: Some(true),
+                    ..EntryPatch::default()
+                },
+            )?;
+        }
         for name in &item.persons {
             let person = self.find_or_create_person(name)?;
             self.attach_person(id, person.id)?;
@@ -659,7 +679,32 @@ mod tests {
             .import_csv("a.csv", "text;tags\nHallo;a\nWelt;b")
             .unwrap();
         assert_eq!(r.added, 2);
-        assert_eq!(db.list_tags().unwrap().len(), 2);
+        let names: Vec<String> = db
+            .list_tags()
+            .unwrap()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert!(names.contains(&"a".into()) && names.contains(&"b".into()));
+    }
+
+    #[test]
+    fn csv_system_words_set_flags_not_tags() {
+        let db = db();
+        db.import_csv(
+            "a.csv",
+            "text,tags\nHallo,\"Important; inbox; work; due:fri\"",
+        )
+        .unwrap();
+        let e = &db.search("hallo").unwrap()[0];
+        assert!(e.important && e.inbox);
+        let names: Vec<String> = db
+            .tags_of_entry(e.id)
+            .unwrap()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, ["work"]);
     }
 
     #[test]

@@ -44,6 +44,17 @@ fn map_tag(r: &Row) -> rusqlite::Result<Tag> {
     })
 }
 
+/// Refuses a system word as a tag name (#45).
+fn not_reserved(name: &str) -> Result<()> {
+    match crate::system::system_word(name) {
+        Some(w) => Err(DbError::ReservedName {
+            name: name.trim_start_matches('#').to_string(),
+            chip: w.chip(),
+        }),
+        None => Ok(()),
+    }
+}
+
 /// Maps the unique-index violation to a readable error.
 fn dup(e: rusqlite::Error) -> DbError {
     match &e {
@@ -61,6 +72,7 @@ impl Db {
         if name.is_empty() {
             return Err(DbError::EmptyText);
         }
+        not_reserved(name)?;
         self.conn
             .execute("INSERT INTO tag (name) VALUES (?1)", [name])
             .map_err(dup)?;
@@ -88,6 +100,7 @@ impl Db {
         if name.is_empty() {
             return Err(DbError::EmptyText);
         }
+        not_reserved(name)?;
         self.get_tag(id)?;
         self.conn
             .execute("UPDATE tag SET name = ?1 WHERE id = ?2", params![name, id])
@@ -278,6 +291,7 @@ impl Db {
         if name.is_empty() {
             return Err(DbError::EmptyText);
         }
+        not_reserved(name)?;
         let found: Option<i64> = self
             .conn
             .query_row(
@@ -384,6 +398,7 @@ mod order_tests {
                 .unwrap()
                 .into_iter()
                 .map(|t| t.name)
+                .filter(|n| n != "ToPhone") // seeded by migration 019
                 .collect::<Vec<_>>()
         };
         assert_eq!(names(&db), ["a", "b", "c"]);

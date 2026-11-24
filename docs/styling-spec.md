@@ -60,7 +60,7 @@ All values are opaque sRGB hex unless stated otherwise. Reference semantic token
 | status.open | #DE6855 | Open dot |
 | status.waiting | #6AA9FF | Waiting dot |
 | status.done | #80C896 | Done indicator |
-| status.dropped | #A29D91 | Dropped indicator |
+| status.dropped | #A29D91 | Deleted rows on the phone (token keeps its old name) |
 | status.due | #FFC94D | Due count |
 | status.overdue | #FF9B3C | Overdue icon and label |
 | feedback.error | #F18B8B | Error icon and text |
@@ -198,7 +198,7 @@ Order:
 1. Text field.
 2. Multiline Description.
 3. Attached category-colored Tags and Add tag.
-4. Done primary button, Dropped secondary action, current status selector.
+4. Done primary button, current status selector.
 5. Follow-up section: Handed to, Hand off action, Date and Snooze.
 6. Private and Review controls.
 7. Collapsed Details & history.
@@ -206,7 +206,7 @@ Order:
 
 Field labels remain visible. At wide sizes use a 96px label column and flexible input column. At narrow sizes stack labels above fields. Description minimum height 88px; permit vertical growth.
 
-Done uses gold fill and dark text. Dropped is a neutral outlined button, not an error state. Current status combines its colored dot with a label. Hand off is an actual button.
+Done uses gold fill and dark text. Current status combines its colored dot with a label. Hand off is an actual button.
 
 Checked checkboxes use vermilion with a dark check; unchecked boxes use a visible neutral border. Keep the independent meanings of Private and Review. Follow-up/history sections retain existing expand/collapse behavior.
 
@@ -254,7 +254,7 @@ Recent editing uses a dashed field border plus a visible editing hint. Keyboard 
 
 Use transitions around 100–150ms for hover/selection where appropriate. No layout animation on routine selection. Honor reduced motion. For menus/dialogs reuse the same tokens, radii and control states.
 
-Open, Waiting, Done and Dropped must have visible labels in detail and accessible names in compact views. Category colors and status colors may overlap; shape, position and text distinguish their meanings.
+Open, Waiting and Done must have visible labels in detail and accessible names in compact views. Category colors and status colors may overlap; shape, position and text distinguish their meanings.
 
 ## 10. Other screens and existing light mode
 
