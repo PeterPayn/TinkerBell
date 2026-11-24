@@ -42,7 +42,11 @@
 </script>
 
   <section class="content list-view">
-    {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
+    {#if alert}
+      <div class="alert" role="alert" transition:fade={{ duration: ms() }}>
+        <span>{alert}</span><button type="button" aria-label="Dismiss warning" onclick={() => (vm.alert = "")}>✕</button>
+      </div>
+    {/if}
     <header class="tools" data-help="sort">
       <input bind:this={vm.search} bind:value={vm.query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
@@ -72,7 +76,7 @@
     </header>
 
     <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
-    <div class="filters" role="group" aria-label="Filters" data-help="tags">
+    <div class="filter-row">
       <!-- Bulk buttons: tall and narrow, in the same left and right gutters as the row buttons, so nothing moves. -->
       {#if list === "deleted"}
         <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Restore all ticked" title="Restore all ticked ({checked.size})" onclick={() => dropRestore(ticked(), true)}>
@@ -86,40 +90,42 @@
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
         </button>
       {/if}
+    <div class="filters" role="group" aria-label="Filters" data-help="tags">
       <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
-        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (vm.list = "all")}>{listLabel(list)} ✕</button>
+        <button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} title="Status filter: click to show All" onclick={() => (vm.list = "all")}>{listLabel(list)} ✕</button>
       {/if}
       {#each filters as id (id)}
         {@const t = tags.find((x) => x.id === id)}
         {#if t}
-          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
+          <button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} style:--tag-color={t.color ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
         {/if}
       {/each}
       {#each tagFolderFilters as id (id)}
         {@const f = tagFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#each personFilters as id (id)}
         {@const p = persons.find((x) => x.id === id)}
         {#if p}
-          <button type="button" class="chip on personchip" style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+          <button type="button" class="chip on personchip" transition:fade={{ duration: ms() }} style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
         {/if}
       {/each}
       {#each personFolderFilters as id (id)}
         {@const f = personFolders.find((x) => x.id === id)}
-        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
+        {#if f}<button type="button" class="chip on personchip" transition:fade={{ duration: ms() }} title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
       {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
-        <button type="button" class="chip" onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []))}>Clear</button>
+        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []))}>Clear</button>
       {/if}
     </div>
+    </div>
 
-    {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
+    {#if list === "inbox"}<div transition:slide={{ duration: ms() }}><PileUps onchange={refresh} /></div>{/if}
 
     {#if adding}
       <div class="newrow" transition:slide={{ duration: fadeMs() }}>
-        <NewEntry bind:this={vm.newEntry} tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={(m) => (vm.alert = m)}
+        <NewEntry bind:this={vm.newEntry} tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={vm.say}
           onclose={() => {
             vm.adding = false;
             vm.captureTop = [];
@@ -129,15 +135,16 @@
     {/if}
 
     {#if error}
-      <p class="info">{error}</p>
+      <p class="info" transition:fade={{ duration: ms() }}>{error}</p>
     {:else if rows.length === 0}
       <p class="empty" in:fade={{ duration: fadeMs() }}>
         <svg class="empty-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M7.5 12.5l3 3 6-7" /></svg>
         <span class="empty-line">{emptyLine()}</span>
       </p>
     {:else}
-      <div class="rows" class:any-ticked={checked.size > 0} data-help="move">
+      <div class="rows" class:any-ticked={checked.size > 0} data-help="move" out:rowOut={{ duration: fadeMs() }}>
         {#each rowGroups as g (g.key)}
+        <div class="list-group" animate:flip={{ duration: ms() }} transition:slide={{ duration: ms() }}>
         {#if g.title}<h3 class="brief-h">{g.title}</h3>{/if}
         <ul class="row-group">
         {#each g.rows as r (r.id)}
@@ -174,7 +181,9 @@
           </li>
         {/each}
         </ul>
+        </div>
         {/each}
       </div>
     {/if}
   </section>
+
