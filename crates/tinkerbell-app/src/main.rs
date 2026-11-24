@@ -68,6 +68,8 @@ fn now_ms() -> u64 {
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0))
 }
 
+/// Spark stays on top of other windows (the pin button; saved as the setting `spark_pinned`).
+static SPARK_PINNED: AtomicBool = AtomicBool::new(true);
 static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
 static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 /// Spark was hidden or minimized when the hotkey or tray summoned it. Esc on an
@@ -80,6 +82,7 @@ struct Status {
     hotkey_ok: bool,
     hide_spark: bool,
     hide_main: bool,
+    spark_pinned: bool,
     /// False on Windows older than 10 2004: the eye buttons are greyed out.
     capture_supported: bool,
     theme: String,
@@ -296,6 +299,7 @@ fn switch_database(
             let can_hide = capture_supported();
             status.hide_spark = settings.hide_spark && can_hide;
             status.hide_main = settings.hide_main && can_hide;
+            status.spark_pinned = settings.spark_pinned;
             status.theme = settings.theme_name().to_string();
             status.autostart = sync_autostart(&new, &settings);
         }
@@ -313,6 +317,12 @@ fn switch_database(
     ] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.set_content_protected(hidden && capture_supported());
+        }
+    }
+    SPARK_PINNED.store(settings.spark_pinned, Ordering::SeqCst);
+    for label in [SPARK, LIST] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.set_always_on_top(settings.spark_pinned);
         }
     }
     log(&state.dir, &format!("database: now {}", dest.display()));
@@ -902,6 +912,26 @@ fn set_hide_from_capture(
     Ok(hidden)
 }
 
+/// Pin button: Spark stays on top of other windows, or behaves like a normal window.
+/// Saved in the database.
+#[tauri::command]
+fn set_spark_pinned(app: AppHandle, state: State<AppState>, pinned: bool) -> Result<bool, String> {
+    state
+        .db
+        .lock()
+        .map_err(|_| "db lock")?
+        .set_flag("spark_pinned", pinned)
+        .map_err(|e| e.to_string())?;
+    state.status.lock().map_err(|_| "status lock")?.spark_pinned = pinned;
+    SPARK_PINNED.store(pinned, Ordering::SeqCst);
+    for label in [SPARK, LIST] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.set_always_on_top(pinned);
+        }
+    }
+    Ok(pinned)
+}
+
 /// Startup failed before any window exists: log it and tell the user.
 fn fatal(dir: &std::path::Path, message: &str) {
     log(dir, message);
@@ -1168,7 +1198,7 @@ fn list_show(app: AppHandle, kind: String, left: Option<f64>, items: Value) {
 /// The list page measured its content: size the popup to it, put it right above Spark's top edge
 /// (below Spark's bottom edge when there is no room above) and show it without taking focus.
 #[tauri::command]
-fn list_place(app: AppHandle, height: f64) {
+fn list_place(app: AppHandle, height: f64, full_width: Option<bool>) {
     let (Some(list), Some(spark)) = (app.get_webview_window(LIST), app.get_webview_window(SPARK))
     else {
         return;
@@ -1177,10 +1207,16 @@ fn list_place(app: AppHandle, height: f64) {
     let (Ok(pos), Ok(size)) = (spark.outer_position(), spark.outer_size()) else {
         return;
     };
-    let w = (LIST_WIDTH * scale).round() as i32;
+    // The morning brief is as wide as Spark and sits flush on its top edge, like an extension of it.
+    let full = full_width.unwrap_or(false);
+    let w = if full {
+        i32::try_from(size.width).unwrap_or(0)
+    } else {
+        (LIST_WIDTH * scale).round() as i32
+    };
     let h = (height.clamp(40.0, LIST_MAX_HEIGHT) * scale).round() as i32;
-    let gap = (LIST_GAP * scale).round() as i32;
-    let left = LIST_LEFT.lock().map(|l| *l).unwrap_or(0.0);
+    let gap = if full { 0 } else { (LIST_GAP * scale).round() as i32 };
+    let left = if full { 0.0 } else { LIST_LEFT.lock().map(|l| *l).unwrap_or(0.0) };
     let mut x = pos.x + (left * scale).round() as i32;
     let mut y = pos.y - h - gap;
     if let Ok(Some(monitor)) = spark.current_monitor() {
@@ -1196,7 +1232,7 @@ fn list_place(app: AppHandle, height: f64) {
     LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
     let spark_had_focus = spark.is_focused().unwrap_or(false);
     let _ = list.show();
-    let _ = list.set_always_on_top(true);
+    let _ = list.set_always_on_top(SPARK_PINNED.load(Ordering::SeqCst));
     // Typing stays in Spark's line: if showing the list took the focus, give it back.
     if spark_had_focus && !spark.is_focused().unwrap_or(true) {
         let _ = spark.set_focus();
@@ -1612,6 +1648,7 @@ fn finish_setup(
         let _ = std::fs::remove_file(old_state);
     }
     let settings = db.settings().unwrap_or(old_settings);
+    SPARK_PINNED.store(settings.spark_pinned, Ordering::SeqCst);
     let db_window_state = db.window_state().unwrap_or_default();
     db.set_rules(settings.rules());
     let can_hide = capture_supported();
@@ -1641,7 +1678,7 @@ fn finish_setup(
         .max_inner_size(16000.0, SPARK_MAX_HEIGHT)
         .resizable(true)
         .decorations(false)
-        .always_on_top(true)
+        .always_on_top(settings.spark_pinned)
         .skip_taskbar(true)
         .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir.clone())
@@ -1654,6 +1691,7 @@ fn finish_setup(
         .inner_size(LIST_WIDTH, 120.0)
         .resizable(false)
         .decorations(false)
+        .transparent(true)
         .always_on_top(true)
         .skip_taskbar(true)
         .visible(false)
@@ -1735,6 +1773,7 @@ fn finish_setup(
             hotkey_ok,
             hide_spark: settings.hide_spark && can_hide,
             hide_main: settings.hide_main && can_hide,
+            spark_pinned: settings.spark_pinned,
             capture_supported: can_hide,
             theme: settings.theme_name().to_string(),
             autostart: autostart_on,
@@ -1802,6 +1841,7 @@ fn main() {
             unprotect_database,
             remove_plain_backups,
             set_hide_from_capture,
+            set_spark_pinned,
             open_main,
             hand_over,
             minimize_window,
