@@ -83,8 +83,11 @@ impl Db {
         person_folder_ids: &[i64],
     ) -> Result<ListCounts> {
         let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
-        if tag_ids.is_empty() && person_ids.is_empty()
-            && tag_folder_ids.is_empty() && person_folder_ids.is_empty() {
+        if tag_ids.is_empty()
+            && person_ids.is_empty()
+            && tag_folder_ids.is_empty()
+            && person_folder_ids.is_empty()
+        {
             let (all, open, waiting, done, deleted): (usize, usize, usize, usize, usize) =
                 self.conn.query_row(
                     "SELECT
@@ -96,9 +99,19 @@ impl Db {
                      FROM entry",
                     [cutoff], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
                 )?;
-            let inbox = self.list_entries(None)?.iter()
-                .filter(|e| self.in_list(List::Inbox, e, cutoff, false)).count();
-            return Ok(ListCounts { all, inbox, open, waiting, done, deleted });
+            let inbox = self
+                .list_entries(None)?
+                .iter()
+                .filter(|e| self.in_list(List::Inbox, e, cutoff, false))
+                .count();
+            return Ok(ListCounts {
+                all,
+                inbox,
+                open,
+                waiting,
+                done,
+                deleted,
+            });
         }
         let tag_groups: Vec<HashSet<i64>> = tag_folder_ids
             .iter()

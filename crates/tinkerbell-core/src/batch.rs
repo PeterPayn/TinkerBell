@@ -9,14 +9,38 @@ use crate::entry::Status;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BatchOperation {
-    Status { id: i64, status: Status },
-    RestoreStatus { id: i64, status: Status, closed_at: Option<i64>, celebrated_at: Option<i64> },
-    Delete { id: i64 },
-    Restore { id: i64 },
-    AttachTag { id: i64, tag_id: i64 },
-    DetachTag { id: i64, tag_id: i64 },
-    AttachPerson { id: i64, person_id: i64 },
-    DetachPerson { id: i64, person_id: i64 },
+    Status {
+        id: i64,
+        status: Status,
+    },
+    RestoreStatus {
+        id: i64,
+        status: Status,
+        closed_at: Option<i64>,
+        celebrated_at: Option<i64>,
+    },
+    Delete {
+        id: i64,
+    },
+    Restore {
+        id: i64,
+    },
+    AttachTag {
+        id: i64,
+        tag_id: i64,
+    },
+    DetachTag {
+        id: i64,
+        tag_id: i64,
+    },
+    AttachPerson {
+        id: i64,
+        person_id: i64,
+    },
+    DetachPerson {
+        id: i64,
+        person_id: i64,
+    },
 }
 
 impl BatchOperation {
@@ -75,14 +99,22 @@ impl Db {
                     if status == Status::Dropped {
                         return Err(DbError::BadImport("Dropped is no longer a status".into()));
                     }
-                    let old_celebrated: Option<i64> = tx.query_row(
-                        "SELECT celebrated_at FROM entry WHERE id = ?1",
-                        [id], |r| r.get(0))?;
+                    let old_celebrated: Option<i64> =
+                        tx.query_row("SELECT celebrated_at FROM entry WHERE id = ?1", [id], |r| {
+                            r.get(0)
+                        })?;
                     let (closed, celebrated) = match *op {
-                        BatchOperation::RestoreStatus { closed_at, celebrated_at, .. } => (closed_at, celebrated_at),
+                        BatchOperation::RestoreStatus {
+                            closed_at,
+                            celebrated_at,
+                            ..
+                        } => (closed_at, celebrated_at),
                         _ => (status.is_closed().then_some(now), None),
                     };
-                    if entry.status == status && entry.closed_at == closed && old_celebrated == celebrated {
+                    if entry.status == status
+                        && entry.closed_at == closed
+                        && old_celebrated == celebrated
+                    {
                         None
                     } else {
                         tx.execute(
@@ -94,7 +126,9 @@ impl Db {
                             params![id, now, entry.status.as_str(), status.as_str()],
                         )?;
                         Some(BatchOperation::RestoreStatus {
-                            id, status: entry.status, closed_at: entry.closed_at,
+                            id,
+                            status: entry.status,
+                            closed_at: entry.closed_at,
                             celebrated_at: old_celebrated,
                         })
                     }
@@ -249,7 +283,12 @@ mod tests {
         let id = db.create_entry("one", "test").unwrap();
         db.set_status(id, Status::Done).unwrap();
         db.set_clock(|| 2000);
-        let undo = db.apply_many(&[BatchOperation::Status { id, status: Status::Open }]).unwrap();
+        let undo = db
+            .apply_many(&[BatchOperation::Status {
+                id,
+                status: Status::Open,
+            }])
+            .unwrap();
         db.apply_many(&undo).unwrap();
         let entry = db.get_entry(id).unwrap();
         assert_eq!(entry.status, Status::Done);
