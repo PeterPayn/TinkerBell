@@ -1,0 +1,58 @@
+name: ios-app
+
+# Manual only: macOS minutes count ten times on a private repo. Not part of "/wf tb all".
+# Builds "TinkerBell Pocket" for iPhone as an UNSIGNED .ipa for sideloading (Sideloadly, AltStore,
+# SideStore sign it with the user's own free Apple ID). Recipe: docs/recipes/ios-sideload.md.
+# No version bump: it takes the current phone version from VERSION-ANDROID.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Version (current phone version, build number = run number)
+        run: |
+          v=$(tr -d '\r\n' < VERSION-ANDROID)
+          echo "IOS_VERSION_NAME=$v" >> "$GITHUB_ENV"
+          printf '{"version":"%s","exe":"%s"}\n' "$v" "$(tr -d '\r\n' < VERSION-DESKTOP)" > phone/version.json
+      - name: Newest Xcode (Capacitor 8 needs Xcode 26)
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - name: Install and sync the web page into the shell
+        working-directory: android-app
+        run: |
+          npm ci
+          npx cap sync ios
+      - name: Build unsigned
+        working-directory: android-app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$IOS_VERSION_NAME" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build | tail -30
+          test "${PIPESTATUS[0]}" = 0
+      - name: Pack the .ipa
+        working-directory: android-app/ios/App
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app ipa/Payload/
+          (cd ipa && zip -qry "../TinkerBell-Pocket-$IOS_VERSION_NAME.ipa" Payload)
+          ls -l *.ipa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tinkerbell-pocket-ios-ipa
+          path: android-app/ios/App/TinkerBell-Pocket-*.ipa
+          retention-days: 7

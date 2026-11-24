@@ -169,6 +169,12 @@ def main():
     for f in sorted(glob.glob(os.path.join(res, "drawable*/splash.png"))):
         canvas(info, Image.open(f).size, 0.23, DARK_BG).convert("RGB").save(f)
         written.append(f)
+    # iOS (sideload build): one 1024 icon, no alpha (iOS rounds the corners itself); splash as on Android.
+    ios = os.path.join(REPO, "android-app/ios/App/App/Assets.xcassets")
+    written.append(save(canvas(info, 1024, 0.77, DARK_BG), os.path.join(ios, "AppIcon.appiconset/AppIcon-512@2x.png"), rgb=True))
+    for f in sorted(glob.glob(os.path.join(ios, "Splash.imageset/*.png"))):
+        canvas(info, Image.open(f).size, 0.23, DARK_BG).convert("RGB").save(f)
+        written.append(f)
     sheet(info)
     print(f"{len(written)} files written")
 

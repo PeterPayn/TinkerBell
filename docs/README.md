@@ -23,5 +23,6 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
 | `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
 | `recipes/full-check.md` | 3 | Verify a change fully without `make check`: build order, commands, times, traps (stale `ui/dist`, one-connection dev server, empty seed, Light theme). |
+| `recipes/ios-sideload.md` | 2 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID limits, install steps for the iPhone owner. |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |
