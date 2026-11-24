@@ -1,0 +1,180 @@
+<script lang="ts">
+  import { fade, slide } from "svelte/transition";
+  import { flip } from "svelte/animate";
+  import { ms, rowOut } from "./lib/motion";
+  import { fitChips } from "./lib/fitchips";
+  import { reveals } from "./lib/reveal.svelte";
+  import FolderIcon from "./FolderIcon.svelte";
+  import NewEntry from "./NewEntry.svelte";
+  import PileUps from "./PileUps.svelte";
+  import type { ListState } from "./lib/listState.svelte";
+  let { vm }: { vm: ListState } = $props();
+  let alert = $derived(vm.alert);
+  let query = $derived(vm.query);
+  let sortOpen = $derived(vm.sortOpen);
+  let sortPicked = $derived(vm.sortPicked);
+  let sortLabel = $derived(vm.sortLabel);
+  let sort = $derived(vm.sort);
+  let list = $derived(vm.list);
+  let checked = $derived(vm.checked);
+  let rows = $derived(vm.rows);
+  let allChecked = $derived(vm.allChecked);
+  let someChecked = $derived(vm.someChecked);
+  let filters = $derived(vm.filters);
+  let tags = $derived(vm.tags);
+  let tagFolderFilters = $derived(vm.tagFolderFilters);
+  let tagFolders = $derived(vm.tagFolders);
+  let personFilters = $derived(vm.personFilters);
+  let persons = $derived(vm.persons);
+  let personFolderFilters = $derived(vm.personFolderFilters);
+  let personFolders = $derived(vm.personFolders);
+  let adding = $derived(vm.adding);
+  let error = $derived(vm.error);
+  let rowGroups = $derived(vm.rowGroups);
+  let selected = $derived(vm.selected);
+  let leavingId = $derived(vm.leavingId);
+  let marked = $derived(vm.marked);
+  let leftLabel = $derived(vm.leftLabel);
+  let leftFx = $derived(vm.leftFx);
+  let colorOf = $derived(vm.colorOf);
+  let personColor = $derived(vm.personColor);
+  const { startNew, pickSort, dropRestore, ticked, dropStatus, dropDelete, checkAll, listLabel, toggleFilter, toggleFolderFilter, togglePersonFilter, refresh, newSaved, load, emptyLine, dragStart, rowClick, rowAct, dueOf, fadeMs, sorts } = vm;
+</script>
+
+  <section class="content list-view">
+    {#if alert}<p class="alert" role="alert">{alert}</p>{/if}
+    <header class="tools" data-help="sort">
+      <input bind:this={vm.search} bind:value={vm.query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
+      <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="sort-menu" class:open={sortOpen} class:picked={sortPicked} data-help="sort"
+        onmouseleave={() => { vm.sortOpen = false; vm.sortPicked = false; }}
+        onfocusout={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) vm.sortOpen = false; }}
+        onkeydown={(e) => { if (e.key === "Escape" && sortOpen) { e.stopPropagation(); vm.sortOpen = false; (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".sort-btn")?.focus(); } }}>
+        <button type="button" class="chip sort-btn" aria-haspopup="menu" aria-expanded={sortOpen} title="Sort the list"
+          onclick={(e) => {
+            // A click closes the menu when it is showing (opened by hover or an earlier click), else opens it.
+            const menu = (e.currentTarget as HTMLElement).parentElement;
+            const shown = sortOpen || (!sortPicked && !!menu?.matches(":hover"));
+            vm.sortOpen = !shown;
+            vm.sortPicked = shown;
+          }}>
+          <span class="sort-label">Sort by</span>{sortLabel}<span class="sort-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="sort-pop" role="menu" aria-label="Sort by">
+          {#each sorts as s (s.id)}
+            <button type="button" role="menuitemradio" class="sort-opt" class:on={sort === s.id} aria-checked={sort === s.id} onclick={() => pickSort(s.id)}>
+              <span class="sort-arrow" aria-hidden="true">↓</span>{s.label}
+            </button>
+          {/each}
+        </div>
+      </div>
+    </header>
+
+    <!-- Always there with a fixed height (docs/ui-ux.md): filters appearing must not move the list. -->
+    <div class="filters" role="group" aria-label="Filters" data-help="tags">
+      <!-- Bulk buttons: tall and narrow, in the same left and right gutters as the row buttons, so nothing moves. -->
+      {#if list === "deleted"}
+        <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Restore all ticked" title="Restore all ticked ({checked.size})" onclick={() => dropRestore(ticked(), true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 3v3h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+        </button>
+      {:else}
+        <button type="button" class="bulk-btn ok" class:show={checked.size > 0} inert={checked.size === 0} aria-label="{list === "done" ? "Reopen" : "Done"} all ticked" title="{list === "done" ? "Reopen" : "Done"} all ticked ({checked.size})" onclick={() => dropStatus(ticked(), list === "done" ? "open" : "done", list === "done" ? "Open" : "Done", true)}>
+          <span class="done-check" aria-hidden="true">✓</span><span>all</span>
+        </button>
+        <button type="button" class="bulk-btn bad" class:show={checked.size > 0} inert={checked.size === 0} aria-label="Delete all ticked" title="Delete all ticked ({checked.size})" onclick={() => dropDelete(ticked(), true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
+        </button>
+      {/if}
+      <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
+      {#if list !== "all"}
+        <button type="button" class="chip tagchip on" title="Status filter: click to show All" onclick={() => (vm.list = "all")}>{listLabel(list)} ✕</button>
+      {/if}
+      {#each filters as id (id)}
+        {@const t = tags.find((x) => x.id === id)}
+        {#if t}
+          <button type="button" class="chip tagchip on" style:--tag-color={t.color ?? undefined} onclick={() => toggleFilter(id)}>{t.name} ✕</button>
+        {/if}
+      {/each}
+      {#each tagFolderFilters as id (id)}
+        {@const f = tagFolders.find((x) => x.id === id)}
+        {#if f}<button type="button" class="chip tagchip on" title="Any tag in this folder" onclick={() => toggleFolderFilter("tag", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
+      {/each}
+      {#each personFilters as id (id)}
+        {@const p = persons.find((x) => x.id === id)}
+        {#if p}
+          <button type="button" class="chip on personchip" style:--tag-color={persons.find((x) => x.id === id)?.color ?? undefined} onclick={() => togglePersonFilter(id)}>{p.name} ✕</button>
+        {/if}
+      {/each}
+      {#each personFolderFilters as id (id)}
+        {@const f = personFolders.find((x) => x.id === id)}
+        {#if f}<button type="button" class="chip on personchip" title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
+      {/each}
+      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
+        <button type="button" class="chip" onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []))}>Clear</button>
+      {/if}
+    </div>
+
+    {#if list === "inbox"}<PileUps onchange={refresh} />{/if}
+
+    {#if adding}
+      <div class="newrow" transition:slide={{ duration: fadeMs() }}>
+        <NewEntry bind:this={vm.newEntry} tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={(m) => (vm.alert = m)}
+          onclose={() => {
+            vm.adding = false;
+            vm.captureTop = [];
+            void load();
+          }} />
+      </div>
+    {/if}
+
+    {#if error}
+      <p class="info">{error}</p>
+    {:else if rows.length === 0}
+      <p class="empty" in:fade={{ duration: fadeMs() }}>
+        <svg class="empty-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M7.5 12.5l3 3 6-7" /></svg>
+        <span class="empty-line">{emptyLine()}</span>
+      </p>
+    {:else}
+      <div class="rows" class:any-ticked={checked.size > 0} data-help="move">
+        {#each rowGroups as g (g.key)}
+        {#if g.title}<h3 class="brief-h">{g.title}</h3>{/if}
+        <ul class="row-group">
+        {#each g.rows as r (r.id)}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
+          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+            onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
+            <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
+              <span class="done-check" aria-hidden="true">✓</span>
+            </button>
+            {#if list !== "deleted"}
+              <button type="button" class="act del" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="Delete: {r.text}" title="Delete" onclick={(e) => { e.stopPropagation(); void rowAct(r, "delete"); }}>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            {/if}
+            <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
+            <button type="button" class="row-hit">
+            {#if marked.includes(r.id)}
+              <span class="pin" title="Pinned: opened from outside this list" transition:slide={{ axis: "x", duration: ms() }}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            {/if}
+            <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
+            <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
+            <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
+            <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
+              {#if r.private}<span class="lock" data-help="private" title="Private">{reveals.get(r.id) ? "🔓" : "🔒"}</span>{/if}
+              {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
+              {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
+              <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>
+              <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
+            </span>
+            </button>
+          </li>
+        {/each}
+        </ul>
+        {/each}
+      </div>
+    {/if}
+  </section>
