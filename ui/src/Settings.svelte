@@ -121,6 +121,12 @@
 
   const changed = (key: keyof SettingValues) => !!v && !!d && v[key] !== d[key];
   const pretty = (keys: string) => keys.replace("Super", "Win");
+  /** The default as the reset link shows it: on/off for switches, the Windows name for the hotkey. */
+  function defaultText(key: keyof SettingValues): string {
+    const x = d?.[key];
+    if (typeof x === "boolean") return x ? "on" : "off";
+    return key === "hotkey" ? pretty(String(x)) : String(x);
+  }
 
   // Hotkey capture: one press of modifier(s) plus a key, in the format the shell wants.
   function keyName(code: string): string | null {
@@ -153,7 +159,7 @@
 
 {#snippet resetLink(key: keyof SettingValues)}
   {#if changed(key)}
-    <button type="button" class="set-reset" onclick={() => reset(key)}>Reset to {key === "hotkey" ? pretty(String(d?.[key])) : String(d?.[key])}</button>
+    <button type="button" class="set-reset" onclick={() => reset(key)}>Reset to {defaultText(key)}</button>
   {:else}
     <span class="set-reset-slot"></span>
   {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Modal from "./Modal.svelte";
   import { api, type Celebrated } from "./lib/api";
   import { dayKey } from "../../phone/snooze.js";
 
@@ -84,10 +85,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), onclose())} />
-
-<div class="modal-back" role="presentation" onclick={onclose}>
-  <div class="modal eod" data-help="eod" role="dialog" aria-modal="true" aria-label="End of day" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+<Modal label="End of day" cls="eod" helpId="eod" {onclose}>
     {#key burst}
       {#if burst > 0}
         <div class="eod-confetti" aria-hidden="true">
@@ -121,5 +119,4 @@
         {#if finished}<p class="eod-done" role="status">{total === 1 ? "One thing finished." : `${total} things finished.`} Well done.</p>{/if}
       {/if}
     </div>
-  </div>
-</div>
+</Modal>

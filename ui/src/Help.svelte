@@ -181,6 +181,24 @@
       ],
     },
     {
+      id: "pin",
+      cat: "Capture on Spark",
+      title: "Pin: keep Spark on top",
+      steps: [
+        "The needle at the top right of Spark keeps it on top of other windows.",
+        "Click it to let other windows cover Spark. Click again to pin it back. TinkerBell remembers the choice.",
+      ],
+    },
+    {
+      id: "splitter",
+      cat: "Entries and lists",
+      title: "Divider between list and entry panel",
+      steps: [
+        "Drag the thin divider to make the entry panel wider or narrower. TinkerBell remembers the width.",
+        "Double-click the divider to go back to the default width. With the divider focused, the arrow keys move it.",
+      ],
+    },
+    {
       id: "private",
       cat: "Entries and lists",
       title: "Private entries",
