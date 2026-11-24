@@ -50,9 +50,25 @@ const SPARK_MAX_HEIGHT: f64 = 380.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
-/// When the layout last set Spark's height itself (ms since the epoch). A resize that follows
-/// at once is the layout, not the user: only the user's size is remembered.
-static SPARK_AUTO_RESIZE_MS: AtomicU64 = AtomicU64::new(0);
+/// The sizes (physical pixels, `width << 32 | height`) the layout recently gave Spark itself, oldest
+/// first. A resize to one of them is the layout, not the user: only the user's size is remembered.
+/// Several are kept because two quick automatic resizes can report after each other.
+/// No timing guess, so a drag right after an automatic resize is never lost.
+static SPARK_AUTO_SIZES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+const SPARK_AUTO_SIZES_MAX: usize = 8;
+
+fn mark_auto_size(width: u32, height: u32) {
+    if let Ok(mut sizes) = SPARK_AUTO_SIZES.lock() {
+        if sizes.len() >= SPARK_AUTO_SIZES_MAX {
+            sizes.remove(0);
+        }
+        sizes.push(pack_size(width, height));
+    }
+}
+
+fn pack_size(width: u32, height: u32) -> u64 {
+    (u64::from(width) << 32) | u64::from(height)
+}
 /// No saved Spark size: Spark measures the width for about 4 tags and 3 people once.
 static SPARK_FIRST_START: AtomicBool = AtomicBool::new(false);
 /// When the list popup was last shown or moved. Showing it can pull focus off Spark; that blur
@@ -60,7 +76,22 @@ static SPARK_FIRST_START: AtomicBool = AtomicBool::new(false);
 static LIST_SHOWN_MS: AtomicU64 = AtomicU64::new(0);
 /// How long after showing the list a Spark blur is ignored.
 const LIST_BLUR_GRACE_MS: u64 = 600;
-const AUTO_RESIZE_WINDOW_MS: u64 = 600;
+
+/// True when Spark was just resized to a size the layout asked for; the older marks before it are
+/// done and go. Any other size is the user's: it clears the marks, so a later drag back to one of
+/// those sizes still counts as the user's.
+fn is_auto_size(width: u32, height: u32) -> bool {
+    let Ok(mut sizes) = SPARK_AUTO_SIZES.lock() else {
+        return false;
+    };
+    let size = pack_size(width, height);
+    if let Some(at) = sizes.iter().position(|&s| s == size) {
+        sizes.drain(..at);
+        return true;
+    }
+    sizes.clear();
+    false
+}
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -1134,23 +1165,26 @@ fn hand_over(app: AppHandle, from: String) {
 
 /// Set Spark's height (logical pixels) for the layout it shows. The bottom edge
 /// stays where it is, so a taller Spark grows upward.
+/// Returns the height (logical pixels) Spark now has, so Spark can tell its own resize from a drag.
 #[tauri::command]
-fn set_spark_height(app: AppHandle, height: f64) {
+fn set_spark_height(app: AppHandle, height: f64) -> f64 {
+    let clamped = height.clamp(SPARK_MIN_HEIGHT, SPARK_MAX_HEIGHT);
     let Some(window) = app.get_webview_window(SPARK) else {
-        return;
+        return clamped;
     };
     let scale = window.scale_factor().unwrap_or(1.0);
     let (Ok(size), Ok(pos)) = (window.inner_size(), window.outer_position()) else {
-        return;
+        return clamped;
     };
-    let new_h = (height.clamp(SPARK_MIN_HEIGHT, SPARK_MAX_HEIGHT) * scale).round() as u32;
+    let new_h = (clamped * scale).round() as u32;
     if new_h == size.height {
-        return;
+        return f64::from(new_h) / scale;
     }
     let dy = i32::try_from(size.height).unwrap_or(0) - i32::try_from(new_h).unwrap_or(0);
-    SPARK_AUTO_RESIZE_MS.store(now_ms(), Ordering::Relaxed);
+    mark_auto_size(size.width, new_h);
     let _ = window.set_size(PhysicalSize::new(size.width, new_h));
     let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
+    f64::from(new_h) / scale
 }
 
 /// First start only (no saved size): set Spark's width (logical pixels) to what
@@ -1172,7 +1206,7 @@ fn spark_first_width(app: AppHandle, width: f64) {
         return;
     }
     let dx = (i64::from(size.width) - i64::from(w)) / 2;
-    SPARK_AUTO_RESIZE_MS.store(now_ms(), Ordering::Relaxed);
+    mark_auto_size(w, size.height);
     let _ = window.set_size(PhysicalSize::new(w, size.height));
     let _ = window.set_position(PhysicalPosition::new(
         pos.x + i32::try_from(dx).unwrap_or(0),
@@ -1731,8 +1765,7 @@ fn finish_setup(
                 && size.width > 0
                 && size.height > 0
                 && !areas_window.is_minimized().unwrap_or(false)
-                && now_ms().saturating_sub(SPARK_AUTO_RESIZE_MS.load(Ordering::Relaxed))
-                    > AUTO_RESIZE_WINDOW_MS
+                && !is_auto_size(size.width, size.height)
             {
                 let size = Size {
                     width: size.width,

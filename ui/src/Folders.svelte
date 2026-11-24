@@ -5,6 +5,7 @@
   import FolderRow from "./FolderRow.svelte";
   import { droppable, reorderable } from "./lib/dnd";
   import { clickOutside, focusSelect } from "./lib/outside";
+  import { reservedNote } from "./lib/entryline";
   import { createHider } from "./lib/hide.svelte";
   import EyeButton from "./EyeButton.svelte";
 
@@ -79,9 +80,14 @@
     editId = t.id;
   }
 
-  /** Close the edit row and save a changed name. Used by Enter, Close and a click outside. */
-  function finish(t: TagNode) {
+  /** Close the edit row and save a changed name. Used by Enter, Close and a click outside.
+   *  A system word is refused (#44): Enter keeps the row open with its line, Close and a click outside drop the change. */
+  function finish(t: TagNode, enter = false) {
     const name = draft.trim();
+    if (reservedNote(name)) {
+      if (!enter) editId = null;
+      return;
+    }
     editId = null;
     if (name && name !== t.name) run(() => api.renameTag(t.id, name));
   }
@@ -103,9 +109,10 @@
       <div class="f-row f-editing" use:clickOutside={() => finish(t)}>
         <input class="d-input f-rename" bind:value={draft} aria-label="Tag name" use:focusSelect
           onkeydown={(e) => {
-            if (e.key === "Enter") finish(t);
+            if (e.key === "Enter") finish(t, true);
             else if (e.key === "Escape") editId = null;
           }} />
+        {#if reservedNote(draft)}<p class="f-note-pop" role="alert" transition:fade={{ duration: ms() }}>{reservedNote(draft)}</p>{/if}
         <input type="color" class="f-color" aria-label="Color" value={t.color ?? "#888888"}
           onchange={(e) => run(() => api.setTagColor(t.id, e.currentTarget.value))} />
         <button type="button" class="f-icon" class:on={t.pinned} aria-pressed={t.pinned} aria-label="Pin tag" title="Pin"

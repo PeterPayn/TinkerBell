@@ -2,7 +2,7 @@
 
 Deep review of all three apps (TinkerBell, Spark, TinkerBell Pocket) on `main` at `af38eb2`. The owner accepted every point and the defaults below.
 **How to use:** one session takes one group (RV…) or one refactor (RF…), in the order of the tracker rows. Do every item of the group, then tick it here and set the tracker row. When a group is done and reviewed, delete it from this file (git keeps it). Item numbers are the review numbers: #1–#45 first review, #46–#59 second-pass review (see Decisions).
-File and line references are from `af38eb2`; grep if they moved.
+File and line references are from `af38eb2` (#1–#45) and `ab068a5` (#46–#59); grep if they moved.
 
 ## Decisions taken (2026-11-24)
 
@@ -20,13 +20,13 @@ File and line references are from `af38eb2`; grep if they moved.
 | 1 | RV1 Motion foundation | – | Every later motion uses its tokens. |
 | 2 | RV2 Entry panel correctness | RV1 | – |
 | 3 | RV3 Tag picking (panel dropdown, New entry chips) | RV2 | Shares `ChipPick.svelte` with RV2. |
-| 4 | RV2b Stale writes, Undo, reveal | RV3 | Both edit `Detail.svelte`: start after RV3 is merged. |
+| 4 | RV2b Stale writes, Undo, reveal | RV3 | – |
 | 5 | RV8 Core calls and speed | – | Moved up: transactions and the async model are data safety. |
 | 6 | RV10 Data safety and recovery | – | #49 (database ID) first; #50 and #54 use it. |
 | 7 | RF1 Split Main.svelte | RV2, RV3 | Pure refactor, no behaviour change. |
 | 8 | RV4 List view motion | RF1 | Open branch `claude/brief-smart-list` (N45) touches the brief groups: bring it in first. |
 | 9 | RV5 Spark | RV1 | – |
-| 10 | RV6 Dialogs, settings, small PC pieces | RV1; RV5 for #59 | #59 edits Spark: after RV5 is merged. |
+| 10 | RV6 Dialogs, settings, small PC pieces | RV1 | – |
 | 11 | RV7 Data model cleanup (Drop, seeds, fixtures) | – | Migration: take the next free number after checking open branches. |
 | 12 | RV9 Pocket | – | – |
 | 13 | RF2 Split Bar.svelte | RV5 | Pure refactor. |
@@ -71,13 +71,13 @@ Test: vitest/node with a fake api whose answers resolve late: switch the id duri
 
 Goal: picking tags and people works the same in Spark, the entry panel and the New entry row: chips to click, "+N" for all, typing as a shortcut. Uses one component.
 
-- [ ] **#7 (part) Suggestions as a dropdown.** The tag and person suggestions in the panel (`Detail.svelte:373–389`) open as a dropdown under the "Add tag…/Add person…" field (absolute, fades, keyboard: Up/Down, Enter, Tab, Esc), never a row that pushes the content. Build it as `lib/Suggest.svelte` (or a mode of ChipPick) so RV3's New entry uses the same.
-- [ ] **#43 New entry with all tags and people.** The "+ New entry" row (`Main.svelte:1239–1252`) gets a chip strip under the input, Spark-style: tags then people, the most common in fixed slots, selected ones always shown, "+N" opens the full list (ChipPick's popover), a click switches one on or off. Start selection = the current filters (as today). Typed `#tag` and `+name` still work and light their chip. Give `ChipPick.svelte` a draft mode: no `entryId`, `attached` held by the caller, `onattach`/`ondetach` only change the draft; the pool key becomes a prop (`poolKey`) instead of `entryId`. Also Private, Important and the due date chips (same set as the panel's quick row). The strip has a fixed height; the row slides open and closed as today.
-- [ ] **#44 System words switch system tags (UI).** Wherever a tag can be typed, a system word sets the system tag instead of making a personal one. Use `smartOf` (`ui/src/lib/spark.ts:9`) everywhere:
+- [x] **#7 (part) Suggestions as a dropdown.** The tag and person suggestions in the panel (`Detail.svelte:373–389`) open as a dropdown under the "Add tag…/Add person…" field (absolute, fades, keyboard: Up/Down, Enter, Tab, Esc), never a row that pushes the content. Build it as `lib/Suggest.svelte` (or a mode of ChipPick) so RV3's New entry uses the same.
+- [x] **#43 New entry with all tags and people.** The "+ New entry" row (`Main.svelte:1239–1252`) gets a chip strip under the input, Spark-style: tags then people, the most common in fixed slots, selected ones always shown, "+N" opens the full list (ChipPick's popover), a click switches one on or off. Start selection = the current filters (as today). Typed `#tag` and `+name` still work and light their chip. Give `ChipPick.svelte` a draft mode: no `entryId`, `attached` held by the caller, `onattach`/`ondetach` only change the draft; the pool key becomes a prop (`poolKey`) instead of `entryId`. Also Private, Important and the due date chips (same set as the panel's quick row). The strip has a fixed height; the row slides open and closed as today.
+- [x] **#44 System words switch system tags (UI).** Wherever a tag can be typed, a system word sets the system tag instead of making a personal one. Use `smartOf` (`ui/src/lib/spark.ts:9`) everywhere:
   - Entry panel "Add tag…" (`Detail.svelte:211` `tagEnter`, today `findOrCreateTag` makes a tag "important"): `important`/`private`/`review`/`inbox` flip that flag (with Undo), `due:fri` sets the due date, `every:mon` sets Repeat. With or without the `#`. The dropdown lists the matching system tag first, styled as a smart chip.
   - New entry row (#43): parse the line like Spark (tokens, smart words, `+name`), today it sends the raw text (`Main.svelte:644`).
   - Sidebar "+ Tag" and tag rename (`AddPopover`, `FolderRow`/`Folders`): a system word is refused in the name field with a short line: "important is a system tag. Use the Important chip." (needs RV7's core guard for the error code; until then check in the UI).
-- [ ] Help text for New entry and the panel's tag row in `Help.svelte`; ui-ux.md gets the rule (owner rule, 2026-11-24, see the Folders/Entry panel bullet "Tags and People rows work like Spark").
+- [x] Help text for New entry and the panel's tag row in `Help.svelte`; ui-ux.md gets the rule (owner rule, 2026-11-24, see the Folders/Entry panel bullet "Tags and People rows work like Spark").
 
 Test: New entry with no filters, pick two tags and a person by clicking, Enter: the entry has them; the strip keeps them for the next entry until clicked off or the row closes. Done when: no part of the panel moves while suggestions show.
 
@@ -115,12 +115,12 @@ Test: run through each list with the owner's eyes, reduced motion on and off. Do
 
 Goal: Spark never changes size or shoves chips on its own; every swap fades. ui-ux.md "Spark".
 
-- [ ] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (add a `settings` target to the goto channel, `Main.svelte:702`). Remove the hint grid row.
-- [ ] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
-- [ ] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
-- [ ] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
-- [ ] **#17 List popup.** The +N/▾ list window fades its box in and out like the brief card (`Popup.svelte:103`, `.list-box`); hide the window only after the fade.
-- [ ] **#41 User resize detection.** Replace the 600 ms timer guess (`Bar.svelte:768–779`) with a flag the shell sets: `set_spark_height` marks the next resize event as automatic (in `main.rs`, emit `spark-auto-resize` done) so a real drag is never lost.
+- [x] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (add a `settings` target to the goto channel, `Main.svelte:702`). Remove the hint grid row.
+- [x] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
+- [x] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
+- [x] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
+- [x] **#17 List popup.** The +N/▾ list window fades its box in and out like the brief card (`Popup.svelte:103`, `.list-box`); hide the window only after the fade.
+- [x] **#41 User resize detection.** Replace the 600 ms timer guess (`Bar.svelte:768–779`) with a flag the shell sets: `set_spark_height` marks the next resize event as automatic (in `main.rs`, emit `spark-auto-resize` done) so a real drag is never lost.
 
 Test: drop a file on Spark, type `#every:monday`, type `#ta`, fold the window narrow: Spark's height never changes, no chip moves sideways except by the flip. Windows-only parts (tray, hotkey) ask the owner. Done when: ui-ux.md Spark section lists the message and Repeat behaviour.
 
@@ -136,7 +136,7 @@ Goal: every dialog and small control follows the same look and the same fade.
 - [ ] **#28 Lock icon.** Replace the 🔒/🔓 emoji in rows (`Main.svelte:1289`) with line icons in the theme style (lock / open lock SVG, `--muted`).
 - [ ] **#30 Maximize.** The button shows the "restore" icon while maximized (listen to the window's resize/maximized state).
 - [ ] **#22 Settings into the database.** Sidebar section open/closed (`Section.svelte:14`), last phone transfer and the test-task position (`Phone.svelte:28, 78, 106`) move to `settings` (new keys in `prefs.rs`; the key lists at `prefs.rs:12`). The theme cache in localStorage stays (it only avoids a flash; the database stays the source).
-- [ ] **#59 Spark keeps the draft on a failed save.** After RV5 is merged. When a save fails, the text, tags, people, flags, due date and repeat all stay as typed; only the error shows. While a save is on its way, Enter and the save action do nothing (no double entry). Check `Bar.svelte`'s save path first; tick whatever already works.
+- [ ] **#59 Spark keeps the draft on a failed save.** When a save fails, the text, tags, people, flags, due date and repeat all stay as typed; only the error shows. While a save is on its way, Enter and the save action do nothing (no double entry). Check `Bar.svelte`'s save path first; tick whatever already works.
 - [ ] **#25 Help.** Help texts for the Spark pin needle and the splitter (own help ids); fix `data-help="protection"` (add the topic or point to `database`); the splitter's `data-help` points to its own topic.
 
 Test: open and close each dialog with reduced motion on and off; restart: section states come back. Done when: no `localStorage` use in `ui/src` except `theme.ts`.
@@ -191,7 +191,7 @@ Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for
 
 ## RF2 Split Bar.svelte (refactor, solo)
 
-- [ ] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines.
+- [ ] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift.
 
 ## RF3 Typed API bindings and error codes (refactor, solo)
 
