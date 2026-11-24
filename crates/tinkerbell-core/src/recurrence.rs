@@ -121,7 +121,7 @@ fn month_day_clamped(y: i64, m: i64, want: i64) -> i64 {
 }
 
 /// A schedule as the detail panel shows it.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Schedule {
     pub id: i64,
     pub rule: Rule,
@@ -223,6 +223,36 @@ impl Db {
         self.touch(entry_id)?;
         tx.commit()?;
         self.schedule_of_entry(entry_id)
+    }
+
+    /// Restore schedule state inside the caller's transaction, without recomputing next_date.
+    pub(crate) fn restore_schedule_snapshot(&self, entry_id: i64, snapshot: Option<&Schedule>) -> Result<()> {
+        let current = self.schedule_of_entry(entry_id)?;
+        match (current, snapshot) {
+            (Some(old), None) => {
+                self.conn.execute("UPDATE entry SET recurrence_id = NULL WHERE recurrence_id = ?1", [old.id])?;
+                self.conn.execute("DELETE FROM recurrence WHERE id = ?1", [old.id])?;
+            }
+            (old, Some(s)) => {
+                if parse_date(&s.next_date).is_none() {
+                    return Err(DbError::BadSchedule);
+                }
+                if let Some(old) = old {
+                    self.conn.execute(
+                        "UPDATE recurrence SET kind = ?1, weekday = ?2, month_day = ?3, next_date = ?4, paused = ?5 WHERE id = ?6",
+                        params![s.rule.kind.as_str(), s.rule.weekday, s.rule.month_day, s.next_date, s.paused, old.id],
+                    )?;
+                } else {
+                    self.conn.execute(
+                        "INSERT INTO recurrence (kind, weekday, month_day, next_date, paused) VALUES (?1, ?2, ?3, ?4, ?5)",
+                        params![s.rule.kind.as_str(), s.rule.weekday, s.rule.month_day, s.next_date, s.paused],
+                    )?;
+                    self.conn.execute("UPDATE entry SET recurrence_id = ?1 WHERE id = ?2", params![self.conn.last_insert_rowid(), entry_id])?;
+                }
+            }
+            (None, None) => {}
+        }
+        Ok(())
     }
 
     /// Makes the copies that are due on or before `today`. A schedule that

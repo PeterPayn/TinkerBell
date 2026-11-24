@@ -5,7 +5,7 @@
   import { api, openUrl, type Detail, type HistoryRow, type Person, type Status, type Tag } from "./lib/api";
   import { fold } from "./lib/fold";
   import { findLinks } from "./lib/links";
-  import { snap, undoSteps } from "./lib/undo";
+  import { snap, snapshotChanged, forEntry } from "./lib/undo";
   import ChipPick from "./ChipPick.svelte";
   import Suggest from "./lib/Suggest.svelte";
   import { systemChoices, type Option } from "./lib/entryline";
@@ -69,15 +69,11 @@
     const mine = ++loadSeq;
     try {
       const fresh = await api.detail(id);
-      let shown = fresh;
-      if (fresh.private) {
-        await reveals.refresh(fresh.id);
-        if (mine !== loadSeq) return;
-        const r = reveals.get(fresh.id);
-        if (r) shown = { ...fresh, text: r.text, description: r.description };
-      }
+      if (fresh.private) await reveals.refresh(fresh.id);
       const rows = await api.history(fresh.id);
-      if (mine !== loadSeq) return;
+      if (mine !== loadSeq || id !== fresh.id) return;
+      const r = fresh.private ? reveals.get(fresh.id) : undefined;
+      const shown = r ? { ...fresh, text: r.text, description: r.description } : fresh;
       d = shown;
       hist = rows;
       text = shown.text;
@@ -110,7 +106,7 @@
     })().catch(() => {});
   });
   const dueDate = $derived(toInputDate(d?.follow_up_at ?? null));
-  const setDue = (date: string) => runUndo("Due date changed.", () => api.updateEntry(id, { follow_up_at: date ? fromInputDate(date) : null }));
+  const setDue = (date: string) => runUndo("Due date changed.", (eid) => api.updateEntry(eid, { follow_up_at: date ? fromInputDate(date) : null }));
 
   // Quiet hint when the snooze date is a public holiday. The date stays unless the owner moves it.
   $effect(() => {
@@ -125,21 +121,29 @@
   let wasShown = false;
   $effect(() => {
     const now = !!reveals.get(id);
-    if (wasShown && !now) load();
+    if (wasShown && !now) {
+      if (d?.private) {
+        text = "";
+        description = "";
+        d = { ...d, text: "", description: "" };
+      }
+      load();
+    }
     wasShown = now;
   });
 
   /** Run a change, then refresh the panel and tell the list. False when it failed (the error line says why). */
-  async function run(change: () => Promise<unknown>): Promise<boolean> {
-    const eid = id;
+  async function run(change: (eid: number) => Promise<unknown>, eid = id): Promise<boolean> {
     try {
-      await change();
-      await load();
+      await forEntry(eid, change);
+      if (id === eid) await load();
       onchange();
       return true;
     } catch (e) {
-      if (id === eid) error = String(e);
-      await load();
+      if (id === eid) {
+        await load();
+        error = String(e);
+      }
       return false;
     }
   }
@@ -147,17 +151,18 @@
   const saveText = () => {
     if (!d || locked || text.trim() === d.text) return;
     if (!text.trim()) return void (text = d.text);
-    run(() => api.updateEntry(id, { text }));
+    run((eid) => api.updateEntry(eid, { text }));
   };
   const saveDescription = () => {
     if (!d || locked || description === d.description) return;
-    run(() => api.updateEntry(id, { description }));
+    run((eid) => api.updateEntry(eid, { description }));
   };
-  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => runUndo("Flag changed.", () => api.updateEntry(id, patch));
+  const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => runUndo("Flag changed.", (eid) => api.updateEntry(eid, patch));
 
   const handOff = () => {
     if (!handedTo.trim()) return;
-    runUndo("Entry handed off.", () => api.handOff(id, handedTo, fromInputDate(followUp)));
+    const [to, due] = [handedTo, fromInputDate(followUp)];
+    runUndo("Entry handed off.", (eid) => api.handOff(eid, to, due));
   };
 
   // The snooze option closest to the saved time is lit; "now" is refreshed whenever the time changes.
@@ -170,66 +175,61 @@
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
   /** Like run, but offers Undo that puts back what the change altered: status, flags, dates, hand-off, repeat, tags, people, deleted. */
-  async function runUndo(label: string, change: () => Promise<unknown>): Promise<boolean> {
-    const eid = id;
-    const before = d ? snap(d) : null;
-    const ok = await run(change);
-    if (!before || !d || id !== eid) return ok;
-    const steps = undoSteps(before, snap(d));
-    if (!steps.length) return ok;
-    onundo?.(label, async () => {
-      for (const s of steps) {
-        switch (s.op) {
-          case "restore": await api.restoreEntry(eid); break;
-          case "delete": await api.deleteEntry(eid); break;
-          case "handOff": await api.handOff(eid, s.to, s.due); break;
-          case "takeBack": await api.takeBack(eid); break;
-          case "status": await api.setStatus(eid, s.status as Status); break;
-          case "flags": await api.updateEntry(eid, s.flags); break;
-          case "due": await api.updateEntry(eid, { follow_up_at: s.due }); break;
-          case "snooze": await api.updateEntry(eid, { snooze_until: s.until, snooze_never: s.never }); break;
-          case "detachTag": await api.detachTag(eid, s.id); break;
-          case "attachTag": await api.attachTag(eid, s.id); break;
-          case "detachPerson": await api.detachPerson(eid, s.id); break;
-          case "attachPerson": await api.attachPerson(eid, s.id); break;
-          case "repeat": await api.setRecurrence(eid, s.rule, dayKey(await api.now())); break;
-          case "pause": {
-            const sch = (await api.detail(eid)).schedule;
-            if (sch) await api.setSchedulePaused(sch.id, s.paused);
-            break;
-          }
-        }
+  async function runUndo(label: string, change: (eid: number) => Promise<unknown>, eid = id): Promise<boolean> {
+    const before = d?.id === eid ? snap(d) : null;
+    const ok = await run(change, eid);
+    if (!ok || !before) return ok;
+    try {
+      const after = snap(await api.detail(eid));
+      if (snapshotChanged(before, after)) {
+        onundo?.(label, async () => {
+          await api.restoreEntrySnapshot(eid, before);
+          if (id === eid) await load();
+          onchange();
+        });
       }
-      if (id === eid) await load();
-    });
+    } catch (e) {
+      if (id === eid) error = String(e);
+    }
     return ok;
   }
 
-  async function snooze(choice: SnoozeChoice) {
-    const until = snoozeUntil(choice, await api.now());
-    runUndo("Snooze changed.", () => api.updateEntry(id, { snooze_until: until, snooze_never: choice === "never" }));
+  function snooze(choice: SnoozeChoice) {
+    return runUndo("Snooze changed.", async (eid) => {
+      const until = snoozeUntil(choice, await api.now());
+      await api.updateEntry(eid, { snooze_until: until, snooze_never: choice === "never" });
+    });
   }
   const snoozeDate = (value: string) =>
-    runUndo("Snooze changed.", () => api.updateEntry(id, { snooze_until: fromInputDate(value), snooze_never: false }));
+    runUndo("Snooze changed.", (eid) => api.updateEntry(eid, { snooze_until: fromInputDate(value), snooze_never: false }));
 
-  async function setRepeat(spec: string) {
-    const today = dayKey(await api.now());
-    const rule = spec ? await api.parseRepeat(spec, today) : null;
-    runUndo("Repeat changed.", () => api.setRecurrence(id, rule, today));
+  function setRepeat(spec: string) {
+    return runUndo("Repeat changed.", async (eid) => {
+      const today = dayKey(await api.now());
+      const rule = spec ? await api.parseRepeat(spec, today) : null;
+      await api.setRecurrence(eid, rule, today);
+    });
   }
 
   // The form opens on the follow-up date, else the next working day.
   async function openCalendarForm() {
+    const eid = id;
+    const date = followUp || toInputDate(snoozeUntil("tomorrow", await api.now()));
+    if (id !== eid) return;
     calNote = "";
-    calDate = followUp || toInputDate(snoozeUntil("tomorrow", await api.now()));
+    calDate = date;
     showCal = true;
   }
-  const addToCalendar = () =>
-    run(async () => {
-      await api.addToCalendar(id, calDate, calTime, calMinutes);
-      showCal = false;
-      calNote = "Opened in your calendar app.";
+  const addToCalendar = () => {
+    const [date, time, minutes] = [calDate, calTime, calMinutes];
+    return run(async (eid) => {
+      await api.addToCalendar(eid, date, time, minutes);
+      if (id === eid) {
+        showCal = false;
+        calNote = "Opened in your calendar app.";
+      }
     });
+  };
 
   // Tags and people are typed into a field with a dropdown of suggestions (lib/Suggest.svelte, #7).
   // A system word is never a personal tag (#44): the dropdown lists it first as a smart chip, and taking it sets the
@@ -250,25 +250,23 @@
     const found = q && !systemWord(q) ? (await api.findTags(q, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
     return [...smart, ...found.map((t) => ({ key: `t${t.id}`, label: t.name, fill: t.name, color: t.color, tag: t }))];
   }
-  async function setSystem(word: string): Promise<boolean> {
-    const s = await smartOf(word);
-    if (s?.smart === "important") return flag({ important: true });
-    if (s?.smart === "private") return flag({ private: true });
-    if (s?.smart === "inbox") return flag({ inbox: true });
-    if (s?.smart === "due" && s.date) return setDue(s.date);
-    if (s?.smart === "every" && s.rule) {
-      const rule = s.rule;
-      return runUndo("Repeat changed.", async () => api.setRecurrence(id, rule, dayKey(await api.now())));
-    }
-    error = `"${word}" is not a day or rule I can read. Try due:fri, due:2026-12-24 or every:monday.`;
-    return false;
+  function setSystem(word: string): Promise<boolean> {
+    return runUndo("System tag changed.", async (eid) => {
+      const s = await smartOf(word);
+      if (s?.smart === "important") return api.updateEntry(eid, { important: true });
+      if (s?.smart === "private") return api.updateEntry(eid, { private: true });
+      if (s?.smart === "inbox") return api.updateEntry(eid, { inbox: true });
+      if (s?.smart === "due" && s.date) return api.updateEntry(eid, { follow_up_at: fromInputDate(s.date) });
+      if (s?.smart === "every" && s.rule) return api.setRecurrence(eid, s.rule, dayKey(await api.now()));
+      throw new Error(`"${word}" is not a day or rule I can read. Try due:fri, due:2026-12-24 or every:monday.`);
+    });
   }
-  const pickTag = (o: TagOption) => (o.word ? setSystem(o.word) : runUndo("Tag added.", () => api.attachTag(id, o.tag!.id)));
+  const pickTag = (o: TagOption) => (o.word ? setSystem(o.word) : runUndo("Tag added.", (eid) => api.attachTag(eid, o.tag!.id)));
   function tagEnter(typed: string) {
     const name = typed.trim().replace(/^#+/, "");
     if (!name) return false;
     if (systemWord(name)) return setSystem(name);
-    return runUndo("Tag added.", async () => api.attachTag(id, (await api.findOrCreateTag(name)).id));
+    return runUndo("Tag added.", async (eid) => api.attachTag(eid, (await api.findOrCreateTag(name)).id));
   }
 
   // People: an unknown name is created.
@@ -278,19 +276,23 @@
     const found = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
     return found.map((p) => ({ key: `p${p.id}`, label: p.name, fill: p.name, color: p.color, person: p }));
   }
-  const pickPerson = (o: PersonOption) => runUndo("Person added.", () => api.attachPerson(id, o.person.id));
+  const pickPerson = (o: PersonOption) => runUndo("Person added.", (eid) => api.attachPerson(eid, o.person.id));
   function personEnter(typed: string) {
     const name = bare(typed);
     if (!name) return false;
-    return runUndo("Person added.", async () => api.attachPerson(id, (await api.findOrCreatePerson(name)).id));
+    return runUndo("Person added.", async (eid) => api.attachPerson(eid, (await api.findOrCreatePerson(name)).id));
   }
 
   const remove = () => ondelete(id);
 
   // Done plays the row's own effect when the row is in the list; otherwise it is a plain status change.
   async function setDone() {
-    if (ondone && (await ondone(id))) return void (await load());
-    await runUndo("Entry set to Done.", () => api.setStatus(id, "done"));
+    const eid = id;
+    if (ondone && (await ondone(eid))) {
+      if (id === eid) await load();
+      return;
+    }
+    await runUndo("Entry set to Done.", (target) => api.setStatus(target, "done"), eid);
   }
 
   const dateTime = (secs: number | null) =>
@@ -354,7 +356,7 @@
     {#if deleted}
       <div class="d-banner">
         <span>Deleted {dateTime(d.deleted_at)}</span>
-        <button type="button" class="chip on" onclick={() => runUndo("Entry restored.", () => api.restoreEntry(id))}>Restore</button>
+        <button type="button" class="chip on" onclick={() => runUndo("Entry restored.", (eid) => api.restoreEntry(eid))}>Restore</button>
       </div>
     {/if}
     <fieldset class="d-body" disabled={deleted}>
@@ -367,7 +369,7 @@
           <button type="button" class="chip" class:on={closest === c.id} aria-pressed={closest === c.id} onclick={() => snooze(c.id)}>{c.label}</button>
         {/each}
         <input class="d-date" type="date" value={toInputDate(d.snooze_until)} onchange={(e) => snoozeDate(e.currentTarget.value)} aria-label="Pick a date" />
-        <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => runUndo("Snooze cleared.", () => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
+        <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => runUndo("Snooze cleared.", (eid) => api.updateEntry(eid, { snooze_until: null, snooze_never: false }))}>Clear</button>
       </div>
       {#if holiday}
         <div class="chips" transition:fold>
@@ -380,7 +382,7 @@
       <span class="d-label" data-help="sort">Status</span>
       <div class="chips" data-help="sort" role="group" aria-label="Status">
         {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"]] as [st, label] (st)}
-          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && (st === "done" ? setDone() : runUndo(`Entry set to ${label}.`, () => api.setStatus(id, st as Status)))}>{label}</button>
+          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && (st === "done" ? setDone() : runUndo(`Entry set to ${label}.`, (eid) => api.setStatus(eid, st as Status)))}>{label}</button>
         {/each}
       </div>
 
@@ -410,14 +412,14 @@
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>
       <div data-help="tags">
-        <ChipPick kind="tag" poolKey={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", () => api.attachTag(id, t))} ondetach={(t) => runUndo("Tag removed.", () => api.detachTag(id, t))} {onchange}>
+        <ChipPick kind="tag" poolKey={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", (eid) => api.attachTag(eid, t))} ondetach={(t) => runUndo("Tag removed.", (eid) => api.detachTag(eid, t))} {onchange}>
           {#snippet tail()}<Suggest kind="tag" placeholder="Add tag…" label="Add tag" find={findTags} onpick={pickTag} onenter={tagEnter} />{/snippet}
         </ChipPick>
       </div>
 
       <span class="d-label" data-help="persons">People</span>
       <div data-help="persons">
-        <ChipPick kind="person" poolKey={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", () => api.attachPerson(id, p))} ondetach={(p) => runUndo("Person removed.", () => api.detachPerson(id, p))} {onchange}>
+        <ChipPick kind="person" poolKey={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", (eid) => api.attachPerson(eid, p))} ondetach={(p) => runUndo("Person removed.", (eid) => api.detachPerson(eid, p))} {onchange}>
           {#snippet tail()}<Suggest kind="person" placeholder="Add person…" label="Add person" find={findPersons} onpick={pickPerson} onenter={personEnter} />{/snippet}
         </ChipPick>
       </div>
@@ -438,7 +440,7 @@
         <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
           {d.status === "waiting" ? "Update" : "Hand off"}
         </button>
-        {#if d.handed_to}<button type="button" class="chip" onclick={() => runUndo("Taken back.", () => api.takeBack(id))}>Take back</button>{/if}
+        {#if d.handed_to}<button type="button" class="chip" onclick={() => runUndo("Taken back.", (eid) => api.takeBack(eid))}>Take back</button>{/if}
       </div>
 
       <span class="d-label" data-help="repeat">
@@ -453,7 +455,10 @@
           <option value="month">Every month, on today's day</option>
         </select>
         {#if d.schedule}
-          <button type="button" class="chip" onclick={() => runUndo(d!.schedule!.paused ? "Repeat resumed." : "Repeat paused.", () => api.setSchedulePaused(d!.schedule!.id, !d!.schedule!.paused))}>
+          <button type="button" class="chip" onclick={() => {
+            const sch = d!.schedule!;
+            runUndo(sch.paused ? "Repeat resumed." : "Repeat paused.", () => api.setSchedulePaused(sch.id, !sch.paused));
+          }}>
             {d.schedule.paused ? "Resume" : "Pause"}
           </button>
         {/if}
