@@ -7,6 +7,7 @@ node --experimental-strip-types --test tools/received.test.mjs
 node --test tools/theme.test.mjs
 node --test tools/compose.test.mjs
 node --test tools/motion.test.mjs
+node --test tools/back.test.mjs
 node --experimental-strip-types --test tools/motion-token.test.mjs
 node --test tools/frames.test.mjs
 node --test tools/qr-roundtrip.test.mjs
