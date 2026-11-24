@@ -88,7 +88,7 @@ impl Db {
             && tag_folder_ids.is_empty()
             && person_folder_ids.is_empty()
         {
-            let (all, open, waiting, done, deleted): (usize, usize, usize, usize, usize) =
+            let (all, open, waiting, done, deleted): (i64, i64, i64, i64, i64) =
                 self.conn.query_row(
                     "SELECT
                      COUNT(CASE WHEN deleted_at IS NULL AND status IN ('open','waiting') THEN 1 END),
@@ -105,12 +105,12 @@ impl Db {
                 .filter(|e| self.in_list(List::Inbox, e, cutoff, false))
                 .count();
             return Ok(ListCounts {
-                all,
+                all: all as usize,
                 inbox,
-                open,
-                waiting,
-                done,
-                deleted,
+                open: open as usize,
+                waiting: waiting as usize,
+                done: done as usize,
+                deleted: deleted as usize,
             });
         }
         let tag_groups: Vec<HashSet<i64>> = tag_folder_ids
