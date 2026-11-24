@@ -82,6 +82,24 @@ impl Db {
         tag_folder_ids: &[i64],
         person_folder_ids: &[i64],
     ) -> Result<ListCounts> {
+        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
+        if tag_ids.is_empty() && person_ids.is_empty()
+            && tag_folder_ids.is_empty() && person_folder_ids.is_empty() {
+            let (all, open, waiting, done, deleted): (usize, usize, usize, usize, usize) =
+                self.conn.query_row(
+                    "SELECT
+                     COUNT(CASE WHEN deleted_at IS NULL AND status IN ('open','waiting') THEN 1 END),
+                     COUNT(CASE WHEN deleted_at IS NULL AND status = 'open' THEN 1 END),
+                     COUNT(CASE WHEN deleted_at IS NULL AND status = 'waiting' THEN 1 END),
+                     COUNT(CASE WHEN deleted_at IS NULL AND status IN ('done','dropped') AND closed_at >= ?1 THEN 1 END),
+                     COUNT(CASE WHEN deleted_at IS NOT NULL THEN 1 END)
+                     FROM entry",
+                    [cutoff], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                )?;
+            let inbox = self.list_entries(None)?.iter()
+                .filter(|e| self.in_list(List::Inbox, e, cutoff, false)).count();
+            return Ok(ListCounts { all, inbox, open, waiting, done, deleted });
+        }
         let tag_groups: Vec<HashSet<i64>> = tag_folder_ids
             .iter()
             .map(|&id| self.folder_member_ids(FolderKind::Tag, id))
@@ -118,7 +136,6 @@ impl Db {
                         .any(|&person| person_links.contains(&(id, person)))
                 })
         };
-        let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
         let mut counts = ListCounts {
             all: 0,
             inbox: 0,
@@ -393,19 +410,33 @@ mod load_test {
         let db = Db::open_in_memory().unwrap();
         let tag = db.create_tag("Work").unwrap();
         let person = db.create_person("Alex").unwrap();
-        let keep = db.create_entry_tagged("Keep", "test", &[tag], false, false, None).unwrap();
+        let keep = db
+            .create_entry_tagged("Keep", "test", &[tag], false, false, None)
+            .unwrap();
         db.attach_person(keep, person).unwrap();
-        let done = db.create_entry_tagged("Done", "test", &[tag], false, false, None).unwrap();
+        let done = db
+            .create_entry_tagged("Done", "test", &[tag], false, false, None)
+            .unwrap();
         db.attach_person(done, person).unwrap();
         db.set_status(done, Status::Done).unwrap();
-        let gone = db.create_entry_tagged("Gone", "test", &[tag], false, false, None).unwrap();
+        let gone = db
+            .create_entry_tagged("Gone", "test", &[tag], false, false, None)
+            .unwrap();
         db.attach_person(gone, person).unwrap();
         db.delete_entry(gone).unwrap();
         let counts = db.list_counts(&[tag], &[person], &[], &[]).unwrap();
-        for (list, actual) in [(List::All, counts.all), (List::Inbox, counts.inbox),
-            (List::Open, counts.open), (List::Waiting, counts.waiting),
-            (List::Done, counts.done), (List::Deleted, counts.deleted)] {
-            let expected = db.browse_filtered(list, "", Sort::Created, &[tag], &[person], &[], &[]).unwrap().len();
+        for (list, actual) in [
+            (List::All, counts.all),
+            (List::Inbox, counts.inbox),
+            (List::Open, counts.open),
+            (List::Waiting, counts.waiting),
+            (List::Done, counts.done),
+            (List::Deleted, counts.deleted),
+        ] {
+            let expected = db
+                .browse_filtered(list, "", Sort::Created, &[tag], &[person], &[], &[])
+                .unwrap()
+                .len();
             assert_eq!(actual, expected, "{list:?}");
         }
     }
@@ -443,9 +474,13 @@ mod load_test {
                 tx.execute(
                     "INSERT INTO recurrence (kind, next_date) VALUES ('weekly', '2027-01-01')",
                     [],
-                ).unwrap();
-                tx.execute("UPDATE entry SET recurrence_id = ?1 WHERE id = ?2",
-                    params![tx.last_insert_rowid(), id]).unwrap();
+                )
+                .unwrap();
+                tx.execute(
+                    "UPDATE entry SET recurrence_id = ?1 WHERE id = ?2",
+                    params![tx.last_insert_rowid(), id],
+                )
+                .unwrap();
             }
             if n % 2 == 0 {
                 tx.execute(
@@ -469,15 +504,36 @@ mod load_test {
             .unwrap();
         let list = start.elapsed();
         let start = Instant::now();
-        let old_counts: Vec<_> = [List::All, List::Inbox, List::Open, List::Waiting, List::Done, List::Deleted]
-            .into_iter()
-            .map(|list| db.browse_filtered(list, "", Sort::Created, &[], &[], &[], &[]).unwrap().len())
-            .collect();
+        let old_counts: Vec<_> = [
+            List::All,
+            List::Inbox,
+            List::Open,
+            List::Waiting,
+            List::Done,
+            List::Deleted,
+        ]
+        .into_iter()
+        .map(|list| {
+            db.browse_filtered(list, "", Sort::Created, &[], &[], &[], &[])
+                .unwrap()
+                .len()
+        })
+        .collect();
         let old_count = start.elapsed();
         let start = Instant::now();
         let counts = db.list_counts(&[], &[], &[], &[]).unwrap();
         let count = start.elapsed();
-        assert_eq!(old_counts, vec![counts.all, counts.inbox, counts.open, counts.waiting, counts.done, counts.deleted]);
+        assert_eq!(
+            old_counts,
+            vec![
+                counts.all,
+                counts.inbox,
+                counts.open,
+                counts.waiting,
+                counts.done,
+                counts.deleted
+            ]
+        );
         let start = Instant::now();
         let tags = db.tag_counts_for(List::Open).unwrap();
         let people = db.person_counts_for(List::Open).unwrap();

@@ -10,6 +10,7 @@ use crate::entry::Status;
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BatchOperation {
     Status { id: i64, status: Status },
+    RestoreStatus { id: i64, status: Status, closed_at: Option<i64>, celebrated_at: Option<i64> },
     Delete { id: i64 },
     Restore { id: i64 },
     AttachTag { id: i64, tag_id: i64 },
@@ -22,6 +23,7 @@ impl BatchOperation {
     fn id(&self) -> i64 {
         match *self {
             Self::Status { id, .. }
+            | Self::RestoreStatus { id, .. }
             | Self::Delete { id }
             | Self::Restore { id }
             | Self::AttachTag { id, .. }
@@ -35,7 +37,12 @@ impl BatchOperation {
 impl Db {
     /// Move entries onto a tag, removing only the currently viewed tags.
     /// The planning reads and the transaction run under the shell's database lock.
-    pub fn move_tags_many(&self, ids: &[i64], target: i64, viewing: &[i64]) -> Result<Vec<BatchOperation>> {
+    pub fn move_tags_many(
+        &self,
+        ids: &[i64],
+        target: i64,
+        viewing: &[i64],
+    ) -> Result<Vec<BatchOperation>> {
         self.get_tag(target)?;
         let mut operations = Vec::new();
         for &id in ids {
@@ -63,24 +70,32 @@ impl Db {
             // Validate each id while inside the transaction; an error rolls every earlier change back.
             let entry = self.get_entry(id)?;
             let inverse = match *op {
-                BatchOperation::Status { status, .. } => {
+                BatchOperation::Status { status, .. }
+                | BatchOperation::RestoreStatus { status, .. } => {
                     if status == Status::Dropped {
                         return Err(DbError::BadImport("Dropped is no longer a status".into()));
                     }
-                    if entry.status == status {
+                    let old_celebrated: Option<i64> = tx.query_row(
+                        "SELECT celebrated_at FROM entry WHERE id = ?1",
+                        [id], |r| r.get(0))?;
+                    let (closed, celebrated) = match *op {
+                        BatchOperation::RestoreStatus { closed_at, celebrated_at, .. } => (closed_at, celebrated_at),
+                        _ => (status.is_closed().then_some(now), None),
+                    };
+                    if entry.status == status && entry.closed_at == closed && old_celebrated == celebrated {
                         None
                     } else {
                         tx.execute(
-                            "UPDATE entry SET status = ?1, closed_at = ?2, celebrated_at = NULL, modified_at = ?3 WHERE id = ?4",
-                            params![status.as_str(), status.is_closed().then_some(now), now, id],
+                            "UPDATE entry SET status = ?1, closed_at = ?2, celebrated_at = ?3, modified_at = ?4 WHERE id = ?5",
+                            params![status.as_str(), closed, celebrated, now, id],
                         )?;
                         tx.execute(
                             "INSERT INTO history (entry_id, at, field, old, new) VALUES (?1, ?2, 'status', ?3, ?4)",
                             params![id, now, entry.status.as_str(), status.as_str()],
                         )?;
-                        Some(BatchOperation::Status {
-                            id,
-                            status: entry.status,
+                        Some(BatchOperation::RestoreStatus {
+                            id, status: entry.status, closed_at: entry.closed_at,
+                            celebrated_at: old_celebrated,
                         })
                     }
                 }
@@ -225,5 +240,19 @@ mod tests {
         db.apply_many(&undo).unwrap();
         assert_eq!(db.get_entry(id).unwrap().status, Status::Open);
         assert!(db.tags_of_entry(id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn status_undo_keeps_original_closed_time() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1000);
+        let id = db.create_entry("one", "test").unwrap();
+        db.set_status(id, Status::Done).unwrap();
+        db.set_clock(|| 2000);
+        let undo = db.apply_many(&[BatchOperation::Status { id, status: Status::Open }]).unwrap();
+        db.apply_many(&undo).unwrap();
+        let entry = db.get_entry(id).unwrap();
+        assert_eq!(entry.status, Status::Done);
+        assert_eq!(entry.closed_at, Some(1000));
     }
 }

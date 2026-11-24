@@ -419,7 +419,9 @@ async fn database_open(app: AppHandle, window: WebviewWindow) -> Result<DbChange
     let path = file.path().to_path_buf();
     tauri::async_runtime::spawn_blocking(move || {
         switch_database(&app, path.clone(), |_| dbfile::open_existing(&path))
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Start a new, empty database.
@@ -439,7 +441,9 @@ async fn database_create(app: AppHandle, window: WebviewWindow) -> Result<DbChan
     let path = file.path().to_path_buf();
     tauri::async_runtime::spawn_blocking(move || {
         switch_database(&app, path.clone(), |_| dbfile::create_new(&path))
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Copy the database to a new place, check the copy, switch to it. The old
@@ -459,8 +463,12 @@ async fn database_move(app: AppHandle, window: WebviewWindow) -> Result<DbChange
     };
     let path = file.path().to_path_buf();
     tauri::async_runtime::spawn_blocking(move || {
-        switch_database(&app, path.clone(), |current| dbfile::move_to(current, &path))
-    }).await.map_err(|e| e.to_string())?
+        switch_database(&app, path.clone(), |current| {
+            dbfile::move_to(current, &path)
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The configured database is missing or unusable (a USB stick that is not

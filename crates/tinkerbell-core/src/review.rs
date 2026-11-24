@@ -853,10 +853,18 @@ mod tests {
                 "{}",
                 c["name"]
             );
-            let w = BriefWindow { today_end: now + 36_000, soon_end: now + 3 * DAY, keep: None };
+            let w = BriefWindow {
+                today_end: now + 36_000,
+                soon_end: now + 3 * DAY,
+                keep: None,
+            };
             let seen = std::collections::HashSet::new();
-            assert_eq!(db.day_group(&e, &w, Some(&seen)).is_some(),
-                c["brief"].as_bool().unwrap(), "{}", c["name"]);
+            assert_eq!(
+                db.day_group(&e, &w, Some(&seen)).is_some(),
+                c["brief"].as_bool().unwrap(),
+                "{}",
+                c["name"]
+            );
         }
     }
 }
