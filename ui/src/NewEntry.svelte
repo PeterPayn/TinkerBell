@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import ChipPick from "./ChipPick.svelte";
-  import { api, type Rule } from "./lib/api";
-  import { smartOf, stripTokens, tokenNames } from "./lib/spark";
-  import { composeText, minusNames, plusNames } from "./lib/persons";
+  import { api } from "./lib/api";
+  import { readCaptureLine, resolveCaptureTokens, smartOf, tokenNames } from "./lib/spark";
+  import { plusNames } from "./lib/persons";
   import { dropToken } from "./lib/entryline";
   import { dayKey, fromInputDate } from "../../phone/snooze.js";
 
@@ -116,35 +116,12 @@
     if (!raw || saving) return;
     saving = true;
     try {
-      const activeNames = draftPersons.map((p) => p.name);
-      const names = tokenNames(raw, true);
-      const plus = plusNames(raw, true);
-      const off = minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
-      const line = composeText(stripTokens(raw), activeNames).trim();
+      const { text: line, names, plus, off } = readCaptureLine(raw, draftPersons.map((p) => p.name));
       if (!line) return onerror("Tags and people go with an entry: add some text first.");
-      const tagIds = draftTags.map((t) => t.id);
-      let asPrivate = priv;
-      let asInbox = false;
-      let asImportant = important;
-      let dueDate = due;
-      let repeat: Rule | null = null;
-      for (const name of names) {
-        const smart = await smartOf(name);
-        if (smart?.smart === "inbox") asInbox = true;
-        else if (smart?.smart === "private") asPrivate = true;
-        else if (smart?.smart === "important") asImportant = true;
-        else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
-        else if (smart?.smart === "every") repeat = smart.rule ?? repeat;
-        else {
-          const tag = await api.findOrCreateTag(name);
-          if (!tagIds.includes(tag.id)) tagIds.push(tag.id);
-        }
-      }
-      const personIds = draftPersons.filter((p) => !off.includes(p.name.toLowerCase())).map((p) => p.id);
-      for (const name of plus) {
-        const person = await api.findOrCreatePerson(name);
-        if (!personIds.includes(person.id)) personIds.push(person.id);
-      }
+      const { tagIds, personIds, asPrivate, asInbox, asImportant, dueDate, repeat } = await resolveCaptureTokens({
+        names, plus, off, tagIds: draftTags.map((t) => t.id), persons: draftPersons,
+        private: priv, inbox: false, important, due,
+      });
       const origin = field.getBoundingClientRect();
       const chips = [...strip.querySelectorAll<HTMLElement>(".chip.on")];
       const entry = await api.createEntry(line, tagIds, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
