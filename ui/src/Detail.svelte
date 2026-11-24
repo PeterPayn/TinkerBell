@@ -7,6 +7,10 @@
   import { findLinks } from "./lib/links";
   import { snap, undoSteps } from "./lib/undo";
   import ChipPick from "./ChipPick.svelte";
+  import Suggest from "./lib/Suggest.svelte";
+  import { systemChoices, type Option } from "./lib/entryline";
+  import { smartOf } from "./lib/spark";
+  import { systemWord } from "../../phone/compose.js";
   import { SNOOZE_CHOICES as TIMED_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "../../phone/snooze.js";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
 
@@ -48,15 +52,11 @@
   let description = $state("");
   let handedTo = $state("");
   let followUp = $state("");
-  let tagText = $state("");
   let showCal = $state(false);
   let calDate = $state("");
   let calTime = $state("09:00");
   let calMinutes = $state(30);
   let calNote = $state("");
-  let suggest = $state<Tag[]>([]);
-  let personText = $state("");
-  let personSuggest = $state<Person[]>([]);
   let holiday = $state<{ name: string; before: string; after: string } | null>(null);
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
@@ -90,14 +90,11 @@
   }
 
   // A new entry starts clean: nothing from the last one stays open or typed. "More" stays as it was (intended).
+  // The typed tag and person fields and their dropdowns sit inside the {#key} block below, so they start empty too.
   $effect(() => {
     void id;
     showCal = false;
     calNote = "";
-    tagText = "";
-    suggest = [];
-    personText = "";
-    personSuggest = [];
     error = "";
     load();
   });
@@ -132,16 +129,18 @@
     wasShown = now;
   });
 
-  /** Run a change, then refresh the panel and tell the list. */
-  async function run(change: () => Promise<unknown>) {
+  /** Run a change, then refresh the panel and tell the list. False when it failed (the error line says why). */
+  async function run(change: () => Promise<unknown>): Promise<boolean> {
     const eid = id;
     try {
       await change();
       await load();
       onchange();
+      return true;
     } catch (e) {
       if (id === eid) error = String(e);
       await load();
+      return false;
     }
   }
 
@@ -171,13 +170,13 @@
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
   /** Like run, but offers Undo that puts back what the change altered: status, flags, dates, hand-off, repeat, tags, people, deleted. */
-  async function runUndo(label: string, change: () => Promise<unknown>) {
+  async function runUndo(label: string, change: () => Promise<unknown>): Promise<boolean> {
     const eid = id;
     const before = d ? snap(d) : null;
-    await run(change);
-    if (!before || !d || id !== eid) return;
+    const ok = await run(change);
+    if (!before || !d || id !== eid) return ok;
     const steps = undoSteps(before, snap(d));
-    if (!steps.length) return;
+    if (!steps.length) return ok;
     onundo?.(label, async () => {
       for (const s of steps) {
         switch (s.op) {
@@ -203,6 +202,7 @@
       }
       if (id === eid) await load();
     });
+    return ok;
   }
 
   async function snooze(choice: SnoozeChoice) {
@@ -231,51 +231,58 @@
       calNote = "Opened in your calendar app.";
     });
 
-  async function findTags() {
-    suggest = tagText.trim() ? (await api.findTags(tagText, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
+  // Tags and people are typed into a field with a dropdown of suggestions (lib/Suggest.svelte, #7).
+  // A system word is never a personal tag (#44): the dropdown lists it first as a smart chip, and taking it sets the
+  // system tag: Important, Private and Review switch on, due:… sets the due date, every:… sets Repeat. All with Undo.
+  type TagOption = Option & { tag?: Tag; word?: string };
+  type PersonOption = Option & { person: Person };
+
+  async function systemLabel(word: string): Promise<string> {
+    const s = await smartOf(word);
+    if (s?.smart === "due") return s.date ? `Due: ${s.date}` : "Due: not a date yet";
+    if (s?.smart === "every") return s.rule ? `Repeat: ${repeatLabel(s.rule)}` : "Repeat: not a rule yet";
+    return { important: "Important", private: "Private", inbox: "Review" }[s?.smart as string] ?? word;
   }
-  const addTag = (tag: Tag) => {
-    tagText = "";
-    suggest = [];
-    runUndo("Tag added.", () => api.attachTag(id, tag.id));
-  };
-  function tagEnter() {
-    const name = tagText.trim();
-    if (!name) return;
-    runUndo("Tag added.", async () => {
-      const tag = suggest.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? (await api.findOrCreateTag(name));
-      await api.attachTag(id, tag.id);
-      tagText = "";
-      suggest = [];
-    });
+  async function findTags(typed: string): Promise<TagOption[]> {
+    const q = typed.trim().replace(/^#+/, "");
+    const words = systemChoices(q);
+    const smart = await Promise.all(words.map(async (word) => ({ key: `sys:${word}`, label: await systemLabel(word), fill: word, smart: true, word })));
+    const found = q && !systemWord(q) ? (await api.findTags(q, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
+    return [...smart, ...found.map((t) => ({ key: `t${t.id}`, label: t.name, fill: t.name, color: t.color, tag: t }))];
+  }
+  async function setSystem(word: string): Promise<boolean> {
+    const s = await smartOf(word);
+    if (s?.smart === "important") return flag({ important: true });
+    if (s?.smart === "private") return flag({ private: true });
+    if (s?.smart === "inbox") return flag({ inbox: true });
+    if (s?.smart === "due" && s.date) return setDue(s.date);
+    if (s?.smart === "every" && s.rule) {
+      const rule = s.rule;
+      return runUndo("Repeat changed.", async () => api.setRecurrence(id, rule, dayKey(await api.now())));
+    }
+    error = `"${word}" is not a date I can read. Try due:fri, every:monday or due:2026-12-24.`;
+    return false;
+  }
+  const pickTag = (o: TagOption) => (o.word ? setSystem(o.word) : runUndo("Tag added.", () => api.attachTag(id, o.tag!.id)));
+  function tagEnter(typed: string) {
+    const name = typed.trim().replace(/^#+/, "");
+    if (!name) return false;
+    if (systemWord(name)) return setSystem(name);
+    return runUndo("Tag added.", async () => api.attachTag(id, (await api.findOrCreateTag(name)).id));
   }
 
-  // People: type a name, Tab fills the top match, Enter saves. An unknown name is created.
+  // People: an unknown name is created.
   const bare = (s: string) => s.trim().replace(/^\+/, "").replace(/^"(.*)"$/, "$1").trim();
-  async function findPersons() {
-    const q = bare(personText);
-    personSuggest = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
+  async function findPersons(typed: string): Promise<PersonOption[]> {
+    const q = bare(typed);
+    const found = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
+    return found.map((p) => ({ key: `p${p.id}`, label: p.name, fill: p.name, color: p.color, person: p }));
   }
-  const addPerson = (p: Person) => {
-    personText = "";
-    personSuggest = [];
-    runUndo("Person added.", () => api.attachPerson(id, p.id));
-  };
-  function personKey(e: KeyboardEvent) {
-    if (e.key === "Tab" && personSuggest.length) {
-      e.preventDefault();
-      personText = personSuggest[0].name;
-      findPersons();
-    } else if (e.key === "Enter") {
-      const name = bare(personText);
-      if (!name) return;
-      runUndo("Person added.", async () => {
-        const person = await api.findOrCreatePerson(name);
-        await api.attachPerson(id, person.id);
-        personText = "";
-        personSuggest = [];
-      });
-    }
+  const pickPerson = (o: PersonOption) => runUndo("Person added.", () => api.attachPerson(id, o.person.id));
+  function personEnter(typed: string) {
+    const name = bare(typed);
+    if (!name) return false;
+    return runUndo("Person added.", async () => api.attachPerson(id, (await api.findOrCreatePerson(name)).id));
   }
 
   const remove = () => ondelete(id);
@@ -403,27 +410,17 @@
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>
       <div data-help="tags">
-        <ChipPick kind="tag" entryId={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", () => api.attachTag(id, t))} ondetach={(t) => runUndo("Tag removed.", () => api.detachTag(id, t))} {onchange}>
-          {#snippet tail()}<input class="d-tag" placeholder="Add tag…" bind:value={tagText} oninput={findTags} onkeydown={(e) => e.key === "Enter" && tagEnter()} />{/snippet}
+        <ChipPick kind="tag" poolKey={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", () => api.attachTag(id, t))} ondetach={(t) => runUndo("Tag removed.", () => api.detachTag(id, t))} {onchange}>
+          {#snippet tail()}<Suggest kind="tag" placeholder="Add tag…" label="Add tag" find={findTags} onpick={pickTag} onenter={tagEnter} />{/snippet}
         </ChipPick>
       </div>
-      {#if suggest.length}
-        <div class="chips">
-          {#each suggest as t (t.id)}<button type="button" class="chip tagchip" style:--tag-color={t.color ?? undefined} onclick={() => addTag(t)}>{t.name}</button>{/each}
-        </div>
-      {/if}
 
       <span class="d-label" data-help="persons">People</span>
       <div data-help="persons">
-        <ChipPick kind="person" entryId={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", () => api.attachPerson(id, p))} ondetach={(p) => runUndo("Person removed.", () => api.detachPerson(id, p))} {onchange}>
-          {#snippet tail()}<input class="d-tag" placeholder="Add person…" aria-label="Add person" bind:value={personText} oninput={findPersons} onkeydown={personKey} />{/snippet}
+        <ChipPick kind="person" poolKey={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", () => api.attachPerson(id, p))} ondetach={(p) => runUndo("Person removed.", () => api.detachPerson(id, p))} {onchange}>
+          {#snippet tail()}<Suggest kind="person" placeholder="Add person…" label="Add person" find={findPersons} onpick={pickPerson} onenter={personEnter} />{/snippet}
         </ChipPick>
       </div>
-      {#if personSuggest.length}
-        <div class="chips">
-          {#each personSuggest as p (p.id)}<button type="button" class="chip personchip" style:--tag-color={p.color ?? undefined} onclick={() => addPerson(p)}>{p.name}</button>{/each}
-        </div>
-      {/if}
 
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="reminders">Due: {dueDate || "off"}</span>
