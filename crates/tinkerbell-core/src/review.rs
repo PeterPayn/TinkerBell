@@ -829,17 +829,34 @@ mod tests {
         let cases: serde_json::Value =
             serde_json::from_str(include_str!("../../../tools/rules-cases.json")).unwrap();
         for c in cases.as_array().unwrap() {
-            let id = db.create_entry(c["name"].as_str().unwrap(), "test").unwrap();
+            let id = db
+                .create_entry(c["name"].as_str().unwrap(), "test")
+                .unwrap();
             let offset = |v: &serde_json::Value| v.as_i64().map(|n| now + n);
-            db.conn.execute(
-                "UPDATE entry SET follow_up_at = ?1, snooze_until = ?2, timing_at = ?3,
+            db.conn
+                .execute(
+                    "UPDATE entry SET follow_up_at = ?1, snooze_until = ?2, timing_at = ?3,
                  snooze_never = ?4 WHERE id = ?5",
-                rusqlite::params![offset(&c["due"]), offset(&c["snooze"]),
-                    offset(&c["timing"]), c["never"].as_bool().unwrap(), id],
-            ).unwrap();
+                    rusqlite::params![
+                        offset(&c["due"]),
+                        offset(&c["snooze"]),
+                        offset(&c["timing"]),
+                        c["never"].as_bool().unwrap(),
+                        id
+                    ],
+                )
+                .unwrap();
             let e = db.get_entry(id).unwrap();
-            assert_eq!(db.in_today(&e, now + 36_000), c["today"].as_bool().unwrap(),
-                "{}", c["name"]);
+            assert_eq!(
+                db.in_today(&e, now + 36_000),
+                c["today"].as_bool().unwrap(),
+                "{}",
+                c["name"]
+            );
+            let w = BriefWindow { today_end: now + 36_000, soon_end: now + 3 * DAY, keep: None };
+            let seen = std::collections::HashSet::new();
+            assert_eq!(db.day_group(&e, &w, Some(&seen)).is_some(),
+                c["brief"].as_bool().unwrap(), "{}", c["name"]);
         }
     }
 }

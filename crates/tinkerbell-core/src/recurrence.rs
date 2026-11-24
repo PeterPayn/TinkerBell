@@ -330,14 +330,20 @@ impl Db {
                     "INSERT INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)",
                     params![id, tag_id],
                 )?;
-                tx.execute("UPDATE tag SET use_count = use_count + 1 WHERE id = ?1", [tag_id])?;
+                tx.execute(
+                    "UPDATE tag SET use_count = use_count + 1 WHERE id = ?1",
+                    [tag_id],
+                )?;
             }
             for person_id in &person_ids {
                 tx.execute(
                     "INSERT INTO entry_person (entry_id, person_id) VALUES (?1, ?2)",
                     params![id, person_id],
                 )?;
-                tx.execute("UPDATE person SET use_count = use_count + 1 WHERE id = ?1", [person_id])?;
+                tx.execute(
+                    "UPDATE person SET use_count = use_count + 1 WHERE id = ?1",
+                    [person_id],
+                )?;
             }
             tx.execute(
                 "INSERT INTO history (entry_id, at, field, old, new)
@@ -511,6 +517,21 @@ mod tests {
         let copies = db.list_entries(None).unwrap();
         let copy = copies.iter().find(|e| e.id != id).unwrap();
         assert_eq!(db.persons_of_entry(copy.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn failed_schedule_advance_rolls_copy_back() {
+        let db = db();
+        let id = db.create_entry("Daily", "t").unwrap();
+        db.set_recurrence(id, Some(rule("day")), TODAY).unwrap();
+        db.conn.execute_batch(
+            "CREATE TRIGGER reject_advance BEFORE UPDATE OF next_date ON recurrence
+             BEGIN SELECT RAISE(ABORT, 'test failure'); END;"
+        ).unwrap();
+        assert!(db.run_recurrences("2026-11-20").is_err());
+        assert_eq!(db.list_entries(None).unwrap().len(), 1);
+        db.conn.execute_batch("DROP TRIGGER reject_advance").unwrap();
+        assert_eq!(db.run_recurrences("2026-11-20").unwrap(), 1);
     }
 
     #[test]

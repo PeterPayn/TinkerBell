@@ -513,7 +513,6 @@ export function createListState() {
     loadCounts();
     loadTags();
     loadPersons();
-    loadViews();
   }
 
   // A plain click in the sidebar selects just that one (a second click on the only one clears it);
