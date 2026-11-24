@@ -112,6 +112,6 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV6 | Review: dialogs, settings, small PC pieces | Planned | | Plan in `docs/issues.md` (RV6). |
 | RV7 | Review: data model cleanup (Drop, reserved system words, seeds, fixtures) | In progress | Claude claude/rv7-data-model-cleanup | Plan in `docs/issues.md` (RV7). Migration: next free number. |
 | RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8). Before RF3. |
-| RV9 | Review: Pocket back button and footer | In progress | Claude claude/rv9-pocket-back-footer | Plan in `docs/issues.md` (RV9). |
+| RV9 | Review: Pocket back button and footer | Implemented | Claude claude/rv9-pocket-back-footer | Plan in `docs/issues.md` (RV9). |
 | RF2 | Refactor: split Bar.svelte | Planned | | Plan in `docs/issues.md` (RF2). Solo. After RV5. |
 | RF3 | Refactor: typed API bindings and error codes | Planned | | Plan in `docs/issues.md` (RF3). Solo. After RV8. |
