@@ -107,7 +107,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV2 | Review: entry panel correctness | Implemented | Claude claude/rv2-entry-panel-correctness | Plan in `docs/issues.md` (RV2). Branch `claude/rv2-entry-panel-correctness`, PR open. |
 | RV3 | Review: tag picking, panel dropdown, New entry chips, system words | Implemented | Claude claude/rv3-tag-picking | Plan in `docs/issues.md` (RV3). Branch `claude/rv3-tag-picking`, PR open. |
 | RV2b | Review: stale writes, Undo in one call, reveal race | Implemented | Claude claude/rv2b-stale-writes-undo-reveal | Plan in `docs/issues.md` (RV2b). |
-| RV8 | Review: core calls and speed | In progress | Claude claude/rv8-core-calls-speed | Plan in `docs/issues.md` (RV8), now with #56–#58. Before RV10 and RF3. |
+| RV8 | Review: core calls and speed | Implemented | Claude claude/rv8-core-calls-speed | PR #133 merged. All RV8 items ticked in `docs/issues.md`. |
 | RV10 | Review: data safety (database ID, backups per database, keys copy, failed protection, atomic phone import, transfer ID) | In progress | Claude claude/rv10-data-safety | Plan in `docs/issues.md` (RV10). After RV8. |
 | RF1 | Refactor: split Main.svelte | Implemented | Claude claude/rf1-split-main | Main reduced to 162 lines; list state, Undo, mass actions, list and panel components extracted; CI and manual behaviour review pending. |
 | RV4 | Review: list view motion | Implemented | Claude codex/rv4-list-motion | Screen and panel crossfades, brief group motion, stable filter row, dismissible notice, refreshed Today, toast motion. |
