@@ -216,3 +216,19 @@ test("sync carries the newest PC version the phone knows; without it the field i
   const plain = await run((await encodeSync(lines, [])).frames);
   assert.equal(plain.exe, null);
 });
+
+test("the database id travels both ways and a bad one is ignored", async () => {
+  const id = "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c";
+  const task = { id: 5, base: 100, at: 1_700_000_000_000, state: "open", important: false, snooze: null, note: "", text: "x" };
+  const sync = await run((await encodeSync([], [task], undefined, { stamp: "0123456789", dbId: id, held: [] })).frames);
+  assert.equal(sync.dbId, id);
+  const none = await run((await encodeSync([], [task], undefined, { stamp: "0123456789", held: [] })).frames);
+  assert.equal(none.dbId, null);
+  const bad = await run((await encodeSync([], [task], undefined, { stamp: "0123456789", dbId: "not-an-id", held: [] })).frames);
+  assert.equal(bad.dbId, null);
+  const out = await encodeOutbox({ tags: [], persons: [], entries: [], stamp: "0123456789", dbId: id });
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
+  let o;
+  for (const f of out.frames) o = await phone.add(f);
+  assert.equal(o.outbox.dbId, id);
+});

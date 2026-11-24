@@ -26,10 +26,14 @@
 //       flags = letters (w waiting, i important), snooze = seconds base36 or empty.
 //   L3  laptop -> phone: like L2, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB modified TAB note TAB text":
 //       modified = the entry's change time (seconds base36), note = its description (escaped like v6).
+//   Row "B TAB database id" (phone -> laptop in v6, laptop -> phone in L1..L3): the laptop database the held tasks
+//       belong to. The laptop applies task rows only when it matches its own. Older decoders skip unknown rows.
 //   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
 
 export const FRAME_DATA_CHARS = 320;
 const PREFIX = "TB1";
+// A laptop database ID (UUID v4).
+const DB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function toB64(bytes) {
   let s = "";
@@ -106,6 +110,8 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, cop
     ...(known?.exe ? [`X\t${known.exe}\t${known.app || ""}`] : []),
     // What the phone holds of the laptop's data, so the laptop can tell when the phone is out of date:
     // "S TAB stamp" (the list stamp from the last Get from PC) and "K TAB id TAB modified" per laptop entry held.
+    // "B TAB database id": which laptop database the held tasks came from. Old decoders skip unknown rows.
+    ...(copy?.dbId ? [`B\t${copy.dbId}`] : []),
     ...(copy?.stamp ? [`S\t${copy.stamp}`, ...(copy.held || []).map((h) => `K\t${h.id}\t${Math.floor(h.mod || 0).toString(36)}`)] : []),
     ...lines.map((l) => `N\t${l.id}\t${b36(l.created)}\t${l.state}\t${b36(l.at)}\t${esc(l.note)}\t${clean(l.text)}`),
     ...tasks.map(
@@ -118,6 +124,7 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, cop
 /** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
 export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
   const rows = [
+    ...(outbox.dbId ? [`B\t${outbox.dbId}`] : []),
     ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
     ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
     ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}`),
@@ -234,6 +241,7 @@ function parseSync(rows) {
   const lines = [];
   const tasks = [];
   let stamp = null;
+  let dbId = null;
   const held = [];
   let exe = null;
   let app = "";
@@ -241,6 +249,7 @@ function parseSync(rows) {
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
+    else if (c[0] === "B" && DB_ID.test(c[1] || "")) dbId = c[1];
     else if (c[0] === "K" && Number(c[1]) > 0) held.push([Number(c[1]), fromB36(c[2])]);
     else if (c[0] === "X" && /^\d+(\.\d+)*$/.test(c[1] || "")) { exe = c[1]; app = c[2] || ""; }
     else if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
@@ -267,14 +276,15 @@ function parseSync(rows) {
       });
     }
   }
-  return { lines, tasks, done: [], changes: [], stamp, held, exe, app };
+  return { lines, tasks, done: [], changes: [], stamp, dbId, held, exe, app };
 }
 
 function parseOutbox(rows, head) {
-  const out = { tags: [], persons: [], entries: [], stamp: null };
+  const out = { tags: [], persons: [], entries: [], stamp: null, dbId: null };
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
+    else if (c[0] === "B" && DB_ID.test(c[1] || "")) out.dbId = c[1];
     else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {

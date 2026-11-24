@@ -58,6 +58,9 @@ pub struct Outbox {
     /// Fingerprint of the tag and person lists as sent. The phone sends it back, so the laptop can tell
     /// whether the phone's copy is out of date (`Db::phone_stale`).
     pub stamp: String,
+    /// ID of this database (`Db::database_id`). The phone keeps it and sends it back, so a transfer from another
+    /// database never acts on this one's entries.
+    pub db_id: Option<String>,
 }
 
 /// Fingerprint of the shared lists (FNV-1a, 40 bits as hex). Same lists, same stamp.
@@ -227,6 +230,7 @@ impl Db {
             entries,
             private_skipped,
             stamp,
+            db_id: self.database_id()?,
         })
     }
 
@@ -259,12 +263,25 @@ impl Db {
     /// The user confirmed that the phone got these entries. The ToPhone tag
     /// comes off, so they are not sent again. With `delete` they are also
     /// deleted here (a soft delete, so Undo works). Returns how many changed.
-    pub fn phone_confirm(&self, ids: &[i64], delete: bool) -> Result<usize> {
+    ///
+    /// Each item is an entry id and, when known, the `modified_at` the code carried. An entry changed here
+    /// since then is left alone (still tagged, never deleted): the phone has an older version of it, so the next
+    /// Send to phone must carry the new one. Returns (confirmed, changed since the code was made).
+    pub fn phone_confirm(
+        &self,
+        items: &[(i64, Option<i64>)],
+        delete: bool,
+    ) -> Result<(usize, usize)> {
         self.writable()?;
         let tag = self.to_phone_tag()?;
         let mut n = 0;
-        for &id in ids {
-            if self.get_entry(id).is_err() {
+        let mut changed = 0;
+        for &(id, seen) in items {
+            let Ok(entry) = self.get_entry(id) else {
+                continue;
+            };
+            if seen.is_some_and(|s| s != entry.modified_at) {
+                changed += 1;
                 continue;
             }
             if let Some(t) = tag {
@@ -275,7 +292,7 @@ impl Db {
             }
             n += 1;
         }
-        Ok(n)
+        Ok((n, changed))
     }
 
     /// Changes made on the phone to laptop entries: Waiting or Open, Important
@@ -381,6 +398,173 @@ impl Db {
             n += 1;
         }
         Ok(n)
+    }
+}
+
+/// One phone line, read by the UI (tags, people, due word, repeat) and ready to be stored as one entry.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PhoneLineImport {
+    pub phone_id: String,
+    pub text: String,
+    #[serde(default)]
+    pub tag_ids: Vec<i64>,
+    #[serde(default)]
+    pub person_ids: Vec<i64>,
+    #[serde(default)]
+    pub private: bool,
+    #[serde(default)]
+    pub inbox: bool,
+    #[serde(default)]
+    pub important: bool,
+    #[serde(default)]
+    pub follow_up_at: Option<i64>,
+    /// Repeat rule and the local day it starts from. Ignored for a line that arrives closed.
+    #[serde(default)]
+    pub repeat: Option<crate::recurrence::Rule>,
+    #[serde(default)]
+    pub today: Option<String>,
+    /// Second the line was typed on the phone.
+    #[serde(default)]
+    pub created: i64,
+    /// Second the line was ticked off on the phone: it arrives done.
+    #[serde(default)]
+    pub done_at: Option<i64>,
+    /// An old phone's dropped line arrives done and deleted (restorable).
+    #[serde(default)]
+    pub deleted: bool,
+    /// `waiting` or empty.
+    #[serde(default)]
+    pub state: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+impl Db {
+    /// Imports one phone line: the entry, its tags and people, repeat, status, note and the `phone_import`
+    /// mapping in ONE transaction. Any failure writes nothing, so a retry imports the line cleanly.
+    /// A line imported before is refused with `AlreadyImported`.
+    pub fn import_phone_line(&self, l: &PhoneLineImport) -> Result<i64> {
+        self.writable()?;
+        let text = l.text.trim();
+        if text.is_empty() {
+            return Err(crate::db::DbError::EmptyText);
+        }
+        if !self
+            .phone_seen(std::slice::from_ref(&l.phone_id))?
+            .is_empty()
+        {
+            return Err(crate::db::DbError::AlreadyImported);
+        }
+        // Check everything that can fail before the first write.
+        let mut tag_ids: Vec<i64> = Vec::new();
+        for id in &l.tag_ids {
+            self.get_tag(*id)?;
+            if !tag_ids.contains(id) {
+                tag_ids.push(*id);
+            }
+        }
+        let mut person_ids: Vec<i64> = Vec::new();
+        for id in &l.person_ids {
+            self.get_person(*id)?;
+            if !person_ids.contains(id) {
+                person_ids.push(*id);
+            }
+        }
+        let closed = l.done_at.is_some() || l.deleted;
+        let repeat = match (&l.repeat, closed) {
+            (Some(rule), false) => {
+                let today = l
+                    .today
+                    .as_deref()
+                    .and_then(crate::smart::parse_date)
+                    .ok_or(crate::db::DbError::BadSchedule)?;
+                Some((*rule, crate::smart::format_date(rule.next_after(today))))
+            }
+            _ => None,
+        };
+        let now = self.now();
+        let created = if l.created > 0 {
+            l.created.min(now)
+        } else {
+            now
+        };
+        let status = if closed {
+            "done"
+        } else if l.state.as_deref() == Some("waiting") {
+            "waiting"
+        } else {
+            "open"
+        };
+        let closed_at = if let Some(at) = l.done_at {
+            Some(at.clamp(created, now.max(created)))
+        } else if l.deleted {
+            Some(now)
+        } else {
+            None
+        };
+        let note = l.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
+        let inbox = tag_ids.is_empty() || l.inbox;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO entry (text, description, status, closed_at, deleted_at, follow_up_at, private, inbox,
+             important, source, created_at, modified_at, timing_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'phone', ?10, ?11, ?11)",
+            params![
+                text,
+                note.unwrap_or(""),
+                status,
+                closed_at,
+                l.deleted.then_some(now),
+                l.follow_up_at,
+                l.private,
+                inbox,
+                l.important,
+                created,
+                now
+            ],
+        )?;
+        let id = tx.last_insert_rowid();
+        self.log(id, "created", None, Some(text))?;
+        if status != "open" {
+            self.log(id, "status", Some("open"), Some(status))?;
+        }
+        for tag_id in &tag_ids {
+            tx.execute(
+                "INSERT INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)",
+                params![id, tag_id],
+            )?;
+            tx.execute(
+                "UPDATE tag SET use_count = use_count + 1 WHERE id = ?1",
+                [tag_id],
+            )?;
+        }
+        for person_id in &person_ids {
+            tx.execute(
+                "INSERT INTO entry_person (entry_id, person_id) VALUES (?1, ?2)",
+                params![id, person_id],
+            )?;
+            tx.execute(
+                "UPDATE person SET use_count = use_count + 1 WHERE id = ?1",
+                [person_id],
+            )?;
+        }
+        if let Some((rule, next)) = repeat {
+            tx.execute(
+                "INSERT INTO recurrence (kind, weekday, month_day, next_date) VALUES (?1, ?2, ?3, ?4)",
+                params![rule.kind.as_str(), rule.weekday, rule.month_day, next],
+            )?;
+            tx.execute(
+                "UPDATE entry SET recurrence_id = ?1 WHERE id = ?2",
+                params![tx.last_insert_rowid(), id],
+            )?;
+        }
+        tx.execute(
+            "INSERT INTO phone_import (phone_id, entry_id, imported_at, synced_at)
+             VALUES (?1, ?2, ?3, (SELECT modified_at FROM entry WHERE id = ?2))",
+            params![l.phone_id, id, now],
+        )?;
+        tx.commit()?;
+        Ok(id)
     }
 }
 
@@ -493,12 +677,12 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         let keep = tagged(&db, "keep me");
         let gone = tagged(&db, "delete me");
-        assert_eq!(db.phone_confirm(&[keep], false).unwrap(), 1);
+        assert_eq!(db.phone_confirm(&[(keep, None)], false).unwrap(), (1, 0));
         assert!(db.get_entry(keep).unwrap().deleted_at.is_none());
-        assert_eq!(db.phone_confirm(&[gone], true).unwrap(), 1);
+        assert_eq!(db.phone_confirm(&[(gone, None)], true).unwrap(), (1, 0));
         assert!(db.get_entry(gone).unwrap().deleted_at.is_some());
         assert!(db.phone_outbox().unwrap().entries.is_empty());
-        assert_eq!(db.phone_confirm(&[9999], true).unwrap(), 0);
+        assert_eq!(db.phone_confirm(&[(9999, None)], true).unwrap(), (0, 0));
     }
 
     #[test]
@@ -615,7 +799,104 @@ mod tests {
         let a = tagged(&db, "buy milk");
         let stamp = db.phone_outbox().unwrap().stamp;
         let held = held_of(&db);
-        db.phone_confirm(&[a], false).unwrap();
+        db.phone_confirm(&[(a, None)], false).unwrap();
         assert!(!db.phone_stale(Some(&stamp), &held).unwrap());
+    }
+
+    fn line(id: &str, text: &str) -> PhoneLineImport {
+        serde_json::from_value(serde_json::json!({"phone_id": id, "text": text, "created": 100}))
+            .unwrap()
+    }
+
+    #[test]
+    fn a_phone_line_imports_in_one_step_with_its_mapping() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        let tag = db.create_tag("FromPhone").unwrap();
+        let mut l = line("p1", "call Frank");
+        l.tag_ids = vec![tag];
+        l.note = Some(" bring plans ".into());
+        l.state = Some("waiting".into());
+        let id = db.import_phone_line(&l).unwrap();
+        let e = db.get_entry(id).unwrap();
+        assert_eq!(
+            (e.status.as_str(), e.created_at, e.description.as_str()),
+            ("waiting", 100, "bring plans")
+        );
+        assert!(!e.inbox);
+        assert_eq!(
+            db.phone_seen(&["p1".into()]).unwrap(),
+            vec!["p1".to_string()]
+        );
+        assert!(matches!(
+            db.import_phone_line(&l),
+            Err(crate::db::DbError::AlreadyImported)
+        ));
+    }
+
+    #[test]
+    fn a_line_with_a_bad_repeat_imports_nothing_and_a_retry_then_works() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        let mut l = line("p2", "water plants");
+        l.repeat = Some(crate::recurrence::Rule {
+            kind: crate::recurrence::Kind::Weekly,
+            weekday: Some(1),
+            month_day: None,
+        });
+        l.today = Some("not a date".into());
+        assert!(db.import_phone_line(&l).is_err());
+        assert!(db.phone_seen(&["p2".into()]).unwrap().is_empty());
+        assert!(db.recent_entries(10).unwrap().is_empty());
+        l.today = Some("2025-11-18".into());
+        let id = db.import_phone_line(&l).unwrap();
+        assert!(db.schedule_of_entry(id).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_closed_phone_line_arrives_done_or_deleted() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        let mut a = line("p3", "ticked");
+        a.done_at = Some(500);
+        let ea = db.get_entry(db.import_phone_line(&a).unwrap()).unwrap();
+        assert_eq!((ea.status.as_str(), ea.closed_at), ("done", Some(500)));
+        let mut b = line("p4", "dropped");
+        b.deleted = true;
+        let eb = db.get_entry(db.import_phone_line(&b).unwrap()).unwrap();
+        assert!(eb.deleted_at.is_some() && eb.status.as_str() == "done");
+    }
+
+    #[test]
+    fn confirm_skips_an_entry_changed_after_the_code_was_made() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.set_clock(|| 1_000);
+        let a = tagged(&db, "edited later");
+        let b = tagged(&db, "untouched");
+        let seen_a = db.get_entry(a).unwrap().modified_at;
+        let seen_b = db.get_entry(b).unwrap().modified_at;
+        db.set_clock(|| 2_000);
+        db.update_entry(
+            a,
+            &EntryPatch {
+                text: Some("edited later, new words".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let r = db
+            .phone_confirm(&[(a, Some(seen_a)), (b, Some(seen_b))], true)
+            .unwrap();
+        assert_eq!(r, (1, 1));
+        assert!(
+            db.get_entry(a).unwrap().deleted_at.is_none(),
+            "the PC edit is not deleted"
+        );
+        assert!(db.get_entry(b).unwrap().deleted_at.is_some());
+        assert_eq!(
+            db.phone_outbox().unwrap().entries.len(),
+            1,
+            "a is still tagged and goes out again"
+        );
     }
 }

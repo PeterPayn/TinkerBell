@@ -4,6 +4,24 @@
 // No logic lives here. Command names and shapes are defined in
 // crates/tinkerbell-core/src/api.rs.
 
+/** What `importPhoneLine` stores; times in epoch seconds. */
+export type PhoneLineImport = {
+  phone_id: string;
+  text: string;
+  tag_ids: number[];
+  person_ids: number[];
+  private: boolean;
+  inbox: boolean;
+  important: boolean;
+  follow_up_at: number | null;
+  repeat: Rule | null;
+  today: string | null;
+  created: number;
+  done_at: number | null;
+  deleted: boolean;
+  state: string | null;
+  note: string | null;
+};
 export type Status = "open" | "waiting" | "done";
 export type BatchOperation =
   | { kind: "status"; id: number; status: Status }
@@ -233,6 +251,8 @@ export interface Outbox {
   entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null; modified: number; note: string }[];
   private_skipped: number;
   stamp: string;
+  /** The database these entries come from; the phone sends it back (a transfer only applies to its own database). */
+  db_id: string | null;
 }
 
 /** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done, or dropped from an old phone (means deleted). */
@@ -251,6 +271,8 @@ export interface PhoneSyncItem {
   base: number;
   at: number;
   phone: PhoneVersion;
+  /** The laptop change time the user saw when deciding; a changed task asks again. */
+  pc_seen?: number;
 }
 /** Changed on both sides and different: the user decides. Times in epoch seconds. */
 export interface PhoneConflict {
@@ -282,6 +304,7 @@ export interface DbInfo {
   /** The standard file next to the exe. */
   default: boolean;
   read_only: boolean;
+  stand_in?: string | null;
   /** Sync service name when the file sits in a synced folder. */
   synced?: string | null;
 }
@@ -417,12 +440,17 @@ export const api = {
   /** `phone`: a line from TinkerBell Pocket (its id for the duplicate check, and the second it was typed). */
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number; doneAt?: number | null } | null = null) =>
     call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null, phone_done_at: phone?.doneAt ?? null }),
+  /** ID of the open database (null for a read-only file). */
+  databaseId: () => call<string | null>("database_id"),
+  /** One phone line as one entry, all in one transaction (entry, tags, people, repeat, status, note, phone mapping). */
+  importPhoneLine: (line: PhoneLineImport) => call<Entry>("import_phone_line", line),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
   phoneOutbox: () => call<Outbox>("phone_outbox"),
-  /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. */
-  phoneConfirm: (ids: number[], remove: boolean) => call<number>("phone_confirm", { ids, delete: remove }),
+  /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
+  phoneConfirm: (items: { id: number; modified: number }[], remove: boolean) =>
+    call<{ confirmed: number; changed_since: number }>("phone_confirm", { items, delete: remove }),
   /** A phone line imported before and ticked off since: closes the imported entry. `doneAt` in epoch seconds. */
   phoneCloseSeen: (phoneId: string, doneAt: number) => call<boolean>("phone_close_seen", { phone_id: phoneId, done_at: doneAt }),
   /** Entries ticked off on the phone: marked done here. Returns how many changed. */

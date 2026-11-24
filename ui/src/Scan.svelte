@@ -22,6 +22,8 @@
   let timer: ReturnType<typeof setInterval> | undefined;
   let stopped = false;
   // Tasks that changed on both sides wait here for the user's decision (the Decide popup).
+  // The laptop version (change time) each conflict was shown with: a decision only holds while it is still that version.
+  let seenAt: Record<string, number> = {};
   let pending = $state<{ batch: PhoneBatch; found: PhoneConflict[] } | null>(null);
   let busy = false;
   const collector = new FrameCollector();
@@ -37,7 +39,7 @@
   async function finish(batch: PhoneBatch, decisions: Record<string, string>) {
     status = "Importing…";
     try {
-      const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions, batch);
+      const res = await importPhoneLines(batch.lines, batch.done, batch.changes, batch.tasks, decisions, batch, seenAt);
       let msg = importMessage(res);
       // Offline update hint: once per PC version + app version, when the phone knows a newer PC version.
       if (batch.exe) {
@@ -122,8 +124,9 @@
         stop();
         status = "Checking…";
         // stamp and held: what the phone last got from the laptop, so the import can say when the phone is out of date.
-        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, held: r.held ?? [], exe: r.exe ?? null, app: r.app ?? "" };
+        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, dbId: r.dbId ?? null, held: r.held ?? [], exe: r.exe ?? null, app: r.app ?? "" };
         const found = await planPhoneBatch(batch);
+        seenAt = Object.fromEntries(found.map((c) => [c.key, c.pc_at]));
         if (found.length > 0) pending = { batch, found };
         else await finish(batch, {});
       }

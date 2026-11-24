@@ -86,6 +86,7 @@ The laptop is the system of record. The phone only carries entries.
 ## Transfer format
 
 - Payload text: first line says the kind (plain text). `v1` phone to laptop: one line per entry, `id TAB seconds(base36) TAB text`. `v3` phone to laptop: the same plus rows `D TAB <laptop entry id>` for entries ticked off. `v4` phone to laptop: like `v3`, with a fourth column in a line row, `id TAB seconds TAB done-seconds(base36, empty = open) TAB text`. `L1` laptop to phone: rows `T TAB name TAB color`, `P TAB name TAB color`, `E TAB id TAB due(seconds, base36 or empty) TAB text`. `v2` is reserved for an encrypted payload (parked, not built). A decoder rejects any head it does not know (the laptop takes `v1`, `v3` and `v4`, the phone only `L1`), so mixed-up or old versions fail loudly instead of importing garbage.
+  Row `B TAB database id` (UUID): which laptop database the held tasks came from. `L1`–`L3` carry it to the phone, the phone sends it back in `v6`. The laptop applies task rows only when it matches its own database; older decoders skip the row.
   `id` is 8 random base36 chars. Tabs and line breaks inside a line become spaces.
 - Compressed (deflate-raw), base64url, split into frames of 320 data chars (`FRAME_DATA_CHARS`).
 - Frame text (plain ASCII, so any QR scanner app shows it): `TB1:<batch>:<n>/<count>:<data>`.
@@ -106,11 +107,11 @@ The laptop is the system of record. The phone only carries entries.
 - Import (`ui/src/lib/phoneimport.ts`): each line is read with the same helpers as Spark (`ui/src/lib/spark.ts`, `persons.ts`),
   so `#tag`, `+person`, `#due:`, `#every:`, `#important`, `#private` behave the same. Every phone line lands in Review and carries the tag `FromPhone` (created on first import), whatever tags it has. Removing the tag and Review flag is the review. No tag or person lists ever go to the phone: the phone knows nothing about the laptop.
   The entry keeps its phone time as `created_at`, source `phone`.
-- A line with a done time (`v4`) is created closed: `create_entry` with `phone_done_at`, then `Db::phone_close`.
+- A line is imported by one core call, `Db::import_phone_line`: entry, tags, people, repeat, status (a line with a done time arrives closed), note and the `phone_import` mapping in one transaction. A failure imports nothing.
 - Duplicate-safe: lines whose ID was already imported are skipped (a done one closes the imported entry, see above). Scanning the same batch twice does nothing harmful.
 - Result toast in TinkerBell: "12 imported, 3 already there". A line that fails to save is not marked, so scanning again imports it.
 - Imported phone IDs live in table `phone_import` (migration 008), so the check survives restarts and updates.
-  Core: `Db::phone_seen`, `create_entry` with `phone_id` and `phone_created`; an id that is already there writes nothing.
+  Core: `Db::phone_seen`, `Db::import_phone_line`; an id that is already there writes nothing.
 - A line of only tags has no text and is skipped.
 - Needs a webcam and Windows camera access for desktop apps (Settings, Privacy & security, Camera).
 
