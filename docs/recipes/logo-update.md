@@ -34,6 +34,7 @@ Goal: The owner brings a new badge picture (usually from ChatGPT). Every logo fi
 | `phone/logo.png` | 256 px, badge at 96 %, see-through. Phone header, menu, tour and About. |
 | `android-app/.../mipmap-*/ic_launcher*.png` | Android launcher: square and round at 77 % on dark; adaptive foreground at 58 %, see-through (its background is the colour resource `ic_launcher_background`). |
 | `android-app/.../drawable*/splash.png` | Android splash: dark, badge at 23 % of the shorter side. |
+| `android-app/ios/.../AppIcon-512@2x.png`, `Splash.imageset/*.png` | iOS: 1024 px icon at 77 % on dark, no alpha (iOS rounds it); splash as on Android. |
 
 ## Not covered by the script
 
