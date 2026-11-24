@@ -102,7 +102,7 @@ Test: run through each list with Gunther's eyes, reduced motion on and off. Done
 
 Goal: Spark never changes size or shoves chips on its own; every swap fades. ui-ux.md "Spark".
 
-- [ ] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (goto channel `settings`). Remove the hint grid row.
+- [ ] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (add a `settings` target to the goto channel, `Main.svelte:702`). Remove the hint grid row.
 - [ ] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
 - [ ] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
 - [ ] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
