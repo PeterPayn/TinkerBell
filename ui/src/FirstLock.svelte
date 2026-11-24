@@ -44,7 +44,7 @@
     message = "";
     if (c === "later") {
       // Let the colour change show before the popup says goodbye.
-      setTimeout(ondone, again ? 0 : ms() + 120);
+      setTimeout(ondone, again ? 0 : ms() * 1.6);
     } else if (c === "windows") {
       enable("windows");
     } else {

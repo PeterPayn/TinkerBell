@@ -1,8 +1,8 @@
 /* TinkerBell + Spark — warm paper, ink, vermilion and antique gold.
  * Load after dark.css: shared geometry, privacy blur and animations stay there.
  * Every colour token (including legacy aliases) is a literal six-digit hex.
- * Non-colour tokens retain their types: --fade, --radius, --act-gutter.
- * No new token names. Inline tag/person colours remain the source of each hue.
+ * Non-colour tokens retain their types: --fade, --motion-*, --radius, --act-gutter.
+ * No new token names beyond those. Inline tag/person colours remain the source of each hue.
  */
 :root[data-theme="light"] {
   --fade: 200ms;
