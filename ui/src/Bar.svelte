@@ -217,7 +217,7 @@
     popup = null;
     // The list window fades its box out, then hides. It shares the window with the morning brief:
     // bring the brief back if it is still waiting (that cancels the hide).
-    api.listShow("close", []).then(() => { if (asking) api.listShow("brief", []).catch(() => {}); }).catch(() => {});
+    api.listShow("close-list", []).then(() => { if (asking) api.listShow("brief", []).catch(() => {}); }).catch(() => {});
     input?.focus();
   }
   // What the list window shows: every tag or person, the active ones lit.
@@ -793,22 +793,30 @@
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
-  // Spark remembers the height it asked the shell for (`autoH`). A resize to exactly that height is the
-  // layout; any other height is the user dragging the edge, and that height is kept. No timing guess,
-  // so a fast drag right after an automatic resize is never lost. Dragging back down to the content's
-  // height clears it.
+  // Spark remembers the heights it recently asked the shell for (`autoHs`, oldest first; two quick
+  // resizes can report after each other). A resize to one of them is the layout; any other height is
+  // the user dragging the edge, and that height is kept. No timing guess, so a fast drag right after
+  // an automatic resize is never lost. Dragging back down to the content's height clears it.
   const SHELL_MAX_H = 380; // set_spark_height clamps to 56..380 (main.rs)
-  let autoH: number | null = null;
+  let autoHs: number[] = [];
   let sized = false;
   function setHeight(h: number) {
     sized = true;
-    autoH = Math.round(Math.min(SHELL_MAX_H, Math.max(MIN_H, h)));
-    return api.setSparkHeight(h).then((set) => { if (autoH !== null) autoH = set; });
+    const want = Math.round(Math.min(SHELL_MAX_H, Math.max(MIN_H, h)));
+    autoHs = [...autoHs.slice(-7), want];
+    return api.setSparkHeight(h).then((set) => {
+      const i = autoHs.indexOf(want);
+      if (i >= 0) autoHs[i] = set;
+    });
   }
   function noteUserSize() {
     const h = window.innerHeight;
-    if (autoH !== null && Math.abs(h - autoH) <= 1) return;
-    autoH = null;
+    const i = autoHs.findIndex((a) => Math.abs(h - a) <= 1);
+    if (i >= 0) {
+      autoHs = autoHs.slice(i); // the older ones are done; the window may report this height again
+      return;
+    }
+    autoHs = [];
     userH = h > natural() + 6 ? h : 0;
   }
   // At start a window taller than its content was restored from the user's saved size.

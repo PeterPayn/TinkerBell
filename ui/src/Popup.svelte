@@ -98,7 +98,8 @@
       listShown = false;
       return showBrief();
     }
-    if (p.kind === "close") return brief !== "gone" ? hideBrief() : hideList();
+    if (p.kind === "close") return hideBrief();
+    if (p.kind === "close-list") return brief === "gone" ? hideList() : undefined;
     brief = "gone";
     kind = p.kind;
     items = p.items;
