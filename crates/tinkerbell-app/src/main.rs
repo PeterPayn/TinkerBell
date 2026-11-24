@@ -1273,7 +1273,7 @@ async fn welcome_fly(app: AppHandle, cx: f64, cy: f64) -> Result<(), String> {
 #[tauri::command]
 fn log_page_error(state: State<AppState>, window: String, message: String) {
     let text: String = message.chars().take(2000).collect();
-    log(&state.dir, &format!("Page error in {window}: {text}"));
+    log(&state.dir, &format!("Page {window}: {text}"));
 }
 
 /// The welcome popup was confirmed: close it and hand the keyboard to Spark.
@@ -1903,6 +1903,13 @@ fn finish_setup(
         .skip_taskbar(true)
         .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir.clone())
+        .on_page_load(|webview, payload| {
+            // Diagnostic for the black Spark window: does its page start and finish loading?
+            if let Ok(dir) = exe_dir() {
+                log(&dir, &format!("Spark page {:?}: {}", payload.event(), payload.url()));
+                let _ = webview;
+            }
+        })
         // Files dropped on the window reach the page, not the shell.
         .disable_drag_drop_handler()
         .build()?;

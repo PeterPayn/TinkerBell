@@ -25,3 +25,12 @@ try {
 } catch (e) {
   showError(e);
 }
+// Diagnostic: a moment after start, note what the page looks like (goes to data\tinkerbell.log).
+void api.logPageError("spark", "script started").catch(() => {});
+setTimeout(() => {
+  const app = document.getElementById("app");
+  const r = app?.getBoundingClientRect();
+  const bg = getComputedStyle(document.body).backgroundColor;
+  const msg = `mounted: window ${window.innerWidth}x${window.innerHeight}, #app children ${app?.childElementCount ?? -1}, #app ${Math.round(r?.width ?? 0)}x${Math.round(r?.height ?? 0)}, body ${bg}, visibility ${document.visibilityState}`;
+  void api.logPageError("spark", msg).catch(() => {});
+}, 1500);
