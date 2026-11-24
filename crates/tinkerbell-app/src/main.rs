@@ -50,10 +50,21 @@ const SPARK_MAX_HEIGHT: f64 = 380.0;
 
 /// A window the user closed is "closed" until it is called back. The app exits
 /// when both are closed. TinkerBell starts closed (a plain start opens only Spark).
-/// The size (physical pixels, `width << 32 | height`; 0 = none) the layout last gave Spark itself.
-/// A resize to exactly that size is the layout, not the user: only the user's size is remembered.
+/// The sizes (physical pixels, `width << 32 | height`) the layout recently gave Spark itself, oldest
+/// first. A resize to one of them is the layout, not the user: only the user's size is remembered.
+/// Several are kept because two quick automatic resizes can report after each other.
 /// No timing guess, so a drag right after an automatic resize is never lost.
-static SPARK_AUTO_SIZE: AtomicU64 = AtomicU64::new(0);
+static SPARK_AUTO_SIZES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+const SPARK_AUTO_SIZES_MAX: usize = 8;
+
+fn mark_auto_size(width: u32, height: u32) {
+    if let Ok(mut sizes) = SPARK_AUTO_SIZES.lock() {
+        if sizes.len() >= SPARK_AUTO_SIZES_MAX {
+            sizes.remove(0);
+        }
+        sizes.push(pack_size(width, height));
+    }
+}
 
 fn pack_size(width: u32, height: u32) -> u64 {
     (u64::from(width) << 32) | u64::from(height)
@@ -66,14 +77,19 @@ static LIST_SHOWN_MS: AtomicU64 = AtomicU64::new(0);
 /// How long after showing the list a Spark blur is ignored.
 const LIST_BLUR_GRACE_MS: u64 = 600;
 
-/// True when Spark was just resized to the size the layout asked for. Any other size is the user's:
-/// it clears the mark, so a later drag back to that same size still counts as the user's.
+/// True when Spark was just resized to a size the layout asked for; the older marks before it are
+/// done and go. Any other size is the user's: it clears the marks, so a later drag back to one of
+/// those sizes still counts as the user's.
 fn is_auto_size(width: u32, height: u32) -> bool {
-    let auto = SPARK_AUTO_SIZE.load(Ordering::Relaxed);
-    if auto != 0 && auto == pack_size(width, height) {
+    let Ok(mut sizes) = SPARK_AUTO_SIZES.lock() else {
+        return false;
+    };
+    let size = pack_size(width, height);
+    if let Some(at) = sizes.iter().position(|&s| s == size) {
+        sizes.drain(..at);
         return true;
     }
-    SPARK_AUTO_SIZE.store(0, Ordering::Relaxed);
+    sizes.clear();
     false
 }
 
@@ -1165,7 +1181,7 @@ fn set_spark_height(app: AppHandle, height: f64) -> f64 {
         return f64::from(new_h) / scale;
     }
     let dy = i32::try_from(size.height).unwrap_or(0) - i32::try_from(new_h).unwrap_or(0);
-    SPARK_AUTO_SIZE.store(pack_size(size.width, new_h), Ordering::Relaxed);
+    mark_auto_size(size.width, new_h);
     let _ = window.set_size(PhysicalSize::new(size.width, new_h));
     let _ = window.set_position(PhysicalPosition::new(pos.x, pos.y + dy));
     f64::from(new_h) / scale
@@ -1190,7 +1206,7 @@ fn spark_first_width(app: AppHandle, width: f64) {
         return;
     }
     let dx = (i64::from(size.width) - i64::from(w)) / 2;
-    SPARK_AUTO_SIZE.store(pack_size(w, size.height), Ordering::Relaxed);
+    mark_auto_size(w, size.height);
     let _ = window.set_size(PhysicalSize::new(w, size.height));
     let _ = window.set_position(PhysicalPosition::new(
         pos.x + i32::try_from(dx).unwrap_or(0),

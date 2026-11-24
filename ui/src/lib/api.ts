@@ -492,8 +492,9 @@ export const api = {
 export type ProtectMode = "password" | "windows";
 export type ProtectionInfo = { protection: "off" | ProtectMode; windows_ok: boolean };
 
-/** "brief": the morning brief above Spark. "close": the popup plays its exit and hides itself. */
-export type ListKind = "tags" | "persons" | "extras" | "brief" | "close";
+/** "brief": the morning brief above Spark. "close": the brief plays its exit and hides the window.
+ *  "close-list": the tag, person or ▾ list fades out and hides the window. */
+export type ListKind = "tags" | "persons" | "extras" | "brief" | "close" | "close-list";
 export type ListItem = { id: number; name: string; color: string | null; on: boolean };
 
 function listen<T>(name: string, cb: (payload: T) => void): () => void {
