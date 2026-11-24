@@ -84,12 +84,12 @@
 :root[data-theme="light"] :is(.titlebar, .lists) { background-color: var(--bg-sidebar); }
 :root[data-theme="light"] :is(.detail, .modal, .phone-stage) { background-color: var(--bg-panel); }
 :root[data-theme="light"] :is(.content, .spark-root) { background-color: var(--bg-app); }
-:root[data-theme="light"] :is(.list-box, .name-pop, .help-note, .pick-pop, .tb-menu-pop, .sort-pop, .toast, .winnote) {
+:root[data-theme="light"] :is(.list-box, .name-pop, .help-note, .pick-pop, .sugg-pop, .tb-menu-pop, .sort-pop, .toast, .winnote) {
   color: var(--text-primary);
   background-color: var(--bg-field);
   border-color: var(--border-control);
 }
-:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow input, .settings input[type="number"], .settings select) {
+:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow > input, .settings input[type="number"], .settings select) {
   color: var(--text-primary);
   background-color: var(--bg-field);
   border-color: var(--border-control);
@@ -216,7 +216,7 @@
 
 /* Fixed shadows and scrims from dark.css, now warm and quieter. */
 :root[data-theme="light"] .modal-back { background: rgba(48, 43, 37, 0.32); }
-:root[data-theme="light"] :is(.name-pop, .help-note, .pick-pop, .tb-menu-pop, .sort-pop) { box-shadow: 0 6px 18px rgba(48, 43, 37, 0.18); }
+:root[data-theme="light"] :is(.name-pop, .help-note, .pick-pop, .sugg-pop, .tb-menu-pop, .sort-pop) { box-shadow: 0 6px 18px rgba(48, 43, 37, 0.18); }
 @media (max-width: 760px) {
   :root[data-theme="light"] .lists.open { box-shadow: 4px 0 16px rgba(48, 43, 37, 0.18); }
 }
@@ -240,7 +240,7 @@
  * inner ring on filled actions keeps the ink ring visible against dark gold.
  */
 :root[data-theme="light"] :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow input, #line):focus { border-color: var(--gold); }
+:root[data-theme="light"] :is(.search, .d-input, .d-tag, .d-date, .newrow > input, #line):focus { border-color: var(--gold); }
 :root[data-theme="light"] #line:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 :root[data-theme="light"] :is(.d-review, .w-go):focus-visible {
   outline: 2px solid var(--focus-ring);

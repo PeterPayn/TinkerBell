@@ -24,6 +24,8 @@
   import Settings from "./Settings.svelte";
   import Section from "./Section.svelte";
   import AddPopover from "./AddPopover.svelte";
+  import NewEntry from "./NewEntry.svelte";
+  import { reservedNote } from "./lib/entryline";
   import FolderIcon from "./FolderIcon.svelte";
   import Confirm from "./Confirm.svelte";
   import Phone from "./Phone.svelte";
@@ -294,8 +296,6 @@
   let checked = $state<Set<number>>(new Set());
   let lastChecked = -1;
   let adding = $state(false);
-  let newText = $state("");
-  let newInput: HTMLInputElement | undefined = $state();
   const allChecked = $derived(rows.length > 0 && rows.every((r) => checked.has(r.id)));
   const someChecked = $derived(checked.size > 0 && !allChecked);
   const statusDrop: Partial<Record<List, { status: Status; label: string }>> = {
@@ -639,38 +639,20 @@
     });
   }
 
-  async function startNew() {
-    adding = true;
+  const startNew = () => (adding = true);
+  /** A new entry was made in the New entry row (NewEntry.svelte): it stays on top and the capture motion plays. */
+  async function newSaved(id: number, origin: DOMRect, chips: HTMLElement[]) {
+    captureTop.unshift(id);
+    captureContext = context();
+    say("Entry added.");
+    await load();
     await tick();
-    newInput?.focus();
-  }
-  /** Enter saves and stays open for the next one. The open filters become the new entry's tags and people. */
-  let savingNew = false;
-  async function saveNew() {
-    const text = newText.trim();
-    if (text === "" || savingNew) return;
-    savingNew = true;
-    try {
-      const origin = newInput?.getBoundingClientRect();
-      const chips = [...document.querySelectorAll<HTMLElement>(".filters .chip.on")];
-      const entry = await api.createEntry(text, filters, false, false, null, personFilters);
-      if (newText.trim() === text) newText = "";
-      captureTop.unshift(entry.id);
-      captureContext = context();
-      say("Entry added.");
-      await load();
-      await tick();
-      const row = document.querySelector<HTMLElement>(`.row[data-id="${entry.id}"]`);
-      if (row && origin) {
-        row.scrollIntoView({ block: "nearest" });
-        void captureCard(row, origin, chips);
-      }
-      loadCounts(); loadTags(); loadPersons();
-    } catch (e) {
-      alert = String(e);
-    } finally {
-      savingNew = false;
+    const row = document.querySelector<HTMLElement>(`.row[data-id="${id}"]`);
+    if (row) {
+      row.scrollIntoView({ block: "nearest" });
+      void captureCard(row, origin, chips);
     }
+    loadCounts(); loadTags(); loadPersons();
   }
 
   /** Anything that wants to show itself (a message, an Undo) brings you back to the tasks from Settings, Help or About. */
@@ -1153,7 +1135,7 @@
       <Views {views} current={currentSpec} onapply={applyView} onchange={refresh} onundo={offerUndo} />
     </Section>
     <Section id="folders" title="Tags" help="tags">
-      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}
+      {#snippet action()}<EyeButton head off={!showHiddenTags} pressed={showHiddenTags} label={showHiddenTags ? "Hide the hidden tags again" : "Show hidden tags"} onclick={() => (showHiddenTags = !showHiddenTags)} /><AddPopover label="Add tag or folder" items={[{ label: "Tag", placeholder: "Tag name", onadd: addTag, check: reservedNote }, { label: "Folder", placeholder: "Folder name", folder: true, onadd: (n) => addFolder("tag", n) }]} />{/snippet}
       <Folders showHidden={showHiddenTags} {tags} folders={tagFolders} folderFilters={tagFolderFilters} onfolder={(id, add) => toggleFolderFilter("tag", id, add)} {filters} ontoggle={toggleFilter} onchange={refresh} onundo={offerUndo} ondropto={dropTag} />
     </Section>
     <Section id="persons" title="People" help="persons">
@@ -1249,15 +1231,11 @@
 
     {#if adding}
       <div class="newrow" transition:slide={{ duration: fadeMs() }}>
-        <input transition:fade={{ duration: fadeMs() }} bind:this={newInput} bind:value={newText} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
-          onkeydown={(e) => {
-            if (e.key === "Enter") saveNew();
-            else if (e.key === "Escape") {
-              e.stopPropagation();
-              adding = false;
-              captureTop = [];
-              void load();
-            }
+        <NewEntry tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={(m) => (alert = m)}
+          onclose={() => {
+            adding = false;
+            captureTop = [];
+            void load();
           }} />
       </div>
     {/if}
