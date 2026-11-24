@@ -1,0 +1,30 @@
+export function createUndo(ctx: { surface: () => void; say: (message: string) => void; refresh: () => void; fail: (message: string) => void }) {
+  let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
+  let undoTimer: ReturnType<typeof setTimeout>;
+  // Undo history: every offered Undo also goes on a stack, so Ctrl+Z keeps stepping back after the toast is gone.
+  const UNDO_DEPTH = 50;
+  const undoStack: { label: string; run: () => Promise<void> }[] = [];
+
+  function offerUndo(label: string, run: () => Promise<void>) {
+    ctx.surface();
+    undo = { label, run };
+    undoStack.push(undo);
+    if (undoStack.length > UNDO_DEPTH) undoStack.shift();
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => (undo = null), 8000);
+  }
+  /** The toast button and Ctrl+Z: undo the latest change, then the one before it, and so on. */
+  async function undoDelete() {
+    const job = undoStack.pop();
+    undo = null;
+    if (!job) return;
+    try {
+      await job.run();
+      ctx.say(`Undone: ${job.label}`);
+    } catch (e) {
+      ctx.fail(String(e));
+    }
+    ctx.refresh();
+  }
+  return { get undo() { return undo; }, offerUndo, undoDelete };
+}
