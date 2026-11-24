@@ -24,6 +24,8 @@ pub struct Settings {
     pub hide_spark: bool,
     /// The same for the TinkerBell window.
     pub hide_main: bool,
+    /// Spark stays on top of other windows (the pin button). Default: on.
+    pub spark_pinned: bool,
     /// Old toml key for both eyes; only read on the one-time import.
     pub hide_from_capture: Option<bool>,
     /// Skin: "dark" (default), "light" or "system" (follows Windows).
@@ -56,6 +58,7 @@ impl Default for Settings {
             hotkey: "Super+Y".to_string(),
             hide_spark: false,
             hide_main: false,
+            spark_pinned: true,
             hide_from_capture: None,
             theme: "dark".to_string(),
             review_open_days: 14,
