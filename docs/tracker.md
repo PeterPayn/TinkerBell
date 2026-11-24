@@ -106,7 +106,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV1 | Review: motion foundation | Implemented | Claude claude/rv1-motion-foundation | Plan in `docs/issues.md` (RV1). Branch `claude/rv1-motion-foundation`, PR open. |
 | RV2 | Review: entry panel correctness | Implemented | Claude claude/rv2-entry-panel-correctness | Plan in `docs/issues.md` (RV2). Branch `claude/rv2-entry-panel-correctness`, PR open. |
 | RV3 | Review: tag picking, panel dropdown, New entry chips, system words | Implemented | Claude claude/rv3-tag-picking | Plan in `docs/issues.md` (RV3). Branch `claude/rv3-tag-picking`, PR open. |
-| RV2b | Review: stale writes, Undo in one call, reveal race | Planned | | Plan in `docs/issues.md` (RV2b). |
+| RV2b | Review: stale writes, Undo in one call, reveal race | In progress | Claude claude/rv2b-stale-writes-undo-reveal | Plan in `docs/issues.md` (RV2b). |
 | RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8), now with #56–#58. Before RV10 and RF3. |
 | RV10 | Review: data safety (database ID, backups per database, keys copy, failed protection, atomic phone import, transfer ID) | Planned | | Plan in `docs/issues.md` (RV10). After RV8. |
 | RF1 | Refactor: split Main.svelte | Planned | | Plan in `docs/issues.md` (RF1). Solo, no behaviour change. After RV2, RV3. |
