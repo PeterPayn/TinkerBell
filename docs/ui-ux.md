@@ -27,6 +27,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Not selected: dark background (dark mode), muted font.
 - Selected: fully opaque tag, lighter font.
 - Applies to topic tags, smart tags, people and status chips alike.
+- (owner rule, 2026-11-24) Typing a system word (`#important`, `#private`, `#review`, `#due:…`, `#every:…`, and similar) anywhere switches the system tag on. It never creates a personal tag of that name.
 
 ## People
 
@@ -71,6 +72,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - A folder row shows its name and a count: entries of the selected status that carry at least one member, each counted once. Same status rule as the tag numbers.
 - Add: "+ Folder" in the "+" menu of the section header (same name field as a tag). Rename and delete are inline (pencil), no dialog. Deleting a folder deletes no tag or person: they go back to the top level, with Undo.
 - Folders come first, loose tags and people after. Drag a tag or person onto a folder to file it; dropping it between rows takes the folder of that place (none at the top level). Folders reorder by drag.
+- (owner rule, 2026-11-24) Adding an entry in TinkerBell (+ New entry) offers all tags and people to click, like Spark (chips, "+N" for all); typing `#tag` and `+name` is a shortcut, never the only way.
 - Entry panel: the Tags and People rows work like Spark: a fixed row of the most common ones, a click switches one on or off, selected ones always show, "+N" opens the full list. The order is read once per entry, so nothing jumps. Filing into folders happens in the sidebar (drag), not in the entry panel. Groups of the entry panel (status, text, tags and people, dates, actions) are split by a thin fading divider.
 
 ## List header (owner rule, 2026-11-19)

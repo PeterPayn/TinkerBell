@@ -103,3 +103,15 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | N49 | New logo from the owner's picture, logo recipe | Implemented (awaiting review) | Claude | Branch `claude/onboarding-replay`, PR #113. `tools/logo/build.py` redraws disc and ring as an exact circle around the source's fairy and writes every icon (UI, exe, phone, Android launcher and splash); recipe `docs/recipes/logo-update.md`. |
 | N50 | Today tags, panel splitter, Important "!" | Implemented (awaiting review) | Claude | Branch `claude/today-tags-splitter`. Today rows show tags, people, hand-off (fitChips). Draggable divider between list and panel (320–720 px, list min 420, keys, double-click reset), width saved in settings row `detail_width` (core `detail_width`/`set_detail_width`, 1 test). Important = big "!" (no width of its own, in existing row space) in list, Today, panel header, phone list and focus card; phone hides the #important word. |
 | N51 | Spark pin; morning brief as popup | Implemented (awaiting review) | Claude | Branch `claude/spark-pin-brief-popup`. Pin needle in Spark's top-right buttons (setting `spark_pinned`, default on). The brief prompt no longer grows Spark: it is the see-through popup window above Spark (full Spark width) and slides out and in. Windows-only parts (always-on-top toggle, transparent popup) are not tested here. |
+| RV1 | Review: motion foundation | Planned | | Plan in `docs/issues.md` (RV1). Do first. |
+| RV2 | Review: entry panel correctness | Planned | | Plan in `docs/issues.md` (RV2). |
+| RV3 | Review: tag picking, panel dropdown, New entry chips, system words | Planned | | Plan in `docs/issues.md` (RV3). After RV2. |
+| RF1 | Refactor: split Main.svelte | Planned | | Plan in `docs/issues.md` (RF1). Solo, no behaviour change. After RV2, RV3. |
+| RV4 | Review: list view motion | Planned | | Plan in `docs/issues.md` (RV4). After RF1; bring in `claude/brief-smart-list` first. |
+| RV5 | Review: Spark | Planned | | Plan in `docs/issues.md` (RV5). |
+| RV6 | Review: dialogs, settings, small PC pieces | Planned | | Plan in `docs/issues.md` (RV6). |
+| RV7 | Review: data model cleanup (Drop, reserved system words, seeds, fixtures) | Planned | | Plan in `docs/issues.md` (RV7). Migration: next free number. |
+| RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8). Before RF3. |
+| RV9 | Review: Pocket back button and footer | Planned | | Plan in `docs/issues.md` (RV9). |
+| RF2 | Refactor: split Bar.svelte | Planned | | Plan in `docs/issues.md` (RF2). Solo. After RV5. |
+| RF3 | Refactor: typed API bindings and error codes | Planned | | Plan in `docs/issues.md` (RF3). Solo. After RV8. |
