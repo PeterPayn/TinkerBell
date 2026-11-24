@@ -262,6 +262,13 @@ struct BatchArgs {
 }
 
 #[derive(Deserialize)]
+struct MoveTags {
+    ids: Vec<i64>,
+    target: i64,
+    viewing: Vec<i64>,
+}
+
+#[derive(Deserialize)]
 struct PhoneCloseSeen {
     phone_id: String,
     done_at: i64,
@@ -527,6 +534,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "apply_many" => {
             let a: BatchArgs = args(name, value)?;
             out(db.apply_many(&a.operations)?)
+        }
+        "move_tags_many" => {
+            let a: MoveTags = args(name, value)?;
+            out(db.move_tags_many(&a.ids, a.target, &a.viewing)?)
         }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
         "set_recurrence" => {

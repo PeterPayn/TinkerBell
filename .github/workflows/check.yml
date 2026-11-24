@@ -27,3 +27,5 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: make check
+      - name: RV8 10k benchmark
+        run: cargo test -p tinkerbell-core bench_10k_refresh -- --ignored --nocapture
