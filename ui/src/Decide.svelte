@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { ms } from "./lib/motion";
   import type { PhoneConflict, PhoneVersion } from "./lib/api";
 
   // Decide popup (P16): tasks that changed on both the laptop and the phone, side by side.
@@ -18,10 +19,12 @@
   } = $props();
 
   type Phase = "idle" | "wait" | "bling" | "move" | "lock" | "collapse" | "gone";
-  const BLING = 280;
-  const MOVE = 280;
-  const LOCK = 450; // the same time as Spark's saved-text ghost
-  const COLLAPSE = 240;
+  // Phase times follow the CSS in the themes (multiples of --fade); 0 under reduced motion, so a pick settles at once.
+  const fade = ms();
+  const BLING = fade * 1.4;
+  const MOVE = fade * 1.4;
+  const LOCK = fade * 2.25; // the same time as Spark's saved-text ghost
+  const COLLAPSE = fade * 1.2;
 
   let phase = $state<Record<string, Phase>>({});
   let side = $state<Record<string, "pc" | "phone">>({});
@@ -101,7 +104,7 @@
 
   function finish() {
     leaving = true;
-    setTimeout(() => ondone({ ...decisions }), 220);
+    setTimeout(() => ondone({ ...decisions }), fade * 1.1); // after the modal's fade-out
   }
 
   /** One of the three bulk buttons. The pairs animate in a short stagger. */
