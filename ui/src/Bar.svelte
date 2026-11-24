@@ -211,7 +211,8 @@
   function closePopup() {
     if (!popup) return;
     popup = null;
-    api.listClose().catch(() => {});
+    // The list shared its window with the morning brief: bring the brief back if it is still waiting.
+    api.listClose().then(() => { if (asking) api.listShow("brief", []).catch(() => {}); }).catch(() => {});
     input?.focus();
   }
   // What the list window shows: every tag or person, the active ones lit.
