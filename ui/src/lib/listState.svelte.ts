@@ -3,7 +3,6 @@ import { ms } from "./motion";
 import { onMount, tick, untrack } from "svelte";
 import { type Fx } from "./rowfx";
 import { PHONE_DROP_TAG } from "./phoneimport";
-import type NewEntry from "../NewEntry.svelte";
 import { reveals } from "./reveal.svelte";
 import { helpMode, setHelp, installHelpMode, describeClick } from "./helpmode.svelte";
 import { MIME } from "./dnd";
@@ -275,7 +274,7 @@ export function createListState() {
   let checked = $state<Set<number>>(new Set());
   let lastChecked = -1;
   let adding = $state(false);
-  let newEntry: NewEntry | undefined = $state();
+  let newEntry = $state<{ focus: () => void }>();
   const allChecked = $derived(rows.length > 0 && rows.every((r) => checked.has(r.id)));
   const someChecked = $derived(checked.size > 0 && !allChecked);
   const statusDrop: Partial<Record<List, { status: Status; label: string }>> = {
@@ -391,7 +390,6 @@ export function createListState() {
   });
 
   const ticked = () => rows.filter((r) => checked.has(r.id)).map((r) => r.id);
-
 
   async function startNew() {
     adding = true;
@@ -590,7 +588,6 @@ export function createListState() {
     refresh();
   }
 
-
   /** A private row reveals on click; the panel then shows the real text. */
   async function open(r: Row) {
     try {
@@ -600,7 +597,6 @@ export function createListState() {
     }
     selected = r.id;
   }
-
 
   // The entry panel's content slides in from the side of the new row: from below when it is further down the list.
   let swapFrom = $state(0);
@@ -674,7 +670,6 @@ export function createListState() {
     refresh();
   }
 
-
   // A focused check box, button or file field is not typing: "/" and the arrow keys still work there.
   const NOT_TEXT = new Set(["checkbox", "radio", "button", "submit", "file", "range", "color"]);
   const typing = (target: EventTarget | null) =>
@@ -691,10 +686,8 @@ export function createListState() {
 
   function onKey(e: KeyboardEvent) {
     if (ask !== null) return;
-    if (e.key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !typing(e.target)) {
-      e.preventDefault();
-      void undoDelete();
-    } else if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
+    if (undoState.handleKey(e, typing)) return;
+    if ((e.key === "/" && !typing(e.target)) || (e.key === "f" && e.ctrlKey)) {
       e.preventDefault();
       void focusSearch();
     } else if (e.key === "?" && !typing(e.target)) {
