@@ -15,7 +15,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `phone-capture.md` | 25 | Plan for phone capture and laptop-to-phone hand-off by QR (TinkerBell Pocket), chunks P1–P24. |
 | `android-app.md` | 2 | TinkerBell Pocket as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
 | `privacy.md` | 1 | Privacy policy for TinkerBell and TinkerBell Pocket (Play needs its link). |
-| `issues.md` | 14 | Review 2026-11-24: findings grouped into chunks RV1–RV9, RF1–RF3, with plans and order. |
+| `issues.md` | 19 | Review 2026-11-24: findings grouped into chunks RV1–RV9, RF1–RF3, with plans and order. |
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 15 | Rules waiting for Gunther's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
