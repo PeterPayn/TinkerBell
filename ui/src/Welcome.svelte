@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "./lib/api";
+  import { ms } from "./lib/motion";
   import { dayKey } from "../../phone/snooze.js";
   import logo from "./assets/tinkerbell-large.png";
   import bell from "./assets/tinkerbell.png";
@@ -64,7 +65,7 @@
     const r = mark?.getBoundingClientRect();
     if (calm || !r || !root) {
       leaving = true;
-      await wait(calm ? 0 : 220);
+      await wait(ms() * 1.1);
       api.closeWelcome().catch(() => {});
       return;
     }
@@ -73,7 +74,7 @@
     root.style.setProperty("--lx", `${cx}px`);
     root.style.setProperty("--ly", `${cy}px`);
     shrink = true;
-    await wait(440);
+    await wait(ms() * 2.2); // the content fades while the logo starts to shrink (themes)
     flying = true;
     try {
       await api.welcomeFly(cx, cy);

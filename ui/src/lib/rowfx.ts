@@ -1,15 +1,19 @@
 // Row animations for the entry list (Done, Reopen, Restore, Delete). Each one plays on the row in the DOM
 // and ends with the row invisible; the caller then makes the real change and the list closes the gap.
+// Timings come from the theme: --motion-row (the row's own effect) and --motion-pop (tick and confetti), see lib/motion.ts.
 // With reduced motion (--fade is 0) nothing plays and the change is instant.
+import { ms, timing } from "./motion";
 
 export type Fx = "done" | "reopen" | "restore" | "delete";
 
-const STAGGER = 70;
+// Step times below are written at the default token values and scale with the theme (read once per play).
+let row = (part: number) => part;
+let pop = (part: number) => part;
 const tone = (fx: Fx) => (fx === "delete" ? "var(--danger)" : "var(--done)");
 
 const rowOf = (id: number) => document.querySelector<HTMLElement>(`.row[data-id="${id}"]`);
-const motion = () => (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 0) > 0;
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const motion = () => ms() > 0;
+const wait = (t: number) => new Promise<void>((r) => setTimeout(r, t));
 const finished = (a: Animation) => a.finished.then(() => undefined, () => undefined);
 
 /** A tiny burst of confetti at a point. It lives on the page, so it outlasts the row. */
@@ -30,7 +34,7 @@ function confetti(x: number, y: number) {
         { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 540 - 270}deg)`, opacity: 0.9, offset: 0.6 },
         { transform: `translate(${dx * 1.1}px,${dy + 26}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: 0 },
       ],
-      { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)" },
+      { duration: pop(560), easing: "cubic-bezier(.2,.7,.4,1)" },
     );
     void finished(a).then(() => bit.remove());
   }
@@ -47,11 +51,11 @@ async function drawTick(li: HTMLElement) {
   if (cb) {
     const c = cb.getBoundingClientRect();
     tick.style.left = `${c.left + c.width / 2 - li.getBoundingClientRect().left - 11}px`;
-    await finished(cb.animate([{ opacity: getComputedStyle(cb).opacity }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" }));
+    await finished(cb.animate([{ opacity: getComputedStyle(cb).opacity }, { opacity: 0 }], { duration: row(120), easing: "ease-out", fill: "forwards" }));
   }
   li.appendChild(tick);
-  await finished(tick.animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 350, easing: "ease-out", fill: "forwards" }));
-  await new Promise((r) => setTimeout(r, 90));
+  await finished(tick.animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: 0.7 }, { transform: "scale(1)" }], { duration: pop(350), easing: "ease-out", fill: "forwards" }));
+  await wait(pop(90));
 }
 
 /** A soft green wash passes over the row from left to right, then the row fades away calmly (with a little confetti for Done). */
@@ -61,7 +65,7 @@ async function sweep(li: HTMLElement, fx: Fx) {
   veil.className = "fx-veil";
   veil.style.background = `linear-gradient(90deg, color-mix(in srgb, ${tone(fx)} 26%, transparent), color-mix(in srgb, ${tone(fx)} 16%, transparent))`;
   li.appendChild(veil);
-  await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 380, easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }));
+  await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: row(380), easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }));
   const box = li.getBoundingClientRect();
   if (fx === "done") {
     await drawTick(li);
@@ -73,7 +77,7 @@ async function sweep(li: HTMLElement, fx: Fx) {
         { transform: "translateY(0) scale(1)", opacity: 1 },
         { transform: "translateY(-3px) scale(.985)", opacity: 0 },
       ],
-      { duration: 280, easing: "ease-out", fill: "forwards" },
+      { duration: row(280), easing: "ease-out", fill: "forwards" },
     ),
   );
 }
@@ -91,7 +95,7 @@ async function intoTrash(li: HTMLElement) {
       { transform: `translateX(${dx * 0.8}px) scale(.55)`, opacity: 0.75, offset: 0.75 },
       { transform: `translateX(${dx}px) scale(.12)`, opacity: 0 },
     ],
-    { duration: 460, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" },
+    { duration: row(460), easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" },
   );
   const grow = can?.animate(
     [
@@ -99,7 +103,7 @@ async function intoTrash(li: HTMLElement) {
       { transform: "scale(1.15)", opacity: 1, offset: 0.7 },
       { transform: "scale(1.15)", opacity: 0 },
     ],
-    { duration: 520, easing: "ease-out", fill: "forwards" },
+    { duration: row(520), easing: "ease-out", fill: "forwards" },
   );
   await Promise.all([finished(swallow), grow ? finished(grow) : Promise.resolve()]);
 }
@@ -117,14 +121,16 @@ async function collapse(li: HTMLElement) {
     marginBottom: "0px",
   };
   const to = { height: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px", marginBottom: `-${cs.rowGap === "normal" ? 0 : Number.parseFloat(li.parentElement ? getComputedStyle(li.parentElement).rowGap : "0") || 0}px` };
-  await finished(li.animate([from, to], { duration: 220, easing: "ease-in-out", fill: "forwards" }));
+  await finished(li.animate([from, to], { duration: row(220), easing: "ease-in-out", fill: "forwards" }));
 }
 
 /** Plays the animation on each row, the starts staggered a little from the top. Resolves when all are done. */
 export async function playRows(ids: number[], fx: Fx): Promise<void> {
   if (!motion()) return;
+  row = timing("--motion-row", 380);
+  pop = timing("--motion-pop", 560);
   const jobs = ids.map(async (id, i) => {
-    await wait(i * STAGGER);
+    await wait(row(i * 70));
     const li = rowOf(id);
     if (!li) return;
     // The other button slides back out while this one runs.

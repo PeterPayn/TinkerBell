@@ -479,7 +479,7 @@
     ghost = text;
     saves += 1;
     clearTimeout(ghostTimer);
-    ghostTimer = setTimeout(() => (ghost = ""), 450);
+    ghostTimer = setTimeout(() => (ghost = ""), ms() * 2.25); // the ghost-out animation (themes)
   }
 
   function stopWalking() {
