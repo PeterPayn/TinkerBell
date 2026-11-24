@@ -113,3 +113,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-24 | Spark has a pin needle: on top or normal window, remembered | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-23 | Phone: "Sent: did it work?" chip comes out above the input line (where tag suggestions appear), not in the header | phone-capture.md | Unconfirmed |
 | 2026-11-24 | Marketing pack: only desktop, main, onboarding replay, phone and spark, Dark and Light; shown in the chat too | `docs/recipes/marketing.md` | Unconfirmed |
+| 2026-11-24 | iOS build workflow `ios-app` is not part of `/wf tb all`; run only when asked by name | `docs/recipes/ios-sideload.md` | Unconfirmed |
