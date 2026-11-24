@@ -62,7 +62,7 @@ async function importLine(l: PhoneLine): Promise<boolean> {
     else if (smart?.smart === "private") priv = true;
     else if (smart?.smart === "important") important = true;
     else if (smart?.smart === "due") due = smart.date ?? due;
-    else if (smart?.smart === "every") repeat = smart.rule ?? null;
+    else if (smart?.smart === "every") repeat = smart.rule ?? repeat;
     else {
       const tag = await api.findOrCreateTag(name);
       if (!tagIds.includes(tag.id)) tagIds.push(tag.id);
