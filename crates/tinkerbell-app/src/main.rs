@@ -1269,6 +1269,13 @@ async fn welcome_fly(app: AppHandle, cx: f64, cy: f64) -> Result<(), String> {
     Ok(())
 }
 
+/// A window page reports a startup error: it goes into `data\tinkerbell.log`.
+#[tauri::command]
+fn log_page_error(state: State<AppState>, window: String, message: String) {
+    let text: String = message.chars().take(2000).collect();
+    log(&state.dir, &format!("Page error in {window}: {text}"));
+}
+
 /// The welcome popup was confirmed: close it and hand the keyboard to Spark.
 #[tauri::command]
 fn close_welcome(app: AppHandle) {
@@ -2051,6 +2058,7 @@ fn main() {
             toggle_maximize,
             close_window,
             close_welcome,
+            log_page_error,
             show_welcome,
             welcome_fly,
             set_spark_height,

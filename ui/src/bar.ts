@@ -1,7 +1,7 @@
 import { mount } from "svelte";
 import "../themes/dark.css";
 import "../themes/light.css";
-import { onDatabaseChanged } from "./lib/api";
+import { api, onDatabaseChanged } from "./lib/api";
 import { initTheme } from "./lib/theme";
 import Bar from "./Bar.svelte";
 
@@ -11,6 +11,8 @@ function showError(what: unknown) {
   const box = document.getElementById("app") ?? document.body;
   box.style.cssText = "display:block;padding:6px;color:#fff;background:#400;font:11px/1.3 monospace;white-space:pre-wrap;overflow:auto;height:100vh;user-select:text";
   box.textContent = `Spark failed to start:\n${text}`;
+  // Also into data\tinkerbell.log, in case the window itself stays black.
+  void api.logPageError("spark", text).catch(() => {});
 }
 window.addEventListener("error", (e) => showError(e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => showError(e.reason));
