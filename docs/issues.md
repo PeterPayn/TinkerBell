@@ -1,7 +1,7 @@
 # Review issues (2026-11-24)
 
 Deep review of all three apps (TinkerBell, Spark, TinkerBell Pocket) on `main` at `af38eb2`. Gunther accepted every point and the defaults below.
-**How to use:** one session takes one group (RV…) or one refactor (RF…), in the order of the tracker rows. Do every item of the group, then tick it here and set the tracker row. When a group is done and reviewed, delete it from this file (git keeps it). Item numbers (#1–#43) are the review numbers.
+**How to use:** one session takes one group (RV…) or one refactor (RF…), in the order of the tracker rows. Do every item of the group, then tick it here and set the tracker row. When a group is done and reviewed, delete it from this file (git keeps it). Item numbers are the review numbers: #1–#45 first review, #46–#59 second-pass review (see Decisions).
 File and line references are from `af38eb2`; grep if they moved.
 
 ## Decisions taken (2026-11-24)
@@ -10,6 +10,7 @@ File and line references are from `af38eb2`; grep if they moved.
 - Tag and person suggestions in the entry panel become a dropdown under the field (an allowed "new pane" pattern), not a row that pushes content. See RV3.
 - Spark messages never add a row or resize Spark: short messages fade over the field row; standing problems show as a fixed warning chip. See RV5.
 - New (#44, #45): typing a system word (`#important`, `#private`, `#review`/`#inbox`, `#due:…`, `#every:…`) anywhere switches the system tag on; it never creates a personal tag of that name. See RV3 (UI) and RV7 (core guard, cleanup).
+- Second-pass review (ChatGPT, checked against the code, 2026-11-24): the review was UI-heavy; data safety comes first. Accepted #46–#59: new groups RV2b (stale writes, Undo, reveal) and RV10 (data safety), additions to RV8 and RV6. Skipped: clock/fingerprint rework for phone conflicts (the laptop only compares its own clock), a separate lifecycle-test group (instead: every race fix ships a delayed-answer test), runtime validation at the API boundary (UI and core ship in one exe), a shared capture pipeline for phone imports (#53 covers the real gap).
 - New (#43): adding an entry in TinkerBell ("+ New entry") gives access to all tags and people by clicking, not only by typing `#tag` / `+name`. See RV3.
 
 ## Order and dependencies
@@ -19,15 +20,17 @@ File and line references are from `af38eb2`; grep if they moved.
 | 1 | RV1 Motion foundation | – | Every later motion uses its tokens. |
 | 2 | RV2 Entry panel correctness | RV1 | – |
 | 3 | RV3 Tag picking (panel dropdown, New entry chips) | RV2 | Shares `ChipPick.svelte` with RV2. |
-| 4 | RF1 Split Main.svelte | RV2, RV3 | Pure refactor, no behaviour change. |
-| 5 | RV4 List view motion | RF1 | Open branch `claude/brief-smart-list` (N45) touches the brief groups: bring it in first. |
-| 6 | RV5 Spark | RV1 | – |
-| 7 | RV6 Dialogs, settings, small PC pieces | RV1 | – |
-| 8 | RV7 Data model cleanup (Drop, seeds, fixtures) | – | Migration: take the next free number after checking open branches. |
-| 9 | RV8 Core calls and speed | – | Best before RF3. |
-| 10 | RV9 Pocket | – | – |
-| 11 | RF2 Split Bar.svelte | RV5 | Pure refactor. |
-| 12 | RF3 Typed API bindings and error codes | RV8 | Pure refactor plus friendlier error texts. |
+| 4 | RV2b Stale writes, Undo, reveal | RV3 | Both edit `Detail.svelte`: start after RV3 is merged. |
+| 5 | RV8 Core calls and speed | – | Moved up: transactions and the async model are data safety. |
+| 6 | RV10 Data safety and recovery | – | #49 (database ID) first; #50 and #54 use it. |
+| 7 | RF1 Split Main.svelte | RV2, RV3 | Pure refactor, no behaviour change. |
+| 8 | RV4 List view motion | RF1 | Open branch `claude/brief-smart-list` (N45) touches the brief groups: bring it in first. |
+| 9 | RV5 Spark | RV1 | – |
+| 10 | RV6 Dialogs, settings, small PC pieces | RV1; RV5 for #59 | #59 edits Spark: after RV5 is merged. |
+| 11 | RV7 Data model cleanup (Drop, seeds, fixtures) | – | Migration: take the next free number after checking open branches. |
+| 12 | RV9 Pocket | – | – |
+| 13 | RF2 Split Bar.svelte | RV5 | Pure refactor. |
+| 14 | RF3 Typed API bindings and error codes | RV8 | Pure refactor plus friendlier error texts. |
 
 ---
 
@@ -53,6 +56,16 @@ Goal: the panel always shows the selected row, starts clean for each entry, and 
 - [x] **#7 (part) Panel content that appears.** Holiday hint, private note, link list, calendar form and its note, More/Less, the error line: fade and fold in and out (`slide` + `fade` with `ms()`), never a hard cut. The error line gets a close ✕ and goes away on the next entry.
 
 Test: arrow-key through 20 rows fast, the panel matches the selected row; open the calendar form, click another row, the form is closed; hand off then Ctrl+Z restores status and name. Add a vitest or node test where the logic is pure (snap/undo diff). Done when: ui-ux.md "Entry panel" section mentions the delete/done path and the undo list.
+
+## RV2b Stale writes, Undo, reveal
+
+Goal: a change always lands on the entry it was made for, Undo puts back exactly what was there, and private text never comes back after it was hidden. Follow-up to RV2, which guarded reads only.
+
+- [ ] **#46 Stale writes.** Handlers that `await` before writing read `id` after the await, so a fast row switch writes to the newly selected entry. Affected in `Detail.svelte`: `snooze` (209, awaits `now()`), `setRepeat` (216–217), add tag (235–247), add person (257–274), the calendar form (224–229). Fix: capture `const eid = id` and every input (`tagText`, `personText`, choice, spec) as the first line, before any await; write only to `eid`. `runUndo` passes its captured id into the change: `runUndo(label, (eid) => api.…(eid, …))`, never a closure over `id`. After the write, `load()` only if `id === eid`. Industry name: stale closure (a lost-update race).
+- [ ] **#47 Undo restores the old state, in one call.** Today Undo rebuilds Repeat from today's date (`Detail.svelte:196`) instead of the old next date, and replays several api calls, so a failure halfway leaves a half-restored entry. Core: `restore_entry(id, EntrySnapshot)` puts back status, flags, dates (due, snooze, follow-up), hand-off, schedule (kind, weekday, month day, `next_date`, paused; none = remove), tags, people and deleted, in one transaction. `snap()` stores the full schedule (`Schedule`, `recurrence.rs:125`); the `case` loop in `runUndo` (183–200) becomes that one call. Text and description stay outside Undo (the fields have their own Ctrl+Z while typing): say so in ui-ux.md "Entry panel". Industry name: memento (snapshot and restore).
+- [ ] **#48 Reveal race.** `reveals.show`/`refresh` (`lib/reveal.svelte.ts:21–33`) store the answer even if `hide` ran while it was on the way (focus lost, 30 s timer), so private text shows again. Fix: a generation number per id; `hide`/`hideAll` bump it; `show` and `refresh` drop an answer whose generation changed. `refresh` also drops it when the id is no longer shown.
+
+Test: vitest/node with a fake api whose answers resolve late: switch the id during `snooze`, add tag and add person, the write hits the old id; hide during a pending reveal, nothing shows. Core test: set Repeat, change it, `restore_entry` gives back the old `next_date`. Done when: ui-ux.md "Entry panel" lists what Undo covers and what it does not.
 
 ## RV3 Tag picking: panel dropdown and New entry
 
@@ -115,7 +128,7 @@ Test: drop a file on Spark, type `#every:monday`, type `#ta`, fold the window na
 
 Goal: every dialog and small control follows the same look and the same fade.
 
-- [ ] **#8 Dialogs.** End of day, Decide (open), the help-note pop-in and the window note fade in and out like Confirm (`EndOfDay.svelte:89`, `Decide.svelte:126`, `HelpNote.svelte`, `WindowButtons.svelte:87`). One shared `Modal.svelte` (backdrop + frame + fade + Esc + focus) used by Confirm, End of day, Decide, Scan and Send modals.
+- [ ] **#8 Dialogs.** End of day, Decide (open), the help-note pop-in and the window note fade in and out like Confirm (`EndOfDay.svelte:89`, `Decide.svelte:126`, `HelpNote.svelte`, `WindowButtons.svelte:87`). One shared `Modal.svelte` (backdrop + frame + fade + Esc + focus) used by Confirm, End of day, Decide, Scan and Send modals. Focus moves into the modal on open and back to the element that opened it on close; with two modals open, Esc and the backdrop act on the top one only. Industry name: focus trap and focus restoration.
 - [ ] **#9 Protection.** Forms fold and fade open and closed; the "passwords don't match" line has a reserved line like FirstLock (`Protection.svelte:98, 121`); messages fade.
 - [ ] **#10 One eye.** The title-bar eye uses `EyeButton.svelte` (strike line fades), not two swapped SVGs (`WindowButtons.svelte:54`).
 - [ ] **#11 Phone stage.** Send, Scan and Received crossfade inside the stage (`Phone.svelte:146–169`).
@@ -123,6 +136,7 @@ Goal: every dialog and small control follows the same look and the same fade.
 - [ ] **#28 Lock icon.** Replace the 🔒/🔓 emoji in rows (`Main.svelte:1289`) with line icons in the theme style (lock / open lock SVG, `--muted`).
 - [ ] **#30 Maximize.** The button shows the "restore" icon while maximized (listen to the window's resize/maximized state).
 - [ ] **#22 Settings into the database.** Sidebar section open/closed (`Section.svelte:14`), last phone transfer and the test-task position (`Phone.svelte:28, 78, 106`) move to `settings` (new keys in `prefs.rs`; the key lists at `prefs.rs:12`). The theme cache in localStorage stays (it only avoids a flash; the database stays the source).
+- [ ] **#59 Spark keeps the draft on a failed save.** After RV5 is merged. When a save fails, the text, tags, people, flags, due date and repeat all stay as typed; only the error shows. While a save is on its way, Enter and the save action do nothing (no double entry). Check `Bar.svelte`'s save path first; tick whatever already works.
 - [ ] **#25 Help.** Help texts for the Spark pin needle and the splitter (own help ids); fix `data-help="protection"` (add the topic or point to `database`); the splitter's `data-help` points to its own topic.
 
 Test: open and close each dialog with reduced motion on and off; restart: section states come back. Done when: no `localStorage` use in `ui/src` except `theme.ts`.
@@ -145,9 +159,12 @@ Goal: fewer round trips, nothing blocks the windows, batches are all-or-nothing,
 - [ ] **#36 One counts call.** Core `list_counts(filters…) -> {all, inbox, open, waiting, done, deleted}` with COUNT queries; `loadCounts` uses it with a sequence guard (`Main.svelte:238–242`). Bundle `tag_counts` + `folder_nodes` (tags) and the people pair into one call each, or one `sidebar(list)` call. Goal: one action → at most 4 calls.
 - [ ] **#37 Off the UI thread.** `api`, `export_csv`, `add_to_calendar`, `protect_database`, `change_protection`, `unprotect_database` become `#[tauri::command(async)]` (`main.rs:116, 128, 142, 619…`). Check the `Mutex` guard is not held across an await.
 - [ ] **#34 Batches in one transaction.** Core `set_status_many`, `delete_many`, `restore_many`, `attach_tag_many`/`detach_tag_many`, `attach_person_many`, each one transaction, returning what changed (for Undo). Mass actions use them (`Main.svelte:427, 459, 491, 584, 620`); a failure changes nothing.
+- [ ] **#56 Recurring copy in one transaction.** `run_recurrences` (`recurrence.rs:231–305`) makes the copy, then advances `next_date` in a second step; a crash in between makes a duplicate. Make both one transaction: an inner `create_entry_in(&Transaction, …)` that the public `create_entry` and the recurrence run share. Remove the "crash could repeat a copy" note.
+- [ ] **#57 Execution model for #37.** An async command that holds the `Mutex<Db>` still blocks a runtime thread. Run each command's database work inside `tauri::async_runtime::spawn_blocking`, taking the lock inside the closure. Switching, protecting, changing protection and unprotecting hold the lock for their whole run (nothing else gets in between). `AppState` gets a database generation number, bumped on switch and protection changes; a command captures it when it starts and fails with "The database changed. Try again." if it differs once it has the lock, so a delayed call never runs against another database.
+- [ ] **#58 Benchmark with 10,000 entries.** A core test (ignored by default, `cargo test -- --ignored bench`) seeds 10,000 entries with tags, people, schedules, done and deleted ones, and times list, counts, sidebar and brief. Run it before and after #36. Default target: one refresh (all its calls) under 100 ms. Industry name: load test.
 - [ ] **#39 Shared test cases.** One JSON file (`tools/rules-cases.json`) with cases for Today/brief membership, due label and `shownWhen`; run by `cargo test` (review.rs `in_today`, browse grouping) and the node tests (`phone/snooze.js`). Industry name: golden test vectors.
 
-Test: `cargo test`, `tools/js-test.sh`; time a refresh before and after in the dev server. Done when: architecture.md §4 notes async commands and the batch calls.
+Test: `cargo test`, `tools/js-test.sh`; time a refresh before and after in the dev server. Done when: architecture.md §4 notes async commands, the execution model (#57) and the batch calls.
 
 ## RV9 Pocket
 
@@ -157,6 +174,20 @@ Goal: Android habits work; nothing in the footer jumps.
 - [x] **#18 Editing caption.** The footer "editing" row (`.mode`, `style.css:59`, `app.js:470`) fades and slides in a reserved slot instead of `display:none` pushing the footer.
 
 Test: `make phone-test` for the caption; Back needs a phone (ask Gunther, or an emulator if available). Done when: help mentions Back where it lists gestures.
+
+## RV10 Data safety and recovery
+
+Goal: every database has its own backups, an encrypted backup can really be restored, a failed step never leaves the app writing into thin air, and phone transfers only touch the database they came from.
+
+- [ ] **#49 Database ID.** Each database gets a random ID (UUID v4) in `settings` (key `db_id`), written on first open when missing. No migration (key-value table). A read-only database (newer schema) gets none and skips #50/#54 features. Core `Db::database_id()`. A copied file shares the ID: it is the same database. Industry name: database instance ID.
+- [ ] **#50 Backups per database.** Today all databases share `data/backups/` and one file name per day (`safety.rs:40`), so a second database opened the same day gets no backup. New folder `data/backups/<db_id>/`; `daily_backup`, `prune` and `latest_backup` work per folder; `backup_today` (`main.rs:725`) and `crypt::remove_plain_backups` (`main.rs:720`) pass the current database's folder. Old flat files in `data/backups/` stay and age out with the old pruning. Test: two databases opened on one day both get a backup.
+- [ ] **#51 Encrypted backups carry their keys.** An encrypted backup is useless without `tinkerbell.keys` (`crypt.rs:96`) as it was that day; turning protection off and on makes a new data key. When the database is encrypted, copy the keys file next to the backup as `tinkerbell-DATE.keys`; prune them together. New recipe `docs/recipes/restore-backup.md` (index line in `docs/README.md`): which two files, where they go, password or recovery key. Test: a backup opens with its keys file and the password, and with the recovery key, also after protection off → on.
+- [ ] **#52 A failed protection step never leaves a stand-in database.** `protect_database` and `unprotect_database` (`main.rs:639–648`, 698) swap in an in-memory database; if reopening fails, the `?` returns early and the app keeps writing into memory, lost on exit. Fix: on a failed reopen, try the file plain and with the old key; if nothing opens, the stand-in is read-only (writes fail with "The database could not be reopened. Restart TinkerBell; your data is in <file>."), and the status note shows the same line as a standing banner. Core test for the read-only stand-in; the app part needs a forced failure (test hook).
+- [ ] **#53 Phone import in one transaction.** `phoneimport.ts:78–88` creates the entry, then sets repeat, status and note in separate calls; a failure in between leaves a half entry that duplicate detection then counts as imported. Core `import_phone_line(line) -> id`: create, schedule, status and closed time, note and the `phone_import` mapping in one transaction. `phoneimport.ts` calls only that. Test: a line with a bad repeat imports nothing and no mapping; a retry then imports it.
+- [ ] **#54 Transfers carry the database ID.** Laptop task IDs are plain numbers, so a phone payload from database A could act on database B. Send to phone adds a row `B TAB db_id`; the phone keeps it with its laptop tasks and sends it back. On scan, `D` (ticked off) and `K` (versions) rows apply only when the ID matches; on a mismatch the phone's new lines still import, the laptop-task rows are skipped, and the result says "These phone tasks came from another database." No `B` row (older phone): as today. Check whether the decoders skip unknown row kinds; if not, bump the heads (`L4`, `v7`). Update phone-capture.md "Transfer format".
+- [ ] **#55 Stale confirmations (check first).** Check two paths: the PC confirmation after Send to phone (does it act by id on entries edited after the QR was made?) and Decide (does "Keep phone" apply without re-reading the PC version that may have changed while the dialog was open?). Where it is stale: carry the `modified_at` seen at QR time or dialog open, and skip or re-ask when it differs. Industry name: optimistic concurrency control. Tick if both are already safe.
+
+Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for #54. Done when: architecture.md (safety and phone sections) and phone-capture.md describe the database ID, per-database backups and the keys copy.
 
 ## RF2 Split Bar.svelte (refactor, solo)
 
