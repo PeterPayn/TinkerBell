@@ -26,5 +26,11 @@ export function createUndo(ctx: { surface: () => void; say: (message: string) =>
     }
     ctx.refresh();
   }
-  return { get undo() { return undo; }, offerUndo, undoDelete };
+  function handleKey(e: KeyboardEvent, typing: (target: EventTarget | null) => boolean) {
+    if (e.key !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || typing(e.target)) return false;
+    e.preventDefault();
+    void undoDelete();
+    return true;
+  }
+  return { get undo() { return undo; }, offerUndo, undoDelete, handleKey };
 }
