@@ -43,6 +43,8 @@
   let due = $state("");
 
   $effect(() => field.focus());
+  /** "+ New entry" clicked again while the row is open. */
+  export const focus = () => field.focus();
 
   // What the typed text lights: known tags and people by name, and the system words.
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
