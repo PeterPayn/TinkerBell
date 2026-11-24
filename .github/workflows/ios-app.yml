@@ -6,10 +6,6 @@ name: ios-app
 # No version bump: it takes the current phone version from VERSION-ANDROID.
 on:
   workflow_dispatch:
-  # TEMP for the first build before merge (dispatch needs the file on main). Remove before merging.
-  push:
-    branches: [claude/ios-sideload]
-    paths: ['.github/workflows/ios-app.yml']
 
 permissions:
   contents: read
