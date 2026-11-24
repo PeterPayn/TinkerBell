@@ -22,6 +22,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - A delayed action (for example hide after 2 seconds) shows its pending state first and stays cancellable until it fades.
 - Timings live in `ui/themes/*.css`: `--fade` for every fade, plus `--motion-row` (a row's Done/Delete effect), `--motion-pop` (tick, confetti), `--motion-glide` (row buttons) and `--motion-fly` (phone transfer). Code reads them only through `ui/src/lib/motion.ts` (`ms()`, `token()`, `timing()`); no duration numbers anywhere else in `ui/src`. Messages that stay for a while (undo, notices, "Copied") are display times, not motion.
 - Reduced motion (Windows "Animation effects" off): one global rule in `dark.css` ends every transition and animation at once, loops play once, and `motion.ts` returns 0, so nothing moves and every change is instant.
+- Tasks, Settings, Phone, Help and About crossfade in one reserved screen cell. The entry panel and Today crossfade in their reserved column; the panel enters from the row side. Brief group headers fold with their rows and surviving groups glide. Filter chips fade within a fixed-height row. The startup warning overlays the list until dismissed; transient errors use the notice toast. Today refreshes with list changes and focus and uses the same plain due labels and column width as list rows. A notice glides above Undo, and replacement Undo labels crossfade.
 
 ## Tags (all kinds, everywhere)
 
@@ -215,3 +216,4 @@ Binding for every agent and every UI change, current and future. All are the own
 - New captures become a card above the input, collect the selected chips, travel to the first list position and settle into the slot. Existing rows glide down to reserve that slot.
 - Capture temporarily places new entries first. Leaving capture, returning to the list, or changing a view/filter/sort restores normal sorting. Every displayed row glides to its new position during a resort in every app.
 - The phone input, mirror and capture sheet stay below menus and modal pages.
+

@@ -100,14 +100,14 @@ Test: full manual pass over the ui-ux.md list sections plus `npm test`; suggest 
 
 Goal: every swap in the list view is smooth, nothing jumps. ui-ux.md "Transitions are always smooth" and "Layout stays put".
 
-- [ ] **#1 Screen switch.** Tasks, Settings, Phone, Help, About crossfade: the old screen fades out while the new fades in, stacked in one grid cell so nothing jumps (`Main.svelte:1154–1304`; today only some fade in, `dark.css:224`). With RF1's `screen` value use one `{#key screen}` with `fade`.
-- [ ] **#2 Panel ↔ Today.** Closing an entry fades Today in; opening one fades Today out while the panel slides in (`Main.svelte:1313–1317`). Both sit in the same reserved column.
-- [ ] **#3 Brief group headers.** When a group empties, its header fades and folds, and groups below glide (`Main.svelte:1263–1265`). Use `|global` on the row fade or give the group block its own `slide`, and `animate:flip` on groups. Bring in `claude/brief-smart-list` first.
-- [ ] **#4 Filter chips.** Chips and Clear fade in and out; the row keeps its fixed height (`Main.svelte:1209–1234`).
-- [ ] **#5 Alert banner.** Becomes an overlay toast-style bar that does not push the list; it fades; it has a ✕; mass-action errors go to the notice toast instead (`Main.svelte:1164`, writes at 430, 462, 494, 516, 578, 588, 622, 658). Startup notes (`api.status().note`) keep the bar until closed.
-- [ ] **#6 Today pane.** Reloads when the list changes (Main passes a `version` that `refresh()` bumps) and on focus; rows use the list's `in:fade`/`out:rowOut`/`animate:flip` (`Today.svelte:23, 39`).
-- [ ] **#29 Today dates.** Due sections use the list's plain words (`dueLabel`, e.g. "tomorrow", "overdue"); "Sitting untouched" shows "untouched 9 days". Same column width as the list.
-- [ ] **#12 Toasts.** The notice glides up and down when Undo shows or goes (transition on `bottom`); a new Undo crossfades its label (`Main.svelte:1343–1352`).
+- [x] **#1 Screen switch.** Tasks, Settings, Phone, Help, About crossfade: the old screen fades out while the new fades in, stacked in one grid cell so nothing jumps (`Main.svelte:1154–1304`; today only some fade in, `dark.css:224`). With RF1's `screen` value use one `{#key screen}` with `fade`.
+- [x] **#2 Panel ↔ Today.** Closing an entry fades Today in; opening one fades Today out while the panel slides in (`Main.svelte:1313–1317`). Both sit in the same reserved column.
+- [x] **#3 Brief group headers.** When a group empties, its header fades and folds, and groups below glide (`Main.svelte:1263–1265`). Use `|global` on the row fade or give the group block its own `slide`, and `animate:flip` on groups. Bring in `claude/brief-smart-list` first.
+- [x] **#4 Filter chips.** Chips and Clear fade in and out; the row keeps its fixed height (`Main.svelte:1209–1234`).
+- [x] **#5 Alert banner.** Becomes an overlay toast-style bar that does not push the list; it fades; it has a ✕; mass-action errors go to the notice toast instead (`Main.svelte:1164`, writes at 430, 462, 494, 516, 578, 588, 622, 658). Startup notes (`api.status().note`) keep the bar until closed.
+- [x] **#6 Today pane.** Reloads when the list changes (Main passes a `version` that `refresh()` bumps) and on focus; rows use the list's `in:fade`/`out:rowOut`/`animate:flip` (`Today.svelte:23, 39`).
+- [x] **#29 Today dates.** Due sections use the list's plain words (`dueLabel`, e.g. "tomorrow", "overdue"); "Sitting untouched" shows "untouched 9 days". Same column width as the list.
+- [x] **#12 Toasts.** The notice glides up and down when Undo shows or goes (transition on `bottom`); a new Undo crossfades its label (`Main.svelte:1343–1352`).
 
 Test: run through each list with the owner's eyes, reduced motion on and off. Done when: no `{#if}` in the list view swaps visible content without a transition, except the empty state's instant exit (by design).
 
@@ -191,8 +191,9 @@ Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for
 
 ## RF2 Split Bar.svelte (refactor, solo)
 
-- [ ] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift.
+- [x] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.svelte.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift. Both save paths use `readCaptureLine` and `resolveCaptureTokens` in `lib/spark.ts`.
 
 ## RF3 Typed API bindings and error codes (refactor, solo)
 
 - [ ] **#38** Generate TypeScript types from the Rust structs (specta or ts-rs) into `ui/src/lib/api.gen.ts`; `api.ts` keeps only the call wrappers. `ApiError` gets codes (`not_found`, `bad_args`, `locked`, `read_only`, …); the UI maps codes to plain sentences ("This entry no longer exists.") instead of showing raw texts (`String(e)` in Detail, Main, Today, Views). A test fails when the generated file is stale.
+

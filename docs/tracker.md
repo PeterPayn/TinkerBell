@@ -110,10 +110,11 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV8 | Review: core calls and speed | In progress | Claude claude/rv8-core-calls-speed | Plan in `docs/issues.md` (RV8), now with #56–#58. Before RV10 and RF3. |
 | RV10 | Review: data safety (database ID, backups per database, keys copy, failed protection, atomic phone import, transfer ID) | Planned | | Plan in `docs/issues.md` (RV10). After RV8. |
 | RF1 | Refactor: split Main.svelte | Implemented | Claude claude/rf1-split-main | Main reduced to 162 lines; list state, Undo, mass actions, list and panel components extracted; CI and manual behaviour review pending. |
-| RV4 | Review: list view motion | Planned | | Plan in `docs/issues.md` (RV4). After RF1; bring in `claude/brief-smart-list` first. |
+| RV4 | Review: list view motion | Implemented | Claude codex/rv4-list-motion | Screen and panel crossfades, brief group motion, stable filter row, dismissible notice, refreshed Today, toast motion. |
 | RV5 | Review: Spark | Implemented | Claude claude/rv5-spark | Plan in `docs/issues.md` (RV5). |
 | RV6 | Review: dialogs, settings, small PC pieces | Planned | | Plan in `docs/issues.md` (RV6). |
 | RV7 | Review: data model cleanup (Drop, reserved system words, seeds, fixtures) | Implemented | Claude claude/rv7-data-model-cleanup | Plan in `docs/issues.md` (RV7). Migration: next free number. |
 | RV9 | Review: Pocket back button and footer | Implemented | Claude claude/rv9-pocket-back-footer | Plan in `docs/issues.md` (RV9). |
-| RF2 | Refactor: split Bar.svelte | Planned | | Plan in `docs/issues.md` (RF2). Solo. After RV5. |
+| RF2 | Refactor: split Bar.svelte | Implemented | Claude claude/rf2-split-bar | Bar is 19 lines; draft and sizing controllers, line and chips components, shared capture parser; UI check and JS tests passed. |
 | RF3 | Refactor: typed API bindings and error codes | Planned | | Plan in `docs/issues.md` (RF3). Solo. After RV8. |
+
