@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { api } from "./lib/api";
+  import EyeButton from "./EyeButton.svelte";
+  import { ms } from "./lib/motion";
   import { helpMode, setHelp } from "./lib/helpmode.svelte";
   import bell from "./assets/tinkerbell.png";
   import sparkIcon from "./assets/spark.png";
@@ -35,6 +38,11 @@
     }
     if (note) noteTimer = setTimeout(() => (note = ""), 5000);
   }
+  // Maximized: the window fills the work area of its screen. Follows the window's size, so the
+  // button shows "restore" after a double-click on the title bar or a snap as well.
+  let maximized = $state(false);
+  const readMax = () => (maximized = window.outerWidth >= screen.availWidth - 2 && window.outerHeight >= screen.availHeight - 2);
+  readMax();
   async function togglePin() {
     try {
       pinned = await api.setSparkPinned(!pinned);
@@ -48,17 +56,13 @@
   const minimizeText = $derived(spark ? `Hide Spark (${hotkey} brings it back)` : "Minimize");
 </script>
 
+<svelte:window onresize={readMax} />
+
 <!-- Mouse down on a window button must not take focus from the line. -->
 <div class="winbtns" role="group" aria-label="Window">
-  <button type="button" class="wbtn eye" data-help="settings" class:on={hidden} class:disabled={!supported} title={eyeText} aria-label="Hide from capture" aria-pressed={hidden} onmousedown={(e) => e.preventDefault()} onclick={toggleEye}>
-    {#if hidden}
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/><path d="M2 10 10 2"/></svg>
-    {:else}
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
-    {/if}
-  </button>
+  <EyeButton win off={hidden} dim={!supported} pressed={hidden} helpId="settings" label="Hide from capture" title={eyeText} onclick={toggleEye} />
   {#if spark}
-    <button type="button" class="wbtn pin" data-help="capture" class:on={pinned} title={pinText} aria-label="Keep Spark on top" aria-pressed={pinned} onmousedown={(e) => e.preventDefault()} onclick={togglePin}>
+    <button type="button" class="wbtn pin" data-help="pin" class:on={pinned} title={pinText} aria-label="Keep Spark on top" aria-pressed={pinned} onmousedown={(e) => e.preventDefault()} onclick={togglePin}>
       <!-- A pushpin: upright when pinned, tilted when not. -->
       <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h4M4.8 1.5v3L3.2 6.6h5.6L7.2 4.5v-3M6 6.6v4"/></svg>
     </button>
@@ -76,12 +80,16 @@
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
   </button>
   {#if !spark}
-    <button type="button" class="wbtn" title="Maximize or restore" aria-label="Maximize or restore TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={() => api.toggleMaximize()}>
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg>
+    <button type="button" class="wbtn" title={maximized ? "Restore" : "Maximize"} aria-label={maximized ? "Restore TinkerBell" : "Maximize TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.toggleMaximize()}>
+      {#if maximized}
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2" y="3.5" width="6.5" height="6.5" rx="1"/><path d="M4 3.5V2.5a.5.5 0 0 1 .5-.5H9.5a.5.5 0 0 1 .5.5V7.5a.5.5 0 0 1-.5.5H8.5"/></svg>
+      {:else}
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg>
+      {/if}
     </button>
   {/if}
   <button type="button" class="wbtn close" data-help="capture" title={spark ? "Close Spark" : "Close TinkerBell"} aria-label={spark ? "Close Spark" : "Close TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.closeWindow(kind)}>
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
   </button>
 </div>
-{#if note}<div class="winnote" role="status">{note}</div>{/if}
+{#if note}<div class="winnote" transition:fade={{ duration: ms() }} role="status">{note}</div>{/if}

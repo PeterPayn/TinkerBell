@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
+  import { ms } from "./lib/motion";
 
   // A small pop-in near the click in help mode: shown when what was clicked has no help text.
   // It does not take focus; it fades away on its own unless you start typing.
@@ -28,7 +30,7 @@
   }
 </script>
 
-<div class="help-note" role="status" style:left="{left}px" style:top="{top}px">
+<div class="help-note" transition:fade|global={{ duration: ms() }} role="status" style:left="{left}px" style:top="{top}px">
   {#if saved}
     <p>Noted. It is in Review with the tag help-request.</p>
   {:else}

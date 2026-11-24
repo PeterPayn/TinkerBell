@@ -2,27 +2,15 @@
   import { slide } from "svelte/transition";
   import { ms } from "./lib/motion";
   import type { Snippet } from "svelte";
+  import { uiState } from "./lib/uistate.svelte";
 
-  // A sidebar section with a header that folds it. The state is remembered in the
-  // webview storage, which lives next to the exe. An optional action (such as a "+")
-  // sits at the right end of the header.
+  // A sidebar section with a header that folds it. The state is remembered in the database
+  // (settings key `ui.section.<id>`). An optional action (such as a "+") sits at the right end of the header.
   let { id, title, children, action, help }: { id: string; title: string; children: Snippet; action?: Snippet; help?: string } = $props();
 
-  const key = () => `tinkerbell.section.${id}`;
-  let closed = $state(false);
-  try {
-    closed = localStorage.getItem(key()) === "closed";
-  } catch {
-    // Storage can be unavailable: the section simply starts open.
-  }
-  function toggle() {
-    closed = !closed;
-    try {
-      localStorage.setItem(key(), closed ? "closed" : "open");
-    } catch {
-      // Not remembered, still works.
-    }
-  }
+  const key = () => `ui.section.${id}`;
+  const closed = $derived(uiState.get(key()) === "closed");
+  const toggle = () => uiState.set(key(), closed ? "open" : "closed");
 </script>
 
 <section class="side-section" aria-label={title} data-help={help}>

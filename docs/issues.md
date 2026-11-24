@@ -128,16 +128,16 @@ Test: drop a file on Spark, type `#every:monday`, type `#ta`, fold the window na
 
 Goal: every dialog and small control follows the same look and the same fade.
 
-- [ ] **#8 Dialogs.** End of day, Decide (open), the help-note pop-in and the window note fade in and out like Confirm (`EndOfDay.svelte:89`, `Decide.svelte:126`, `HelpNote.svelte`, `WindowButtons.svelte:87`). One shared `Modal.svelte` (backdrop + frame + fade + Esc + focus) used by Confirm, End of day, Decide, Scan and Send modals. Focus moves into the modal on open and back to the element that opened it on close; with two modals open, Esc and the backdrop act on the top one only. Industry name: focus trap and focus restoration.
-- [ ] **#9 Protection.** Forms fold and fade open and closed; the "passwords don't match" line has a reserved line like FirstLock (`Protection.svelte:98, 121`); messages fade.
-- [ ] **#10 One eye.** The title-bar eye uses `EyeButton.svelte` (strike line fades), not two swapped SVGs (`WindowButtons.svelte:54`).
-- [ ] **#11 Phone stage.** Send, Scan and Received crossfade inside the stage (`Phone.svelte:146–169`).
-- [ ] **#26 Settings bug.** Remove the `phone_private` reset link from the Theme row (`Settings.svelte:177`). On/off settings read "Reset to on/off".
-- [ ] **#28 Lock icon.** Replace the 🔒/🔓 emoji in rows (`Main.svelte:1289`) with line icons in the theme style (lock / open lock SVG, `--muted`).
-- [ ] **#30 Maximize.** The button shows the "restore" icon while maximized (listen to the window's resize/maximized state).
-- [ ] **#22 Settings into the database.** Sidebar section open/closed (`Section.svelte:14`), last phone transfer and the test-task position (`Phone.svelte:28, 78, 106`) move to `settings` (new keys in `prefs.rs`; the key lists at `prefs.rs:12`). The theme cache in localStorage stays (it only avoids a flash; the database stays the source).
-- [ ] **#59 Spark keeps the draft on a failed save.** When a save fails, the text, tags, people, flags, due date and repeat all stay as typed; only the error shows. While a save is on its way, Enter and the save action do nothing (no double entry). Check `Bar.svelte`'s save path first; tick whatever already works.
-- [ ] **#25 Help.** Help texts for the Spark pin needle and the splitter (own help ids); fix `data-help="protection"` (add the topic or point to `database`); the splitter's `data-help` points to its own topic.
+- [x] **#8 Dialogs.** End of day, Decide (open), the help-note pop-in and the window note fade in and out like Confirm (`EndOfDay.svelte:89`, `Decide.svelte:126`, `HelpNote.svelte`, `WindowButtons.svelte:87`). One shared `Modal.svelte` (backdrop + frame + fade + Esc + focus) used by Confirm, End of day, Decide, Scan and Send modals. Focus moves into the modal on open and back to the element that opened it on close; with two modals open, Esc and the backdrop act on the top one only. Industry name: focus trap and focus restoration.
+- [x] **#9 Protection.** Forms fold and fade open and closed; the "passwords don't match" line has a reserved line like FirstLock (`Protection.svelte:98, 121`); messages fade.
+- [x] **#10 One eye.** The title-bar eye uses `EyeButton.svelte` (strike line fades), not two swapped SVGs (`WindowButtons.svelte:54`).
+- [x] **#11 Phone stage.** Send, Scan and Received crossfade inside the stage (`Phone.svelte:146–169`).
+- [x] **#26 Settings bug.** Remove the `phone_private` reset link from the Theme row (`Settings.svelte:177`). On/off settings read "Reset to on/off".
+- [x] **#28 Lock icon.** Replace the 🔒/🔓 emoji in rows (`Main.svelte:1289`) with line icons in the theme style (lock / open lock SVG, `--muted`).
+- [x] **#30 Maximize.** The button shows the "restore" icon while maximized (listen to the window's resize/maximized state).
+- [x] **#22 Settings into the database.** Sidebar section open/closed (`Section.svelte:14`), last phone transfer and the test-task position (`Phone.svelte:28, 78, 106`) move to `settings` (new keys in `prefs.rs`; the key lists at `prefs.rs:12`). The theme cache in localStorage stays (it only avoids a flash; the database stays the source).
+- [x] **#59 Spark keeps the draft on a failed save.** When a save fails, the text, tags, people, flags, due date and repeat all stay as typed; only the error shows. While a save is on its way, Enter and the save action do nothing (no double entry). Check `Bar.svelte`'s save path first; tick whatever already works.
+- [x] **#25 Help.** Help texts for the Spark pin needle and the splitter (own help ids); fix `data-help="protection"` (add the topic or point to `database`); the splitter's `data-help` points to its own topic.
 
 Test: open and close each dialog with reduced motion on and off; restart: section states come back. Done when: no `localStorage` use in `ui/src` except `theme.ts`.
 

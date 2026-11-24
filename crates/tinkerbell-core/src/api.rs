@@ -406,6 +406,12 @@ struct WithTag {
 }
 
 #[derive(Deserialize)]
+struct UiState {
+    key: String,
+    value: String,
+}
+
+#[derive(Deserialize)]
 struct DetailWidth {
     width: Option<i64>,
 }
@@ -450,6 +456,11 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "set_detail_width" => {
             let a: DetailWidth = args(name, value)?;
             out(db.set_detail_width(a.width)?)
+        }
+        "ui_state" => out(db.ui_state()?),
+        "set_ui_state" => {
+            let a: UiState = args(name, value)?;
+            out(db.set_ui_state(&a.key, &a.value)?)
         }
         "welcome_done" => out(db.finish_welcome()?),
         "set_setting" => {

@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
+  import { fold } from "./lib/fold";
+  import { ms } from "./lib/motion";
   import { api, type ProtectMode, type ProtectionInfo } from "./lib/api";
 
   // Optional database encryption (V2): off, Windows login or password; a recovery key opens it if the password is lost.
@@ -76,7 +79,7 @@
   }
 </script>
 
-<div data-help="protection">
+<div data-help="database">
   <h2 class="brief-h">Protection</h2>
   {#if recovery}
     <p class="d-note">Your recovery key. It opens the database if you forget the password. Print it or save it somewhere safe. It is shown only once.</p>
@@ -92,17 +95,17 @@
     {#if info.protection === "off"}
       <p class="d-note">The database file is readable by anyone who gets it. Turn protection on to encrypt it.</p>
       {#if form === "enable-password"}
-        <div class="lock-form">
+        <div class="lock-form" transition:fold>
           <input class="lock-input" type="password" autocomplete="new-password" placeholder="Password" bind:value={pw} aria-label="Password" />
           <input class="lock-input" type="password" autocomplete="new-password" placeholder="Repeat password" bind:value={pw2} aria-label="Repeat password" />
-          {#if pw || pw2}<p class="d-note">{mismatch}</p>{/if}
+          <p class="d-note lock-hint">{pw || pw2 ? mismatch || "Good." : "At least 8 characters, typed twice."}</p>
         </div>
-        <div class="db-actions">
+        <div class="db-actions" transition:fold>
           <button type="button" class="chip on" disabled={busy || !!mismatch} onclick={() => enable("password")}>Protect</button>
           <button type="button" class="chip" disabled={busy} onclick={reset}>Cancel</button>
         </div>
       {:else}
-        <div class="db-actions">
+        <div class="db-actions" transition:fold>
           {#if info.windows_ok}
             <button type="button" class="chip" disabled={busy} onclick={() => enable("windows")}>Protect with Windows login</button>
           {/if}
@@ -115,23 +118,23 @@
         {info.protection === "windows" ? "It opens by itself when you are signed in to Windows." : "TinkerBell asks for the password at start."}
       </p>
       {#if form === "new-password"}
-        <div class="lock-form">
+        <div class="lock-form" transition:fold>
           <input class="lock-input" type="password" autocomplete="new-password" placeholder="New password" bind:value={pw} aria-label="New password" />
           <input class="lock-input" type="password" autocomplete="new-password" placeholder="Repeat password" bind:value={pw2} aria-label="Repeat password" />
-          {#if pw || pw2}<p class="d-note">{mismatch}</p>{/if}
+          <p class="d-note lock-hint">{pw || pw2 ? mismatch || "Good." : "At least 8 characters, typed twice."}</p>
         </div>
-        <div class="db-actions">
+        <div class="db-actions" transition:fold>
           <button type="button" class="chip on" disabled={busy || !!mismatch} onclick={() => run(async () => (await api.changeProtection("password", pw), "Password set."))}>Save</button>
           <button type="button" class="chip" disabled={busy} onclick={reset}>Cancel</button>
         </div>
       {:else if form === "turn-off"}
-        <p class="d-note">The database file becomes readable again.</p>
-        <div class="db-actions">
+        <p class="d-note" transition:fold>The database file becomes readable again.</p>
+        <div class="db-actions" transition:fold>
           <button type="button" class="chip danger" disabled={busy} onclick={() => run(async () => (await api.unprotectDatabase(), "Protection is off."))}>Turn off</button>
           <button type="button" class="chip" disabled={busy} onclick={reset}>Cancel</button>
         </div>
       {:else}
-        <div class="db-actions">
+        <div class="db-actions" transition:fold>
           <button type="button" class="chip" disabled={busy} onclick={() => (form = "new-password")}>{info.protection === "password" ? "Change password…" : "Use a password instead…"}</button>
           {#if info.protection === "password" && info.windows_ok}
             <button type="button" class="chip" disabled={busy} onclick={() => run(async () => (await api.changeProtection("windows", null), "Windows login is used now."))}>Use Windows login instead</button>
@@ -141,5 +144,5 @@
       {/if}
     {/if}
   {/if}
-  {#if message}<p class="db-msg" class:db-fail={failed} role="status">{message}</p>{/if}
+  {#if message}<p class="db-msg" class:db-fail={failed} transition:fade={{ duration: ms() }} role="status">{message}</p>{/if}
 </div>
