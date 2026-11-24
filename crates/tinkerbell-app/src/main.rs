@@ -1686,7 +1686,10 @@ fn finish_setup(
         .disable_drag_drop_handler()
         .build()?;
     // The list popup: built once, hidden, and it never takes focus, so typing stays in Spark's line.
-    WebviewWindowBuilder::new(app, LIST, WebviewUrl::App("popup.html".into()))
+    // On Windows a hidden window that never takes focus can still appear at creation (an empty
+    // white card on top of everything). So it is hidden again right after the build and once more
+    // when its page has loaded, unless Spark has already opened it on purpose.
+    let list = WebviewWindowBuilder::new(app, LIST, WebviewUrl::App("popup.html".into()))
         .title("TinkerBell list")
         .inner_size(LIST_WIDTH, 120.0)
         .resizable(false)
@@ -1699,7 +1702,15 @@ fn finish_setup(
         .focusable(false)
         .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir)
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && LIST_SHOWN_MS.load(Ordering::Relaxed) == 0
+            {
+                let _ = webview.hide();
+            }
+        })
         .build()?;
+    let _ = list.hide();
     let shared: SharedState = Arc::new(Mutex::new(db_window_state));
     let saved = *shared.lock().expect("window state lock");
     restore_spark(&window, &saved);
