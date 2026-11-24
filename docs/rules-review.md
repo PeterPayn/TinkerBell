@@ -115,3 +115,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-24 | Marketing pack: only desktop, main, onboarding replay, phone and spark, Dark and Light; shown in the chat too | `docs/recipes/marketing.md` | Unconfirmed |
 | 2026-11-24 | iOS build workflow `ios-app` is not part of `/wf tb all`; run only when asked by name | `docs/recipes/ios-sideload.md` | Unconfirmed |
 | 2026-11-24 | New entry in TinkerBell offers all tags and people to click, not only typing | ui-ux.md (Folders) | Unconfirmed |
+| 2026-11-24 | Typed system words switch system tags, never create personal tags | ui-ux.md (Tags) | Unconfirmed |

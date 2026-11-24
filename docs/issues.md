@@ -9,6 +9,7 @@ File and line references are from `af38eb2`; grep if they moved.
 - Drop is removed (decision of 2026-11-21 confirmed): no Dropped status in the UI anywhere. Existing dropped entries move to Deleted (restorable). See RV7.
 - Tag and person suggestions in the entry panel become a dropdown under the field (an allowed "new pane" pattern), not a row that pushes content. See RV3.
 - Spark messages never add a row or resize Spark: short messages fade over the field row; standing problems show as a fixed warning chip. See RV5.
+- New (#44, #45): typing a system word (`#important`, `#private`, `#review`/`#inbox`, `#due:…`, `#every:…`) anywhere switches the system tag on; it never creates a personal tag of that name. See RV3 (UI) and RV7 (core guard, cleanup).
 - New (#43): adding an entry in TinkerBell ("+ New entry") gives access to all tags and people by clicking, not only by typing `#tag` / `+name`. See RV3.
 
 ## Order and dependencies
@@ -59,6 +60,10 @@ Goal: picking tags and people works the same in Spark, the entry panel and the N
 
 - [ ] **#7 (part) Suggestions as a dropdown.** The tag and person suggestions in the panel (`Detail.svelte:373–389`) open as a dropdown under the "Add tag…/Add person…" field (absolute, fades, keyboard: Up/Down, Enter, Tab, Esc), never a row that pushes the content. Build it as `lib/Suggest.svelte` (or a mode of ChipPick) so RV3's New entry uses the same.
 - [ ] **#43 New entry with all tags and people.** The "+ New entry" row (`Main.svelte:1239–1252`) gets a chip strip under the input, Spark-style: tags then people, the most common in fixed slots, selected ones always shown, "+N" opens the full list (ChipPick's popover), a click switches one on or off. Start selection = the current filters (as today). Typed `#tag` and `+name` still work and light their chip. Give `ChipPick.svelte` a draft mode: no `entryId`, `attached` held by the caller, `onattach`/`ondetach` only change the draft; the pool key becomes a prop (`poolKey`) instead of `entryId`. Also Private, Important and the due date chips (same set as the panel's quick row). The strip has a fixed height; the row slides open and closed as today.
+- [ ] **#44 System words switch system tags (UI).** Wherever a tag can be typed, a system word sets the system tag instead of making a personal one. Use `smartOf` (`ui/src/lib/spark.ts:9`) everywhere:
+  - Entry panel "Add tag…" (`Detail.svelte:211` `tagEnter`, today `findOrCreateTag` makes a tag "important"): `important`/`private`/`review`/`inbox` flip that flag (with Undo), `due:fri` sets the due date, `every:mon` sets Repeat. With or without the `#`. The dropdown lists the matching system tag first, styled as a smart chip.
+  - New entry row (#43): parse the line like Spark (tokens, smart words, `+name`), today it sends the raw text (`Main.svelte:644`).
+  - Sidebar "+ Tag" and tag rename (`AddPopover`, `FolderRow`/`Folders`): a system word is refused in the name field with a short line: "important is a system tag. Use the Important chip." (needs RV7's core guard for the error code; until then check in the UI).
 - [ ] Help text for New entry and the panel's tag row in `Help.svelte`; ui-ux.md gets the rule (owner rule, 2026-11-24, see the Folders/Entry panel bullet "Tags and People rows work like Spark").
 
 Test: New entry with no filters, pick two tags and a person by clicking, Enter: the entry has them; the strip keeps them for the next entry until clicked off or the row closes. Done when: no part of the panel moves while suggestions show.
@@ -130,6 +135,7 @@ Goal: the data model matches the decisions; upgrades stay safe.
 - [ ] **#31 ToPhone seed.** Seed the ToPhone tag in the same migration (like FromPhone in 016); remove `findOrCreateTag("ToPhone")` from `Main.svelte:265`.
 - [ ] **#42 Fixtures.** If a build with schema 18 went to testers (check the 0.2.16/0.2.17 release commits), add `tests/fixtures/v18.db`; add one for the new schema at its release (recipe in `build-release.md` if missing).
 
+- [ ] **#45 System words are reserved (core).** One list of system words in the core (`important`, `private`, `review`, `inbox`; prefixes `due:`, `every:`), compared case-insensitively. `create_tag`, `rename_tag` and `find_or_create_tag` (`tag.rs:58, 85, 275`) and text/CSV import (`import.rs`) refuse them with a typed error (`DbError::ReservedName`); import maps them to the flag instead. The same migration as Drop: existing personal tags with a system name are folded in: entries carrying them get the flag (`review`/`inbox` → Review, `important`, `private`), then the tag is deleted. Pocket: its two copies of the list (`phone/compose.js:5`, `phone/app.js:276`) become one export and gain `review` (Spark already reads `#review`, the phone makes a topic tag of it). The word list goes into RV8's shared test cases (#39) so PC and phone stay the same.
 Test: `cargo test -p tinkerbell-core` (migration test with a dropped entry, fixture upgrade); a phone payload with a dropped mark still imports. Done when: `grep -rn -i dropped ui/src` finds nothing user-visible.
 
 ## RV8 Core calls and speed

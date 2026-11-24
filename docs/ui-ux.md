@@ -27,6 +27,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - Not selected: dark background (dark mode), muted font.
 - Selected: fully opaque tag, lighter font.
 - Applies to topic tags, smart tags, people and status chips alike.
+- (owner rule, 2026-11-24) Typing a system word (`#important`, `#private`, `#review`, `#due:…`, `#every:…`, and similar) anywhere switches the system tag on. It never creates a personal tag of that name.
 
 ## People
 
