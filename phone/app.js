@@ -1889,7 +1889,7 @@ const BACK_CLOSE = {
   help: () => { els.help.hidden = true; },
   focus: closeFocus,
   scan: closeScan,
-  sheet: closeSheet,
+  sheet: () => els.closeSheet.click(), // the same path as Close: it asks whether the PC took the lines
   tour: endTour,
   pop: closePop,
   compose: closeCompose,
