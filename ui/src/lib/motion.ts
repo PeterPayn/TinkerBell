@@ -1,5 +1,25 @@
-// Duration of one fade, read from the theme (--fade). 0 when the system asks for reduced motion.
-export const ms = (): number => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 0;
+// Every timing in the UI comes from a theme token (ui/themes/*.css), read through this file. 0 when the system
+// asks for reduced motion, so nothing plays and every change is instant (same idea as phone/motion.js).
+const reduced = (): boolean => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A theme time token in ms ("380ms" or "0.38s"); `fallback` when the theme does not set it; 0 under reduced motion. */
+export function token(name: string, fallback: number): number {
+  if (reduced()) return 0;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = Number.parseFloat(value);
+  if (!Number.isFinite(n)) return fallback;
+  return value.endsWith("ms") ? n : value.endsWith("s") ? n * 1000 : n;
+}
+
+/** The steps of one effect, written at the token's default time and scaled with it: `const row = timing("--motion-row", 380); row(280)`.
+ *  A theme that changes the token re-times the whole effect and keeps its rhythm. */
+export function timing(name: string, def: number): (part: number) => number {
+  const base = token(name, def);
+  return (part) => (part * base) / def;
+}
+
+/** Duration of one fade (--fade). Svelte transitions and short waits that follow a CSS fade use it. */
+export const ms = (): number => token("--fade", 0);
 
 // List swap (new tag, status or search): rows that vanish fade out where they stand, without holding space,
 // so the rows that stay glide (animate:flip) and new rows fade in. Rows already leaving through their own
