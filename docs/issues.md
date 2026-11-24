@@ -102,12 +102,12 @@ Test: run through each list with the owner's eyes, reduced motion on and off. Do
 
 Goal: Spark never changes size or shoves chips on its own; every swap fades. ui-ux.md "Spark".
 
-- [ ] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (add a `settings` target to the goto channel, `Main.svelte:702`). Remove the hint grid row.
-- [ ] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
-- [ ] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
-- [ ] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
-- [ ] **#17 List popup.** The +N/▾ list window fades its box in and out like the brief card (`Popup.svelte:103`, `.list-box`); hide the window only after the fade.
-- [ ] **#41 User resize detection.** Replace the 600 ms timer guess (`Bar.svelte:768–779`) with a flag the shell sets: `set_spark_height` marks the next resize event as automatic (in `main.rs`, emit `spark-auto-resize` done) so a real drag is never lost.
+- [x] **#14 Messages.** Short messages (drop result, save errors, `flash()`) fade over the right end of the field row for 4 s and never add a row (`Bar.svelte:464–475`, `.hint:empty` in `dark.css:90`). Standing problems (hotkey not registered, startup note, `Bar.svelte:404–410`) show as a fixed-slot warning chip in the flags group; a click opens TinkerBell Settings (add a `settings` target to the goto channel, `Main.svelte:702`). Remove the hint grid row.
+- [x] **#15 Repeat chip.** Typing `#every:…` lights the "▾" chip (dashed, like a typed due date) and lists "Repeat: every Monday" inside its popup, instead of inserting a chip that shoves the tags (`Bar.svelte:882`).
+- [x] **#13 Suggestions.** The suggestion row crossfades with the chip row (both stacked in the same slot) instead of a hard swap (`Bar.svelte:944–977`).
+- [x] **#16 Chips out.** Chips that fold or leave fade out (`out:fade` with flip), "+N", the people separator and "N due" fade in and out in fixed slots (`Bar.svelte:962–981`).
+- [x] **#17 List popup.** The +N/▾ list window fades its box in and out like the brief card (`Popup.svelte:103`, `.list-box`); hide the window only after the fade.
+- [x] **#41 User resize detection.** Replace the 600 ms timer guess (`Bar.svelte:768–779`) with a flag the shell sets: `set_spark_height` marks the next resize event as automatic (in `main.rs`, emit `spark-auto-resize` done) so a real drag is never lost.
 
 Test: drop a file on Spark, type `#every:monday`, type `#ta`, fold the window narrow: Spark's height never changes, no chip moves sideways except by the flip. Windows-only parts (tray, hotkey) ask the owner. Done when: ui-ux.md Spark section lists the message and Repeat behaviour.
 
