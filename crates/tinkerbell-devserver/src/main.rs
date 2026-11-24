@@ -315,14 +315,15 @@ mod tests {
         let mut db = Db::open_in_memory().unwrap();
         seed(&mut db, SEED, now).unwrap();
         let all = db.list_entries(None).unwrap();
-        assert_eq!(all.len(), 9);
+        assert_eq!(all.len(), 8); // the ninth ("dropped" in the seed) is in Deleted
+        assert_eq!(db.deleted_entries().unwrap().len(), 1);
         assert_eq!(db.now(), now);
         let overdue = all
             .iter()
             .filter(|e| e.follow_up_at.is_some_and(|t| t < now))
             .count();
         assert_eq!(overdue, 1);
-        assert_eq!(db.list_tags().unwrap().len(), 5);
+        assert_eq!(db.list_tags().unwrap().len(), 6); // 5 seeded plus ToPhone (migration 019)
         let inbox = all.iter().filter(|e| e.inbox).count();
         assert_eq!(inbox, 1);
     }
@@ -332,6 +333,6 @@ mod tests {
         let mut db = Db::open_in_memory().unwrap();
         seed(&mut db, SEED, 1_768_467_600).unwrap();
         let v = dispatch(&db, "list_entries", Value::Null).unwrap();
-        assert_eq!(v.as_array().unwrap().len(), 9);
+        assert_eq!(v.as_array().unwrap().len(), 8);
     }
 }
