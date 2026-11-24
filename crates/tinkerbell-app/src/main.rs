@@ -151,12 +151,17 @@ async fn api(app: AppHandle, name: String, args: Value) -> Result<Value, String>
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let db = state.db.lock().map_err(|_| "database lock poisoned".to_string())?;
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| "database lock poisoned".to_string())?;
         if state.generation.load(Ordering::SeqCst) != generation {
             return Err("The database changed. Try again.".into());
         }
         tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_string())
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Write all entries as CSV into the `export` folder next to the exe.
@@ -166,14 +171,20 @@ async fn export_csv(app: AppHandle) -> Result<String, String> {
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let db = state.db.lock().map_err(|_| "database lock poisoned".to_string())?;
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| "database lock poisoned".to_string())?;
         if state.generation.load(Ordering::SeqCst) != generation {
             return Err("The database changed. Try again.".into());
         }
         sync_local_offset(&db);
         db.export_csv_file(&state.dir.join("export"))
-            .map(|p| p.display().to_string()).map_err(|e| e.to_string())
-    }).await.map_err(|e| e.to_string())?
+            .map(|p| p.display().to_string())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// "Add to calendar": writes the event file into `calendar` next to the exe
@@ -188,26 +199,31 @@ async fn add_to_calendar(
 ) -> Result<(), String> {
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
-    let state = app.state::<AppState>();
-    let path = {
-        let db = state.db.lock().map_err(|_| "database lock poisoned".to_string())?;
-        if state.generation.load(Ordering::SeqCst) != generation {
-            return Err("The database changed. Try again.".into());
-        }
-        db.calendar_file(id, &date, &time, minutes, &state.dir.join("calendar"))
-            .map_err(|e| e.to_string())?
-    };
-    let opener = if cfg!(windows) {
-        "explorer"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(opener)
-        .arg(&path)
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    Ok(())
-    }).await.map_err(|e| e.to_string())?
+        let state = app.state::<AppState>();
+        let path = {
+            let db = state
+                .db
+                .lock()
+                .map_err(|_| "database lock poisoned".to_string())?;
+            if state.generation.load(Ordering::SeqCst) != generation {
+                return Err("The database changed. Try again.".into());
+            }
+            db.calendar_file(id, &date, &time, minutes, &state.dir.join("calendar"))
+                .map_err(|e| e.to_string())?
+        };
+        let opener = if cfg!(windows) {
+            "explorer"
+        } else {
+            "xdg-open"
+        };
+        std::process::Command::new(opener)
+            .arg(&path)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Opens a web link in the default browser. Only plain https links are accepted.
@@ -400,9 +416,10 @@ async fn database_open(app: AppHandle, window: WebviewWindow) -> Result<DbChange
     let Some(file) = picked else {
         return unchanged(&app);
     };
-    switch_database(&app, file.path().to_path_buf(), |_| {
-        dbfile::open_existing(file.path())
-    })
+    let path = file.path().to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || {
+        switch_database(&app, path.clone(), |_| dbfile::open_existing(&path))
+    }).await.map_err(|e| e.to_string())?
 }
 
 /// Start a new, empty database.
@@ -419,9 +436,10 @@ async fn database_create(app: AppHandle, window: WebviewWindow) -> Result<DbChan
     let Some(file) = picked else {
         return unchanged(&app);
     };
-    switch_database(&app, file.path().to_path_buf(), |_| {
-        dbfile::create_new(file.path())
-    })
+    let path = file.path().to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || {
+        switch_database(&app, path.clone(), |_| dbfile::create_new(&path))
+    }).await.map_err(|e| e.to_string())?
 }
 
 /// Copy the database to a new place, check the copy, switch to it. The old
@@ -439,9 +457,10 @@ async fn database_move(app: AppHandle, window: WebviewWindow) -> Result<DbChange
     let Some(file) = picked else {
         return unchanged(&app);
     };
-    switch_database(&app, file.path().to_path_buf(), |current| {
-        dbfile::move_to(current, file.path())
-    })
+    let path = file.path().to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || {
+        switch_database(&app, path.clone(), |current| dbfile::move_to(current, &path))
+    }).await.map_err(|e| e.to_string())?
 }
 
 /// The configured database is missing or unusable (a USB stick that is not
@@ -661,12 +680,18 @@ fn adopt_reopened(state: &AppState, db: &Db) {
 
 /// Encrypt the database. Returns the recovery key, to be shown once.
 #[tauri::command]
-async fn protect_database(app: AppHandle, mode: String, password: Option<String>) -> Result<String, String> {
+async fn protect_database(
+    app: AppHandle,
+    mode: String,
+    password: Option<String>,
+) -> Result<String, String> {
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         protect_database_inner(app.clone(), state, mode, password, generation)
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn protect_database_inner(
@@ -683,7 +708,9 @@ fn protect_database_inner(
         .map_err(|_| "path lock poisoned")?
         .clone();
     let mut guard = state.db.lock().map_err(|_| "database lock poisoned")?;
-    if state.generation.load(Ordering::SeqCst) != generation { return Err("The database changed. Try again.".into()); }
+    if state.generation.load(Ordering::SeqCst) != generation {
+        return Err("The database changed. Try again.".into());
+    }
     if guard.is_read_only() {
         return Err("This database is newer than TinkerBell. Update TinkerBell first.".into());
     }
@@ -714,12 +741,18 @@ fn protect_database_inner(
 
 /// New password, or switch between password and Windows login. The recovery key stays.
 #[tauri::command]
-async fn change_protection(app: AppHandle, mode: String, password: Option<String>) -> Result<(), String> {
+async fn change_protection(
+    app: AppHandle,
+    mode: String,
+    password: Option<String>,
+) -> Result<(), String> {
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         change_protection_inner(state, mode, password, generation)
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn change_protection_inner(
@@ -741,9 +774,13 @@ fn change_protection_inner(
         .clone()
         .ok_or("The database is not protected.")?;
     let guard = state.db.lock().map_err(|_| "database lock poisoned")?;
-    if state.generation.load(Ordering::SeqCst) != generation { return Err("The database changed. Try again.".into()); }
+    if state.generation.load(Ordering::SeqCst) != generation {
+        return Err("The database changed. Try again.".into());
+    }
     let result = crypt::set_mode(&path, &key, mode, password.as_deref()).map_err(|e| e.to_string());
-    if result.is_ok() { state.generation.fetch_add(1, Ordering::SeqCst); }
+    if result.is_ok() {
+        state.generation.fetch_add(1, Ordering::SeqCst);
+    }
     drop(guard);
     result
 }
@@ -755,10 +792,16 @@ async fn unprotect_database(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         unprotect_database_inner(app.clone(), state, generation)
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-fn unprotect_database_inner(app: AppHandle, state: State<AppState>, generation: u64) -> Result<(), String> {
+fn unprotect_database_inner(
+    app: AppHandle,
+    state: State<AppState>,
+    generation: u64,
+) -> Result<(), String> {
     let path = state
         .db_path
         .lock()
@@ -771,7 +814,9 @@ fn unprotect_database_inner(app: AppHandle, state: State<AppState>, generation: 
         .clone()
         .ok_or("The database is not protected.")?;
     let mut guard = state.db.lock().map_err(|_| "database lock poisoned")?;
-    if state.generation.load(Ordering::SeqCst) != generation { return Err("The database changed. Try again.".into()); }
+    if state.generation.load(Ordering::SeqCst) != generation {
+        return Err("The database changed. Try again.".into());
+    }
     drop(std::mem::replace(
         &mut *guard,
         Db::open_in_memory().map_err(|e| e.to_string())?,

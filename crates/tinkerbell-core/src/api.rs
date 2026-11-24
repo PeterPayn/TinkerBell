@@ -573,15 +573,24 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "list_entries" => out(db.list_entries(args::<ListEntries>(name, value)?.status)?),
         "list_counts" => {
             let a: CountFilters = args(name, value)?;
-            out(db.list_counts(&a.tag_ids, &a.person_ids, &a.tag_folder_ids, &a.person_folder_ids)?)
+            out(db.list_counts(
+                &a.tag_ids,
+                &a.person_ids,
+                &a.tag_folder_ids,
+                &a.person_folder_ids,
+            )?)
         }
         "sidebar_tags" => {
             let list = list_arg(name, value)?;
-            out(json!({ "items": db.tag_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Tag, list)? }))
+            out(
+                json!({ "items": db.tag_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Tag, list)? }),
+            )
         }
         "sidebar_people" => {
             let list = list_arg(name, value)?;
-            out(json!({ "items": db.person_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Person, list)? }))
+            out(
+                json!({ "items": db.person_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Person, list)? }),
+            )
         }
         "browse" => {
             let a: Browse = args(name, value)?;
