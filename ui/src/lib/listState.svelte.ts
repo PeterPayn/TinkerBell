@@ -110,6 +110,7 @@ export function createListState() {
   let noticeTimer: ReturnType<typeof setTimeout>;
   // Startup messages that stay until the next start: failed settings, read-only database.
   let alert = $state("");
+  let version = $state(0);
 
   api.status().then((s: ShellStatus) => {
     alert = s.note ?? "";
@@ -176,6 +177,7 @@ export function createListState() {
           const x = captureTop.indexOf(a.id), y = captureTop.indexOf(b.id);
           return x >= 0 || y >= 0 ? (x < 0 ? Infinity : x) - (y < 0 ? Infinity : y) : 0;
         });
+        version++;
         error = "";
         if (pickFirst) {
           pickFirst = false;
@@ -721,9 +723,9 @@ export function createListState() {
   // The follow-up, else the snooze time; a run-out snooze touched since shows nothing (owner decision 2026-11-23).
   const dueOf = (r: Row) => (r.closed_at !== null || r.deleted_at !== null ? dueLabel(null, nowSecs) : dueLabel(shownWhen(parts(r), nowSecs), nowSecs));
 
-  const undoState = createUndo({ surface, say, refresh, fail: (message) => { alert = message; } });
+  const undoState = createUndo({ surface, say, refresh, fail: say });
   const { offerUndo, undoDelete } = undoState;
-  const actions = createMassActions({ get rows() { return rows; }, get checked() { return checked; }, set checked(value: typeof checked) { checked = value; }, get ask() { return ask; }, set ask(value: typeof ask) { ask = value; }, get alert() { return alert; }, set alert(value: typeof alert) { alert = value; }, get tags() { return tags; }, get filters() { return filters; }, get persons() { return persons; }, refresh, offerUndo, deleted });
+  const actions = createMassActions({ get rows() { return rows; }, get checked() { return checked; }, set checked(value: typeof checked) { checked = value; }, get ask() { return ask; }, set ask(value: typeof ask) { ask = value; }, say, get tags() { return tags; }, get filters() { return filters; }, get persons() { return persons; }, refresh, offerUndo, deleted });
   const { dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson } = actions;
   const panel = createPanelLayout({ get selected() { return selected; }, get rows() { return rows; }, get inView() { return inView; }, get list() { return list; } });
   return {
@@ -751,6 +753,7 @@ export function createListState() {
     get search() { return search; }, set search(value: typeof search) { search = value; },
     get notice() { return notice; }, set notice(value: typeof notice) { notice = value; },
     get alert() { return alert; }, set alert(value: typeof alert) { alert = value; },
+    get version() { return version; },
     get captureTop() { return captureTop; }, set captureTop(value: typeof captureTop) { captureTop = value; },
     get checked() { return checked; }, set checked(value: typeof checked) { checked = value; },
     get adding() { return adding; }, set adding(value: typeof adding) { adding = value; },
@@ -785,3 +788,4 @@ export function createListState() {
   };
 }
 export type ListState = ReturnType<typeof createListState>;
+
