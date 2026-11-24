@@ -4,7 +4,7 @@ a document and a call are open behind it and run off the top and left edges, whi
 so it reads as a piece of a real screen where you can imagine the rest.
 Usage: python3 -I tools/shots/desktop.py SPARK_PNG OUT_PNG   (SPARK_PNG: the `spark-desk` shot of `make shots-demo`, shot at scale 2)
 Everything is drawn in CSS and only imitates the look. No Microsoft logos or artwork."""
-import os, sys
+import datetime, os, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -52,7 +52,7 @@ HTML = """<!doctype html><meta charset=utf-8><style>
 <div class=chat><div class=msg><b>Steve Rogers</b>helloooo?? can anyone heaar me</div><div class=msg><b>Steve Rogers</b>,jjkkk how do i ,ute</div><div class=msg><b>Steve Rogers</b>found the capslock</div><div class=msg><b>IronMan_Official</b>Steve. You are on mute.</div></div></div></div>
 <img id=spark src="file://SPARK"><div id=caret style="left:CARETX;top:CARETY;height:CARETH"></div>
 <div class=task><div class=icons><div class="app on" style="background:#2b6bd6"></div><div class="app on" style="background:#6264a7"></div></div>
-<div class=tray><i></i><img src="file://LOGO"><i></i><i></i><div>12:27<br>20.11.2026</div></div></div>
+<div class=tray><i></i><img src="file://LOGO"><i></i><i></i><div>12:27<br>DATE</div></div></div>
 </div></div></div>"""
 # The screenshot has no text cursor: find where the typed text ends and draw one there (Spark is drawn at half size, so 2x px = css px).
 im = Image.open(spark).convert("RGB")
@@ -67,6 +67,6 @@ SX, SY, SCALE = 296, 344, 960 / im.width
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--allow-file-access-from-files"])
     pg = b.new_page(viewport={"width": 1280, "height": 520}, device_scale_factor=2)
-    open("/tmp/desk.html", "w").write(HTML.replace("SPARK", spark).replace("LOGO", logo).replace("CARETX", f"{SX + cx * SCALE:.1f}px").replace("CARETY", f"{SY + y0 * SCALE:.1f}px").replace("CARETH", f"{(y1 - y0) * SCALE:.1f}px"))
+    open("/tmp/desk.html", "w").write(HTML.replace("SPARK", spark).replace("LOGO", logo).replace("CARETX", f"{SX + cx * SCALE:.1f}px").replace("CARETY", f"{SY + y0 * SCALE:.1f}px").replace("DATE", datetime.date.today().strftime("%d.%m.%Y")).replace("CARETH", f"{(y1 - y0) * SCALE:.1f}px"))
     pg.goto("file:///tmp/desk.html"); pg.wait_for_timeout(500)
     pg.screenshot(path=out, omit_background=True); b.close()
