@@ -1,6 +1,7 @@
 // Snooze choices land on working days (Mon-Fri). Run: node --test tools/snooze.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen } from "../phone/snooze.js";
 
 const at = (y, m, d, h = 12) => Math.floor(new Date(y, m - 1, d, h).getTime() / 1000);
@@ -8,6 +9,20 @@ const parts = (secs) => {
   const d = new Date(secs * 1000);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()];
 };
+
+test("shared PC and phone Today and due vectors", () => {
+  const now = 1_800_000_000;
+  const end = now + 36_000;
+  const cases = JSON.parse(readFileSync(new URL("./rules-cases.json", import.meta.url), "utf8"));
+  for (const c of cases) {
+    const row = { due: c.due === null ? null : now + c.due, snooze: c.snooze === null ? null : now + c.snooze,
+      timing: now + c.timing, never: c.never };
+    assert.equal(inToday(row, now, end), c.today, c.name);
+    const shown = shownWhen(row, now);
+    assert.equal(shown, c.shown === null ? null : now + c.shown, c.name);
+    assert.equal(dueLabel(shown, now).text, c.label, c.name);
+  }
+});
 
 // 2026-11-19 is a Thursday.
 test("3 working days from Thursday is Tuesday, 9:00", () => {
