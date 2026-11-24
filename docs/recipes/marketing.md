@@ -1,6 +1,6 @@
 # Recipe: marketing pack (screenshots and a chat pitch)
 
-Goal: when Gunther says "pitch and screenshots", send a pack he can paste into Signal or WhatsApp: one pitch text and three or four PNGs per theme (dark and light). Run only on request (no UI runs unless asked).
+Goal: when Gunther says "pitch and screenshots", send a pack he can paste into Signal or WhatsApp: one pitch text and five PNGs per theme, Dark and Light: desktop, main, onboarding replay, phone, spark. No other pictures (owner rule, 2026-11-24). Run only on request (no UI runs unless asked).
 This recipe holds the vision and the rules behind his corrections (owner rules, 2026-11-20), so the pack stays good when features change. The pitch wording below is his; the rules decide what changes when the app changes.
 
 ## Vision (what the pack must say)
@@ -54,8 +54,8 @@ Within each theme, use this order:
 1. `tinkerbell-spark.png`: Spark mid-sentence, even mid-word, with the whole UI visible (top row, chips) and one finished `#tag` and `+person` chip inline. No type-ahead list open. The text fits the story (Tony's assistant at work). The standalone screenshot needs no drawn cursor; the optional desktop composition adds one after the last typed letter.
 2. `tinkerbell-main.png`: TinkerBell, All open, Today pane, sidebar with partly used folders.
 3. `tinkerbell-phone.png`: TinkerBell Pocket on the phone. Rows use the full width, no source label on phone-made lines, no "New line" caption, logo and title centered in the header.
-4. Onboarding: the PC welcome (`tinkerbell-onboarding-tour`, `-encrypt`, `-password`, `-goodbye`, `-replay`), the first Spark (`tinkerbell-spark-first`), Help with the replay button (`tinkerbell-help-tour`) and the phone tour (`tinkerbell-phone-onboarding-welcome`, `-capture`). All come from `tools/shots/onboarding.py` (its header lists what each shows), both themes in one run, and are refreshed whenever the welcome popup, Spark's empty line or the phone tour changes.
-5. `tinkerbell-desktop.png` (optional, shows how Spark sits unintrusively): the bottom-right corner of an ordinary workday desktop in a light Windows 11 style, so the viewer can imagine the rest of the screen. Spark sits at the bottom right right above the taskbar, with the fairy in the tray. A budget document and a team call run off the top and left edges, which feather out into transparency; only parts of them show, but enough for the jokes (Steve's typos and keyboard fights in the doc and the call chat, Tony joining as IronMan_Official). Spark is the real `spark-desk` shot (mid-sentence, scale 2); the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).
+4. `tinkerbell-onboarding-replay.png`: the PC welcome tour as replayed from Help. It comes from `tools/shots/onboarding.py`, which also writes other onboarding shots: keep only the replay pair.
+5. `tinkerbell-desktop.png` (shows how Spark sits unintrusively): the bottom-right corner of an ordinary workday desktop in a light Windows 11 style, so the viewer can imagine the rest of the screen. Spark sits at the bottom right right above the taskbar, with the fairy in the tray. A budget document and a team call run off the top and left edges, which feather out into transparency; only parts of them show, but enough for the jokes (Steve's typos and keyboard fights in the doc and the call chat, Tony joining as IronMan_Official). Spark is the real `spark-desk` shot (mid-sentence, scale 2); the rest is drawn by `tools/shots/desktop.py` (no logos or artwork).
 
 ## Demo data rules
 
@@ -88,8 +88,8 @@ The current screenshot scripts default to Dark. For Light, use a temporary copy 
 
 1. Laptop shots: `TB_NOW=<today>T09:00:00Z make shots-demo` (scenarios `spark` and `main` in `tools/shots/demo/scenarios.json`; shots land in `/tmp/tb-shots`). The first run often times out on the first page load: run it again.
 2. Phone shot: `python3 -I tools/phone/demo-shot.py /tmp/out/tinkerbell-phone.png`.
-3. Desktop shot (optional): `make shots-demo NAMES=spark-desk`, then `python3 -I tools/shots/desktop.py /tmp/tb-shots/spark-desk.png /tmp/out/tinkerbell-desktop.png`.
-4. Onboarding shots, Dark and Light in one go: `npm run build --prefix ui` and `cargo build -p tinkerbell-devserver` (for the Spark shot), then `python3 -I tools/shots/onboarding.py /tmp/out`.
+3. Desktop shot: `make shots-demo NAMES=spark-desk`, then `python3 -I tools/shots/desktop.py /tmp/tb-shots/spark-desk.png /tmp/out/tinkerbell-desktop.png`.
+4. Onboarding shots, Dark and Light in one go: `npm run build --prefix ui` and `cargo build -p tinkerbell-devserver` (for the Spark shot), then `python3 -I tools/shots/onboarding.py /tmp/ob` and copy only `tinkerbell-onboarding-replay.png` and its `-light` twin to `/tmp/out`.
 5. Repeat for Light using the theme selection above; copy its PNGs to `/tmp/out` with the `-light` suffix. Inspect every image in both sets.
-6. Commit both sets to `docs/marketing/` on the session branch: replace the existing Dark filenames and their Light counterparts. Store the matching pitch as `pitch.txt`; keep `README.md` links current. `TinkerBell-Marketing-Dark.png` and `TinkerBell-Marketing-Light.png` are optional overview sheets assembled from the real captures, not substitutes for the original PNGs. This folder holds only the latest pack: git keeps older ones.
-7. Deliver the original PNGs and pitch as downloadable files (a ZIP is convenient), with optional overview sheets for comparison. Send the pitch text ready to paste when a pitch is requested.
+6. Commit both sets to `docs/marketing/` on the session branch, replacing the old files. Store the matching pitch as `pitch.txt`; keep `README.md` links current. This folder holds only the latest pack (the ten PNGs, pitch and README): git keeps older ones.
+7. Show all ten PNGs in the chat, send the ZIP (PNGs plus pitch) for download, and paste the pitch text.
