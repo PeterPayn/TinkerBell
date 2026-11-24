@@ -27,4 +27,4 @@ No store, no paid Apple account. The workflow builds an unsigned `.ipa` (the iOS
 
 ## Check on a real iPhone (cannot run here)
 
-Camera permission and QR scan, storage after a restart, keyboard and sheet height, swipes.
+Camera permission and QR scan, data after a restart, the input line and sheet stay above the keyboard, a light tap on done, status bar readable in both themes, the due-date picker, swipes. Inputs are 16 px, so iOS should not zoom.

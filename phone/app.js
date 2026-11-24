@@ -43,6 +43,13 @@ const els = {
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
+// Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
+const cap = window.Capacitor;
+const native = (name) => (cap?.isNativePlatform?.() && cap.isPluginAvailable?.(name) ? cap.registerPlugin(name) : null);
+const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
+const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
+const StatusBar = native("StatusBar");
+await Promise.race([restoreFromPrefs(), new Promise((r) => setTimeout(r, 1500))]); // never block the start
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
@@ -106,10 +113,25 @@ function normEntry(e) {
   return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0, timing: e.timing ?? e.mod ?? 0 };
 }
 
+// The app copy (Preferences) is the safe one; web storage stays the fast, synchronous copy.
+// At start the newer of the two (by savedAt) wins; an old install moves its data over on the first save.
+async function restoreFromPrefs() {
+  if (!Prefs) return;
+  try {
+    const { value } = await Prefs.get({ key: KEY });
+    const web = localStorage.getItem(KEY);
+    const at = (s) => { try { return JSON.parse(s)?.savedAt || 0; } catch { return -1; } };
+    if (value && (!web || at(value) > at(web))) localStorage.setItem(KEY, value);
+    else if (web && !value) await Prefs.set({ key: KEY, value: web });
+  } catch { /* keep web storage */ }
+}
+
 function persist() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const json = JSON.stringify({ ...state, savedAt: Date.now() });
+    localStorage.setItem(KEY, json);
     navigator.storage?.persist?.();
+    Prefs?.set({ key: KEY, value: json }).catch(() => toast("Could not save on this phone. Storage may be full or blocked."));
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked.");
   }
@@ -488,7 +510,9 @@ function doneMessage() {
 }
 
 function buzz(ms) {
-  if (state.settings.vibrate) navigator.vibrate?.(ms);
+  if (!state.settings.vibrate) return;
+  if (Haptics) Haptics.impact({ style: ms > 15 ? "MEDIUM" : "LIGHT" }).catch(() => {});
+  else navigator.vibrate?.(ms);
 }
 
 function cheer(key) {
@@ -1768,6 +1792,7 @@ function applyTheme() {
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#17181a" : "#fcfaf4");
+  StatusBar?.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {}); // DARK = light clock for a dark page
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
