@@ -334,7 +334,7 @@ impl Db {
     }
 
     /// One-shot hand-over between windows: the bar says where the main window
-    /// should go ("entry:12" or "brief"); the main window takes it once.
+    /// should go ("entry:12", "brief", "help:topic" or "settings"); the main window takes it once.
     pub fn goto_set(&self, target: &str) -> Result<()> {
         self.meta_set("goto", target)
     }

@@ -11,6 +11,9 @@
   let kind = $state<ListKind>("tags");
   let items = $state<ListItem[]>([]);
   let box: HTMLDivElement | undefined = $state();
+  // The list box fades in once the window is placed, and fades out before the window hides.
+  let listShown = $state(false);
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Morning brief
   let brief = $state<"out" | "in" | "gone">("gone"); // "out": sliding out of Spark, "in": sliding back in
@@ -60,6 +63,22 @@
     );
   }
 
+  /** Fade the list box out, then hide the window. A new list or the brief arriving meanwhile cancels the hide. */
+  function hideList(): Promise<void> {
+    if (!listShown) {
+      api.listClose().catch(() => {});
+      return Promise.resolve();
+    }
+    listShown = false;
+    return new Promise((done) => {
+      hideTimer = setTimeout(() => {
+        hideTimer = undefined;
+        api.listClose().catch(() => {});
+        done();
+      }, ms());
+    });
+  }
+
   async function answer(a: BriefAnswer) {
     const closing = hideBrief();
     await api.briefAnswer(dayKey(await api.now()), a);
@@ -72,14 +91,24 @@
   }
 
   onListItems(async (p) => {
-    if (p.kind === "brief") return showBrief();
-    if (p.kind === "close") return hideBrief();
+    const hiding = hideTimer !== undefined;
+    clearTimeout(hideTimer);
+    hideTimer = undefined;
+    if (p.kind === "brief") {
+      listShown = false;
+      return showBrief();
+    }
+    if (p.kind === "close") return brief !== "gone" ? hideBrief() : hideList();
     brief = "gone";
     kind = p.kind;
     items = p.items;
+    // A list already on screen (or still fading out) just changes; a new one fades in once it is placed.
+    const fresh = !listShown && !hiding;
     await tick();
     // The shell sizes the window to the content and shows it, so it never flashes at a wrong size.
-    if (box) api.listPlace(box.scrollHeight + 2).catch(() => {});
+    if (box) await api.listPlace(box.scrollHeight + 2).catch(() => {});
+    if (fresh) requestAnimationFrame(() => (listShown = true));
+    else listShown = true;
   });
 </script>
 
@@ -102,7 +131,7 @@
     </div>
   </div>
 {:else}
-  <div class="list-box" bind:this={box} role="listbox" aria-label={kind === "tags" ? "All tags" : kind === "persons" ? "All people" : "More"}>
+  <div class="list-box" class:shown={listShown} bind:this={box} role="listbox" aria-label={kind === "tags" ? "All tags" : kind === "persons" ? "All people" : "More"}>
     {#each items as it (it.id)}
       <button type="button" class="chip {kind === 'tags' ? 'tagchip' : kind === 'persons' ? 'personchip' : 'smart'}" class:on={it.on} style:--tag-color={it.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => api.listPick(kind, it.id)}>{it.name}</button>
     {:else}

@@ -338,7 +338,8 @@ export const api = {
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   toggleMaximize: () => call<null>("toggle_maximize"),
   closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
-  setSparkHeight: (height: number) => call<null>("set_spark_height", { height }),
+  /** Sets Spark's height (the shell clamps it) and returns the height it now has, in logical pixels. */
+  setSparkHeight: (height: number) => call<number>("set_spark_height", { height }),
   sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),
   /** Spark's full tag or person list lives in its own small window; these four drive it. */
   listShow: (kind: ListKind, items: ListItem[], left?: number) => call<null>("list_show", { kind, items, left: left ?? null }),
