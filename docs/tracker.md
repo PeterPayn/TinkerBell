@@ -109,7 +109,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV2b | Review: stale writes, Undo in one call, reveal race | Implemented | Claude claude/rv2b-stale-writes-undo-reveal | Plan in `docs/issues.md` (RV2b). |
 | RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8), now with #56–#58. Before RV10 and RF3. |
 | RV10 | Review: data safety (database ID, backups per database, keys copy, failed protection, atomic phone import, transfer ID) | Planned | | Plan in `docs/issues.md` (RV10). After RV8. |
-| RF1 | Refactor: split Main.svelte | In progress | Claude claude/rf1-split-main | Plan in `docs/issues.md` (RF1). Solo, no behaviour change. After RV2, RV3. |
+| RF1 | Refactor: split Main.svelte | Implemented | Claude claude/rf1-split-main | Main reduced to 162 lines; list state, Undo, mass actions, list and panel components extracted; CI and manual behaviour review pending. |
 | RV4 | Review: list view motion | Planned | | Plan in `docs/issues.md` (RV4). After RF1; bring in `claude/brief-smart-list` first. |
 | RV5 | Review: Spark | Implemented | Claude claude/rv5-spark | Plan in `docs/issues.md` (RV5). |
 | RV6 | Review: dialogs, settings, small PC pieces | Planned | | Plan in `docs/issues.md` (RV6). |

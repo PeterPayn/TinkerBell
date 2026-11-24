@@ -48,6 +48,15 @@ The exe finds its own folder at start and creates missing folders.
 - `tinkerbell-app`: the Tauri exe. Windows, hotkey, tray, timers, commands the UI calls. Calls `tinkerbell-core`.
 - `ui/`: Svelte 5 + TypeScript front end built with Vite into `ui/dist` (the exe embeds it). One HTML page per window: `bar.html` (Spark), `popup.html` (the `list` popup), `main.html` (TinkerBell), `welcome.html`. Theme in `ui/themes/*.css`, imported by each page. `ui/src/lib/api.ts` is the only door to the core.
 
+### Main window UI map
+
+- `ui/src/Main.svelte`: window shell, sidebar, screen routing, detail panel and toasts.
+- `ui/src/lib/listState.svelte.ts`: per-window reactive list controller, filters, sort, counts, selection, pinned rows, sequence-guarded loading, navigation and refresh. One instance survives screen changes.
+- `ui/src/EntryList.svelte`: search, sorting, filter chips, new-entry row, empty state and grouped entry rows.
+- `ui/src/lib/massActions.ts`: status, delete, restore, tag and person actions, confirmations and inverse operations for Undo.
+- `ui/src/lib/undo.svelte.ts`: 50-action Undo history, eight-second toast and Ctrl+Z handling.
+- `ui/src/Splitter.svelte`, `ui/src/PanelPointer.svelte`, `ui/src/lib/panelLayout.svelte.ts`: panel width, persistence, keyboard/pointer resizing and selected-row pointer geometry.
+
 ## 4. Process model
 
 - Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Close closes only that window; the app ends when both are closed (tray Quit ends it at once). A plain start opens only Spark; TinkerBell (built hidden) opens on request. Four windows: `bar` (Spark), `list` (popup), `main` (TinkerBell), `welcome`.

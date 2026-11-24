@@ -85,14 +85,14 @@ Test: New entry with no filters, pick two tags and a person by clicking, Enter: 
 
 Goal: smaller files, cheaper agent sessions, no behaviour change. `Main.svelte` is 1352 lines.
 
-- [ ] **#40 (Main)** Move out, keeping names and behaviour:
+- [x] **#40 (Main)** Move out, keeping names and behaviour:
   - `lib/undo.svelte.ts`: undo toast state, stack (50), `offerUndo`, Ctrl+Z.
   - `lib/listState.svelte.ts`: list, sort, query, filters (tag, person, folders), `context()`, `load()` with its sequence guard, pinned/forced/marked rows.
   - `lib/massActions.ts`: dropStatus/Delete/Restore/Tag/Person and their apply functions.
   - `EntryList.svelte`: filter row, rows, empty state, new-entry row.
   - `Splitter.svelte` and `PanelPointer.svelte`.
   - Screens become one value: `let screen = $state<"tasks" | "settings" | "phone" | "help" | "about">("tasks")` instead of four booleans (`Main.svelte:102–105, 320`).
-- [ ] Update `docs/architecture.md` §3 with the UI file map.
+- [x] Update `docs/architecture.md` §3 with the UI file map.
 
 Test: full manual pass over the ui-ux.md list sections plus `npm test`; suggest `make check` to Gunther (yes/no, no default). Done when: Main.svelte under 400 lines, no visible change.
 
