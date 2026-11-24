@@ -6,13 +6,14 @@
   import { api } from "./lib/api";
   import { clickOutside, focusSelect } from "./lib/outside";
 
-  // The tag or person row of the detail panel, the way Spark does it: the most common ones as chips,
-  // a click switches one on or off, "+N" opens the full list. The pool is read once per entry, so a chip never jumps when it is
-  // switched on. Selected chips always show; the rest fill the free slots in the usual order.
+  // A tag or person row the way Spark does it (entry panel, New entry): the most common ones as chips,
+  // a click switches one on or off, "+N" opens the full list. The pool is read once per `poolKey` (the entry, or one
+  // opening of the New entry row), so a chip never jumps when it is switched on. Selected chips always show; the rest
+  // fill the free slots in the usual order. The caller holds `attached`: a saved entry's tags, or a draft (New entry).
   type Item = { id: number; name: string; color: string | null; hidden?: boolean; folder_id: number | null };
   let {
     kind,
-    entryId,
+    poolKey,
     attached,
     slots,
     onattach,
@@ -21,13 +22,14 @@
     tail,
   }: {
     kind: "tag" | "person";
-    entryId: number;
+    /** The pool is read again only when this changes. */
+    poolKey: number | string;
     attached: Item[];
     slots: number;
-    onattach: (id: number) => Promise<unknown> | void;
-    ondetach: (id: number) => Promise<unknown> | void;
+    onattach: (id: number, item: Item) => Promise<unknown> | void;
+    ondetach: (id: number, item: Item) => Promise<unknown> | void;
     /** Something other than the entry changed (a tag moved to a folder): sidebar refresh. */
-    onchange: () => void;
+    onchange?: () => void;
     /** The typed "Add …" field, at the end of the row. */
     tail?: Snippet;
   } = $props();
@@ -35,7 +37,7 @@
   const word = $derived(kind === "tag" ? "tags" : "people");
   let pool = $state<Item[]>([]);
   let all = $state<Item[]>([]);
-  let loadedFor = -1;
+  let loadedFor: number | string | null = null;
 
   async function loadPool() {
     const [top, every] = kind === "tag" ? await Promise.all([api.chipTags(40), api.listTags()]) : await Promise.all([api.chipPersons(40), api.listPersons()]);
@@ -43,9 +45,9 @@
     all = every.filter((x) => !x.hidden);
   }
   $effect(() => {
-    const e = entryId;
-    if (e !== loadedFor) {
-      loadedFor = e;
+    const k = poolKey;
+    if (k !== loadedFor) {
+      loadedFor = k;
       loadPool().catch(() => {});
     }
   });
@@ -66,7 +68,7 @@
   });
   const hiddenCount = $derived(Math.max(0, all.filter((a) => !visible.some((v) => v.id === a.id)).length));
 
-  const flip = (it: Item) => (on.has(it.id) ? ondetach(it.id) : onattach(it.id));
+  const flip = (it: Item) => (on.has(it.id) ? ondetach(it.id, it) : onattach(it.id, it));
 
   // Popover: the full list. It sits under its button and does not push the row.
   let open = $state<"list" | null>(null);
