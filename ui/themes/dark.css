@@ -1,6 +1,12 @@
 :root {
   /* Every fade, appear and disappear uses this one time (ui-ux.md: quick but smooth). */
   --fade: 200ms;
+  /* Longer motion, read by ui/src/lib/motion.ts (0 under reduced motion): the row's own Done/Delete effect,
+     pops and confetti, the row buttons gliding in, the chips flying to and from the phone. */
+  --motion-row: 380ms;
+  --motion-pop: 560ms;
+  --motion-glide: 400ms;
+  --motion-fly: 900ms;
   /* Scrollbars: quiet thumb, gold on hover (CI). */
   --scroll-thumb: #4a4842;
   --scroll-thumb-hover: #ffc94d;
@@ -100,9 +106,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .line-hint kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 0 6px; margin: 0 1px; line-height: 18px; vertical-align: 1px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; }
 .line-wrap { position: relative; }
 /* Save feedback: the saved text turns into a mono accent line and floats away. No sound, no pop-up. */
-.ghost { position: absolute; left: 15px; right: 15px; top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out 450ms ease-out forwards; }
+.ghost { position: absolute; left: 15px; right: 15px; top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out calc(var(--fade) * 2.25) ease-out forwards; }
 @keyframes ghost-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
-@media (prefers-reduced-motion: reduce) { .ghost { animation-duration: 1ms; } }
 .info { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
@@ -118,6 +123,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .wbtn { display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .wbtn:hover { color: var(--fg); background: var(--panel); }
 .wbtn.on { color: var(--accent, var(--fg)); }
+/* Spark's pushpin: upright when pinned, tilted when not. */
+.wbtn.pin svg { transition: transform var(--fade) ease; }
+.wbtn.pin:not(.on) svg { transform: rotate(45deg); }
 .wbtn.disabled { opacity: .4; }
 .winnote { position: fixed; top: 30px; right: 8px; z-index: 50; max-width: 260px; padding: 6px 8px; font-size: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border, var(--muted)); border-radius: 6px; }
 .wbtn .bellicon { display: block; border-radius: 50%; opacity: .9; }
@@ -376,7 +384,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
   .lists.open { transform: none; box-shadow: 4px 0 16px #00000060; }
   .menu-btn { display: inline-flex; }
 }
-@media (prefers-reduced-motion: reduce) { .lists { transition: none; } }
 /* Spark chips (styling-spec §4): off = outline in the tag color, on = filled plus a checkmark, one-shot = 1× marker, new = dashed gold. */
 .chip.tagchip { color: var(--text-primary); border-color: var(--tag-color, var(--border-control)); }
 .chip.tagchip.on { color: var(--tag-ink); background: var(--tag-color, var(--gold)); border-color: var(--tag-color, var(--gold)); }
@@ -410,7 +417,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 @keyframes eod-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes eod-pop { 0% { transform: scale(0); } 70% { transform: scale(1.4); } 100% { transform: scale(1); } }
 @keyframes eod-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 460px) rotate(var(--r)); } }
-@media (prefers-reduced-motion: reduce) { .eod-bit { display: none; } .eod-day, .eod-item, .eod-check, .eod-done { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .eod-bit { display: none; } }
 
 /* Repeating entries: the pause question */
 .pileup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
@@ -590,9 +597,13 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transpare
 .w-go:hover { background: #ffd56f; }
 .w-go:active { background: #e5b139; }
 .w-go:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
-@media (prefers-reduced-motion: reduce) { .welcome { animation: none; transition: none; } }
 
-@media (prefers-reduced-motion: reduce) { :root { --fade: 0ms; } }
+/* One reduced-motion switch (same as Pocket): every transition and animation ends at once, loops play once, nothing waits.
+   JS motion reads 0 through lib/motion.ts. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --fade: 0ms; }
+  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Checkboxes (all of them): 18 px box, tick drawn in CSS, clear hover, focus ring, disabled. Labels are clickable. */
@@ -711,7 +722,7 @@ label.set-label { cursor: pointer; }
 .d-review:focus-visible { outline-offset: -3px; }
 
 /* Decide popup (P16): a task changed on both the laptop and the phone. */
-.modal.decide { position: relative; width: min(960px, 94vw); height: min(86vh, 900px); transition: opacity 200ms ease; }
+.modal.decide { position: relative; width: min(960px, 94vw); height: min(86vh, 900px); transition: opacity var(--fade) ease; }
 .modal.decide.leaving { opacity: 0; }
 .decide-head { display: flex; align-items: center; gap: 12px; }
 .decide-head .d-title { flex: 1; }
@@ -719,7 +730,7 @@ label.set-label { cursor: pointer; }
 .decide-top { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
 .decide-top .chip { flex: none; width: min(30%, 190px); font-size: 13px; }
 .dlist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 12px; }
-.dwrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms ease; }
+.dwrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows calc(var(--fade) * 1.2) ease; }
 .dwrap.collapse { grid-template-rows: 0fr; }
 .dinner { min-height: 0; }
 .dwrap.collapse > .dinner { overflow: hidden; }
@@ -751,18 +762,17 @@ label.set-label { cursor: pointer; }
 @keyframes d-in-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes d-in-r { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 .dside.lose { opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
-.dpair.p-bling .dside.win { animation: d-bling 280ms ease both; }
+.dpair.p-bling .dside.win { animation: d-bling calc(var(--fade) * 1.4) ease both; }
 @keyframes d-bling {
   0% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
   45% { transform: scale(1.04); box-shadow: 0 0 0 2px var(--gold), 0 0 22px var(--gold); }
   100% { transform: scale(1); box-shadow: 0 0 0 2px var(--gold), 0 0 10px color-mix(in srgb, var(--gold) 50%, transparent); }
 }
 .dpair.p-move .dside.win, .dpair.p-lock .dside.win, .dpair.p-collapse .dside.win { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); transform: translateX(var(--mx, 0px)); }
-.dpair.p-move .dside.win { transition: transform 280ms cubic-bezier(0.3, 0.7, 0.2, 1); }
-.dpair.p-lock .dside.win { animation: d-lock 450ms ease forwards; }
+.dpair.p-move .dside.win { transition: transform calc(var(--fade) * 1.4) cubic-bezier(0.3, 0.7, 0.2, 1); }
+.dpair.p-lock .dside.win { animation: d-lock calc(var(--fade) * 2.25) ease forwards; }
 .dpair.p-collapse .dside.win { opacity: 0; }
 @keyframes d-lock { from { opacity: 1; transform: translateX(var(--mx, 0px)) translateY(0); } to { opacity: 0; transform: translateX(var(--mx, 0px)) translateY(-14px); } }
-@media (prefers-reduced-motion: reduce) { .dpair .dside, .dwrap { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 
 /* Spark's morning brief prompt: fills the card area. */
 /* The morning brief is the popup window above Spark: see-through window, card slides up out of Spark's top edge and back. */
@@ -809,8 +819,8 @@ textarea#line::placeholder { color: var(--muted); }
 .act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; }
 .act.ok::before { left: 100%; }
 .act.del::before { right: 100%; }
-@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 320ms ease-out, transform 400ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
-.row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity 320ms ease-out, transform 400ms cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
+@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity calc(var(--motion-glide) * 0.8) ease-out, transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
+.row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity calc(var(--motion-glide) * 0.8) ease-out, transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
 .fx-veil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }

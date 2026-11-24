@@ -3,6 +3,7 @@
   import qrcode from "../../phone/qr.js";
   import { encodeOutbox } from "../../phone/frames.js";
   import { sendFx } from "./lib/phonefx";
+  import { ms } from "./lib/motion";
   import { api, type Outbox } from "./lib/api";
 
   // Send to phone: shows the tag and person names and the entries tagged ToPhone as QR codes for
@@ -36,7 +37,7 @@
         i = (i + 1) % frames.length;
       };
       show();
-      if (inline) setTimeout(() => sendFx(box!.entries.map((e) => e.text)), 150);
+      if (inline) setTimeout(() => sendFx(box!.entries.map((e) => e.text)), ms() * 0.75); // once the code is fading in
       if (frames.length > 1) timer = setInterval(show, 300);
     } catch (e) {
       failure = `Could not prepare the codes: ${e instanceof Error ? e.message : String(e)}`;

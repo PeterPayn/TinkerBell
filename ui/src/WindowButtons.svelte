@@ -60,7 +60,7 @@
   {#if spark}
     <button type="button" class="wbtn pin" data-help="capture" class:on={pinned} title={pinText} aria-label="Keep Spark on top" aria-pressed={pinned} onmousedown={(e) => e.preventDefault()} onclick={togglePin}>
       <!-- A pushpin: upright when pinned, tilted when not. -->
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style:transform={pinned ? "none" : "rotate(45deg)"} style:transition="transform var(--fade) ease"><path d="M4 1.5h4M4.8 1.5v3L3.2 6.6h5.6L7.2 4.5v-3M6 6.6v4"/></svg>
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h4M4.8 1.5v3L3.2 6.6h5.6L7.2 4.5v-3M6 6.6v4"/></svg>
     </button>
   {/if}
   <button type="button" class="help-q" class:on={helpMode.on} aria-pressed={helpMode.on} aria-label="Help mode" title="Help mode: click this, then click anything to see its help (Esc ends it)"
