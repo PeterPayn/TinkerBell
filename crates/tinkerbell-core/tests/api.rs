@@ -994,3 +994,39 @@ fn saved_view_commands_round_trip() {
         1
     );
 }
+
+#[test]
+fn snapshot_undo_preserves_schedule_and_rolls_back_bad_restore() {
+    let db = db();
+    let id = db.create_entry("original", "test").unwrap();
+    let tag = db.create_tag("undo tag").unwrap();
+    db.attach_tag(id, tag).unwrap();
+    let schedule = db.set_recurrence(id, crate_rule("monday"), "2026-11-24").unwrap().unwrap();
+    let before = db.get_entry(id).unwrap();
+    let snapshot = json!({
+        "status": before.status, "private": before.private, "inbox": before.inbox,
+        "important": before.important, "follow_up_at": before.follow_up_at,
+        "snooze_until": before.snooze_until, "snooze_never": before.snooze_never,
+        "handed_to": before.handed_to, "timing_at": before.timing_at,
+        "closed_at": before.closed_at, "deleted_at": before.deleted_at,
+        "tags": [tag], "persons": [], "schedule": schedule
+    });
+    db.set_recurrence(id, crate_rule("daily"), "2026-12-03").unwrap();
+    db.detach_tag(id, tag).unwrap();
+    db.update_entry(id, &tinkerbell_core::entry::EntryPatch { text: Some("edited".into()), important: Some(true), ..Default::default() }).unwrap();
+    let mut invalid = snapshot.clone();
+    invalid["schedule"]["next_date"] = json!("invalid");
+    assert!(dispatch(&db, "restore_entry", json!({"id": id, "snapshot": invalid})).is_err());
+    assert!(db.get_entry(id).unwrap().important);
+    assert!(db.tags_of_entry(id).unwrap().is_empty());
+    call(&db, "restore_entry", json!({"id": id, "snapshot": snapshot}));
+    assert_eq!(db.schedule_of_entry(id).unwrap().unwrap(), schedule);
+    assert_eq!(db.get_entry(id).unwrap().text, "edited");
+    assert!(!db.get_entry(id).unwrap().important);
+    assert_eq!(db.tags_of_entry(id).unwrap()[0].id, tag);
+    assert_eq!(db.get_tag(tag).unwrap().use_count, 1);
+}
+
+fn crate_rule(spec: &str) -> Option<tinkerbell_core::recurrence::Rule> {
+    tinkerbell_core::recurrence::Rule::parse(spec, "2026-11-24")
+}

@@ -1,7 +1,7 @@
 //! Detail panel support: one entry with its tags, hand-off, and the deleted list.
 
 use rusqlite::params;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::browse::PRIVATE_PLACEHOLDER;
 use crate::db::{Db, DbError, Result};
@@ -16,6 +16,25 @@ pub struct Detail {
     pub entry: Entry,
     pub tags: Vec<Tag>,
     pub persons: Vec<Person>,
+    pub schedule: Option<crate::recurrence::Schedule>,
+}
+
+/// All entry-panel state except text and description.
+#[derive(Debug, Clone, Deserialize)]
+pub struct EntrySnapshot {
+    pub status: Status,
+    pub private: bool,
+    pub inbox: bool,
+    pub important: bool,
+    pub follow_up_at: Option<i64>,
+    pub snooze_until: Option<i64>,
+    pub snooze_never: bool,
+    pub handed_to: Option<String>,
+    pub timing_at: i64,
+    pub closed_at: Option<i64>,
+    pub deleted_at: Option<i64>,
+    pub tags: Vec<i64>,
+    pub persons: Vec<i64>,
     pub schedule: Option<crate::recurrence::Schedule>,
 }
 
@@ -57,6 +76,80 @@ impl Db {
             persons,
             schedule,
         })
+    }
+
+    /// Restore the complete panel snapshot atomically, including history and usage counts.
+    pub fn restore_entry_snapshot(&self, id: i64, s: &EntrySnapshot) -> Result<()> {
+        self.writable()?;
+        let tx = self.conn.unchecked_transaction()?;
+        let cur = self.get_entry(id)?;
+        if s.status == Status::Dropped {
+            return Err(DbError::BadSchedule);
+        }
+        for &tag in &s.tags {
+            self.get_tag(tag)?;
+        }
+        for &person in &s.persons {
+            self.get_person(person)?;
+        }
+        macro_rules! field {
+            ($name:ident, $old:expr, $new:expr, $value:expr) => {{
+                let old: Option<String> = $old;
+                let new: Option<String> = $new;
+                if old != new {
+                    tx.execute(
+                        concat!("UPDATE entry SET ", stringify!($name), " = ?1 WHERE id = ?2"),
+                        params![$value, id],
+                    )?;
+                    self.log(id, stringify!($name), old.as_deref(), new.as_deref())?;
+                }
+            }};
+        }
+        field!(status, Some(cur.status.as_str().into()), Some(s.status.as_str().into()), s.status.as_str());
+        if cur.status != s.status {
+            tx.execute("UPDATE entry SET celebrated_at = NULL WHERE id = ?1", [id])?;
+        }
+        field!(private, Some(cur.private.to_string()), Some(s.private.to_string()), s.private);
+        field!(inbox, Some(cur.inbox.to_string()), Some(s.inbox.to_string()), s.inbox);
+        field!(important, Some(cur.important.to_string()), Some(s.important.to_string()), s.important);
+        field!(snooze_never, Some(cur.snooze_never.to_string()), Some(s.snooze_never.to_string()), s.snooze_never);
+        field!(handed_to, cur.handed_to.clone(), s.handed_to.clone(), &s.handed_to);
+        field!(follow_up_at, cur.follow_up_at.map(|v| v.to_string()), s.follow_up_at.map(|v| v.to_string()), s.follow_up_at);
+        field!(snooze_until, cur.snooze_until.map(|v| v.to_string()), s.snooze_until.map(|v| v.to_string()), s.snooze_until);
+        field!(closed_at, cur.closed_at.map(|v| v.to_string()), s.closed_at.map(|v| v.to_string()), s.closed_at);
+        field!(deleted_at, cur.deleted_at.map(|v| v.to_string()), s.deleted_at.map(|v| v.to_string()), s.deleted_at);
+        tx.execute("UPDATE entry SET timing_at = ?1 WHERE id = ?2", params![s.timing_at, id])?;
+        self.restore_schedule_snapshot(id, s.schedule.as_ref())?;
+        // Keep soft-deleted tag/person links untouched: detail does not expose them.
+        for tag in self.tags_of_entry(id)? {
+            if !s.tags.contains(&tag.id) {
+                tx.execute("DELETE FROM entry_tag WHERE entry_id = ?1 AND tag_id = ?2", params![id, tag.id])?;
+                tx.execute("UPDATE tag SET use_count = MAX(use_count - 1, 0) WHERE id = ?1", [tag.id])?;
+                self.log(id, "tag", Some(&tag.name), None)?;
+            }
+        }
+        for &tag in &s.tags {
+            if tx.execute("INSERT OR IGNORE INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)", params![id, tag])? > 0 {
+                tx.execute("UPDATE tag SET use_count = use_count + 1 WHERE id = ?1", [tag])?;
+                self.log(id, "tag", None, Some(&self.get_tag(tag)?.name))?;
+            }
+        }
+        for person in self.persons_of_entry(id)? {
+            if !s.persons.contains(&person.id) {
+                tx.execute("DELETE FROM entry_person WHERE entry_id = ?1 AND person_id = ?2", params![id, person.id])?;
+                tx.execute("UPDATE person SET use_count = MAX(use_count - 1, 0) WHERE id = ?1", [person.id])?;
+                self.log(id, "person", Some(&person.name), None)?;
+            }
+        }
+        for &person in &s.persons {
+            if tx.execute("INSERT OR IGNORE INTO entry_person (entry_id, person_id) VALUES (?1, ?2)", params![id, person])? > 0 {
+                tx.execute("UPDATE person SET use_count = use_count + 1 WHERE id = ?1", [person])?;
+                self.log(id, "person", None, Some(&self.get_person(person)?.name))?;
+            }
+        }
+        self.touch(id)?;
+        tx.commit()?;
+        Ok(())
     }
 
     /// Hands the entry to someone: sets "handed to", the optional follow-up
