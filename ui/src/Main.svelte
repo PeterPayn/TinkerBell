@@ -296,6 +296,7 @@
   let checked = $state<Set<number>>(new Set());
   let lastChecked = -1;
   let adding = $state(false);
+  let newEntry: NewEntry | undefined = $state();
   const allChecked = $derived(rows.length > 0 && rows.every((r) => checked.has(r.id)));
   const someChecked = $derived(checked.size > 0 && !allChecked);
   const statusDrop: Partial<Record<List, { status: Status; label: string }>> = {
@@ -639,7 +640,11 @@
     });
   }
 
-  const startNew = () => (adding = true);
+  async function startNew() {
+    adding = true;
+    await tick();
+    newEntry?.focus();
+  }
   /** A new entry was made in the New entry row (NewEntry.svelte): it stays on top and the capture motion plays. */
   async function newSaved(id: number, origin: DOMRect, chips: HTMLElement[]) {
     captureTop.unshift(id);
@@ -1231,7 +1236,7 @@
 
     {#if adding}
       <div class="newrow" transition:slide={{ duration: fadeMs() }}>
-        <NewEntry tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={(m) => (alert = m)}
+        <NewEntry bind:this={newEntry} tagFilters={filters} {personFilters} {tags} {persons} onsaved={newSaved} onerror={(m) => (alert = m)}
           onclose={() => {
             adding = false;
             captureTop = [];

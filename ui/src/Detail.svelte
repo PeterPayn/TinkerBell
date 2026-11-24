@@ -260,7 +260,7 @@
       const rule = s.rule;
       return runUndo("Repeat changed.", async () => api.setRecurrence(id, rule, dayKey(await api.now())));
     }
-    error = `"${word}" is not a date I can read. Try due:fri, every:monday or due:2026-12-24.`;
+    error = `"${word}" is not a day or rule I can read. Try due:fri, due:2026-12-24 or every:monday.`;
     return false;
   }
   const pickTag = (o: TagOption) => (o.word ? setSystem(o.word) : runUndo("Tag added.", () => api.attachTag(id, o.tag!.id)));
