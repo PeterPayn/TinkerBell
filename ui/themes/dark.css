@@ -250,7 +250,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .filters .selact .chip:disabled { opacity: .4; cursor: default; }
 .filters .selact .chip.danger:not(:disabled):hover { color: var(--ivory); background: var(--danger); }
 .newrow { flex: none; margin: 0 -16px 8px; padding-inline: var(--act-gutter) calc(var(--act-gutter) + 10px); } /* same left and right edges as the rows: gutter in, plus the 10px scrollbar the list reserves */
-.newrow input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; }
+.newrow > input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; }
 .drag-ghost { position: fixed; z-index: 90; top: -100px; left: -100px; padding: 6px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, var(--ivory)); font-size: 13px; }
 .f-tree { margin: 0; padding: 0; list-style: none; }
 .f-row { display: flex; align-items: center; border-radius: 8px; }
@@ -701,6 +701,23 @@ label.set-label { cursor: pointer; }
 .pick-pop { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; margin-top: -4px; display: flex; flex-direction: column; gap: 6px; padding: 8px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
 .pick-pop .d-input { font-size: 13px; padding: 5px 8px; }
 .pick-list { max-height: 160px; overflow-y: auto; margin: 0; }
+/* Typed tag and person fields: the suggestions drop down under the field, over the content, never pushing it (RV3).
+   The picked one (Up/Down) gets the accent ring. */
+.sugg { position: relative; display: inline-flex; }
+.sugg-pop { position: absolute; z-index: 41; top: calc(100% + 4px); left: 0; width: 200px; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+.sugg-pop.right { left: auto; right: 0; }
+.sugg-pop .chip.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* New entry: the chip strip under the field. Two lines of fixed height, so a click never moves the list; chips that
+   do not fit are cut at the edge, the "+N" list drops over the rows. */
+.newstrip { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.ns-line { display: flex; align-items: center; gap: 8px; height: 28px; overflow-x: clip; overflow-y: visible; }
+.newstrip .chips { flex-wrap: nowrap; margin: 0; }
+.newstrip .pick-pop { right: auto; width: 280px; }
+.ns-sep { flex: none; width: 1px; height: 16px; background: var(--line); }
+/* The line that refuses a system word as a tag name, in "+ Tag" and in the rename row. */
+.pop-note { margin: 6px 2px 0; font-size: 12px; color: var(--error); }
+.f-editing { position: relative; }
+.f-note-pop { position: absolute; z-index: 41; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 4px 8px; font-size: 12px; color: var(--error); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 
 /* Scrollbars (owner rule, 2026-11-20): skin colours everywhere, and every scrolling pane reserves its
    scrollbar so one that appears moves nothing (ui-ux.md: Layout stays put). */
