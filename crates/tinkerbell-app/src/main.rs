@@ -683,7 +683,37 @@ fn adopt_reopened(state: &AppState, db: &Db) {
     let settings = db.settings().unwrap_or_default();
     db.set_rules(settings.rules());
     sync_local_offset(db);
-    let _ = state;
+    // A stand-in database (failed reopen) shows its text as a standing note; a good one clears it.
+    if let Ok(mut status) = state.status.lock() {
+        match db.stand_in_note() {
+            Some(note) => status.note = Some(note.to_string()),
+            None if status
+                .note
+                .as_deref()
+                .is_some_and(|n| n.starts_with(REOPEN_FAILED)) =>
+            {
+                status.note = None;
+            }
+            None => {}
+        }
+    }
+}
+
+const REOPEN_FAILED: &str = "The database could not be reopened.";
+
+/// Reopen `path` with the first of `tries` (a key, or none for a plain file) that works. When none does, the app
+/// gets a read-only stand-in whose writes fail with a clear text, never a writable in-memory database.
+fn reopen_or_stand_in(path: &std::path::Path, tries: &[Option<&crypt::Key>]) -> Db {
+    for key in tries {
+        if let Ok(db) = Db::open_keyed(path, *key) {
+            return db;
+        }
+    }
+    let note = format!(
+        "{REOPEN_FAILED} Restart TinkerBell; your data is in {}.",
+        path.display()
+    );
+    Db::stand_in(&note).unwrap_or_else(|_| Db::open_in_memory().expect("in-memory database"))
 }
 
 /// Encrypt the database. Returns the recovery key, to be shown once.
@@ -731,11 +761,13 @@ fn protect_database_inner(
         Db::open_in_memory().map_err(|e| e.to_string())?,
     ));
     let result = crypt::enable(&path, mode, password.as_deref());
-    let (reopened, outcome) = match result {
-        Ok((key, recovery)) => (Db::open_keyed(&path, Some(&key)), Ok((key, recovery))),
-        Err(e) => (Db::open(&path), Err(e.to_string())),
+    let (db, outcome) = match result {
+        Ok((key, recovery)) => (
+            reopen_or_stand_in(&path, &[Some(&key)]),
+            Ok((key, recovery)),
+        ),
+        Err(e) => (reopen_or_stand_in(&path, &[None]), Err(e.to_string())),
     };
-    let db = reopened.map_err(|e| e.to_string())?;
     adopt_reopened(&state, &db);
     *guard = db;
     state.generation.fetch_add(1, Ordering::SeqCst);
@@ -831,11 +863,10 @@ fn unprotect_database_inner(
     ));
     let result = crypt::disable(&path, &key).map_err(|e| e.to_string());
     let db = if result.is_ok() {
-        Db::open(&path)
+        reopen_or_stand_in(&path, &[None, Some(&key)])
     } else {
-        Db::open_keyed(&path, Some(&key))
-    }
-    .map_err(|e| e.to_string())?;
+        reopen_or_stand_in(&path, &[Some(&key), None])
+    };
     adopt_reopened(&state, &db);
     *guard = db;
     state.generation.fetch_add(1, Ordering::SeqCst);
@@ -856,10 +887,17 @@ fn remove_plain_backups(state: State<AppState>) -> usize {
 /// Daily backup; the first call of a day makes the file, later calls only
 /// look. A failure goes to the log and never stops the app.
 fn backup_today(state: &AppState) {
+    let Ok(path) = state.db_path.lock().map(|p| p.clone()) else {
+        return;
+    };
     let Ok(db) = state.db.lock() else { return };
     sync_local_offset(&db);
-    let dir = state.dir.join("data").join("backups");
-    if let Err(e) = tinkerbell_core::safety::daily_backup(&db, &dir) {
+    if db.stand_in_note().is_some() {
+        return; // nothing real to back up
+    }
+    let dir = backup_dir_of(state, &db);
+    let keys = db.is_encrypted().then(|| crypt::keys_path(&path));
+    if let Err(e) = tinkerbell_core::safety::daily_backup(&db, &dir, keys.as_deref()) {
         log(&state.dir, &format!("daily backup failed: {e}"));
     }
 }
@@ -980,10 +1018,18 @@ fn set_hotkey(app: AppHandle, state: State<AppState>, hotkey: String) -> Result<
     Ok(status.hotkey.clone())
 }
 
-/// Settings view: date of the newest daily backup, if any.
+/// `data\backups\<database ID>\`: every database has its own backups.
+fn backup_dir_of(state: &AppState, db: &Db) -> std::path::PathBuf {
+    let root = state.dir.join("data").join("backups");
+    let id = db.database_id().ok().flatten();
+    tinkerbell_core::safety::backup_dir(&root, id.as_deref())
+}
+
+/// Settings view: date of the newest daily backup of this database, if any.
 #[tauri::command]
 fn last_backup(state: State<AppState>) -> Option<String> {
-    tinkerbell_core::safety::latest_backup(&state.dir.join("data").join("backups"))
+    let db = state.db.lock().ok()?;
+    tinkerbell_core::safety::latest_backup(&backup_dir_of(&state, &db))
 }
 
 /// Windows 10 2004 (build 19041) is the first with "exclude from capture".

@@ -25,7 +25,7 @@
     try {
       await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
       box = await api.phoneOutbox();
-      const { frames } = await encodeOutbox(box);
+      const { frames } = await encodeOutbox({ ...box, dbId: box.db_id });
       let i = 0;
       const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
       const show = () => {
@@ -52,14 +52,13 @@
   }
 
   async function confirm(remove: boolean) {
-    const ids = entries.map((e) => e.id);
+    const items = entries.map((e) => ({ id: e.id, modified: e.modified }));
     try {
-      const n = await api.phoneConfirm(ids, remove);
-      ondone(
-        remove
-          ? `${plural(n, "entry", "entries")} deleted here. They are in Deleted if you need them back.`
-          : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`,
-      );
+      const { confirmed: n, changed_since: changed } = await api.phoneConfirm(items, remove);
+      const base = remove
+        ? `${plural(n, "entry", "entries")} deleted here. They are in Deleted if you need them back.`
+        : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`;
+      ondone(changed > 0 ? `${base} ${plural(changed, "entry", "entries")} changed here after the code was made: left as it is, send again.` : base);
     } catch (e) {
       ondone(`Could not update the entries: ${e instanceof Error ? e.message : String(e)}`);
     }
