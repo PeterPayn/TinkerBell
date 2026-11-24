@@ -445,6 +445,8 @@ export const api = {
   updateEntry: (id: number, patch: EntryPatch) => call<Entry>("update_entry", { id, patch }),
   setStatus: (id: number, status: Status) => call<Entry>("set_status", { id, status }),
   applyMany: (operations: BatchOperation[]) => call<BatchOperation[]>("apply_many", { operations }),
+  moveTagsMany: (ids: number[], target: number, viewing: number[]) =>
+    call<BatchOperation[]>("move_tags_many", { ids, target, viewing }),
   handOff: (id: number, to: string, followUpAt: number | null) =>
     call<Entry>("hand_off", { id, to, follow_up_at: followUpAt }),
   takeBack: (id: number) => call<Entry>("take_back", { id }),

@@ -169,31 +169,15 @@ export function createMassActions(ctx: Context) {
   async function applyDropTag(ids: number[], tagId: number) {
     const target = ctx.tags.find((t) => t.id === tagId);
     if (!target) return;
-    const viewing = (t: number) => ctx.filters.includes(t);
-    const plan: { id: number; add: number[]; drop: number[] }[] = [];
-    try {
-      for (const id of ids) {
-        const have = (await api.detail(id)).tags.map((t) => t.id);
-        const add = have.includes(tagId) ? [] : [tagId];
-        const drop = have.filter((t) => t !== tagId && viewing(t));
-        if (add.length > 0 || drop.length > 0) plan.push({ id, add, drop });
-      }
-    } catch (e) {
-      ctx.alert = String(e);
-      return;
-    }
-    if (plan.length === 0) return;
     let undo: BatchOperation[];
     try {
-      undo = await api.applyMany(plan.flatMap((p): BatchOperation[] => [
-        ...p.add.map((tag_id): BatchOperation => ({ kind: "attach_tag", id: p.id, tag_id })),
-        ...p.drop.map((tag_id): BatchOperation => ({ kind: "detach_tag", id: p.id, tag_id })),
-      ]));
+      undo = await api.moveTagsMany(ids, tagId, ctx.filters);
     } catch (e) {
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(plan.length)} moved to ${target.name}.`, async () => { await api.applyMany(undo); });
+    if (undo.length === 0) return;
+    moved(`${plural(new Set(undo.map((op) => op.id)).size)} moved to ${target.name}.`, async () => { await api.applyMany(undo); });
   }
 
   async function dropPerson(ids: number[], personId: number) {

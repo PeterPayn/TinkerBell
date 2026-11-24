@@ -33,6 +33,26 @@ impl BatchOperation {
 }
 
 impl Db {
+    /// Move entries onto a tag, removing only the currently viewed tags.
+    /// The planning reads and the transaction run under the shell's database lock.
+    pub fn move_tags_many(&self, ids: &[i64], target: i64, viewing: &[i64]) -> Result<Vec<BatchOperation>> {
+        self.get_tag(target)?;
+        let mut operations = Vec::new();
+        for &id in ids {
+            self.get_entry(id)?;
+            let tags = self.tags_of_entry(id)?;
+            if !tags.iter().any(|t| t.id == target) {
+                operations.push(BatchOperation::AttachTag { id, tag_id: target });
+            }
+            for tag in tags {
+                if tag.id != target && viewing.contains(&tag.id) {
+                    operations.push(BatchOperation::DetachTag { id, tag_id: tag.id });
+                }
+            }
+        }
+        self.apply_many(&operations)
+    }
+
     pub fn apply_many(&self, operations: &[BatchOperation]) -> Result<Vec<BatchOperation>> {
         self.writable()?;
         let now = self.now();
