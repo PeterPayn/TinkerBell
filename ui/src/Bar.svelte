@@ -534,7 +534,7 @@
           else if (smart?.smart === "private") asPrivate = true;
           else if (smart?.smart === "important") asImportant = true;
           else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
-          else if (smart?.smart === "every") repeat = smart.rule ?? null;
+          else if (smart?.smart === "every") repeat = smart.rule ?? repeat;
           else {
             const tag = await api.findOrCreateTag(name);
             if (!ids.includes(tag.id)) ids.push(tag.id);
