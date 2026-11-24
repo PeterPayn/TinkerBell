@@ -200,7 +200,7 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
     match name {
         "status" => Some(json!({
             "hotkey": "Win+Y", "hotkey_ok": true,
-            "hide_spark": false, "hide_main": false, "capture_supported": true, "theme": "dark", "autostart": false, "note": null
+            "hide_spark": false, "hide_main": false, "spark_pinned": true, "capture_supported": true, "theme": "dark", "autostart": false, "note": null
         })),
         "release_focus" | "open_main" | "hand_over" | "minimize_window" | "toggle_maximize"
         | "close_window" | "set_spark_height" => Some(Value::Null),
@@ -217,6 +217,7 @@ fn shell_command(name: &str, args: &Value) -> Option<Value> {
             })
         }
         "database_show_folder" | "add_to_calendar" => Some(Value::Null),
+        "set_spark_pinned" => Some(args.get("pinned").cloned().unwrap_or(json!(true))),
         "set_hide_from_capture" => Some(args.get("hidden").cloned().unwrap_or(json!(false))),
         _ => None,
     }

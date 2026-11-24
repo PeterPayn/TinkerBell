@@ -9,9 +9,10 @@ use crate::db::{Db, DbError, Result};
 use crate::settings::Settings;
 use crate::window_state::WindowState;
 
-const FLAGS: [&str; 5] = [
+const FLAGS: [&str; 6] = [
     "hide_spark",
     "hide_main",
+    "spark_pinned",
     "autostart",
     "welcome_done",
     "phone_private",
@@ -80,6 +81,7 @@ impl Db {
         };
         s.hide_spark = flag("hide_spark", s.hide_spark)?;
         s.hide_main = flag("hide_main", s.hide_main)?;
+        s.spark_pinned = flag("spark_pinned", s.spark_pinned)?;
         s.autostart = flag("autostart", s.autostart)?;
         s.phone_private = flag("phone_private", s.phone_private)?;
         if let Some(h) = self
