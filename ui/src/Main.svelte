@@ -894,7 +894,7 @@
     void [selected, rows, inView, list];
     // Once now, once more when the rows have glided into place.
     tick().then(placePointer);
-    const t = setTimeout(placePointer, ms() + 40);
+    const t = setTimeout(placePointer, ms() * 1.2);
     return () => clearTimeout(t);
   });
 

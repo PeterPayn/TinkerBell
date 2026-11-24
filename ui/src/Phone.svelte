@@ -5,6 +5,7 @@
   import Scan from "./Scan.svelte";
   import SendPhone from "./SendPhone.svelte";
   import { receiveFx } from "./lib/phonefx";
+  import { ms } from "./lib/motion";
   import { PHONE_DROP_TAG, type Received } from "./lib/phoneimport";
   import qrcode from "../../phone/qr.js";
 
@@ -144,7 +145,7 @@
   </div>
 
   {#if mode !== "idle"}
-  <div class="phone-stage" transition:fade={{ duration: 200 }}>
+  <div class="phone-stage" transition:fade={{ duration: ms() }}>
     {#if mode === "scan"}
       <Scan inline onclose={() => mode === "scan" && (mode = "idle")} ondone={scanned} />
     {:else if mode === "send"}
@@ -158,7 +159,7 @@
         </div>
         <p class="d-note">{got.message}.</p>
         <ul class="recv-list" bind:this={list}>
-          {#each got.titles as t, i (i)}<li class="recv-item" style:animation-delay="{i * 120}ms">{t}</li>{/each}
+          {#each got.titles as t, i (i)}<li class="recv-item" style:animation-delay="{i * ms() * 0.6}ms">{t}</li>{/each}
         </ul>
         <div class="confirm-btns">
           <button type="button" class="chip" onclick={() => (mode = "idle")}>Close</button>
