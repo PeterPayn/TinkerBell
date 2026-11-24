@@ -412,6 +412,41 @@ impl Db {
     }
 }
 
+fn status_rank(s: Status) -> u8 {
+    match s {
+        Status::Open => 0,
+        Status::Waiting => 1,
+        Status::Done => 2,
+        Status::Dropped => 3,
+    }
+}
+
+fn sort_rows(rows: &mut [Row], sort: Sort, searching: bool) {
+    // Search results arrive best match first; "created" keeps that order.
+    if searching && sort == Sort::Created {
+        return;
+    }
+    match sort {
+        Sort::Created => rows.sort_by_key(|r| (-r.entry.created_at, -r.entry.id)),
+        Sort::Modified => rows.sort_by_key(|r| (-r.entry.modified_at, -r.entry.id)),
+        Sort::Status => rows.sort_by_key(|r| {
+            (
+                status_rank(r.entry.status),
+                -r.entry.created_at,
+                -r.entry.id,
+            )
+        }),
+        Sort::Tag => rows.sort_by_key(|r| {
+            (
+                r.tags.is_empty(),
+                r.tags.first().map(|t| t.to_lowercase()),
+                -r.entry.created_at,
+                -r.entry.id,
+            )
+        }),
+    }
+}
+
 #[cfg(test)]
 mod load_test {
     use super::*;
@@ -566,40 +601,5 @@ mod load_test {
             folders.len(),
             brief.due.len() + brief.soon.len() + brief.untouched.len()
         );
-    }
-}
-
-fn status_rank(s: Status) -> u8 {
-    match s {
-        Status::Open => 0,
-        Status::Waiting => 1,
-        Status::Done => 2,
-        Status::Dropped => 3,
-    }
-}
-
-fn sort_rows(rows: &mut [Row], sort: Sort, searching: bool) {
-    // Search results arrive best match first; "created" keeps that order.
-    if searching && sort == Sort::Created {
-        return;
-    }
-    match sort {
-        Sort::Created => rows.sort_by_key(|r| (-r.entry.created_at, -r.entry.id)),
-        Sort::Modified => rows.sort_by_key(|r| (-r.entry.modified_at, -r.entry.id)),
-        Sort::Status => rows.sort_by_key(|r| {
-            (
-                status_rank(r.entry.status),
-                -r.entry.created_at,
-                -r.entry.id,
-            )
-        }),
-        Sort::Tag => rows.sort_by_key(|r| {
-            (
-                r.tags.is_empty(),
-                r.tags.first().map(|t| t.to_lowercase()),
-                -r.entry.created_at,
-                -r.entry.id,
-            )
-        }),
     }
 }
