@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
   import { ms } from "./lib/motion";
   import Detail from "./Detail.svelte";
   import { reveals } from "./lib/reveal.svelte";
@@ -58,6 +58,8 @@
   let showEndOfDay = $derived(vm.showEndOfDay);
   let undo = $derived(vm.undo);
   let notice = $derived(vm.notice);
+  let screen = $derived(vm.screen);
+  let version = $derived(vm.version);
   const { onKey, loadNudge, view, openBrief, dropStatus, dropDelete, applyView, refresh, offerUndo, addTag, addFolder, toggleFolderFilter, toggleFilter, dropTag, addPerson, togglePersonFilter, dropPerson, imported, dismissNudge, say, showFromPhone, panelDelete, panelDone, reviewNext, show, saveNote, undoDelete, lists, statusDrop } = vm;
 </script>
 
@@ -109,25 +111,39 @@
     </Section>
   </nav>
 
-  {#if showHelp}
-    <Help topic={helpTopic} onclear={() => (vm.helpTopic = "")} />
-  {:else if showSettings}
-    <Settings onimported={imported} />
-  {:else if showAbout}
-    <About {nudge} ondismiss={dismissNudge} />
-  {:else if showPhone}
-    <Phone onchange={refresh} say={say} onshow={showFromPhone} />
-  {:else}
-    <EntryList {vm} />
-  {/if}
+  <div class="screen-stack">
+    {#key screen}
+      <div class="screen-layer" transition:fade={{ duration: ms() }}>
+        {#if showHelp}
+          <Help topic={helpTopic} onclear={() => (vm.helpTopic = "")} />
+        {:else if showSettings}
+          <Settings onimported={imported} />
+        {:else if showAbout}
+          <About {nudge} ondismiss={dismissNudge} />
+        {:else if showPhone}
+          <Phone onchange={refresh} say={say} onshow={showFromPhone} />
+        {:else}
+          <EntryList {vm} />
+        {/if}
+      </div>
+    {/key}
+  </div>
 
   {#if selected !== null || !inView}
     <Splitter panel={vm.panel} />
   {/if}
-  {#if selected !== null}
-    <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondelete={panelDelete} ondone={panelDone} onundo={offerUndo} onclose={() => (vm.selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
-  {:else if !inView}
-    <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} />
+  {#if selected !== null || !inView}
+    <div class="panel-stack">
+      {#if selected !== null}
+        <div class="panel-layer" in:fly={{ x: 16, duration: ms() }} out:fade={{ duration: ms() }}>
+          <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondelete={panelDelete} ondone={panelDone} onundo={offerUndo} onclose={() => (vm.selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
+        </div>
+      {:else}
+        <div class="panel-layer" transition:fade={{ duration: ms() }}>
+          <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} {version} />
+        </div>
+      {/if}
+    </div>
   {/if}
   <PanelPointer panel={vm.panel} />
 </div>
@@ -150,12 +166,13 @@
 {/if}
 
 {#if undo !== null}
-  <div class="toast" transition:fly={{ y: 12, duration: ms() }} role="status">
-    <span>{undo.label}</span>
+  <div class="toast undo-toast" transition:fly={{ y: 12, duration: ms() }} role="status">
+    {#key undo.label}<span transition:fade={{ duration: ms() }}>{undo.label}</span>{/key}
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>
 {/if}
 
 {#if notice !== ""}
-  <div class="toast notice" transition:fly={{ y: 12, duration: ms() }} role="status" style:bottom={undo !== null ? "62px" : undefined}>{notice}</div>
+  <div class="toast notice" class:raised={undo !== null} transition:fly={{ y: 12, duration: ms() }} role="status">{notice}</div>
 {/if}
+
