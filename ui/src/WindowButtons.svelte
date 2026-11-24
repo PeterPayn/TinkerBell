@@ -14,7 +14,10 @@
   let supported = $state(true);
   let note = $state("");
   let noteTimer: ReturnType<typeof setTimeout>;
+  // Pin (Spark only): Spark stays on top of other windows, or acts like a normal window.
+  let pinned = $state(true);
   api.status().then((s) => {
+    pinned = s.spark_pinned;
     hidden = spark ? s.hide_spark : s.hide_main;
     supported = s.capture_supported;
   });
@@ -32,6 +35,14 @@
     }
     if (note) noteTimer = setTimeout(() => (note = ""), 5000);
   }
+  async function togglePin() {
+    try {
+      pinned = await api.setSparkPinned(!pinned);
+    } catch {
+      // The pin keeps its old state.
+    }
+  }
+  const pinText = $derived(pinned ? "Pinned: Spark stays on top. Click to unpin" : "Not pinned: other windows can cover Spark. Click to pin on top");
   const eyeText = $derived(hidden ? "Hidden from capture. Click to show again" : "Visible to capture. Click to hide from screenshots and screen sharing");
   const handOverText = $derived(spark ? "Call TinkerBell" : "Hand over to Spark");
   const minimizeText = $derived(spark ? `Hide Spark (${hotkey} brings it back)` : "Minimize");
@@ -46,6 +57,12 @@
       <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
     {/if}
   </button>
+  {#if spark}
+    <button type="button" class="wbtn pin" data-help="capture" class:on={pinned} title={pinText} aria-label="Keep Spark on top" aria-pressed={pinned} onmousedown={(e) => e.preventDefault()} onclick={togglePin}>
+      <!-- A pushpin: upright when pinned, tilted when not. -->
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style:transform={pinned ? "none" : "rotate(45deg)"} style:transition="transform var(--fade) ease"><path d="M4 1.5h4M4.8 1.5v3L3.2 6.6h5.6L7.2 4.5v-3M6 6.6v4"/></svg>
+    </button>
+  {/if}
   <button type="button" class="help-q" class:on={helpMode.on} aria-pressed={helpMode.on} aria-label="Help mode" title="Help mode: click this, then click anything to see its help (Esc ends it)"
     onmousedown={(e) => e.preventDefault()} onclick={() => setHelp(!helpMode.on)}>?</button>
   <button type="button" class="wbtn handover" data-help="capture" title={handOverText} aria-label={handOverText} onmousedown={(e) => e.preventDefault()} onclick={() => api.handOver(kind)}>

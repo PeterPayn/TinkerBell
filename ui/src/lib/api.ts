@@ -190,6 +190,7 @@ export interface ShellStatus {
   hotkey_ok: boolean;
   hide_spark: boolean;
   hide_main: boolean;
+  spark_pinned: boolean;
   capture_supported: boolean;
   theme: "dark" | "light" | "system";
   autostart: boolean;
@@ -293,7 +294,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
+const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -341,7 +342,7 @@ export const api = {
   sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),
   /** Spark's full tag or person list lives in its own small window; these four drive it. */
   listShow: (kind: ListKind, items: ListItem[], left?: number) => call<null>("list_show", { kind, items, left: left ?? null }),
-  listPlace: (height: number) => call<null>("list_place", { height }),
+  listPlace: (height: number, fullWidth = false) => call<null>("list_place", { height, full_width: fullWidth }),
   listPick: (kind: ListKind, id: number) => call<null>("list_pick", { kind, id }),
   listClose: () => call<null>("list_close"),
   listKeepOpen: () => call<boolean>("list_keep_open"),
@@ -351,6 +352,7 @@ export const api = {
   importFile: (name: string, content: string) =>
     call<ImportReport>("import_file", { name, content, offset_secs: -new Date().getTimezoneOffset() * 60 }),
   /** Writes the CSV export next to the exe. Returns the file path. */
+  setSparkPinned: (pinned: boolean) => call<boolean>("set_spark_pinned", { pinned }),
   setHideFromCapture: (which: "spark" | "main", hidden: boolean) => call<boolean>("set_hide_from_capture", { which, hidden }),
   settingsView: () => call<SettingsView>("settings_view"),
   setSetting: (key: keyof SettingValues, value: string) => call<SettingsView>("set_setting", { key, value }),
@@ -489,7 +491,8 @@ export const api = {
 export type ProtectMode = "password" | "windows";
 export type ProtectionInfo = { protection: "off" | ProtectMode; windows_ok: boolean };
 
-export type ListKind = "tags" | "persons" | "extras";
+/** "brief": the morning brief above Spark. "close": the popup plays its exit and hides itself. */
+export type ListKind = "tags" | "persons" | "extras" | "brief" | "close";
 export type ListItem = { id: number; name: string; color: string | null; on: boolean };
 
 function listen<T>(name: string, cb: (payload: T) => void): () => void {

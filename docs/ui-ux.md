@@ -2,12 +2,17 @@
 
 Binding for every agent and every UI change, current and future. All are Gunther's rules (owner rule, 2026-11-19). Colours and looks live in `ui/themes/*.css`.
 
+## Spark pin
+
+- (owner rule, 2026-11-24) Spark's top-right buttons start with a pin needle. Pinned (default): Spark stays on top of other windows. Unpinned: it is a normal window that other windows can cover. The needle tilts when unpinned. Saved in the database (`spark_pinned`); the list and brief popups follow it.
+
 ## Layout stays put
 
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
 - A list of "all of them" (all tags, all people) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20).
+- (owner rule, 2026-11-24) The morning brief prompt is the same kind of popup: it slides out of Spark's top edge, as wide as Spark, and slides back in when answered (also when it is answered in TinkerBell). Spark itself never changes size for it. With reduced motion it appears and goes at once.
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
 
 ## Transitions are always smooth (owner rule, 2026-11-19)
@@ -37,7 +42,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - (owner rule, 2026-11-19) The field has clear space above it (6 px) so its highlight is fully seen. Spark loads its tag chips at start and retries until the database answers.
 - (owner rule, 2026-11-19) A finished word (space after it) takes the casing of the tag, smart tag (always lower case) or person it names, also for `-Name`. New names stay as typed.
 - (owner rule, 2026-11-20) Spark remembers only the size the user dragged. Automatic height changes (a card, a popover, folded chips) are never saved, and the window has no empty chin: it is as tall as its content unless the user pulled it taller.
-- (owner rule, 2026-11-23) First start (no saved size): Spark is one line tall and as wide as about 4 tags and 3 people need (measured once). A restart keeps the user's last size, multi-line, very large or very small. Only a height the user chose makes the input multi-line; after an automatic growth (the brief card) Spark returns to its height before. People keep at least 3 slots; tags fold into "+N" first.
+- (owner rule, 2026-11-23) First start (no saved size): Spark is one line tall and as wide as about 4 tags and 3 people need (measured once). A restart keeps the user's last size, multi-line, very large or very small. Only a height the user chose makes the input multi-line; Spark does not grow for anything automatic (the brief is a popup above it). People keep at least 3 slots; tags fold into "+N" first.
 - (owner rule, 2026-11-20) Pull Spark taller and the input becomes a multi-line field that fills the space; with less room than two lines it is a single-line input again (the lines are joined with spaces). Enter saves, Shift+Enter adds a line. The first line is the title, the rest the description, drawn greyer (no italics: the field underneath is not italic, so its caret would drift from the drawn text). Tags and people typed in the description count for the whole entry.
 - Groups on the line (smart chips, due date, tags, people) are visibly separated. The due date is separated from the people.
 - (owner rule, 2026-11-23) The empty line always shows the same hint with key caps: "Type a thought, remember on [Enter], [Esc] returns to the previous program". It fades out with the first letter.

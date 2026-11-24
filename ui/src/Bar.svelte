@@ -8,7 +8,6 @@
   import { api, onListPick, type Detail, type Entry, type Person, type Rule, type Tag } from "./lib/api";
   import { composeText, minusNames, personHint, plusNames, quoteName, TRAILING } from "./lib/persons";
   import { listenForDrops } from "./lib/drop";
-  import BriefPrompt from "./BriefPrompt.svelte";
   import WindowButtons from "./WindowButtons.svelte";
   import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "../../phone/snooze.js";
   import { repeatLabel } from "./lib/repeat";
@@ -109,8 +108,7 @@
   let sel = $state(0);
   let lookup = 0;
 
-  // Due counter (a label only) and the cards that replace the line: the morning brief prompt
-  // and the all-tags list. Rechecked every minute and whenever Spark gets focus.
+  // Due counter (a label only) and the morning brief prompt (a popup above Spark). Rechecked every minute and whenever Spark gets focus.
   let dueCount = $state(0);
   let asking = $state(false);
 
@@ -122,6 +120,7 @@
       dueCount = await api.reviewCount();
       const due = await api.briefDue(dayKey(now), hourOf(now));
       if (asking && !due) asking = false; // the brief was done in TinkerBell (or answered elsewhere)
+      if (asking) api.listShow("brief", []).catch(() => {}); // Spark came back from the tray: the brief is still waiting
       if (!asking && due) {
         // An empty brief is not worth asking about. It is checked again every minute,
         // so it still shows up once something becomes due.
@@ -137,11 +136,18 @@
   refreshDue();
   setInterval(refreshDue, 60_000);
 
-  function closeCard() {
-    asking = false;
-    refreshDue();
-    input?.focus();
-  }
+  // The morning brief is the popup window above Spark (it never changes Spark's size). It slides
+  // out when `asking` turns on and slides back in when it turns off, whoever answered.
+  let briefUp = false;
+  $effect(() => {
+    if (asking) {
+      briefUp = true;
+      api.listShow("brief", []).catch(() => {});
+    } else if (briefUp) {
+      briefUp = false;
+      api.listShow("close", []).catch(() => {});
+    }
+  });
 
   // At startup the database may not be ready yet; a failed read is retried until it works,
   // so the tags are there when Spark first shows instead of after the first click.
@@ -224,7 +230,12 @@
   // A click in the list window switches that tag or person; the list then shows the new state.
   onMount(() =>
     onListPick((p) => {
-      if (p.kind === "extras") {
+      if (p.kind === "brief") {
+        // Answered in the popup, which already slid away.
+        asking = false;
+        refreshDue();
+        input?.focus();
+      } else if (p.kind === "extras") {
         if (p.id === 1) toggleInbox();
         else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
       } else if (p.kind === "tags") {
@@ -717,7 +728,6 @@
   const MIN_H = 56;
   let width = $state(window.innerWidth);
   const MAX_H = 220;
-  let card = $derived(asking);
   let grid: HTMLDivElement;
   let chipsEl: HTMLDivElement | undefined = $state();
   let shown = $state(Infinity); // unselected tag chips shown before "+N"
@@ -747,7 +757,7 @@
   const SECOND_LINE = 28;
   let winH = $state(window.innerHeight);
   let singleH = $state(MIN_H);
-  let multi = $derived(!card && userH > 0 && Math.min(userH, winH) - singleH >= SECOND_LINE);
+  let multi = $derived(userH > 0 && Math.min(userH, winH) - singleH >= SECOND_LINE);
   const natural = () => (multi ? singleH : Math.min(MAX_H, Math.max(MIN_H, grid ? grid.offsetHeight : 0)));
   function measureSingle() {
     if (!multi && grid) singleH = Math.min(MAX_H, Math.max(MIN_H, grid.offsetHeight));
@@ -855,7 +865,6 @@
     });
   });
   $effect(() => {
-    void [card];
     tick().then(() => fit(true));
   });
 </script>
@@ -877,18 +886,11 @@
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
 <svelte:window onfocus={() => { refreshChips(); refreshDue(); input?.focus(); }} onresize={() => { width = window.innerWidth; winH = window.innerHeight; measureSingle(); noteUserSize(); fit(false); }} onmousedown={(e) => { if (popup && !(e.target as HTMLElement).closest(".chip.more, .chip.plus")) closePopup(); }} onblur={onWindowBlur} />
 
-<div class="spark-root" class:card class:multi>
+<div class="spark-root" class:multi>
 <div class="grid" bind:this={grid}>
 <div class="grip" data-help="capture" data-tauri-drag-region></div>
 <!-- Mouse down on a window button must not take focus from the line. The eye button (N5) gets its spot here. -->
 <WindowButtons kind="spark" {hotkey} />
-{#if card}
-  <div class="card-area">
-    {#if asking}
-      <BriefPrompt onclose={closeCard} />
-    {/if}
-  </div>
-{:else}
   <div class="line-wrap" data-help="capture">
     <div class="line-mirror" class:multi aria-hidden="true" bind:this={mirror}>{#each drawn as seg}{#if seg.kind}<span class="tok {seg.kind}" class:desc={seg.desc} class:fresh={seg.fresh} style:--tok-color={seg.color}>{seg.text}</span>{:else if seg.desc}<span class="desc">{seg.text}</span>{:else}{seg.text}{/if}{/each}</div>
     <!-- svelte-ignore a11y_autofocus -->
@@ -979,6 +981,5 @@
     </div>
   </div>
   <p id="info" class="hint" data-help="capture">{info}</p>
-{/if}
 </div>
 </div>
