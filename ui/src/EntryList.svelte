@@ -38,7 +38,7 @@
   let colorOf = $derived(vm.colorOf);
   let personColor = $derived(vm.personColor);
   // The controller is created once by Main and remains stable across screens.
-  const { startNew, pickSort, dropRestore, ticked, dropStatus, dropDelete, checkAll, listLabel, toggleFilter, toggleFolderFilter, togglePersonFilter, refresh, newSaved, load, emptyLine, dragStart, rowClick, rowAct, dueOf, fadeMs, sorts } = vm;
+  let { startNew, pickSort, dropRestore, ticked, dropStatus, dropDelete, checkAll, listLabel, toggleFilter, toggleFolderFilter, togglePersonFilter, refresh, newSaved, load, emptyLine, dragStart, rowClick, rowAct, dueOf, fadeMs, sorts } = $derived(vm);
 </script>
 
   <section class="content list-view">
