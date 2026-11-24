@@ -106,12 +106,14 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RV1 | Review: motion foundation | Implemented | Claude claude/rv1-motion-foundation | Plan in `docs/issues.md` (RV1). Branch `claude/rv1-motion-foundation`, PR open. |
 | RV2 | Review: entry panel correctness | Implemented | Claude claude/rv2-entry-panel-correctness | Plan in `docs/issues.md` (RV2). Branch `claude/rv2-entry-panel-correctness`, PR open. |
 | RV3 | Review: tag picking, panel dropdown, New entry chips, system words | Implemented | Claude claude/rv3-tag-picking | Plan in `docs/issues.md` (RV3). Branch `claude/rv3-tag-picking`, PR open. |
+| RV2b | Review: stale writes, Undo in one call, reveal race | Planned | | Plan in `docs/issues.md` (RV2b). |
+| RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8), now with #56–#58. Before RV10 and RF3. |
+| RV10 | Review: data safety (database ID, backups per database, keys copy, failed protection, atomic phone import, transfer ID) | Planned | | Plan in `docs/issues.md` (RV10). After RV8. |
 | RF1 | Refactor: split Main.svelte | Planned | | Plan in `docs/issues.md` (RF1). Solo, no behaviour change. After RV2, RV3. |
 | RV4 | Review: list view motion | Planned | | Plan in `docs/issues.md` (RV4). After RF1; bring in `claude/brief-smart-list` first. |
 | RV5 | Review: Spark | Implemented | Claude claude/rv5-spark | Plan in `docs/issues.md` (RV5). |
 | RV6 | Review: dialogs, settings, small PC pieces | Planned | | Plan in `docs/issues.md` (RV6). |
 | RV7 | Review: data model cleanup (Drop, reserved system words, seeds, fixtures) | Implemented | Claude claude/rv7-data-model-cleanup | Plan in `docs/issues.md` (RV7). Migration: next free number. |
-| RV8 | Review: core calls and speed | Planned | | Plan in `docs/issues.md` (RV8). Before RF3. |
 | RV9 | Review: Pocket back button and footer | Implemented | Claude claude/rv9-pocket-back-footer | Plan in `docs/issues.md` (RV9). |
 | RF2 | Refactor: split Bar.svelte | Planned | | Plan in `docs/issues.md` (RF2). Solo. After RV5. |
 | RF3 | Refactor: typed API bindings and error codes | Planned | | Plan in `docs/issues.md` (RF3). Solo. After RV8. |
