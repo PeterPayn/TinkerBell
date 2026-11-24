@@ -1215,8 +1215,16 @@ fn list_place(app: AppHandle, height: f64, full_width: Option<bool>) {
         (LIST_WIDTH * scale).round() as i32
     };
     let h = (height.clamp(40.0, LIST_MAX_HEIGHT) * scale).round() as i32;
-    let gap = if full { 0 } else { (LIST_GAP * scale).round() as i32 };
-    let left = if full { 0.0 } else { LIST_LEFT.lock().map(|l| *l).unwrap_or(0.0) };
+    let gap = if full {
+        0
+    } else {
+        (LIST_GAP * scale).round() as i32
+    };
+    let left = if full {
+        0.0
+    } else {
+        LIST_LEFT.lock().map(|l| *l).unwrap_or(0.0)
+    };
     let mut x = pos.x + (left * scale).round() as i32;
     let mut y = pos.y - h - gap;
     if let Ok(Some(monitor)) = spark.current_monitor() {
