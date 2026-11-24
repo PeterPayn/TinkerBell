@@ -57,6 +57,13 @@ The exe finds its own folder at start and creates missing folders.
 - `ui/src/lib/undo.svelte.ts`: 50-action Undo history, eight-second toast and Ctrl+Z handling.
 - `ui/src/Splitter.svelte`, `ui/src/PanelPointer.svelte`, `ui/src/lib/panelLayout.svelte.ts`: panel width, persistence, keyboard/pointer resizing and selected-row pointer geometry.
 
+### Spark UI map
+
+- `ui/src/Bar.svelte`: Spark shell, window events and the two view components.
+- `ui/src/lib/sparkDraft.svelte.ts`: per-window reactive draft, sticky choices, typed words, entry walk, save and help state. `lib/spark.ts` shares capture-line parsing and token resolution with `NewEntry.svelte`.
+- `ui/src/lib/sparkSize.svelte.ts`: reactive height, user drag and chip folding; the `.svelte.ts` suffix lets Svelte compile its state and derived values.
+- `ui/src/SparkLine.svelte`, `ui/src/SparkChips.svelte`: field, mirror, ghost, suggestion and chip markup.
+
 ## 4. Process model
 
 - Resident app: starts once (optionally at login), lives in the tray, both windows preloaded and hidden, so the hotkey shows them instantly. Close closes only that window; the app ends when both are closed (tray Quit ends it at once). A plain start opens only Spark; TinkerBell (built hidden) opens on request. Four windows: `bar` (Spark), `list` (popup), `main` (TinkerBell), `welcome`.
