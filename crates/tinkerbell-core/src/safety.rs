@@ -32,10 +32,20 @@ fn is_daily(name: &str) -> bool {
     name.len() == 24 && name.starts_with("tinkerbell-") && name.ends_with(".db")
 }
 
+/// Backup folder of one database: `<backups>/<db_id>/`. Without an ID (read-only file) the shared folder is used.
+pub fn backup_dir(root: &Path, db_id: Option<&str>) -> PathBuf {
+    match db_id {
+        Some(id) => root.join(id),
+        None => root.to_path_buf(),
+    }
+}
+
 /// Write `tinkerbell-YYYY-MM-DD.db` (local day, see `Db::set_local_offset`) into `dir` unless today's exists, then
 /// delete all but the newest `KEEP_BACKUPS`. Returns the new file, if any.
 /// `pre-upgrade-*` copies are never touched.
-pub fn daily_backup(db: &Db, dir: &Path) -> Result<Option<PathBuf>> {
+/// `keys` is the keys file of an encrypted database: it is copied next to the new backup as `tinkerbell-DATE.keys`,
+/// because the backup opens only with the keys of that day. Keys copies are pruned together with their backup.
+pub fn daily_backup(db: &Db, dir: &Path, keys: Option<&Path>) -> Result<Option<PathBuf>> {
     std::fs::create_dir_all(dir)?;
     let target = dir.join(format!(
         "tinkerbell-{}.db",
@@ -45,6 +55,9 @@ pub fn daily_backup(db: &Db, dir: &Path) -> Result<Option<PathBuf>> {
         None
     } else {
         db.backup_to(&target)?;
+        if let Some(k) = keys.filter(|k| k.exists()) {
+            std::fs::copy(k, target.with_extension("keys"))?;
+        }
         Some(target)
     };
     prune(dir, KEEP_BACKUPS)?;
@@ -69,6 +82,7 @@ fn prune(dir: &Path, keep: usize) -> Result<()> {
     names.sort(); // ISO dates sort oldest first
     let extra = names.len().saturating_sub(keep);
     for name in names.into_iter().take(extra) {
+        let _ = std::fs::remove_file(dir.join(&name).with_extension("keys"));
         std::fs::remove_file(dir.join(name))?;
     }
     Ok(())
@@ -140,8 +154,8 @@ mod tests {
         }
         std::fs::write(backups.join("pre-upgrade-v1.db"), "x").unwrap();
         db.set_clock(|| 1_763_424_000);
-        assert!(daily_backup(&db, &backups).unwrap().is_some());
-        assert!(daily_backup(&db, &backups).unwrap().is_none());
+        assert!(daily_backup(&db, &backups, None).unwrap().is_some());
+        assert!(daily_backup(&db, &backups, None).unwrap().is_none());
         let n = std::fs::read_dir(&backups).unwrap().count();
         assert_eq!(n, KEEP_BACKUPS + 1); // 14 daily + the pre-upgrade copy
         assert!(backups.join("tinkerbell-2025-11-18.db").exists());
@@ -161,5 +175,68 @@ mod tests {
         assert!(dir.path().join("tinkerbell.log.old").exists());
         let text = std::fs::read_to_string(dir.path().join(LOG_NAME)).unwrap();
         assert!(text.contains("after") && text.len() < 100);
+    }
+
+    #[test]
+    fn two_databases_on_one_day_each_get_their_own_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("backups");
+        let mut a = Db::open(&dir.path().join("a.db")).unwrap();
+        let mut b = Db::open(&dir.path().join("b.db")).unwrap();
+        a.set_clock(|| 1_763_424_000);
+        b.set_clock(|| 1_763_424_000);
+        let da = backup_dir(&root, a.database_id().unwrap().as_deref());
+        let db_ = backup_dir(&root, b.database_id().unwrap().as_deref());
+        assert_ne!(da, db_);
+        assert!(daily_backup(&a, &da, None).unwrap().is_some());
+        assert!(daily_backup(&b, &db_, None).unwrap().is_some());
+        assert_eq!(latest_backup(&da).as_deref(), Some("2025-11-18"));
+        assert_eq!(latest_backup(&db_).as_deref(), Some("2025-11-18"));
+    }
+
+    #[test]
+    fn encrypted_backup_opens_with_its_keys_copy_after_protection_off_and_on() {
+        use crate::crypt::{self, Credential, Mode};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.db");
+        Db::open(&path).unwrap().meta_set("probe", "hello").unwrap();
+        let (key, recovery) = crypt::enable(&path, Mode::Password, Some("correct horse")).unwrap();
+        let mut db = Db::open_keyed(&path, Some(&key)).unwrap();
+        db.set_clock(|| 1_763_424_000);
+        let backups = dir.path().join("backups");
+        let made = daily_backup(&db, &backups, Some(&crypt::keys_path(&path)))
+            .unwrap()
+            .unwrap();
+        assert!(made.with_extension("keys").exists());
+        drop(db);
+        // Protection off and on again: the live database gets a new data key.
+        crypt::disable(&path, &key).unwrap();
+        crypt::enable(&path, Mode::Password, Some("another horse")).unwrap();
+        // The backup still opens with the password and the recovery key of its day.
+        for cred in [
+            Credential::Password("correct horse"),
+            Credential::Recovery(&recovery),
+        ] {
+            let k = crypt::unlock(&made, cred).unwrap();
+            let copy = Db::open_keyed(&made, Some(&k)).unwrap();
+            assert_eq!(copy.meta_get("probe").unwrap().as_deref(), Some("hello"));
+        }
+    }
+
+    #[test]
+    fn pruning_removes_the_keys_copy_with_its_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        for d in 1..=3 {
+            for ext in ["db", "keys"] {
+                std::fs::write(
+                    dir.path().join(format!("tinkerbell-2020-01-{d:02}.{ext}")),
+                    "x",
+                )
+                .unwrap();
+            }
+        }
+        prune(dir.path(), 2).unwrap();
+        assert!(!dir.path().join("tinkerbell-2020-01-01.keys").exists());
+        assert!(dir.path().join("tinkerbell-2020-01-03.keys").exists());
     }
 }

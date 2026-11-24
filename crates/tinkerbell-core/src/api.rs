@@ -302,8 +302,16 @@ struct PhoneApply {
 
 #[derive(Deserialize)]
 struct PhoneConfirm {
-    ids: Vec<i64>,
+    items: Vec<ConfirmItem>,
     delete: bool,
+}
+
+#[derive(Deserialize)]
+struct ConfirmItem {
+    id: i64,
+    /// The `modified_at` the code carried; a newer one means the entry changed since.
+    #[serde(default)]
+    modified: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -498,10 +506,19 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             }
             out(db.get_entry(id)?)
         }
+        "import_phone_line" => {
+            let a: crate::phone::PhoneLineImport = args(name, value)?;
+            let id = db.import_phone_line(&a)?;
+            out(db.get_entry(id)?)
+        }
+        "database_id" => out(db.database_id()?),
         "phone_outbox" => out(db.phone_outbox()?),
         "phone_confirm" => {
             let a = args::<PhoneConfirm>(name, value)?;
-            out(db.phone_confirm(&a.ids, a.delete)?)
+            let items: Vec<(i64, Option<i64>)> =
+                a.items.iter().map(|i| (i.id, i.modified)).collect();
+            let (confirmed, changed_since) = db.phone_confirm(&items, a.delete)?;
+            out(serde_json::json!({ "confirmed": confirmed, "changed_since": changed_since }))
         }
         "phone_sync" => {
             let a: PhoneSyncArgs = args(name, value)?;

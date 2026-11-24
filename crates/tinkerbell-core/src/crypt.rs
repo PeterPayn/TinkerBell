@@ -261,6 +261,11 @@ pub fn remove_plain_backups(dir: &Path) -> usize {
     let mut n = 0;
     for entry in rd.flatten() {
         let p = entry.path();
+        if p.is_dir() {
+            // One folder per database (`backups/<db_id>/`).
+            n += remove_plain_backups(&p);
+            continue;
+        }
         let is_db = p.extension().is_some_and(|e| e == "db");
         if is_db && !is_encrypted(&p) && has_plain_header(&p) && std::fs::remove_file(&p).is_ok() {
             n += 1;

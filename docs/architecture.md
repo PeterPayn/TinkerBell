@@ -26,7 +26,7 @@ TinkerBell\
   tinkerbell.toml (old settings, read once; unused after)
   data\tinkerbell.db
   data\tinkerbell.log (1 MB, then tinkerbell.log.old)
-  data\backups\tinkerbell-YYYY-MM-DD.db
+  data\backups\<database ID>\tinkerbell-YYYY-MM-DD.db (+ .keys copy when protected)
   data\backups\pre-upgrade-vN.db
   data\webview\
   export\ (CSV export)
@@ -133,10 +133,18 @@ Any old version must upgrade to any newer one in one step (v8 straight to v12), 
 Core module `crypt.rs`. Key wrapping: a random 32-byte data key encrypts the database (SQLCipher raw key). `tinkerbell.keys` (JSON, next to the database) holds that key wrapped with XChaCha20-Poly1305: once under the password (Argon2id) or Windows login (DPAPI, `CryptProtectData`), and always once under the recovery key (24 letters, 120 bits). Changing the password rewrites only the keys file.
 
 - A file counts as encrypted when its first 16 bytes are not the plain SQLite header. `Db::open` on such a file returns `Locked`; `Db::open_keyed` opens it. `Db` keeps its key so `backup_to` writes encrypted copies.
-- `enable` and `disable` export through `sqlcipher_export` to a side file, check table counts, write the keys file, then rename over the database. The Db must be closed first (the app swaps in an empty stand-in while it runs).
+- `enable` and `disable` export through `sqlcipher_export` to a side file, check table counts, write the keys file, then rename over the database. The Db must be closed first. While it is, the app holds a stand-in. If the reopen fails, the app tries the file plain and with the old key; if nothing opens, the stand-in stays and is read-only (`Db::stand_in`: reads work, every write fails with "The database could not be reopened. Restart TinkerBell; your data is in <file>."), and the same line shows as the standing status note.
 - Start: Windows mode unlocks by itself. Otherwise `setup` parks the start in `Pending`, opens only the `unlock` window (no hotkey, tray or main windows) and `unlock_start` finishes the start after a correct password or recovery key. A wrong try waits 1 s; there is no lockout.
-- The keys file is not secret on its own. Lose it and the password and recovery key no longer help, so backups of the database should be kept with it.
+- The keys file is not secret on its own. Lose it and the password and recovery key no longer help. Each daily backup of a protected database therefore gets a copy of the keys file as `tinkerbell-DATE.keys` (pruned together). Restore: `docs/recipes/restore-backup.md`. Turning protection off and on makes a new data key; older backups keep opening with their own keys copy.
 - Windows login mode uses DPAPI (Windows only, not run in this workspace). Daily backups of a protected database are encrypted.
+
+## 6d. Database ID, backups and phone transfers
+
+- **Database ID.** Each database gets a random ID (UUID v4, `meta` key `db_id`) on first open. `Db::database_id()`. A copied file shares it (same database). A read-only (newer) file gets none.
+- **Backups per database.** Daily backups go to `data\backups\<db_id>\`, so a second database opened the same day gets its own backup. Old flat files in `data\backups\` stay where they are; nothing prunes them any more. `remove_plain_backups` also looks inside the per-database folders.
+- **Phone line import is one step.** `Db::import_phone_line` writes the entry, tags, people, repeat, status, note and the `phone_import` mapping in one transaction. A failure writes nothing, so a retry imports the line cleanly.
+- **Transfers carry the database ID.** Laptop task IDs are plain numbers, so Send to phone adds a row `B TAB db_id`; the phone keeps it with its laptop tasks and sends it back in the same row. On scan, the laptop-task rows apply only when the ID matches. On a mismatch the phone's new lines still import and the result says "these phone tasks came from another database". No ID on either side (older phone, read-only file): as before. Decoders skip unknown row kinds, so the heads stay `L3` and `v6`.
+- **Stale confirmations.** Send to phone confirms by id and the change time the code carried: an entry changed here since is left tagged and never deleted. A Decide answer for the phone carries the laptop change time the dialog showed (`pc_seen`); if the task changed since, it is asked again.
 
 ## 7. Risks
 

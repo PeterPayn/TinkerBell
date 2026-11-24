@@ -21,10 +21,10 @@ export type PhoneTask = { id: number; base: number; at: number; state: string; i
 /** `importedDone`: how many of the imported lines arrived already done. */
 /** `changed`: how many tasks were updated from the phone. `kept`: decided for the laptop version. `skipped`: left undecided. */
 /** `stale`: the phone's copy of the laptop data is out of date (it needs a new Send to phone). */
-export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number; stale: boolean };
+export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number; stale: boolean; foreign?: boolean };
 export type PhoneChange = { id: number; field: string; value: string };
 /** `stamp` and `held` (payload v6): what the phone last received from the laptop. No stamp: an older phone page. */
-export type PhoneCopy = { stamp?: string | null; held?: [number, number][] };
+export type PhoneCopy = { stamp?: string | null; dbId?: string | null; held?: [number, number][] };
 export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[]; exe?: string | null; app?: string } & PhoneCopy;
 
 export function importMessage(r: ImportResult): string {
@@ -38,6 +38,7 @@ export function importMessage(r: ImportResult): string {
   if (r.kept > 0) parts.push(`${r.kept} kept as on the laptop`);
   if (r.skipped > 0) parts.push(`${r.skipped} left undecided, answer Not yet on the phone`);
   if (r.failed > 0) parts.push(`${r.failed} could not be saved, scan again`);
+  if (r.foreign) parts.push("these phone tasks came from another database");
   if (r.stale) parts.push("the phone is out of date: use Send to phone, then Get from PC");
   return parts.join(", ");
 }
@@ -75,28 +76,45 @@ async function importLine(l: PhoneLine): Promise<boolean> {
     const person = await api.findOrCreatePerson(name);
     if (!personIds.includes(person.id)) personIds.push(person.id);
   }
-  const made = await api.createEntry(text, tagIds, priv, inbox, due ? fromInputDate(due) : null, personIds, important, {
-    id: l.id,
+  // One core call: entry, repeat, status, note and the phone mapping in one transaction.
+  await api.importPhoneLine({
+    phone_id: l.id,
+    text,
+    tag_ids: tagIds,
+    person_ids: personIds,
+    private: priv,
+    inbox,
+    important,
+    follow_up_at: due ? fromInputDate(due) : null,
+    repeat: repeat && !closed ? repeat : null,
+    today: repeat && !closed ? dayKey(await api.now()) : null,
     created: Math.floor(l.created / 1000),
-    doneAt: l.done ? Math.floor(l.done / 1000) : null,
+    done_at: l.done ? Math.floor(l.done / 1000) : null,
+    deleted,
+    state: l.state === "waiting" ? "waiting" : null,
+    note: l.note?.trim() || null,
   });
-  if (repeat && !closed) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
-  if (deleted) {
-    await api.setStatus(made.id, "done");
-    await api.deleteEntry(made.id);
-  } else if (l.state === "waiting") await api.setStatus(made.id, "waiting");
-  if (l.note?.trim()) await api.updateEntry(made.id, { description: l.note.trim() });
-  await api.phoneBaseline(l.id); // the phone and the laptop agree on it as it is now
   return true;
 }
 
+/**
+ * Laptop task ids are plain numbers, so a transfer only applies to the database it came from (optimistic id check).
+ * No ID on either side (an older phone, a read-only file): as before, nothing is blocked.
+ */
+async function isForeign(copy: PhoneCopy): Promise<boolean> {
+  if (!copy.dbId) return false;
+  const mine = await api.databaseId().catch(() => null);
+  return !!mine && mine !== copy.dbId;
+}
+
 /** What the phone sent that already exists here: imported lines and changed laptop tasks, for the two-way check. */
-function syncItems(batch: PhoneBatch, seen: Set<string>): PhoneSyncItem[] {
+function syncItems(batch: PhoneBatch, seen: Set<string>, pcSeen: Record<string, number> = {}): PhoneSyncItem[] {
   const items: PhoneSyncItem[] = [];
   for (const l of batch.lines) {
     if (!seen.has(l.id) || !l.state) continue;
     items.push({
       key: `l:${l.id}`,
+      pc_seen: pcSeen[`l:${l.id}`],
       phone_id: l.id,
       base: 0,
       at: Math.floor((l.at ?? 0) / 1000),
@@ -106,6 +124,7 @@ function syncItems(batch: PhoneBatch, seen: Set<string>): PhoneSyncItem[] {
   for (const t of batch.tasks ?? []) {
     items.push({
       key: `e:${t.id}`,
+      pc_seen: pcSeen[`e:${t.id}`],
       entry_id: t.id,
       base: t.base,
       at: Math.floor(t.at / 1000),
@@ -120,7 +139,7 @@ const uniqueLines = (lines: PhoneLine[]) => lines.filter((l, i) => lines.findInd
 /** Step 1: nothing is written. Returns the tasks that changed on both sides and differ: the user decides these first. */
 export async function planPhoneBatch(batch: PhoneBatch): Promise<PhoneConflict[]> {
   const seen = new Set(await api.phoneSeen(uniqueLines(batch.lines).map((l) => l.id)));
-  const items = syncItems(batch, seen);
+  const items = syncItems((await isForeign(batch)) ? { ...batch, tasks: [] } : batch, seen);
   if (items.length === 0) return [];
   return (await api.phoneSync(items, {}, true)).conflicts;
 }
@@ -128,6 +147,7 @@ export async function planPhoneBatch(batch: PhoneBatch): Promise<PhoneConflict[]
 /**
  * Step 2: import the new lines and sync the rest. `decisions` maps a conflict key to phone, pc or skip.
  * `done` and `changes` are the older payload kinds (v3 to v5).
+ * `pcSeen` maps a conflict key to the laptop change time the user saw in Decide: a decision for the phone only holds while the laptop task is still that version.
  */
 export async function importPhoneLines(
   lines: PhoneLine[],
@@ -136,17 +156,25 @@ export async function importPhoneLines(
   tasks: PhoneTask[] = [],
   decisions: Record<string, string> = {},
   copy: PhoneCopy = {},
+  pcSeen: Record<string, number> = {},
 ): Promise<ImportResult> {
+  // A transfer from another database: its new lines still import, its laptop-task rows are skipped.
+  const foreign = await isForeign(copy);
+  if (foreign) {
+    tasks = [];
+    done = [];
+    changes = [];
+  }
   // Checked before the import, so tags and people the import itself creates do not count.
   let stale = false;
   try {
-    stale = await api.phoneStale(copy.stamp ?? null, copy.held ?? []);
+    stale = foreign ? true : await api.phoneStale(copy.stamp ?? null, copy.held ?? []);
   } catch {
     stale = false;
   }
   const unique = uniqueLines(lines);
   const seen = new Set(await api.phoneSeen(unique.map((l) => l.id)));
-  const result: ImportResult = { titles: [], imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0, stale: false };
+  const result: ImportResult = { titles: [], imported: 0, importedDone: 0, already: 0, failed: 0, done: 0, changed: 0, kept: 0, skipped: 0, stale: false, foreign };
   for (const l of unique) {
     if (seen.has(l.id)) {
       if (l.state) continue; // payload v6: the two-way check below handles it
@@ -165,7 +193,7 @@ export async function importPhoneLines(
       result.failed += 1;
     }
   }
-  const items = syncItems({ lines: unique, tasks }, seen);
+  const items = syncItems({ lines: unique, tasks }, seen, pcSeen);
   if (items.length > 0) {
     const o = await api.phoneSync(items, decisions, false);
     result.already += o.same;
