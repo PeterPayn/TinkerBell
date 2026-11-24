@@ -1,4 +1,4 @@
-import { api, type Row, type Status, type TagNode, type PersonCount } from "./api";
+import { api, type Row, type Status, type TagNode, type PersonCount, type BatchOperation } from "./api";
 import { playRows, resetRows, type Fx } from "./rowfx";
 
 type Job = { title: string; text: string; action: string; danger: boolean; run: () => Promise<void> };
@@ -41,16 +41,15 @@ export function createMassActions(ctx: Context) {
     const ids = prev.map(([id]) => id);
     // The animation plays first, then the real change; a failed change puts the rows back.
     if (fx) await playRows(ids, status === "done" ? "done" : "reopen");
+    let undo: BatchOperation[];
     try {
-      for (const [id] of prev) await api.setStatus(id, status);
+      undo = await api.applyMany(prev.map(([id]) => ({ kind: "status", id, status })));
     } catch (e) {
       resetRows(ids);
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(prev.length)} set to ${label}.`, async () => {
-      for (const [id, old] of prev) await api.setStatus(id, old);
-    });
+    moved(`${plural(prev.length)} set to ${label}.`, async () => { await api.applyMany(undo); });
   }
 
   /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
@@ -73,16 +72,15 @@ export function createMassActions(ctx: Context) {
 
   async function applyDelete(todo: number[], fx = false) {
     if (fx) await playRows(todo, "delete");
+    let undo: BatchOperation[];
     try {
-      for (const id of todo) await api.deleteEntry(id);
+      undo = await api.applyMany(todo.map((id) => ({ kind: "delete", id })));
     } catch (e) {
       resetRows(todo);
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(todo.length)} deleted.`, async () => {
-      for (const id of todo) await api.restoreEntry(id);
-    });
+    moved(`${plural(todo.length)} deleted.`, async () => { await api.applyMany(undo); });
   }
 
   /** Brings entries back from Deleted (the Restore button in the Deleted list). */
@@ -105,16 +103,15 @@ export function createMassActions(ctx: Context) {
 
   async function applyRestore(todo: number[], fx = false) {
     if (fx) await playRows(todo, "restore");
+    let undo: BatchOperation[];
     try {
-      for (const id of todo) await api.restoreEntry(id);
+      undo = await api.applyMany(todo.map((id) => ({ kind: "restore", id })));
     } catch (e) {
       resetRows(todo);
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(todo.length)} restored.`, async () => {
-      for (const id of todo) await api.deleteEntry(id);
-    });
+    moved(`${plural(todo.length)} restored.`, async () => { await api.applyMany(undo); });
   }
 
   // The buttons on a selected or ticked row act on that one row, with its own animation and no confirm window.
@@ -186,21 +183,17 @@ export function createMassActions(ctx: Context) {
       return;
     }
     if (plan.length === 0) return;
+    let undo: BatchOperation[];
     try {
-      for (const p of plan) {
-        for (const t of p.add) await api.attachTag(p.id, t);
-        for (const t of p.drop) await api.detachTag(p.id, t);
-      }
+      undo = await api.applyMany(plan.flatMap((p): BatchOperation[] => [
+        ...p.add.map((tag_id): BatchOperation => ({ kind: "attach_tag", id: p.id, tag_id })),
+        ...p.drop.map((tag_id): BatchOperation => ({ kind: "detach_tag", id: p.id, tag_id })),
+      ]));
     } catch (e) {
       ctx.alert = String(e);
       return;
     }
-    moved(`${plural(plan.length)} moved to ${target.name}.`, async () => {
-      for (const p of plan) {
-        for (const t of p.add) await api.detachTag(p.id, t);
-        for (const t of p.drop) await api.attachTag(p.id, t);
-      }
-    });
+    moved(`${plural(plan.length)} moved to ${target.name}.`, async () => { await api.applyMany(undo); });
   }
 
   async function dropPerson(ids: number[], personId: number) {
@@ -223,15 +216,14 @@ export function createMassActions(ctx: Context) {
   }
 
   async function applyPerson(todo: number[], personId: number, name: string) {
+    let undo: BatchOperation[];
     try {
-      for (const id of todo) await api.attachPerson(id, personId);
+      undo = await api.applyMany(todo.map((id) => ({ kind: "attach_person", id, person_id: personId })));
     } catch (e) {
       ctx.alert = String(e);
       return;
     }
-    moved(`${name} added to ${plural(todo.length)}.`, async () => {
-      for (const id of todo) await api.detachPerson(id, personId);
-    });
+    moved(`${name} added to ${plural(todo.length)}.`, async () => { await api.applyMany(undo); });
   }
   return { dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson };
 }

@@ -215,10 +215,11 @@ export function createListState() {
       .filter((g) => g.rows.length > 0);
   });
 
+  let countsSeq = 0;
   async function loadCounts() {
-    for (const l of lists) {
-      counts[l.id] = (await api.browse(l.id, "", "created", filters, personFilters, tagFolderFilters, personFolderFilters)).length;
-    }
+    const mine = ++countsSeq;
+    const next = await api.listCounts(filters, personFilters, tagFolderFilters, personFolderFilters);
+    if (mine === countsSeq) counts = next;
   }
 
   $effect(() => {
@@ -469,8 +470,9 @@ export function createListState() {
 
   async function loadTags() {
     // The brief has no status of its own: its tag numbers are those of All open.
-    tags = await api.tagCounts(countList());
-    tagFolders = await api.folderNodes("tag", countList());
+    const next = await api.sidebarTags(countList());
+    tags = next.items;
+    tagFolders = next.folders;
     if (tagFolderFilters.some((id) => !tagFolders.some((f) => f.id === id))) tagFolderFilters = tagFolderFilters.filter((id) => tagFolders.some((f) => f.id === id));
     // A filter on a deleted tag drops out.
     const live = new Set(tags.map((t) => t.id));
@@ -497,8 +499,9 @@ export function createListState() {
   const currentSpec = $derived<ViewSpec>({ list, tag_ids: filters, person_ids: personFilters, tag_folder_ids: tagFolderFilters, person_folder_ids: personFolderFilters });
 
   async function loadPersons() {
-    persons = await api.personCounts(countList());
-    personFolders = await api.folderNodes("person", countList());
+    const next = await api.sidebarPeople(countList());
+    persons = next.items;
+    personFolders = next.folders;
     if (personFolderFilters.some((id) => !personFolders.some((f) => f.id === id))) personFolderFilters = personFolderFilters.filter((id) => personFolders.some((f) => f.id === id));
     // A filter on a deleted person drops out.
     const live = new Set(persons.map((p) => p.id));

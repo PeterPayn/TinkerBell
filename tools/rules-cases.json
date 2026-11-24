@@ -1,0 +1,8 @@
+[
+  { "name": "overdue follow-up", "due": -86400, "snooze": null, "timing": 0, "never": false, "today": true, "shown": -86400, "label": "1d overdue" },
+  { "name": "later today", "due": null, "snooze": 600, "timing": 0, "never": false, "today": true, "shown": 600, "label": "in 10 min" },
+  { "name": "unsettled snooze", "due": null, "snooze": -100, "timing": -200, "never": false, "today": true, "shown": -100, "label": "overdue" },
+  { "name": "settled snooze", "due": null, "snooze": -100, "timing": -50, "never": false, "today": false, "shown": null, "label": "" },
+  { "name": "snoozed past today", "due": -86400, "snooze": 86400, "timing": 0, "never": false, "today": false, "shown": -86400, "label": "1d overdue" },
+  { "name": "never remind", "due": -86400, "snooze": null, "timing": 0, "never": true, "today": false, "shown": -86400, "label": "1d overdue" }
+]
