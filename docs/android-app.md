@@ -10,7 +10,7 @@ App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor 
 - With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
 - A change to `phone/` needs no shell change: the next run picks it up.
 - The manifest declares the camera permission (Get from PC needs it). Android asks once on first use.
-- Native plugins (Android and iOS; `phone/app.js` falls back to web APIs in a plain browser): Preferences keeps a safe copy of the data next to web storage (`savedAt`, the newer copy wins at start; old installs move over on the first save), Haptics for the vibrate setting, StatusBar follows the theme, Keyboard shrinks the page on iOS (`resize: native`). New plugin: `npm install` in `android-app/`, then `npx cap sync` and commit the generated files.
+- Native plugins (Android and iOS; `phone/app.js` falls back to web APIs in a plain browser): Preferences keeps a safe copy of the data next to web storage (`savedAt`, the newer copy wins at start; old installs move over on the first save), Haptics for the vibrate setting, StatusBar follows the theme, Keyboard shrinks the page on iOS (`resize: native`). App handles Back (Android): it closes the topmost layer (`phone/back.js` holds the order), on the plain list it minimizes the app; predictive back is on in the manifest. New plugin: `npm install` in `android-app/`, then `npx cap sync` and commit the generated files.
 
 ## Play Console steps: The owner (P9)
 

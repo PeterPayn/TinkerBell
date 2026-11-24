@@ -56,8 +56,15 @@ footer {
   background: var(--panel); border-top: 1px solid var(--line);
   padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
 }
-.mode[hidden] { display: none; }
-.mode { display: flex; justify-content: space-between; align-items: center; height: 32px; color: var(--muted); font-size: 14px; }
+/* The editing caption floats above the input line like the suggestions and the Sent chip, so the footer never jumps.
+   Suggestions win over the caption, the caption wins over the Sent chip. */
+.mode {
+  position: absolute; left: 0; right: 0; bottom: 100%; display: flex; justify-content: space-between; align-items: center;
+  min-height: 53px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); /* same height as the Sent chip row */
+  color: var(--muted); font-size: 14px; transition: opacity var(--fade) ease, visibility var(--fade);
+}
+.mode[hidden], footer:has(#suggest:not([hidden])) .mode { display: flex; opacity: 0; visibility: hidden; pointer-events: none; }
+footer:has(.mode:not([hidden])) #sent-bar { opacity: 0; visibility: hidden; pointer-events: none; }
 #form { display: flex; gap: 8px; }
 #field {
   width: 100%; min-width: 0; font: 16px system-ui, sans-serif; color: var(--text);

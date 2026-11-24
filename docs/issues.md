@@ -153,8 +153,8 @@ Test: `cargo test`, `tools/js-test.sh`; time a refresh before and after in the d
 
 Goal: Android habits work; nothing in the footer jumps.
 
-- [ ] **#35 Back button.** Add `@capacitor/app`; Back closes the top layer first (popover, sheet, scan, focus card, settings, about, help, drawer, tour), and only on the plain list leaves the app. Support Android's predictive back (`android:enableOnBackInvokedCallback`).
-- [ ] **#18 Editing caption.** The footer "editing" row (`.mode`, `style.css:59`, `app.js:470`) fades and slides in a reserved slot instead of `display:none` pushing the footer.
+- [x] **#35 Back button.** Add `@capacitor/app`; Back closes the top layer first (popover, sheet, scan, focus card, settings, about, help, drawer, tour), and only on the plain list leaves the app. Support Android's predictive back (`android:enableOnBackInvokedCallback`).
+- [x] **#18 Editing caption.** The footer "editing" row (`.mode`, `style.css:59`, `app.js:470`) fades and slides in a reserved slot instead of `display:none` pushing the footer.
 
 Test: `make phone-test` for the caption; Back needs a phone (ask the owner, or an emulator if available). Done when: help mentions Back where it lists gestures.
 

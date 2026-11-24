@@ -4,6 +4,7 @@ import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./sno
 import { usable, isTopic, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard } from "./motion.js";
+import { topLayer } from "./back.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,7 @@ await Promise.race([restoreFromPrefs(), new Promise((r) => setTimeout(r, 1500))]
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
+let editFrom = ""; // the text an edit started from: Back cancels only an unchanged edit
 // The list filter lives only in memory: every start shows the open entries again.
 const filter = { status: state.settings.start, source: "all", tag: "", due: false, imp: false, q: "" };
 
@@ -647,7 +649,7 @@ function startEditLap(id) {
   editingId = null;
   editingLap = id;
   els.actSheet.hidden = true;
-  els.field.value = e.text;
+  els.field.value = editFrom = e.text;
   render();
   els.field.focus();
   renderSuggest();
@@ -1122,7 +1124,7 @@ function startEdit(id) {
   if (!l) return;
   editingId = id;
   closeCompose();
-  els.field.value = l.text;
+  els.field.value = editFrom = l.text;
   render();
   els.field.focus();
   renderSuggest();
@@ -1874,3 +1876,54 @@ try {
   navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
   caches?.keys().then((ks) => ks.forEach((k) => caches.delete(k)));
 } catch {}
+
+// ---- Back: the phone's Back button or gesture closes the topmost layer; on the plain list it puts the app away
+// (minimize, as Android does since 12: a half-typed line survives). In a plain browser Escape does the same, for tests.
+const BACK_CLOSE = {
+  ask: () => (els.askNo.hidden ? els.askYes : els.askNo).click(),
+  drawer: closeDrawer,
+  actions: () => { els.actSheet.hidden = true; },
+  filter: () => { els.fSheet.hidden = true; },
+  settings: () => { els.settings.hidden = true; },
+  about: () => { els.about.hidden = true; },
+  help: () => { els.help.hidden = true; },
+  focus: closeFocus,
+  scan: closeScan,
+  sheet: closeSheet,
+  tour: endTour,
+  pop: closePop,
+  compose: closeCompose,
+  edit: () => {
+    if (clean(els.field.value) === clean(editFrom)) stopEdit();
+    else toast("Tap Cancel to discard your change.");
+  },
+};
+function openLayers() {
+  return {
+    ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
+    settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
+    scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
+    pop: cels.pop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
+  };
+}
+/** Closes the topmost layer. Returns false when only the plain list was showing. */
+function closeTop() {
+  const top = topLayer(openLayers());
+  if (!top) return false;
+  BACK_CLOSE[top]();
+  return true;
+}
+const AppPlugin = native("App");
+if (AppPlugin && cap.nativeCallback) {
+  // A backButton listener switches off the shell's own Back handling (web history, then quit).
+  cap.nativeCallback("App", "addListener", { eventName: "backButton" }, () => {
+    if (!closeTop()) AppPlugin.minimizeApp?.();
+  });
+} else {
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    const t = e.target;
+    if (t instanceof Element && (!t.isConnected || t.closest("#fc-text"))) return; // the task text editor handles its own Escape
+    if (closeTop()) e.preventDefault();
+  });
+}

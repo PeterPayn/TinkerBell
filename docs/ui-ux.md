@@ -190,6 +190,11 @@ Binding for every agent and every UI change, current and future. All are the own
 - A new entry's tags pop once, so a wrong tag is easy to see.
 - Slots keep their size. Selection changes can reorder tiles, with smooth position animations.
 
+## TinkerBell Pocket Back and footer
+
+- Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit (a changed one keeps its edit open and says "Tap Cancel"). On the plain list Back minimizes the app. Escape does the same in a browser.
+- The editing caption floats above the input line like the suggestions and the Sent chip and fades in and out; the footer never changes height. Suggestions cover the caption, the caption covers the Sent chip.
+
 
 ## Capture and selection motion (owner rule, 2026-11-22)
 
