@@ -439,8 +439,8 @@ export const api = {
   takeBack: (id: number) => call<Entry>("take_back", { id }),
   deleteEntry: (id: number) => call<null>("delete_entry", { id }),
   restoreEntry: (id: number) => call<null>("restore_entry", { id }),
-  restoreEntrySnapshot: (id: number, snapshot: import("./undo").EntrySnapshot) =>
-    call<null>("restore_entry", { id, snapshot }),
+  restoreEntrySnapshot: (id: number, snapshot: import("./undo").EntrySnapshot, expected: import("./undo").EntrySnapshot) =>
+    call<null>("restore_entry", { id, snapshot, expected }),
   attachTag: (entryId: number, tagId: number) =>
     call<null>("attach_tag", { entry_id: entryId, tag_id: tagId }),
   detachTag: (entryId: number, tagId: number) =>
