@@ -2,7 +2,10 @@
   // Rarely needed fields (handed to, repeat, dates, history) sit behind "More". The choice stays when another entry opens.
   let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
-  import { api, type Detail, type HistoryRow, type Person, type Status, type Tag } from "./lib/api";
+  import { api, openUrl, type Detail, type HistoryRow, type Person, type Status, type Tag } from "./lib/api";
+  import { fold } from "./lib/fold";
+  import { findLinks } from "./lib/links";
+  import { snap, undoSteps } from "./lib/undo";
   import ChipPick from "./ChipPick.svelte";
   import { SNOOZE_CHOICES as TIMED_CHOICES, closestChoice, dayKey, fromInputDate, snoozeUntil, toInputDate, type SnoozeChoice } from "../../phone/snooze.js";
   import { WEEKDAY_SPECS, repeatLabel, repeatSpec } from "./lib/repeat";
@@ -10,7 +13,8 @@
   let {
     id,
     onchange,
-    ondeleted,
+    ondelete,
+    ondone,
     onclose,
     reviewNext,
     nextAny = false,
@@ -20,7 +24,10 @@
   }: {
     id: number;
     onchange: () => void;
-    ondeleted: (id: number) => void;
+    /** Deletes the entry the way the row's own Delete button does (the bin effect, the Undo toast). */
+    ondelete: (id: number) => Promise<void>;
+    /** Sets Done the way the row's Done button does. Resolves true when the row played it, false when the entry is not in the list. */
+    ondone?: (id: number) => Promise<boolean>;
     onclose: () => void;
     /** Removes the entry from the Inbox and opens the next one. Shown for every entry that is in the Inbox, in any list. */
     reviewNext?: () => void;
@@ -54,29 +61,44 @@
 
   const locked = $derived((d?.private ?? false) && !reveals.get(id));
   const deleted = $derived(d?.deleted_at != null);
-  const links = $derived(d ? (d.text + "\n" + d.description).match(/https?:\/\/[^\s<>"')]+/g) ?? [] : []);
+  const links = $derived(d ? findLinks(d.text + "\n" + d.description) : []);
 
+  // Only the newest answer counts: an answer for an entry that is no longer open is dropped (like Main's list).
+  let loadSeq = 0;
   async function load() {
+    const mine = ++loadSeq;
     try {
-      d = await api.detail(id);
-      if (d.private) {
-        await reveals.refresh(id);
-        const r = reveals.get(id);
-        if (r) d = { ...d, text: r.text, description: r.description };
+      const fresh = await api.detail(id);
+      let shown = fresh;
+      if (fresh.private) {
+        await reveals.refresh(fresh.id);
+        if (mine !== loadSeq) return;
+        const r = reveals.get(fresh.id);
+        if (r) shown = { ...fresh, text: r.text, description: r.description };
       }
-      hist = await api.history(id);
-      text = d.text;
-      description = d.description;
-      handedTo = d.handed_to ?? "";
-      followUp = toInputDate(d.follow_up_at);
-      error = "";
+      const rows = await api.history(fresh.id);
+      if (mine !== loadSeq) return;
+      d = shown;
+      hist = rows;
+      text = shown.text;
+      description = shown.description;
+      handedTo = shown.handed_to ?? "";
+      followUp = toInputDate(shown.follow_up_at);
     } catch (e) {
-      error = String(e);
+      if (mine === loadSeq) error = String(e);
     }
   }
 
+  // A new entry starts clean: nothing from the last one stays open or typed. "More" stays as it was (intended).
   $effect(() => {
     void id;
+    showCal = false;
+    calNote = "";
+    tagText = "";
+    suggest = [];
+    personText = "";
+    personSuggest = [];
+    error = "";
     load();
   });
 
@@ -112,12 +134,13 @@
 
   /** Run a change, then refresh the panel and tell the list. */
   async function run(change: () => Promise<unknown>) {
+    const eid = id;
     try {
       await change();
       await load();
       onchange();
     } catch (e) {
-      error = String(e);
+      if (id === eid) error = String(e);
       await load();
     }
   }
@@ -135,7 +158,7 @@
 
   const handOff = () => {
     if (!handedTo.trim()) return;
-    run(() => api.handOff(id, handedTo, fromInputDate(followUp)));
+    runUndo("Entry handed off.", () => api.handOff(id, handedTo, fromInputDate(followUp)));
   };
 
   // The snooze option closest to the saved time is lit; "now" is refreshed whenever the time changes.
@@ -147,29 +170,37 @@
   const SNOOZE_CHOICES: { id: SnoozeChoice; label: string }[] = [...TIMED_CHOICES.map(([id, label]) => ({ id, label })), { id: "never", label: "Don't remind me" }];
   const closest = $derived(closestChoice(d?.snooze_until ?? null, d?.snooze_never ?? false, nowSecs));
 
-  const snap = (x: Detail) => ({ priv: x.private, inbox: x.inbox, important: x.important, due: x.follow_up_at, status: x.status, until: x.snooze_until, never: x.snooze_never, tags: x.tags.map((t) => t.id), persons: x.persons.map((p) => p.id) });
-
-  /** Like run, but offers Undo that puts back what the change altered: status, snooze, tags, people. */
+  /** Like run, but offers Undo that puts back what the change altered: status, flags, dates, hand-off, repeat, tags, people, deleted. */
   async function runUndo(label: string, change: () => Promise<unknown>) {
     const eid = id;
     const before = d ? snap(d) : null;
     await run(change);
     if (!before || !d || id !== eid) return;
-    const after = snap(d);
-    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    const steps = undoSteps(before, snap(d));
+    if (!steps.length) return;
     onundo?.(label, async () => {
-      if (before.status !== after.status) await api.setStatus(eid, before.status as Status);
-      const flags: { private?: boolean; inbox?: boolean; important?: boolean } = {};
-      if (before.priv !== after.priv) flags.private = before.priv;
-      if (before.inbox !== after.inbox) flags.inbox = before.inbox;
-      if (before.important !== after.important) flags.important = before.important;
-      if (Object.keys(flags).length) await api.updateEntry(eid, flags);
-      if (before.due !== after.due) await api.updateEntry(eid, { follow_up_at: before.due });
-      if (before.until !== after.until || before.never !== after.never) await api.updateEntry(eid, { snooze_until: before.until, snooze_never: before.never });
-      for (const t of after.tags.filter((x) => !before.tags.includes(x))) await api.detachTag(eid, t);
-      for (const t of before.tags.filter((x) => !after.tags.includes(x))) await api.attachTag(eid, t);
-      for (const p of after.persons.filter((x) => !before.persons.includes(x))) await api.detachPerson(eid, p);
-      for (const p of before.persons.filter((x) => !after.persons.includes(x))) await api.attachPerson(eid, p);
+      for (const s of steps) {
+        switch (s.op) {
+          case "restore": await api.restoreEntry(eid); break;
+          case "delete": await api.deleteEntry(eid); break;
+          case "handOff": await api.handOff(eid, s.to, s.due); break;
+          case "takeBack": await api.takeBack(eid); break;
+          case "status": await api.setStatus(eid, s.status as Status); break;
+          case "flags": await api.updateEntry(eid, s.flags); break;
+          case "due": await api.updateEntry(eid, { follow_up_at: s.due }); break;
+          case "snooze": await api.updateEntry(eid, { snooze_until: s.until, snooze_never: s.never }); break;
+          case "detachTag": await api.detachTag(eid, s.id); break;
+          case "attachTag": await api.attachTag(eid, s.id); break;
+          case "detachPerson": await api.detachPerson(eid, s.id); break;
+          case "attachPerson": await api.attachPerson(eid, s.id); break;
+          case "repeat": await api.setRecurrence(eid, s.rule, dayKey(await api.now())); break;
+          case "pause": {
+            const sch = (await api.detail(eid)).schedule;
+            if (sch) await api.setSchedulePaused(sch.id, s.paused);
+            break;
+          }
+        }
+      }
       if (id === eid) await load();
     });
   }
@@ -184,7 +215,7 @@
   async function setRepeat(spec: string) {
     const today = dayKey(await api.now());
     const rule = spec ? await api.parseRepeat(spec, today) : null;
-    run(() => api.setRecurrence(id, rule, today));
+    runUndo("Repeat changed.", () => api.setRecurrence(id, rule, today));
   }
 
   // The form opens on the follow-up date, else the next working day.
@@ -247,9 +278,12 @@
     }
   }
 
-  async function remove() {
-    await api.deleteEntry(id);
-    ondeleted(id);
+  const remove = () => ondelete(id);
+
+  // Done plays the row's own effect when the row is in the list; otherwise it is a plain status change.
+  async function setDone() {
+    if (ondone && (await ondone(id))) return void (await load());
+    await runUndo("Entry set to Done.", () => api.setStatus(id, "done"));
   }
 
   const dateTime = (secs: number | null) =>
@@ -305,7 +339,7 @@
     </div>
   {/if}
 
-  {#if error}<p class="info">{error}</p>{/if}
+  {#if error}<p class="info d-error" transition:fold>{error} <button type="button" class="d-error-x" aria-label="Close message" onclick={() => (error = "")}>✕</button></p>{/if}
 
   {#if d}
   {#key d.id}
@@ -313,7 +347,7 @@
     {#if deleted}
       <div class="d-banner">
         <span>Deleted {dateTime(d.deleted_at)}</span>
-        <button type="button" class="chip on" onclick={() => run(() => api.restoreEntry(id))}>Restore</button>
+        <button type="button" class="chip on" onclick={() => runUndo("Entry restored.", () => api.restoreEntry(id))}>Restore</button>
       </div>
     {/if}
     <fieldset class="d-body" disabled={deleted}>
@@ -329,7 +363,7 @@
         <button type="button" class="chip" disabled={!d.snooze_until && !d.snooze_never} onclick={() => runUndo("Snooze cleared.", () => api.updateEntry(id, { snooze_until: null, snooze_never: false }))}>Clear</button>
       </div>
       {#if holiday}
-        <div class="chips">
+        <div class="chips" transition:fold>
           <span class="d-label">{holiday.name} is a holiday. Move to the day before or after?</span>
           <button type="button" class="chip" onclick={() => snoozeDate(holiday!.before)}>Day before ({holiday.before})</button>
           <button type="button" class="chip" onclick={() => snoozeDate(holiday!.after)}>Day after ({holiday.after})</button>
@@ -339,7 +373,7 @@
       <span class="d-label" data-help="sort">Status</span>
       <div class="chips" data-help="sort" role="group" aria-label="Status">
         {#each [["open", "Open"], ["waiting", "Waiting"], ["done", "Done"]] as [st, label] (st)}
-          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && runUndo(`Entry set to ${label}.`, () => api.setStatus(id, st as Status))}>{label}</button>
+          <button type="button" class="chip smart" class:on={d.status === st} aria-pressed={d.status === st} onclick={() => d!.status !== st && (st === "done" ? setDone() : runUndo(`Entry set to ${label}.`, () => api.setStatus(id, st as Status)))}>{label}</button>
         {/each}
       </div>
 
@@ -355,11 +389,14 @@
 
       <label class="d-label" for="d-desc">Description</label>
       <textarea id="d-desc" class="d-input" rows="4" bind:value={description} onblur={saveDescription} readonly={locked}></textarea>
-      {#if locked}<p class="d-note">Private: click the entry in the list to reveal it.</p>{/if}
+      {#if locked}<p class="d-note" transition:fold>Private: click the entry in the list to reveal it.</p>{/if}
 
       {#if links.length}
-        <div class="d-links">
-          {#each links as url (url)}<a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{/each}
+        <div class="d-links" transition:fold>
+          {#each links as l (l.url)}
+            {#if l.opens}<a href={l.url} onclick={(e) => (e.preventDefault(), openUrl(l.url).catch((err) => (error = String(err))))}>{l.url}</a>{:else}<span>{l.url}</span>{/if}
+          {/each}
+          {#if links.some((l) => !l.opens)}<span class="d-note">Only https links open.</span>{/if}
         </div>
       {/if}
 
@@ -404,7 +441,7 @@
         <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
           {d.status === "waiting" ? "Update" : "Hand off"}
         </button>
-        {#if d.handed_to}<button type="button" class="chip" onclick={() => run(() => api.takeBack(id))}>Take back</button>{/if}
+        {#if d.handed_to}<button type="button" class="chip" onclick={() => runUndo("Taken back.", () => api.takeBack(id))}>Take back</button>{/if}
       </div>
 
       <span class="d-label" data-help="repeat">
@@ -419,7 +456,7 @@
           <option value="month">Every month, on today's day</option>
         </select>
         {#if d.schedule}
-          <button type="button" class="chip" onclick={() => run(() => api.setSchedulePaused(d!.schedule!.id, !d!.schedule!.paused))}>
+          <button type="button" class="chip" onclick={() => runUndo(d!.schedule!.paused ? "Repeat resumed." : "Repeat paused.", () => api.setSchedulePaused(d!.schedule!.id, !d!.schedule!.paused))}>
             {d.schedule.paused ? "Resume" : "Pause"}
           </button>
         {/if}
@@ -430,9 +467,9 @@
         <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
         {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
       </div>
-      {#if calNote}<p class="d-note" role="status">{calNote}</p>{/if}
+      {#if calNote}<p class="d-note" role="status" transition:fold>{calNote}</p>{/if}
       {#if showCal}
-        <div class="chips">
+        <div class="chips" transition:fold>
           <input class="d-date" type="date" bind:value={calDate} aria-label="Date" />
           <input class="d-date" type="time" bind:value={calTime} aria-label="Start time" />
           <select class="d-date" bind:value={calMinutes} aria-label="Length">
@@ -446,6 +483,7 @@
 
     <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
     {#if showMore}
+    <div transition:fold>
     <fieldset class="d-body" disabled={deleted}>
       <dl class="d-dates">
         <dt>Created</dt><dd>{dateTime(d.created_at)}</dd>
@@ -465,6 +503,7 @@
         <li class="when">No changes yet.</li>
       {/each}
     </ul>
+    </div>
     {/if}
   </div>
   {/key}
