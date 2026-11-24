@@ -518,6 +518,20 @@
     refresh();
     offerUndo(fx === "delete" ? "Entry deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
   }
+  // The entry panel's Delete and Done, and the Delete key, take the row's own path (same effect, same Undo toast).
+  // An entry that is not in the list (opened from outside it) has no row to play: Delete falls back to a plain delete.
+  async function panelDelete(id: number) {
+    const r = rows.find((x) => x.id === id);
+    if (r) return rowAct(r, "delete");
+    await api.deleteEntry(id);
+    deleted(id);
+  }
+  async function panelDone(id: number): Promise<boolean> {
+    const r = rows.find((x) => x.id === id);
+    if (!r) return false;
+    await rowAct(r, "done");
+    return true;
+  }
   // Which buttons a row shows: Done and Delete; in Done the left one reopens; in Deleted only Restore.
   const leftFx = $derived<Fx>(list === "deleted" ? "restore" : list === "done" ? "reopen" : "done");
   const leftLabel = $derived(list === "deleted" ? "Restore" : list === "done" ? "Reopen" : "Done");
@@ -1081,8 +1095,7 @@
       open(rows[at === -1 ? 0 : next]);
     } else if (e.key === "Delete" && !typing(e.target) && selected !== null && list !== "deleted") {
       e.preventDefault();
-      const id = selected;
-      api.deleteEntry(id).then(() => deleted(id));
+      void panelDelete(selected);
     } else if (e.key === "Escape" && query !== "") {
       query = "";
     } else if (e.key === "Escape" && selected !== null && !(e.target instanceof HTMLTextAreaElement)) {
@@ -1311,7 +1324,7 @@
       title="Drag to resize. Double-click resets." onpointerdown={splitDown} onkeydown={splitKey} ondblclick={splitReset}></div>
   {/if}
   {#if selected !== null}
-    <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondeleted={deleted} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
+    <Detail id={selected} pinned={marked.includes(selected)} from={swapFrom} onchange={refresh} ondelete={panelDelete} ondone={panelDone} onundo={offerUndo} onclose={() => (selected = null)} reviewNext={reviewNext} nextAny={list === "brief"} />
   {:else if !inView}
     <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} />
   {/if}
