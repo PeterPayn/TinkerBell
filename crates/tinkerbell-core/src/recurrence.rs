@@ -226,12 +226,20 @@ impl Db {
     }
 
     /// Restore schedule state inside the caller's transaction, without recomputing next_date.
-    pub(crate) fn restore_schedule_snapshot(&self, entry_id: i64, snapshot: Option<&Schedule>) -> Result<()> {
+    pub(crate) fn restore_schedule_snapshot(
+        &self,
+        entry_id: i64,
+        snapshot: Option<&Schedule>,
+    ) -> Result<()> {
         let current = self.schedule_of_entry(entry_id)?;
         match (current, snapshot) {
             (Some(old), None) => {
-                self.conn.execute("UPDATE entry SET recurrence_id = NULL WHERE recurrence_id = ?1", [old.id])?;
-                self.conn.execute("DELETE FROM recurrence WHERE id = ?1", [old.id])?;
+                self.conn.execute(
+                    "UPDATE entry SET recurrence_id = NULL WHERE recurrence_id = ?1",
+                    [old.id],
+                )?;
+                self.conn
+                    .execute("DELETE FROM recurrence WHERE id = ?1", [old.id])?;
             }
             (old, Some(s)) => {
                 if parse_date(&s.next_date).is_none() {
@@ -247,7 +255,10 @@ impl Db {
                         "INSERT INTO recurrence (kind, weekday, month_day, next_date, paused) VALUES (?1, ?2, ?3, ?4, ?5)",
                         params![s.rule.kind.as_str(), s.rule.weekday, s.rule.month_day, s.next_date, s.paused],
                     )?;
-                    self.conn.execute("UPDATE entry SET recurrence_id = ?1 WHERE id = ?2", params![self.conn.last_insert_rowid(), entry_id])?;
+                    self.conn.execute(
+                        "UPDATE entry SET recurrence_id = ?1 WHERE id = ?2",
+                        params![self.conn.last_insert_rowid(), entry_id],
+                    )?;
                 }
             }
             (None, None) => {}

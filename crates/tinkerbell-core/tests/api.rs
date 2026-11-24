@@ -1001,7 +1001,10 @@ fn snapshot_undo_preserves_schedule_and_rolls_back_bad_restore() {
     let id = db.create_entry("original", "test").unwrap();
     let tag = db.create_tag("undo tag").unwrap();
     db.attach_tag(id, tag).unwrap();
-    let schedule = db.set_recurrence(id, crate_rule("monday"), "2026-11-24").unwrap().unwrap();
+    let schedule = db
+        .set_recurrence(id, crate_rule("monday"), "2026-11-24")
+        .unwrap()
+        .unwrap();
     let before = db.get_entry(id).unwrap();
     let snapshot = json!({
         "status": before.status, "private": before.private, "inbox": before.inbox,
@@ -1011,20 +1014,49 @@ fn snapshot_undo_preserves_schedule_and_rolls_back_bad_restore() {
         "closed_at": before.closed_at, "deleted_at": before.deleted_at,
         "tags": [tag], "persons": [], "schedule": schedule
     });
-    db.set_recurrence(id, crate_rule("daily"), "2026-12-03").unwrap();
+    db.set_recurrence(id, crate_rule("daily"), "2026-12-03")
+        .unwrap();
     db.detach_tag(id, tag).unwrap();
-    db.update_entry(id, &tinkerbell_core::entry::EntryPatch { text: Some("edited".into()), important: Some(true), ..Default::default() }).unwrap();
+    db.update_entry(
+        id,
+        &tinkerbell_core::entry::EntryPatch {
+            text: Some("edited".into()),
+            important: Some(true),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let expected = db.entry_snapshot(id).unwrap();
     let mut invalid = snapshot.clone();
     invalid["schedule"]["next_date"] = json!("invalid");
-    assert!(dispatch(&db, "restore_entry", json!({"id": id, "snapshot": invalid})).is_err());
+    assert!(
+        dispatch(
+            &db,
+            "restore_entry",
+            json!({"id": id, "snapshot": invalid, "expected": expected}),
+        )
+        .is_err()
+    );
     assert!(db.get_entry(id).unwrap().important);
     assert!(db.tags_of_entry(id).unwrap().is_empty());
-    call(&db, "restore_entry", json!({"id": id, "snapshot": snapshot}));
+    call(
+        &db,
+        "restore_entry",
+        json!({"id": id, "snapshot": snapshot, "expected": expected}),
+    );
     assert_eq!(db.schedule_of_entry(id).unwrap().unwrap(), schedule);
     assert_eq!(db.get_entry(id).unwrap().text, "edited");
     assert!(!db.get_entry(id).unwrap().important);
     assert_eq!(db.tags_of_entry(id).unwrap()[0].id, tag);
     assert_eq!(db.get_tag(tag).unwrap().use_count, 1);
+    assert!(
+        dispatch(
+            &db,
+            "restore_entry",
+            json!({"id": id, "snapshot": snapshot, "expected": expected}),
+        )
+        .is_err()
+    );
 }
 
 fn crate_rule(spec: &str) -> Option<tinkerbell_core::recurrence::Rule> {

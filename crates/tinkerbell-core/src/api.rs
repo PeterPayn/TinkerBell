@@ -534,10 +534,15 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             struct Restore {
                 id: i64,
                 snapshot: Option<crate::detail::EntrySnapshot>,
+                expected: Option<crate::detail::EntrySnapshot>,
             }
             let a: Restore = args(name, value)?;
             if let Some(snapshot) = a.snapshot {
-                db.restore_entry_snapshot(a.id, &snapshot)?;
+                let expected = a.expected.ok_or_else(|| ApiError::BadArgs {
+                    name: name.to_string(),
+                    reason: "missing expected snapshot".into(),
+                })?;
+                db.restore_entry_snapshot(a.id, &snapshot, &expected)?;
             } else {
                 db.restore_entry(a.id)?;
             }

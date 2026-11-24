@@ -142,19 +142,19 @@
     } catch (e) {
       if (id === eid) {
         await load();
-        error = String(e);
+        if (id === eid) error = String(e);
       }
       return false;
     }
   }
 
   const saveText = () => {
-    if (!d || locked || text.trim() === d.text) return;
+    if (!d || d.id !== id || locked || text.trim() === d.text) return;
     if (!text.trim()) return void (text = d.text);
     run((eid) => api.updateEntry(eid, { text }));
   };
   const saveDescription = () => {
-    if (!d || locked || description === d.description) return;
+    if (!d || d.id !== id || locked || description === d.description) return;
     run((eid) => api.updateEntry(eid, { description }));
   };
   const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => runUndo("Flag changed.", (eid) => api.updateEntry(eid, patch));
@@ -183,7 +183,7 @@
       const after = snap(await api.detail(eid));
       if (snapshotChanged(before, after)) {
         onundo?.(label, async () => {
-          await api.restoreEntrySnapshot(eid, before);
+          await api.restoreEntrySnapshot(eid, before, after);
           if (id === eid) await load();
           onchange();
         });
