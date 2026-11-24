@@ -113,7 +113,9 @@ impl Db {
         self.writable()?;
         let tx = self.conn.unchecked_transaction()?;
         if &self.entry_snapshot(id)? != expected {
-            return Err(DbError::File("The entry has changed. Undo was not applied.".into()));
+            return Err(DbError::File(
+                "The entry has changed. Undo was not applied.".into(),
+            ));
         }
         let cur = self.get_entry(id)?;
         if s.status == Status::Dropped {
