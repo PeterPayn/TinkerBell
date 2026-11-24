@@ -256,6 +256,8 @@ struct DbInfo {
     /// True for `data\tinkerbell.db` next to the exe.
     default: bool,
     read_only: bool,
+    /// Set when a failed reopen left a read-only stand-in: the text to show instead of the "newer file" note.
+    stand_in: Option<String>,
     /// Name of the sync service when the file sits in a synced folder (warning only).
     synced: Option<&'static str>,
 }
@@ -274,16 +276,16 @@ fn db_info(state: &AppState) -> Result<DbInfo, String> {
         .lock()
         .map_err(|_| "path lock poisoned")?
         .clone();
-    let read_only = state
-        .db
-        .lock()
-        .map_err(|_| "database lock poisoned")?
-        .is_read_only();
+    let (read_only, stand_in) = {
+        let db = state.db.lock().map_err(|_| "database lock poisoned")?;
+        (db.is_read_only(), db.stand_in_note().map(str::to_string))
+    };
     Ok(DbInfo {
         default: path == dbfile::resolve(&state.dir, ""),
         synced: dbfile::synced_folder(&path),
         path: path.display().to_string(),
         read_only,
+        stand_in,
     })
 }
 

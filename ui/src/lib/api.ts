@@ -304,6 +304,7 @@ export interface DbInfo {
   /** The standard file next to the exe. */
   default: boolean;
   read_only: boolean;
+  stand_in?: string | null;
   /** Sync service name when the file sits in a synced folder. */
   synced?: string | null;
 }
