@@ -1,15 +1,15 @@
 /** Spark draft, typed tokens and entry walk. Owned by one Bar instance. */
-  import { fallbackColor } from "../../../phone/compose.js";
-  import { onMount, tick } from "svelte";
-  import { ms } from "./motion";
-  import { helpMode, installHelpMode, setHelp, describeClick } from "./helpmode.svelte";
-  import { api, onListPick, type Detail, type Entry, type Person, type Tag } from "./api";
-  import { minusNames, plusNames, personHint, quoteName, TRAILING } from "./persons";
-  import { listenForDrops } from "./drop";
-  import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "../../../phone/snooze.js";
-  import { readCaptureLine, resolveCaptureTokens, smartOf, stripTokens, tokenNames, type Pending } from "./spark";
-  import { repeatLabel } from "./repeat";
-  import { createSparkSize } from "./sparkSize.svelte";
+import { fallbackColor } from "../../../phone/compose.js";
+import { onMount, tick } from "svelte";
+import { ms } from "./motion";
+import { helpMode, installHelpMode, setHelp, describeClick } from "./helpmode.svelte";
+import { api, onListPick, type Detail, type Entry, type Person, type Tag } from "./api";
+import { minusNames, plusNames, personHint, quoteName, TRAILING } from "./persons";
+import { listenForDrops } from "./drop";
+import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "../../../phone/snooze.js";
+import { readCaptureLine, resolveCaptureTokens, smartOf, stripTokens, tokenNames, type Pending } from "./spark";
+import { repeatLabel } from "./repeat";
+import { createSparkSize } from "./sparkSize.svelte";
 
 export function createSparkDraft() {
   let line = $state("");
@@ -512,11 +512,7 @@ export function createSparkDraft() {
     entryView = null;
   }
 
-  let saving = false;
   async function save() {
-    if (saving) return;
-    saving = true;
-    try {
     if (helpNote) {
       await saveHelpNote();
       return;
@@ -563,7 +559,6 @@ export function createSparkDraft() {
       }
       flash(e instanceof Error ? e.message : String(e));
     }
-    } finally { saving = false; }
   }
 
   async function older() {
