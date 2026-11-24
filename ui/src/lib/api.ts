@@ -357,6 +357,9 @@ export const api = {
   /** The entry panel's width as last dragged (CSS px); null = the skin's default. */
   detailWidth: () => call<number | null>("detail_width"),
   setDetailWidth: (width: number | null) => call<null>("set_detail_width", { width }),
+  /** Remembered screen state: every key starts with `ui.`; an empty value forgets the key. */
+  uiState: () => call<Record<string, string>>("ui_state"),
+  setUiState: (key: string, value: string) => call<null>("set_ui_state", { key, value }),
   welcomeDone: () => call<null>("welcome_done"),
   closeWelcome: () => call<null>("close_welcome"),
   showWelcome: () => call<null>("show_welcome"),

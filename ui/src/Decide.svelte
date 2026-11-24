@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ms } from "./lib/motion";
+  import Modal from "./Modal.svelte";
   import type { PhoneConflict, PhoneVersion } from "./lib/api";
 
   // Decide popup (P16): tasks that changed on both the laptop and the phone, side by side.
@@ -30,7 +31,7 @@
   let side = $state<Record<string, "pc" | "phone">>({});
   let asking = $state(false);
   let leaving = $state(false);
-  let root: HTMLDivElement;
+  let root = $state<HTMLElement | undefined>();
   const decisions: Record<string, string> = {};
   const left = $derived(conflicts.filter((c) => phase[c.key] !== "gone").length);
 
@@ -117,17 +118,9 @@
   onMount(() => root?.querySelector<HTMLElement>(".dside")?.focus());
 </script>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    asking = !asking;
-  }}
-/>
-
-<div class="modal-back" role="presentation">
-  <div class="modal decide" class:leaving role="dialog" aria-modal="true" aria-label="Decide" tabindex="-1" bind:this={root}>
+<!-- A transfer must be answered: Esc asks to abort, the backdrop does nothing. -->
+<Modal label="Decide" cls="decide" {leaving} backdropClose={false} focus=".dside" onclose={() => (asking = !asking)}>
+  <div class="decide-body" bind:this={root} style="display: contents">
     <header class="d-head decide-head">
       <span class="d-title">Changed on both sides</span>
       <span class="decide-count">{left} left</span>
@@ -194,4 +187,4 @@
       </div>
     {/if}
   </div>
-</div>
+</Modal>

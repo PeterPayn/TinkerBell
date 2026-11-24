@@ -512,7 +512,19 @@ export function createSparkDraft() {
     entryView = null;
   }
 
+  // While a save is on its way, Enter and the save action do nothing: no double entry.
+  let saving = false;
   async function save() {
+    if (saving) return;
+    saving = true;
+    try {
+      await saveLine();
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function saveLine() {
     if (helpNote) {
       await saveHelpNote();
       return;
@@ -532,6 +544,7 @@ export function createSparkDraft() {
     line = "";
     clearPending();
     if (id !== null) stopWalking();
+    let created = false; // the entry exists: a later step failing must not make a second one on retry
     try {
       if (id !== null) {
         await api.updateEntryText(id, text);
@@ -542,6 +555,7 @@ export function createSparkDraft() {
           private: priv, inbox, important, due,
         });
         const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
+        created = true;
         if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
         if (description) await api.updateEntry(made.id, { description });
         due = null;
@@ -550,14 +564,26 @@ export function createSparkDraft() {
       }
       show(text);
     } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      if (created) {
+        // The entry is saved; only its repeat or description failed. Keeping the draft would save it twice.
+        due = null;
+        important = false;
+        refreshChips();
+        show(text);
+        flash(`Saved, but not all of it: ${why}`);
+        return;
+      }
       if (line === "") {
-        // Nothing is lost when a save fails: the text and the edit link come back.
+        // Nothing is lost when a save fails: text, tags, people, flags, due date, repeat and the edit link stay as typed.
         line = raw;
         ({ recent, at, draft } = walkState);
         resolvePending();
         if (at >= 0) void showEntry();
+        flash(why);
+      } else {
+        flash(`Not saved: ${text.length > 40 ? `${text.slice(0, 40)}…` : text}. ${why}`);
       }
-      flash(e instanceof Error ? e.message : String(e));
     }
   }
 
