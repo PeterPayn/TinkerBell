@@ -10,7 +10,6 @@
   import type { ListState } from "./lib/listState.svelte";
   let { vm }: { vm: ListState } = $props();
   let alert = $derived(vm.alert);
-  let query = $derived(vm.query);
   let sortOpen = $derived(vm.sortOpen);
   let sortPicked = $derived(vm.sortPicked);
   let sortLabel = $derived(vm.sortLabel);
@@ -38,6 +37,7 @@
   let leftFx = $derived(vm.leftFx);
   let colorOf = $derived(vm.colorOf);
   let personColor = $derived(vm.personColor);
+  // The controller is created once by Main and remains stable across screens.
   const { startNew, pickSort, dropRestore, ticked, dropStatus, dropDelete, checkAll, listLabel, toggleFilter, toggleFolderFilter, togglePersonFilter, refresh, newSaved, load, emptyLine, dragStart, rowClick, rowAct, dueOf, fadeMs, sorts } = vm;
 </script>
 
