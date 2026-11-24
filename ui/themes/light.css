@@ -6,6 +6,10 @@
  */
 :root[data-theme="light"] {
   --fade: 200ms;
+  --motion-row: 380ms;
+  --motion-pop: 560ms;
+  --motion-glide: 400ms;
+  --motion-fly: 900ms;
   --radius: 10px;
   --act-gutter: 30px;
   --scroll-thumb: #81776A;

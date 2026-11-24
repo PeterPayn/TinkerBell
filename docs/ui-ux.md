@@ -20,7 +20,8 @@ Binding for every agent and every UI change, current and future. All are the own
 - Anything that appears, disappears, swaps or changes state (icons, rows, popups, hover controls) fades in and fades out. Never a hard cut.
 - Quick but smooth: short, about 150 to 250 ms. A removal fades first, then the space closes smoothly, so the layout does not jump.
 - A delayed action (for example hide after 2 seconds) shows its pending state first and stays cancellable until it fades.
-- Timings live in `ui/themes/*.css`.
+- Timings live in `ui/themes/*.css`: `--fade` for every fade, plus `--motion-row` (a row's Done/Delete effect), `--motion-pop` (tick, confetti), `--motion-glide` (row buttons) and `--motion-fly` (phone transfer). Code reads them only through `ui/src/lib/motion.ts` (`ms()`, `token()`, `timing()`); no duration numbers anywhere else in `ui/src`. Messages that stay for a while (undo, notices, "Copied") are display times, not motion.
+- Reduced motion (Windows "Animation effects" off): one global rule in `dark.css` ends every transition and animation at once, loops play once, and `motion.ts` returns 0, so nothing moves and every change is instant.
 
 ## Tags (all kinds, everywhere)
 
