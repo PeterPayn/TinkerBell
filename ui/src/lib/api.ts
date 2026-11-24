@@ -7,6 +7,7 @@
 export type Status = "open" | "waiting" | "done";
 export type BatchOperation =
   | { kind: "status"; id: number; status: Status }
+  | { kind: "restore_status"; id: number; status: Status; closed_at: number | null; celebrated_at: number | null }
   | { kind: "delete" | "restore"; id: number }
   | { kind: "attach_tag" | "detach_tag"; id: number; tag_id: number }
   | { kind: "attach_person" | "detach_person"; id: number; person_id: number };

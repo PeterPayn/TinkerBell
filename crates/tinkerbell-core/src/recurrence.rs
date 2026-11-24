@@ -524,13 +524,17 @@ mod tests {
         let db = db();
         let id = db.create_entry("Daily", "t").unwrap();
         db.set_recurrence(id, Some(rule("day")), TODAY).unwrap();
-        db.conn.execute_batch(
-            "CREATE TRIGGER reject_advance BEFORE UPDATE OF next_date ON recurrence
-             BEGIN SELECT RAISE(ABORT, 'test failure'); END;"
-        ).unwrap();
+        db.conn
+            .execute_batch(
+                "CREATE TRIGGER reject_advance BEFORE UPDATE OF next_date ON recurrence
+             BEGIN SELECT RAISE(ABORT, 'test failure'); END;",
+            )
+            .unwrap();
         assert!(db.run_recurrences("2026-11-20").is_err());
         assert_eq!(db.list_entries(None).unwrap().len(), 1);
-        db.conn.execute_batch("DROP TRIGGER reject_advance").unwrap();
+        db.conn
+            .execute_batch("DROP TRIGGER reject_advance")
+            .unwrap();
         assert_eq!(db.run_recurrences("2026-11-20").unwrap(), 1);
     }
 
