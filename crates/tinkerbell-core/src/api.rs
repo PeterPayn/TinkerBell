@@ -530,7 +530,22 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             Ok(Value::Null)
         }
         "restore_entry" => {
-            db.restore_entry(args::<Id>(name, value)?.id)?;
+            #[derive(Deserialize)]
+            struct Restore {
+                id: i64,
+                snapshot: Option<crate::detail::EntrySnapshot>,
+                expected: Option<crate::detail::EntrySnapshot>,
+            }
+            let a: Restore = args(name, value)?;
+            if let Some(snapshot) = a.snapshot {
+                let expected = a.expected.ok_or_else(|| ApiError::BadArgs {
+                    name: name.to_string(),
+                    reason: "missing expected snapshot".into(),
+                })?;
+                db.restore_entry_snapshot(a.id, &snapshot, &expected)?;
+            } else {
+                db.restore_entry(a.id)?;
+            }
             Ok(Value::Null)
         }
         "recent_entries" => out(db.recent_entries(args::<Recent>(name, value)?.limit)?),
