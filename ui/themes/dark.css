@@ -235,6 +235,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .toast { position: fixed; z-index: 55; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 14px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .toast.notice { transition: bottom var(--fade) ease; }
 .toast.notice.raised { bottom: 62px; }
+.toast-label { display: grid; }
+.toast-label > span { grid-area: 1 / 1; }
 
 .folders { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .specials { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
@@ -553,7 +555,7 @@ body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px sol
 .help-note .d-input { font-size: 12px; padding: 4px 8px; }
 
 /* List: a fixed column for the due label, so the tags sit in the same place on every row. */
-.row .due { flex: none; width: 88px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.row .due { flex: none; width: 116px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .row .due.late { color: var(--status-due); font-weight: 600; }
 
 /* All tag text is centered. */
