@@ -45,7 +45,14 @@ const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start:
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 // Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
 const cap = window.Capacitor;
-const native = (name) => (cap?.isNativePlatform?.() && cap.isPluginAvailable?.(name) ? cap.registerPlugin(name) : null);
+// No bundler here, so no @capacitor/core registerPlugin: build the proxy from the headers the shell injects
+// (iOS only injects headers; Android also exports Capacitor.Plugins.<name>).
+function native(name) {
+  if (!cap?.isNativePlatform?.() || !cap.nativePromise) return null;
+  const h = cap.PluginHeaders?.find((p) => p.name === name);
+  if (!h) return cap.Plugins?.[name] ?? null;
+  return Object.fromEntries(h.methods.map((m) => [m.name, (o = {}) => cap.nativePromise(name, m.name, o)]));
+}
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
 const StatusBar = native("StatusBar");
@@ -131,7 +138,7 @@ function persist() {
     const json = JSON.stringify({ ...state, savedAt: Date.now() });
     localStorage.setItem(KEY, json);
     navigator.storage?.persist?.();
-    Prefs?.set({ key: KEY, value: json }).catch(() => toast("Could not save on this phone. Storage may be full or blocked."));
+    Prefs?.set({ key: KEY, value: json }).catch(() => {}); // web storage above already saved it
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked.");
   }
