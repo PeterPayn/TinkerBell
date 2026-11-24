@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { flip as tileFlip } from "svelte/animate";
-  import { ms } from "./lib/motion";
+  import { ms, slotIn, slotOut } from "./lib/motion";
   import { fallbackColor } from "../../phone/compose.js";
   import { onMount, tick } from "svelte";
   import { helpMode, installHelpMode, setHelp, describeClick } from "./lib/helpmode.svelte";
@@ -14,7 +14,11 @@
   import { smartOf, stripTokens, tokenNames, type Pending } from "./lib/spark";
 
   let line = $state("");
-  let info = $state("");
+  // Short messages (a drop result, a failed save) fade in over the right end of the line for a moment;
+  // standing problems (hotkey not registered, a startup note) are a warning chip in the flags group.
+  // Neither ever adds a row or changes Spark's height.
+  let message = $state("");
+  let warning = $state<{ word: string; text: string } | null>(null);
   let input = $state<HTMLInputElement | HTMLTextAreaElement>();
 
   // Sticky state for the next entry: chosen tags and the private toggle stay on
@@ -211,8 +215,9 @@
   function closePopup() {
     if (!popup) return;
     popup = null;
-    // The list shared its window with the morning brief: bring the brief back if it is still waiting.
-    api.listClose().then(() => { if (asking) api.listShow("brief", []).catch(() => {}); }).catch(() => {});
+    // The list window fades its box out, then hides. It shares the window with the morning brief:
+    // bring the brief back if it is still waiting (that cancels the hide).
+    api.listShow("close-list", []).then(() => { if (asking) api.listShow("brief", []).catch(() => {}); }).catch(() => {});
     input?.focus();
   }
   // What the list window shows: every tag or person, the active ones lit.
@@ -221,6 +226,7 @@
       ? [
           { id: 1, name: "Review", color: null, on: onInbox },
           ...EXTRA_DUES.map((d, i) => ({ id: i + 2, name: d.label, color: null, on: dueSteps[i] != null && shownDue === dueSteps[i] })),
+          ...(typedEvery ? [{ id: REPEAT_ITEM, name: `Repeat: ${repeatLabel(typedEvery)}`, color: null, on: true }] : []),
         ]
       : popup?.kind === "tags"
         ? [...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))
@@ -238,6 +244,7 @@
         input?.focus();
       } else if (p.kind === "extras") {
         if (p.id === 1) toggleInbox();
+        else if (p.id === REPEAT_ITEM) dropTypedEvery();
         else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
       } else if (p.kind === "tags") {
         const t = row.find((x) => x.id === p.id) ?? allTags.find((x) => x.id === p.id);
@@ -249,9 +256,19 @@
     }),
   );
   $effect(() => {
-    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps];
+    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps, typedEvery];
     sendList();
   });
+
+  // A typed `#every:…` shows in the "▾" list as "Repeat: every Monday" (the chip row never moves for it).
+  // A click on it takes the word out of the line again.
+  const REPEAT_ITEM = 9;
+  function dropTypedEvery() {
+    line = line.replace(/(^|\s)#every:\S*/gi, "$1").replace(/ {2,}/g, " ");
+    void oninput();
+    syncMirror();
+    input?.focus();
+  }
 
   // The due choices of the "▾" list: Today, Tomorrow, Monday, as dates for the local day.
   const EXTRA_DUES = [{ label: "Due today", word: "today" }, { label: "Due tomorrow", word: "tomorrow" }, { label: "Due Monday", word: "mon" }];
@@ -402,12 +419,21 @@
 
   api.status().then((s) => {
     hotkey = s.hotkey;
-    // Only a problem is worth a line under the field: Spark stays snug when all is well.
+    // Only a problem gets a chip: Spark stays snug when all is well.
     const parts: string[] = [];
     if (!s.hotkey_ok) parts.push(`Hotkey ${s.hotkey}: NOT registered`);
     if (s.note) parts.push(s.note);
-    info = parts.join(" · ");
+    warning = parts.length ? { word: s.hotkey_ok ? "Note" : "Hotkey", text: parts.join(" · ") } : null;
   });
+  // The warning chip opens TinkerBell's Settings, where the hotkey and the other startup choices are.
+  async function openSettings() {
+    try {
+      await api.gotoSet("settings");
+      await api.openMain();
+    } catch {
+      flash("Could not open TinkerBell.");
+    }
+  }
 
   // Set when something without a help text was clicked in help mode: the line then takes the note.
   let helpNote = $state<{ what: string } | null>(null);
@@ -456,23 +482,21 @@
     }),
   );
 
-  // Files dropped on Spark go to the Inbox; the result shows on the info line.
-  let infoTimer: ReturnType<typeof setTimeout>;
+  // Files dropped on Spark go to the Inbox; the result shows as a short message.
+  let messageTimer: ReturnType<typeof setTimeout>;
   onMount(() =>
-    listenForDrops((message) => {
-      const before = info;
-      info = message;
-      clearTimeout(infoTimer);
-      infoTimer = setTimeout(() => (info = before), 6000);
+    listenForDrops((text) => {
+      flash(text);
       input?.focus();
     }),
   );
 
-  function flash(message: string) {
-    const before = info;
-    info = message;
-    clearTimeout(infoTimer);
-    infoTimer = setTimeout(() => (info = before), 4000);
+  // Every short message stays 4 s; the next key press clears it, so it never covers what is typed.
+  const MESSAGE_MS = 4000;
+  function flash(text: string) {
+    message = text;
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => (message = ""), MESSAGE_MS);
   }
 
   function show(text: string) {
@@ -561,7 +585,7 @@
         resolvePending();
         if (at >= 0) void showEntry();
       }
-      info = e instanceof Error ? e.message : String(e);
+      flash(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -617,6 +641,10 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (message) {
+      message = "";
+      clearTimeout(messageTimer);
+    }
     if (popup && event.key === "Escape") {
       event.preventDefault();
       closePopup();
@@ -765,20 +793,34 @@
   }
   // `snap`: set the height to what the layout needs. Otherwise only grow when
   // the window is too short, so a taller window the user dragged stays as it is.
-  // A resize the layout did not ask for (within 600 ms of its own) is the user dragging the edge:
-  // that height is kept. Dragging back down to the content's height clears it.
-  let autoAt = 0;
+  // Spark remembers the heights it recently asked the shell for (`autoHs`, oldest first; two quick
+  // resizes can report after each other). A resize to one of them is the layout; any other height is
+  // the user dragging the edge, and that height is kept. No timing guess, so a fast drag right after
+  // an automatic resize is never lost. Dragging back down to the content's height clears it.
+  const SHELL_MAX_H = 380; // set_spark_height clamps to 56..380 (main.rs)
+  let autoHs: number[] = [];
+  let sized = false;
   function setHeight(h: number) {
-    autoAt = Date.now();
-    return api.setSparkHeight(h);
+    sized = true;
+    const want = Math.round(Math.min(SHELL_MAX_H, Math.max(MIN_H, h)));
+    autoHs = [...autoHs.slice(-7), want];
+    return api.setSparkHeight(h).then((set) => {
+      const i = autoHs.indexOf(want);
+      if (i >= 0) autoHs[i] = set;
+    });
   }
   function noteUserSize() {
-    if (Date.now() - autoAt < 600) return;
     const h = window.innerHeight;
+    const i = autoHs.findIndex((a) => Math.abs(h - a) <= 1);
+    if (i >= 0) {
+      autoHs = autoHs.slice(i); // the older ones are done; the window may report this height again
+      return;
+    }
+    autoHs = [];
     userH = h > natural() + 6 ? h : 0;
   }
   // At start a window taller than its content was restored from the user's saved size.
-  setTimeout(() => { if (!autoAt && window.innerHeight > natural() + 6) userH = window.innerHeight; }, 300);
+  setTimeout(() => { if (!sized && window.innerHeight > natural() + 6) userH = window.innerHeight; }, 300);
   function fit(snap: boolean) {
     measureSingle();
     const need = needed();
@@ -786,7 +828,29 @@
       setHeight(need).catch(() => {});
     }
   }
+  // While a fold measures, a "+N" that was on screen stays put. Without that, the first step (all chips
+  // shown) would take it away and the last step bring it back, and it would blink with every refold.
+  let folding = $state(0);
+  let keepMore = $state(false);
+  let keepPersonMore = $state(false);
+  // A "+N" that fades out keeps its last number instead of showing "+0".
+  let lastMore = 1;
+  let lastPersonMore = 1;
+  const moreLabel = (n: number) => (n > 0 ? (lastMore = n) : lastMore);
+  const personMoreLabel = (n: number) => (n > 0 ? (lastPersonMore = n) : lastPersonMore);
   async function fold() {
+    if (folding === 0) {
+      keepMore = visibleRow.length < totalTags;
+      keepPersonMore = pHidden > 0;
+    }
+    folding++;
+    try {
+      await foldSteps();
+    } finally {
+      folding--;
+    }
+  }
+  async function foldSteps() {
     shown = Infinity;
     shownSel = Infinity;
     personCap = PERSON_MAX;
@@ -846,7 +910,7 @@
   // really changes: each keystroke rebuilds the typed lists as new arrays with the same content, and
   // refolding on those made the row shake while typing. A text key only changes when the content does.
   const foldKey = $derived(
-    JSON.stringify([width, row.map((t) => t.name), activeTags.length, activePersons.length, viewing, personChips.map((p) => p.name), pickedPersons.length, typedPersons.map((p) => p.name), effDue, important, info]),
+    JSON.stringify([width, row.map((t) => t.name), activeTags.length, activePersons.length, viewing, personChips.map((p) => p.name), pickedPersons.length, typedPersons.map((p) => p.name), effDue, important, warning?.word, dueCount > 0]),
   );
   $effect(() => {
     void foldKey;
@@ -870,7 +934,7 @@
   });
 </script>
 
-<!-- Smart tags: fixed, left of the topic tags, each with an icon. Private and Important stay on until clicked off. Inbox and the due date sit behind the "▾" button (a list above Spark), which lights up while one is set; Due is for the next entry only. -->
+<!-- Smart tags: fixed, left of the topic tags, each with an icon. Private and Important stay on until clicked off. Inbox, the due date and a typed repeat sit behind the "▾" button (a list above Spark), which lights up while one is set; Due is for the next entry only. -->
 {#snippet smartChips()}
   <button type="button" class="chip smart" data-help="smart" class:on={onPrivate} class:once={typedPrivate && !onPrivate} title="Private" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { private: !onPrivate }))) return; priv = !priv; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Private
@@ -878,10 +942,7 @@
   <button type="button" class="chip smart" data-help="smart" class:on={onImportant} class:once={typedImportant && !onImportant} title="Important: the next entry goes to the top of the lists once it is due" onmousedown={(e) => e.preventDefault()} onclick={() => { if (onEntry((id) => api.updateEntry(id, { important: !onImportant }))) return; important = !important; input?.focus(); }}>
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Important
   </button>
-  <button type="button" class="chip smart plus" data-help="smart" class:on={onInbox || shownDue !== null} class:once={(typedInbox && !onInbox) || (!viewing && typedDue !== null && due === null)} title={onInbox || shownDue !== null ? `More: ${[onInbox ? "Review" : "", shownDue ? "due " + dueText(shownDue) : ""].filter(Boolean).join(", ")}` : "More: Review, due date"} aria-label="More: Review, due date" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("extras", e)}>▾</button>
-  {#if typedEvery}
-    <span class="chip smart once" title="Repeats: this entry comes back on schedule">Repeat: {repeatLabel(typedEvery)}</span>
-  {/if}
+  <button type="button" class="chip smart plus" data-help="smart" class:on={onInbox || shownDue !== null} class:once={(typedInbox && !onInbox) || (!viewing && typedDue !== null && due === null) || typedEvery !== null} title={onInbox || shownDue !== null || typedEvery ? `More: ${[onInbox ? "Review" : "", shownDue ? "due " + dueText(shownDue) : "", typedEvery ? "repeats " + repeatLabel(typedEvery) : ""].filter(Boolean).join(", ")}` : "More: Review, due date"} aria-label="More: Review, due date" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("extras", e)}>▾</button>
 {/snippet}
 
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
@@ -935,14 +996,20 @@
     {#key saves}
       {#if ghost}<span class="ghost">{ghost}</span>{/if}
     {/key}
+    {#if message}
+      <!-- A short message fades in over the right end of the line and never adds a row. -->
+      <span class="spark-msg" role="status" transition:fade={{ duration: ms() }}>{message}</span>
+    {/if}
     {#if !helpNote}
       <!-- The empty line's hint, always the same, with key caps (a placeholder cannot show them). -->
       <span class="line-hint" class:multi class:gone={line !== "" || ghost !== ""} aria-hidden="true">Type a thought, remember on <kbd>Enter</kbd>, <kbd>Esc</kbd> returns to the previous program</span>
     {/if}
   </div>
   <div class="tags">
+    <!-- The suggestion row and the chip row share one slot and crossfade. -->
+    <div class="chip-slot">
     {#if hint !== null}
-      <div class="chips suggest" role="listbox">
+      <div class="chips suggest" role="listbox" transition:fade={{ duration: ms() }}>
         {#each suggestions as t, i (t.id)}
           <button type="button" class="chip" class:on={i === sel} onmousedown={(e) => e.preventDefault()} onclick={() => pick(t)}>{hintKind === "tag" ? "#" : ""}{t.name}</button>
         {:else}
@@ -955,32 +1022,35 @@
       </div>
     {:else}
       <!-- Mouse down on a chip must not take focus from the line. -->
-      <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl}>
+      <div class="chips" role="group" aria-label="Tags" bind:this={chipsEl} transition:fade={{ duration: ms() }}>
         {@render smartChips()}
         <span class="sep" aria-hidden="true"></span>
         {#each visibleRow as t (t.name.toLowerCase())}
-          <button animate:tileFlip={{ duration: ms() }} in:fade={{ duration: ms() }} type="button" class="chip tagchip" data-help="capture" aria-pressed={isSelected(t)} class:on={isSelected(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
+          <button animate:tileFlip={{ duration: ms() }} in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} type="button" class="chip tagchip" data-help="capture" aria-pressed={isSelected(t)} class:on={isSelected(t)} class:once={pendingIds.has(t.id)} style:--tag-color={t.color ?? undefined} onmousedown={(e) => e.preventDefault()} onclick={() => toggle(t)}>{t.name}</button>
         {/each}
-        {#if visibleRow.length < totalTags}
-          <button type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{totalTags - visibleRow.length}</button>
+        {#if visibleRow.length < totalTags || (folding > 0 && keepMore)}
+          <button in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} type="button" class="chip more" data-help="capture" class:lit={hiddenSelected} title={hiddenSelected ? "Selected tags are hidden here: click to see all" : "Show all tags"} onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("tags", e)}>+{moreLabel(totalTags - visibleRow.length)}</button>
         {/if}
         {#if pItems.length > 0}
-          <span class="sep" aria-hidden="true"></span>
+          <span class="sep" aria-hidden="true" in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }}></span>
           {#each pItems as it (it.key)}
-            <button animate:tileFlip={{ duration: ms() }} in:fade={{ duration: ms() }} type="button" class="chip personchip" style:--tag-color={it.person?.color ?? fallbackColor(it.name)} data-help="persons" class:on={(it.active || it.once) && !it.off} aria-pressed={(it.active || it.once) && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to toggle"} onmousedown={(e) => e.preventDefault()} onclick={() => it.person ? togglePerson(it.person) : removeTypedPerson(it.name)}><span class="nm">{it.name}</span></button>
+            <button animate:tileFlip={{ duration: ms() }} in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} type="button" class="chip personchip" style:--tag-color={it.person?.color ?? fallbackColor(it.name)} data-help="persons" class:on={(it.active || it.once) && !it.off} aria-pressed={(it.active || it.once) && !it.off} class:once={it.once || it.off} class:off={it.off} title={it.off ? "Switched off for the entry you are typing" : "Person: click to toggle"} onmousedown={(e) => e.preventDefault()} onclick={() => it.person ? togglePerson(it.person) : removeTypedPerson(it.name)}><span class="nm">{it.name}</span></button>
           {/each}
         {/if}
-        {#if pHidden > 0}
-          <button type="button" class="chip more" data-help="capture" title="Show all people" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{pHidden}</button>
+        {#if pHidden > 0 || (folding > 0 && keepPersonMore)}
+          <button in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} type="button" class="chip more" data-help="capture" title="Show all people" onmousedown={(e) => e.preventDefault()} onclick={(e) => openPopup("persons", e)}>+{personMoreLabel(pHidden)}</button>
         {/if}
       </div>
     {/if}
+    </div>
     <div class="flags">
+      {#if warning}
+        <button in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} type="button" class="chip warn" data-help="capture" title={`${warning.text}. Click to open Settings.`} onmousedown={(e) => e.preventDefault()} onclick={openSettings}>⚠ {warning.word}</button>
+      {/if}
       {#if dueCount > 0}
-        <span class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
+        <span in:slotIn={{ duration: ms() }} out:slotOut={{ duration: ms() }} class="dueinfo" data-help="reminders" title="Entries that are due. Manage them in TinkerBell.">{dueCount} due</span>
       {/if}
     </div>
   </div>
-  <p id="info" class="hint" data-help="capture">{info}</p>
 </div>
 </div>

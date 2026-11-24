@@ -8,7 +8,8 @@
   // (or "+ Person") and "+ Folder", split by a divider. Picking one turns the menu into a name
   // field. Enter adds and closes; Esc or a click outside closes. Fixed position and clamped to the
   // window, so nothing moves and nothing runs off the left edge.
-  type Item = { label: string; placeholder: string; onadd: (name: string) => void; folder?: boolean };
+  // `check` refuses a name with a short line under the field (a system word as a tag name, #44); Enter then does nothing.
+  type Item = { label: string; placeholder: string; onadd: (name: string) => void; folder?: boolean; check?: (name: string) => string | null };
   let { label, items }: { label: string; items: [Item, Item] } = $props();
 
   const WIDTH = 200;
@@ -18,6 +19,7 @@
   let top = $state(0);
   let left = $state(0);
   let button: HTMLButtonElement;
+  const note = $derived(picked === null ? null : (items[picked].check?.(value.trim()) ?? null));
 
   function toggle() {
     if (open) {
@@ -35,6 +37,7 @@
   function submit() {
     const name = value.trim();
     const item = picked === null ? null : items[picked];
+    if (note) return;
     open = false;
     if (name && item) item.onadd(name);
   }
@@ -59,6 +62,7 @@
           if (e.key === "Enter") submit();
           else if (e.key === "Escape") open = false;
         }} />
+      {#if note}<p class="pop-note" role="alert" transition:fade={{ duration: ms() }}>{note}</p>{/if}
     {/if}
   </div>
 {/if}

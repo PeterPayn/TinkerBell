@@ -1,0 +1,192 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import ChipPick from "./ChipPick.svelte";
+  import { api, type Rule } from "./lib/api";
+  import { smartOf, stripTokens, tokenNames } from "./lib/spark";
+  import { composeText, minusNames, plusNames } from "./lib/persons";
+  import { dropToken } from "./lib/entryline";
+  import { dayKey, fromInputDate } from "../../phone/snooze.js";
+
+  // The "+ New entry" row (RV3 #43): the text field plus a strip of chips, Spark-style. Tags, then people, the most
+  // common in fixed slots, "+N" for all; Private, Important and the due date. A click switches a chip on or off for
+  // the draft. The draft starts as the open filters and stays for the next entry until clicked off or the row closes.
+  // Typing works like Spark: `#tag`, `+name`, `-name`, and system words (`#important`, `#due:fri`, `#every:mon`);
+  // a typed tag or person lights its chip, and clicking a lit typed chip takes the word out of the text.
+  type Item = { id: number; name: string; color: string | null; hidden?: boolean; folder_id: number | null };
+  let {
+    tagFilters,
+    personFilters,
+    tags,
+    persons,
+    onsaved,
+    onclose,
+    onerror,
+  }: {
+    tagFilters: number[];
+    personFilters: number[];
+    /** All tags and people the sidebar knows: the draft starts with the filtered ones, typed names light theirs. */
+    tags: Item[];
+    persons: Item[];
+    /** The entry was made. `origin` is the text field, `chips` the lit chips: the capture motion starts from them. */
+    onsaved: (id: number, origin: DOMRect, chips: HTMLElement[]) => Promise<void>;
+    onclose: () => void;
+    onerror: (message: string) => void;
+  } = $props();
+
+  let text = $state("");
+  let field: HTMLInputElement;
+  let strip: HTMLDivElement;
+  let draftTags = $state<Item[]>(untrack(() => tagFilters.flatMap((id) => tags.filter((t) => t.id === id))));
+  let draftPersons = $state<Item[]>(untrack(() => personFilters.flatMap((id) => persons.filter((p) => p.id === id))));
+  let priv = $state(false);
+  let important = $state(false);
+  let due = $state("");
+
+  $effect(() => field.focus());
+  /** "+ New entry" clicked again while the row is open. */
+  export const focus = () => field.focus();
+
+  // What the typed text lights: known tags and people by name, and the system words.
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const typedTags = $derived(tokenNames(text, false).flatMap((n) => tags.filter((t) => same(t.name, n))));
+  const typedPersons = $derived(plusNames(text, false).flatMap((n) => persons.filter((p) => same(p.name, n))));
+  const union = (a: Item[], b: Item[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+  const shownTags = $derived(union(draftTags, typedTags));
+  const shownPersons = $derived(union(draftPersons, typedPersons));
+
+  let typed = $state<{ private?: string; important?: string; due?: { word: string; date: string } }>({});
+  let typedSeq = 0;
+  $effect(() => {
+    const names = tokenNames(text, false);
+    const mine = ++typedSeq;
+    (async () => {
+      const found: typeof typed = {};
+      for (const name of names) {
+        const s = await smartOf(name);
+        if (s?.smart === "private" || s?.smart === "important") found[s.smart] = name;
+        else if (s?.smart === "due" && s.date) found.due = { word: name, date: s.date };
+      }
+      if (mine === typedSeq) typed = found;
+    })().catch(() => {});
+  });
+
+  // Quick due dates, the same set as the entry panel.
+  let dueChoices = $state<{ label: string; date: string }[]>([]);
+  $effect(() => {
+    (async () => {
+      const today = dayKey(await api.now());
+      const specs: [string, string][] = [["Today", "today"], ["Tomorrow", "tomorrow"], ["Monday", "monday"]];
+      dueChoices = await Promise.all(specs.map(async ([label, spec]) => ({ label, date: (await api.parseDue(spec, today)) ?? "" })));
+    })().catch(() => {});
+  });
+  const shownDue = $derived(typed.due?.date ?? due);
+
+  function attach(list: "tags" | "persons", item: Item) {
+    if (list === "tags") draftTags = union(draftTags, [item]);
+    else draftPersons = union(draftPersons, [item]);
+  }
+  function detach(list: "tags" | "persons", item: Item) {
+    if (list === "tags") {
+      draftTags = draftTags.filter((t) => t.id !== item.id);
+      text = dropToken(text, "#", item.name);
+    } else {
+      draftPersons = draftPersons.filter((p) => p.id !== item.id);
+      text = dropToken(text, "+", item.name);
+    }
+    field.focus();
+  }
+  function toggleFlag(which: "private" | "important") {
+    const word = typed[which];
+    if (word) text = dropToken(text, "#", word);
+    else if (which === "private") priv = !priv;
+    else important = !important;
+    field.focus();
+  }
+  function setDue(date: string) {
+    if (typed.due) text = dropToken(text, "#", typed.due.word);
+    due = date;
+    field.focus();
+  }
+
+  // Saving reads the line the way Spark does: the first `#` and `+` words make tags and people, system words set
+  // the system tags, a typed `-name` drops a draft person for this entry.
+  let saving = false;
+  async function save() {
+    const raw = text.trim();
+    if (!raw || saving) return;
+    saving = true;
+    try {
+      const activeNames = draftPersons.map((p) => p.name);
+      const names = tokenNames(raw, true);
+      const plus = plusNames(raw, true);
+      const off = minusNames(raw, true, activeNames).map((n) => n.toLowerCase());
+      const line = composeText(stripTokens(raw), activeNames).trim();
+      if (!line) return onerror("Tags and people go with an entry: add some text first.");
+      const tagIds = draftTags.map((t) => t.id);
+      let asPrivate = priv;
+      let asInbox = false;
+      let asImportant = important;
+      let dueDate = due;
+      let repeat: Rule | null = null;
+      for (const name of names) {
+        const smart = await smartOf(name);
+        if (smart?.smart === "inbox") asInbox = true;
+        else if (smart?.smart === "private") asPrivate = true;
+        else if (smart?.smart === "important") asImportant = true;
+        else if (smart?.smart === "due") dueDate = smart.date ?? dueDate;
+        else if (smart?.smart === "every") repeat = smart.rule ?? repeat;
+        else {
+          const tag = await api.findOrCreateTag(name);
+          if (!tagIds.includes(tag.id)) tagIds.push(tag.id);
+        }
+      }
+      const personIds = draftPersons.filter((p) => !off.includes(p.name.toLowerCase())).map((p) => p.id);
+      for (const name of plus) {
+        const person = await api.findOrCreatePerson(name);
+        if (!personIds.includes(person.id)) personIds.push(person.id);
+      }
+      const origin = field.getBoundingClientRect();
+      const chips = [...strip.querySelectorAll<HTMLElement>(".chip.on")];
+      const entry = await api.createEntry(line, tagIds, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
+      if (repeat) await api.setRecurrence(entry.id, repeat, dayKey(await api.now()));
+      // Like Spark: the due date and Important go with one entry; tags, people and Private stay for the next.
+      if (text.trim() === raw) text = "";
+      due = "";
+      important = false;
+      await onsaved(entry.id, origin, chips);
+    } catch (e) {
+      onerror(String(e));
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<input bind:this={field} bind:value={text} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
+  onkeydown={(e) => {
+    if (e.key === "Enter") save();
+    else if (e.key === "Escape") {
+      e.stopPropagation();
+      onclose();
+    }
+  }} />
+<div class="newstrip" bind:this={strip} data-help="tags">
+  <div class="ns-line">
+    <ChipPick kind="tag" poolKey="new" attached={shownTags} slots={6} onattach={(_, it) => attach("tags", it)} ondetach={(_, it) => detach("tags", it)} />
+  </div>
+  <div class="ns-line">
+    <ChipPick kind="person" poolKey="new" attached={shownPersons} slots={3} onattach={(_, it) => attach("persons", it)} ondetach={(_, it) => detach("persons", it)} />
+    <span class="ns-sep" aria-hidden="true"></span>
+    <div class="chips" role="group" aria-label="Flags">
+      <button type="button" class="chip smart" class:on={priv || !!typed.private} aria-pressed={priv || !!typed.private} data-help="private" onclick={() => toggleFlag("private")}>Private</button>
+      <button type="button" class="chip smart" class:on={important || !!typed.important} aria-pressed={important || !!typed.important} data-help="smart" onclick={() => toggleFlag("important")}>Important</button>
+    </div>
+    <span class="ns-sep" aria-hidden="true"></span>
+    <div class="chips" role="group" aria-label="Due date" data-help="reminders">
+      {#each dueChoices as c (c.label)}
+        <button type="button" class="chip" class:on={!!c.date && shownDue === c.date} aria-pressed={!!c.date && shownDue === c.date} onclick={() => setDue(shownDue === c.date ? "" : c.date)}>{c.label}</button>
+      {/each}
+      <input class="d-date" type="date" value={shownDue} onchange={(e) => setDue(e.currentTarget.value)} aria-label="Due date" />
+    </div>
+  </div>
+</div>
