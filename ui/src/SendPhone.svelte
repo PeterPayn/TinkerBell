@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import Modal from "./Modal.svelte";
   import qrcode from "../../phone/qr.js";
   import { encodeOutbox } from "../../phone/frames.js";
   import { sendFx } from "./lib/phonefx";
@@ -67,8 +68,6 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), onclose())} />
-
 {#snippet panel()}
   <header class="d-head"><span class="d-title">Send to phone</span></header>
   {#if step === "qr"}
@@ -102,9 +101,7 @@
 {#if inline}
   <div class="phone-panel" role="region" aria-label="Send to phone">{@render panel()}</div>
 {:else}
-  <div class="modal-back" role="presentation" onclick={onclose}>
-    <div class="modal sendphone" role="dialog" aria-modal="true" aria-label="Send to phone" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
-      {@render panel()}
-    </div>
-  </div>
+  <Modal label="Send to phone" cls="sendphone" {onclose}>
+    {@render panel()}
+  </Modal>
 {/if}
