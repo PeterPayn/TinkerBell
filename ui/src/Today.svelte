@@ -5,8 +5,7 @@
   import { dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import { fitChips } from "./lib/fitchips";
   import { fade, slide } from "svelte/transition";
-  import { flip } from "svelte/animate";
-  import { ms, rowOut } from "./lib/motion";
+  import { ms, rowOut, glide } from "./lib/motion";
 
   // Tags and people look the same as in the entry list (colours from the sidebar, "+N" when the row runs out of room).
   let { onopen, tagColor, personColor, version }: { onopen: (id: number) => void; tagColor: Map<string, string | null>; personColor: Map<string, string | null>; version: number } = $props();
@@ -32,7 +31,7 @@
   $effect(() => { void version; void load(); });
   const label = (r: Row, dated: boolean) => dated
     ? dueLabel(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs), nowSecs)
-    : { text: `untouched ${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
+    : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
 
   const sections = $derived(
     (brief
@@ -57,21 +56,21 @@
     <p class="empty">&nbsp;</p>
   {/if}
   {#each sections as [title, rows, dated] (title)}
-      <div class="today-group" animate:flip={{ duration: ms() }} transition:slide={{ duration: ms() }}>
+      <div class="today-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
       <h3 class="brief-h">{title}</h3>
-      <ul class="rows brief-rows" data-help="reminders">
+      <ul class="rows brief-rows" data-layout="two" data-help="reminders">
         {#each rows.slice(0, 8) as r (r.id)}
-          <li class="row" animate:flip={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
+          <li class="row" animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
-              <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
+              <span class="lead"><span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span></span>
               <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
               <span class="text" class:blur={r.private}>{r.text}</span>
               <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
                 {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={tagColor.get(t) ?? undefined} class:plain={!tagColor.get(t)}>{t}</span>{/each}
                 {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
                 {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
-                <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>
-                <span class="due" class:late={label(r, dated).late}>{label(r, dated).text}</span></span>
+                <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span></span>
+              <span class="due" class:late={label(r, dated).late}>{label(r, dated).text}</span>
             </button>
           </li>
         {/each}

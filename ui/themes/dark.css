@@ -7,6 +7,9 @@
   --motion-pop: 560ms;
   --motion-glide: 260ms; /* row buttons in */
   --motion-glide-out: 420ms; /* row buttons and row tint out: slower than in, so the list trails off like a wave */
+  --motion-wave-out: 700ms; /* row buttons and row tint leaving: slow and soft, so the hover wave trails off smoothly */
+  --motion-tab: 420ms; /* the title bar tab line and tab colours */
+  --motion-layout: 320ms; /* a panel moving all its rows between one-row and two-row layout */
   --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
@@ -165,7 +168,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .tb-row { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 4px 12px; box-sizing: border-box; }
 .tb-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; pointer-events: none; }
 .tb-name { font-size: 16px; font-weight: 600; color: var(--accent); }
-.tb-menu { display: flex; gap: 2px; margin-left: 16px; }
+.tb-menu { position: relative; display: flex; gap: 2px; margin-left: 16px; }
 .tb-btn { font: inherit; font-size: 13px; padding: 6px 11px; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .tb-btn:hover { color: var(--fg); background: var(--hover); }
 .tb-btn.on { color: var(--accent); background: none; font-weight: 400; }
@@ -878,7 +881,7 @@ textarea#line::placeholder { color: var(--muted); }
 .rows { position: relative; overflow-x: hidden; margin-inline: -16px; padding-inline: var(--act-gutter); } /* the gutter reaches into the pane padding (16px): 5px outside, 20px button, 5px inside */
 .filters { padding-left: calc(var(--row-inset) + var(--act-gutter) - 16px); }
 .row { position: relative; }
-.act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); --wave: 0ms; transition: opacity var(--motion-glide-out) ease-in-out calc(var(--motion-lag) + var(--wave)), transform var(--motion-glide-out) cubic-bezier(0.4, 0, 0.6, 1) calc(var(--motion-lag) + var(--wave)), background var(--fade) ease; }
+.act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); --wave: 0ms; transition: opacity var(--motion-wave-out) ease-out calc(var(--motion-lag) + var(--wave)), transform var(--motion-wave-out) cubic-bezier(0.25, 0.6, 0.3, 1) calc(var(--motion-lag) + var(--wave)), background var(--fade) ease; }
 .act.ok { right: calc(100% + 5px); --from: -12px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
 .act.del { left: calc(100% + 5px); --from: 12px; --wave: var(--motion-wave); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
@@ -897,8 +900,12 @@ textarea#line::placeholder { color: var(--muted); }
 .row.fx-green .row-hit { opacity: 0.7; transition: opacity 160ms ease; }
 /* Row tint: hover and selection morph the card to the slightly darker --bg-row-hover quickly; on leave the tint waits a beat,
    then fades out slowly. Rows the mouse just passed are still fading while the next ones come in: that is the wave. */
-.row { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease, background-color var(--motion-glide-out) ease-out var(--motion-lag); }
-.row:hover, .row.sel { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease, background-color calc(var(--fade) * 0.7) ease-out; }
+/* The tint is an overlay that only changes opacity, so the wave runs on the compositor and does not repaint every row on every frame. */
+.row { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease; isolation: isolate; }
+.row:hover, .row.sel, .row.sel:hover { background: var(--bg-card); }
+.row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--bg-row-hover); opacity: 0; pointer-events: none; transition: opacity var(--motion-wave-out) ease-out var(--motion-lag); }
+.row.sel::before { background: var(--bg-card-selected); }
+.row:hover::before, .row.sel::before { opacity: 1; transition: opacity calc(var(--fade) * 0.7) ease-out; }
 .confetti { position: fixed; z-index: 200; width: 5px; height: 7px; margin: -3px 0 0 -2px; border-radius: 1px; pointer-events: none; }
 
 /* Phone screen: explainer and buttons on the left, a big stage for the QR code or the camera on the right. */
@@ -1029,8 +1036,9 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 /* Shared brand frame does not change the dark asset or its geometry. */
 .theme-mark { display: contents; }
 /* Carry the hierarchy learning into dark: text tabs with one gold indicator. */
-:root[data-theme="dark"] .tb-btn { font-weight: 400; box-shadow: inset 0 -2px transparent; }
-:root[data-theme="dark"] .tb-btn.on { background: transparent; color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+:root[data-theme="dark"] .tb-btn { font-weight: 400; }
+:root[data-theme="dark"] .tb-btn.on { background: transparent; color: var(--gold); }
+:root[data-theme="dark"] .tb-ink { background: var(--gold); }
 :root[data-theme="dark"] .tb-btn { border-radius: 0; }
 
 /* Capture and tile geometry are shared with TinkerBell Pocket; skin owns duration and appearance. */
@@ -1046,3 +1054,28 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 .tb-btn.nudge::after { content: ""; position: absolute; top: 4px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .ab-nudge { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--accent); }
 
+
+/* One panel, one row layout (docs/ui-ux.md, owner rule 2026-11-25). The panel (`.rows`, set by lib/rowlayout.ts, always "two" in Today)
+   gives every row the same height and layout. One row: icons, title, tags, due. Two rows: icons left over both lines, tags above
+   the title, due right over both lines; a row without tags keeps the title on the lower line. The content is anchored at the
+   top with fixed paddings, so the row can grow while the parts glide (a row's own height is animated, never scaled). */
+.rows { --row-h: 45px; --due-w: 116px; }
+.rows[data-layout="two"] { --row-h: 62px; --due-w: 80px; }
+.row { height: var(--row-h); box-sizing: border-box; }
+.row-hit { align-self: stretch; display: grid; grid-template-columns: auto minmax(3em, 1fr) minmax(0, auto) auto; grid-template-rows: 19px; grid-template-areas: "lead text meta due"; align-items: center; align-content: start; column-gap: 10px; padding: 8px 12px; }
+.rows[data-layout="two"] .row-hit { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 19px 20px; grid-template-areas: "lead meta due" "lead text due"; row-gap: 1px; padding: 6px 12px; }
+.row-hit > .lead { grid-area: lead; display: flex; align-items: center; gap: 6px; }
+.row-hit > .text { grid-area: text; min-width: 0; }
+.row-hit > .meta { grid-area: meta; }
+.row-hit > .due { grid-area: due; width: var(--due-w); }
+.rows[data-layout="two"] .row .meta { justify-content: flex-start; }
+.rows[data-layout="two"] .row .meta > .tag, .rows[data-layout="two"] .row .meta > .lock { margin-left: 0; margin-right: 6px; }
+.rows[data-layout="two"] .row .meta > .tag.gone { margin-right: 0; }
+
+/* Title bar tab line: one element under the current tab. The leading edge is quick, the trailing edge slow, so it stretches on the way. */
+.tb-btn { transition: color var(--motion-tab) ease, background var(--fade) ease; }
+.tb-ink { position: absolute; bottom: 0; height: 2px; left: var(--l, 0); right: var(--r, 100%); background: var(--accent); pointer-events: none;
+  transition: left calc(var(--motion-tab) * 1.15) cubic-bezier(0.65, 0, 0.2, 1), right calc(var(--motion-tab) * 1.15) cubic-bezier(0.65, 0, 0.2, 1); }
+.tb-ink.to-right { transition: left calc(var(--motion-tab) * 1.3) cubic-bezier(0.7, 0, 0.2, 1), right calc(var(--motion-tab) * 0.7) cubic-bezier(0.3, 0.7, 0.2, 1); }
+.tb-ink.to-left { transition: left calc(var(--motion-tab) * 0.7) cubic-bezier(0.3, 0.7, 0.2, 1), right calc(var(--motion-tab) * 1.3) cubic-bezier(0.7, 0, 0.2, 1); }
+.tb-ink.still { transition: none; }

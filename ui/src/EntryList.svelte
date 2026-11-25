@@ -1,8 +1,8 @@
 <script lang="ts">
   import { fade, slide } from "svelte/transition";
-  import { flip } from "svelte/animate";
-  import { ms, rowOut } from "./lib/motion";
+  import { ms, rowOut, glide } from "./lib/motion";
   import { fitChips } from "./lib/fitchips";
+  import { rowLayout } from "./lib/rowlayout";
   import { reveals } from "./lib/reveal.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import NewEntry from "./NewEntry.svelte";
@@ -142,14 +142,14 @@
         <span class="empty-line">{emptyLine()}</span>
       </p>
     {:else}
-      <div class="rows" class:any-ticked={checked.size > 0} data-help="move" out:rowOut={{ duration: fadeMs() }}>
+      <div class="rows" class:any-ticked={checked.size > 0} data-help="move" use:rowLayout out:rowOut={{ duration: fadeMs() }}>
         {#each rowGroups as g (g.key)}
-        <div class="list-group" animate:flip={{ duration: ms() }} transition:slide={{ duration: ms() }}>
+        <div class="list-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
         {#if g.title}<h3 class="brief-h">{g.title}</h3>{/if}
         <ul class="row-group">
         {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
-          <li class="row" data-id={r.id} animate:flip={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
+          <li class="row" data-id={r.id} animate:glide={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
             onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <span class="done-check" aria-hidden="true">✓</span>
@@ -161,12 +161,14 @@
             {/if}
             <input type="checkbox" class="row-check" aria-label="Select entry" checked={checked.has(r.id)} />
             <button type="button" class="row-hit">
-            {#if marked.includes(r.id)}
-              <span class="pin" title="Pinned: opened from outside this list" transition:slide={{ axis: "x", duration: ms() }}>
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </span>
-            {/if}
-            <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
+            <span class="lead">
+              {#if marked.includes(r.id)}
+                <span class="pin" title="Pinned: opened from outside this list" transition:slide={{ axis: "x", duration: ms() }}>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+              {/if}
+              <span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span>
+            </span>
             <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}</span>
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
@@ -175,8 +177,8 @@
               {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
               <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>
-              <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </span>
+            <span class="due" class:late={dueOf(r).late} data-help="reminders">{dueOf(r).text}</span>
             </button>
           </li>
         {/each}

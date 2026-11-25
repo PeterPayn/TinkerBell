@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade, fly } from "svelte/transition";
   import { ms } from "./lib/motion";
+  import { tabInk } from "./lib/tabink";
   import Detail from "./Detail.svelte";
   import { reveals } from "./lib/reveal.svelte";
   import Folders from "./Folders.svelte";
@@ -72,12 +73,13 @@
     <button type="button" class="chip menu-btn" data-help="sort" aria-label="Open sidebar" onclick={() => (vm.drawer = !drawer)}>☰</button>
     <span class="theme-mark mark-38" data-tauri-drag-region><img class="tb-icon" src={bell} alt="" draggable="false" data-tauri-drag-region /></span>
     <span class="tb-name" data-help="about" data-tauri-drag-region>TinkerBell</span>
-    <nav class="tb-menu" aria-label="App">
+    <nav class="tb-menu" aria-label="App" use:tabInk={`${showSettings}${showPhone}${showHelp}${showAbout}`}>
       <button type="button" class="tb-btn" class:on={!showSettings && !showHelp && !showAbout && !showPhone} data-help="move" onclick={() => view("list")}>Tasks</button>
       <button type="button" class="tb-btn" class:on={showSettings} data-help="settings" onclick={() => view("settings")}>Settings</button>
       <button type="button" class="tb-btn" class:on={showPhone} data-help="phone" onclick={() => view("phone")}>Phone</button>
       <button type="button" class="tb-btn" class:on={showHelp} data-help="help" onclick={() => view("help")}>Help</button>
       <button type="button" class="tb-btn" class:on={showAbout} class:nudge={nudge?.show} data-help="about" onclick={() => view("about")}>About</button>
+      <span class="tb-ink" aria-hidden="true"></span>
     </nav>
     <span class="tb-spacer" data-tauri-drag-region></span>
     <WindowButtons kind="main" />

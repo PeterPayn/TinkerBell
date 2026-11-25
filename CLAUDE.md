@@ -73,5 +73,6 @@ He does not always know what lands in these files.
 - `tinkerbell-core` stays UI-free and tested. Every schema change is a new migration.
 - Never write user data outside the exe's folder.
 - UI, window and hotkey behaviour: `docs/ui-ux.md` is binding for every UI change (owner rule, 2026-11-19).
+- One panel, one row height and layout: every row of a list panel (middle list, Today) has the same height and layout, and a row without tags keeps its title on the lower line in two-row mode (owner rule, 2026-11-25; `docs/ui-ux.md`). Nothing in a list changes size by animation; use `glide`, never `flip`.
 - Gunther handles skins; keep styling in `ui/themes/*.css`, not in logic.
 - Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with Gunther (owner rule, 2026-11-23).
