@@ -17,6 +17,7 @@ function showError(what: unknown) {
 window.addEventListener("error", (e) => showError(e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => showError(e.reason));
 
+void api.logPageError("spark", "script started").catch(() => {});
 initTheme();
 // Another database file was chosen: start this window over on it.
 onDatabaseChanged(() => location.reload());
@@ -26,7 +27,7 @@ try {
   showError(e);
 }
 // Diagnostic: a moment after start, note what the page looks like (goes to data\tinkerbell.log).
-void api.logPageError("spark", "script started").catch(() => {});
+void api.logPageError("spark", "mount returned").catch(() => {});
 setTimeout(() => {
   const app = document.getElementById("app");
   const r = app?.getBoundingClientRect();
