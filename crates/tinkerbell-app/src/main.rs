@@ -39,6 +39,8 @@ const LIST_MAX_HEIGHT: f64 = 320.0;
 const LIST_GAP: f64 = 4.0;
 /// The x of the "+N" button that opened the list, in Spark's logical pixels.
 static LIST_LEFT: Mutex<f64> = Mutex::new(0.0);
+/// Height (logical px) and full-width flag of the last list placement, so the list can follow Spark.
+static LIST_LAST: Mutex<(f64, bool)> = Mutex::new((120.0, false));
 const WELCOME_WIDTH: f64 = 460.0;
 const WELCOME_HEIGHT: f64 = 640.0;
 /// Spark's size in logical pixels.
@@ -1383,16 +1385,45 @@ fn list_show(app: AppHandle, kind: String, left: Option<f64>, items: Value) {
 /// (below Spark's bottom edge when there is no room above) and show it without taking focus.
 #[tauri::command]
 fn list_place(app: AppHandle, height: f64, full_width: Option<bool>) {
+    let full = full_width.unwrap_or(false);
+    if let Ok(mut last) = LIST_LAST.lock() {
+        *last = (height, full);
+    }
+    // The list is an extension of Spark: with Spark hidden (tray) or minimized it stays hidden.
+    if !place_list(&app, height, full) {
+        hide_list(&app);
+        return;
+    }
     let (Some(list), Some(spark)) = (app.get_webview_window(LIST), app.get_webview_window(SPARK))
     else {
         return;
     };
+    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
+    let spark_had_focus = spark.is_focused().unwrap_or(false);
+    let _ = list.show();
+    let _ = list.set_always_on_top(SPARK_PINNED.load(Ordering::SeqCst));
+    // Typing stays in Spark's line: if showing the list took the focus, give it back.
+    if spark_had_focus && !spark.is_focused().unwrap_or(true) {
+        let _ = spark.set_focus();
+    }
+    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
+}
+
+/// Size and position the list popup at Spark's top edge (below Spark's bottom edge when there is no
+/// room above). False when Spark is not on screen (hidden in the tray or minimized): then the list must not show.
+fn place_list(app: &AppHandle, height: f64, full: bool) -> bool {
+    let (Some(list), Some(spark)) = (app.get_webview_window(LIST), app.get_webview_window(SPARK))
+    else {
+        return false;
+    };
+    if !spark.is_visible().unwrap_or(false) || spark.is_minimized().unwrap_or(false) {
+        return false;
+    }
     let scale = spark.scale_factor().unwrap_or(1.0);
     let (Ok(pos), Ok(size)) = (spark.outer_position(), spark.outer_size()) else {
-        return;
+        return false;
     };
     // The morning brief is as wide as Spark and sits flush on its top edge, like an extension of it.
-    let full = full_width.unwrap_or(false);
     let w = if full {
         i32::try_from(size.width).unwrap_or(0)
     } else {
@@ -1421,15 +1452,21 @@ fn list_place(app: AppHandle, height: f64, full_width: Option<bool>) {
     }
     let _ = list.set_size(PhysicalSize::new(w as u32, h as u32));
     let _ = list.set_position(PhysicalPosition::new(x, y));
-    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
-    let spark_had_focus = spark.is_focused().unwrap_or(false);
-    let _ = list.show();
-    let _ = list.set_always_on_top(SPARK_PINNED.load(Ordering::SeqCst));
-    // Typing stays in Spark's line: if showing the list took the focus, give it back.
-    if spark_had_focus && !spark.is_focused().unwrap_or(true) {
-        let _ = spark.set_focus();
+    true
+}
+
+/// Spark moved or was resized: a list that is up follows it.
+fn follow_list(app: &AppHandle) {
+    let up = app
+        .get_webview_window(LIST)
+        .is_some_and(|l| l.is_visible().unwrap_or(false));
+    if !up {
+        return;
     }
-    LIST_SHOWN_MS.store(now_ms(), Ordering::Relaxed);
+    let (height, full) = LIST_LAST.lock().map(|l| *l).unwrap_or((120.0, false));
+    if !place_list(app, height, full) {
+        hide_list(app);
+    }
 }
 
 /// An item of the list was clicked: Spark switches it on or off.
@@ -1914,6 +1951,9 @@ fn finish_setup(
         .visible(false)
         .focused(false)
         .focusable(false)
+        // Spark owns the list: on Windows it stays above Spark, hides when Spark is minimized and is
+        // covered together with it. (It is an extension of Spark, never a window of its own.)
+        .parent(&window)?
         .content_protected(settings.hide_spark && can_hide)
         .data_directory(webview_dir)
         .on_page_load(|webview, payload| {
@@ -1933,6 +1973,9 @@ fn finish_setup(
         let app_handle = app.clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
+            if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
+                follow_list(&app_handle);
+            }
             if let WindowEvent::Resized(size) = event
                 && size.width > 0
                 && size.height > 0
@@ -1957,6 +2000,20 @@ fn finish_setup(
                 remember(&shared, &app_handle, |state| state.spark = Some(pos));
             }
         });
+    }
+
+    // Spark always comes up in front when TinkerBell starts, whatever the pin or hide settings say.
+    // (The morning brief follows a moment later.)
+    {
+        let _ = window.unminimize();
+        let _ = window.show();
+        if !settings.spark_pinned {
+            let _ = window.set_always_on_top(true);
+        }
+        let _ = window.set_focus();
+        if !settings.spark_pinned {
+            let _ = window.set_always_on_top(false);
+        }
     }
 
     // The main window is built once, hidden. Closing it only hides it, so it
