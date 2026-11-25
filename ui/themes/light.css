@@ -10,6 +10,8 @@
   --motion-pop: 560ms;
   --motion-glide: 260ms; /* row buttons in */
   --motion-glide-out: 420ms; /* row buttons and row tint out: slower than in, so the list trails off like a wave */
+  --motion-wave-out: 700ms;
+  --motion-layout: 320ms;
   --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
