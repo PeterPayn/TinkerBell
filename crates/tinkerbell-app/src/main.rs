@@ -1379,7 +1379,7 @@ fn list_show(app: AppHandle, kind: String, left: Option<f64>, items: Value) {
     );
 }
 
-/// The list page measured its content: size the popup to it, put it right above Spark's top edge
+/// The list page measured its content (Tauri passes `fullWidth` from the page as `full_width`): size the popup to it, put it right above Spark's top edge
 /// (below Spark's bottom edge when there is no room above) and show it without taking focus.
 #[tauri::command]
 fn list_place(app: AppHandle, height: f64, full_width: Option<bool>) {
