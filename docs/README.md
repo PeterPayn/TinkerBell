@@ -19,7 +19,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `open-threads.md` | 1 | Open questions and known gaps. |
 | `rules-review.md` | 15 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
-| `recipes/marketing.md` | 9 | Pitch and demo pictures for Signal/WhatsApp: vision, pitch rules, demo-data rules, quality rules, commands. |
+| `recipes/marketing.md` | 11 | Pitch and demo pictures for Signal/WhatsApp (text formats: Signal default, markdown, email): vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
 | `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
 | `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
