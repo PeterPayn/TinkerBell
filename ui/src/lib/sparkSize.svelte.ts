@@ -1,4 +1,4 @@
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import { api, type Tag } from "./api";
 
 type Context = {
@@ -101,24 +101,33 @@ export function createSparkSize(ctx: Context) {
   let lastPersonMore = 1;
   const moreLabel = (n: number) => (n > 0 ? (lastMore = n) : lastMore);
   const personMoreLabel = (n: number) => (n > 0 ? (lastPersonMore = n) : lastPersonMore);
+  // Only the newest fold may run: an older one stops at its next step. Without this, a fold started
+  // by the values another fold just changed could keep re-triggering itself and never stop.
+  let foldRun = 0;
   async function fold() {
-    if (folding === 0) {
-      keepMore = visibleRow.length < totalTags;
-      keepPersonMore = ctx.pHidden > 0;
-    }
+    // The caller is an effect that must watch only its own key, not the values folding reads and
+    // changes (that made the effect re-run itself).
+    untrack(() => {
+      if (folding === 0) {
+        keepMore = visibleRow.length < totalTags;
+        keepPersonMore = ctx.pHidden > 0;
+      }
+    });
     folding++;
+    const run = ++foldRun;
     try {
-      await foldSteps();
+      await untrack(() => foldSteps(run));
     } finally {
       folding--;
     }
   }
-  async function foldSteps() {
+  async function foldSteps(run: number) {
     shown = Infinity;
     shownSel = Infinity;
     ctx.personCap = ctx.PERSON_MAX;
     await tick();
-    const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth;
+    if (run !== foldRun) return;
+    const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && run === foldRun;
     // Spare width shows more people; when short, people shrink to their minimum first, then tags fold.
     while (over() && ctx.personCap > ctx.PERSON_ROW) {
       ctx.personCap--;
