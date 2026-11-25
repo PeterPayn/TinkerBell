@@ -375,7 +375,7 @@ export const api = {
   sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),
   /** Spark's full tag or person list lives in its own small window; these four drive it. */
   listShow: (kind: ListKind, items: ListItem[], left?: number) => call<null>("list_show", { kind, items, left: left ?? null }),
-  listPlace: (height: number, fullWidth = false) => call<null>("list_place", { height, full_width: fullWidth }),
+  listPlace: (height: number, fullWidth = false) => call<null>("list_place", { height, fullWidth }),
   listPick: (kind: ListKind, id: number) => call<null>("list_pick", { kind, id }),
   listClose: () => call<null>("list_close"),
   listKeepOpen: () => call<boolean>("list_keep_open"),
