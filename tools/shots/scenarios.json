@@ -899,6 +899,50 @@
           400
         ]
       ]
+    },
+    {
+      "name": "main-two-rows",
+      "path": "/main.html",
+      "viewport": [
+        1100,
+        720
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "wait",
+          700
+        ]
+      ]
+    },
+    {
+      "name": "main-one-row",
+      "path": "/main.html",
+      "viewport": [
+        1440,
+        940
+      ],
+      "steps": [
+        [
+          "wait",
+          700
+        ],
+        [
+          "click",
+          ".list:has-text('All')"
+        ],
+        [
+          "wait",
+          700
+        ]
+      ]
     }
   ]
 }

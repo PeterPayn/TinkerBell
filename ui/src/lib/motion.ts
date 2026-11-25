@@ -1,3 +1,4 @@
+import { cubicOut } from "svelte/easing";
 // Every timing in the UI comes from a theme token (ui/themes/*.css), read through this file. 0 when the system
 // asks for reduced motion, so nothing plays and every change is instant (same idea as phone/motion.js).
 const reduced = (): boolean => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,4 +42,15 @@ export function slotIn(node: HTMLElement, { duration }: { duration: number }) {
 export function slotOut(node: HTMLElement, { duration }: { duration: number }) {
   if (node.dataset.fresh) return { duration: 0 };
   return rowOut(node, { duration });
+}
+
+// `animate:` for list items and groups that change place or size: it moves them only. Svelte's flip also scales an
+// element from its old size to its new size, so a group that shrank from 838 px to one 45 px row showed that row
+// stretched over the whole old height and shrinking back. Nothing in a list ever changes size by animation.
+export function glide(node: HTMLElement, { from, to }: { from: DOMRect; to: DOMRect }, { duration }: { duration: number }) {
+  const own = getComputedStyle(node).transform;
+  const base = own === "none" ? "" : own;
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  return { duration, easing: cubicOut, css: (_t: number, u: number) => `transform: ${base} translate(${u * dx}px, ${u * dy}px);` };
 }
