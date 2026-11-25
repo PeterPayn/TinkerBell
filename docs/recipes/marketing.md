@@ -45,6 +45,17 @@ Want a copy? Tell me.
 PeterPain Studios - Gunther Berthold
 ```
 
+## Text output formats (owner rule, 2026-11-25)
+
+The pitch text comes out in one of these formats. Default: Signal/WhatsApp. Use another only when Gunther names it ("as markdown", "as email").
+
+- **Signal/WhatsApp (default).** The plain text under "Pitch wording", sent as one chat message he can copy and paste. A second message only if he wants one.
+- **Markdown.** Same content and order. Bold the name in the first line, `-` bullets, `---` before "Want a copy?", and credits on their own line. Links as `[text](url)` only when a real URL exists. Give it in one code block so it copies clean.
+- **Email.** Subject line first (under 60 characters, the name and what it is). Then a one-line greeting, the same blocks as the pitch with plain `-` bullets, a short sign-off, and the credits line. No images inline: say the pictures are attached.
+- **Other (for example a README blurb or a post).** Keep the pitch rules and the order; change only the markup the target needs. Name the format in one line above the text.
+
+The pitch rules apply to every format. Add a new format here when Gunther asks for one.
+
 ## The pictures
 
 Capture both Dark and Light using the same current source and demo scenarios. Keep the existing filenames below for Dark; append `-light` before `.png` for Light. Keep app styling in the theme files; never recolor a captured PNG.
@@ -92,4 +103,6 @@ The current screenshot scripts default to Dark. For Light, use a temporary copy 
 4. Onboarding shots, Dark and Light in one go: `npm run build --prefix ui` and `cargo build -p tinkerbell-devserver` (for the Spark shot), then `python3 -I tools/shots/onboarding.py /tmp/ob` and copy only `tinkerbell-onboarding-replay.png` and its `-light` twin to `/tmp/out`.
 5. Repeat for Light using the theme selection above; copy its PNGs to `/tmp/out` with the `-light` suffix. Inspect every image in both sets.
 6. Commit both sets to `docs/marketing/` on the session branch, replacing the old files. Store the matching pitch as `pitch.txt`; keep `README.md` links current. This folder holds only the latest pack (the ten PNGs, pitch and README): git keeps older ones.
-7. Show all ten PNGs in the chat, send the ZIP (PNGs plus pitch) for download, and paste the pitch text.
+7. Show all ten PNGs in the chat, send the ZIP (PNGs plus pitch) for download, and paste the pitch text in the requested format (default Signal/WhatsApp).
+
+Text only: when Gunther asks for just the text, skip the pictures. Re-read `docs/tracker.md`, update `pitch.txt` if a bullet changed, and paste the text in the requested format.
