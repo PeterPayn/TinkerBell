@@ -202,6 +202,292 @@
     ]
    ],
    "scale": 2
+  },
+  {
+   "name": "main-newentry-close",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     "button:has-text('+ New entry')"
+    ],
+    [
+     "wait",
+     500
+    ],
+    [
+     "type",
+     "input[aria-label='New entry']",
+     "Call Tony about the arc reactor"
+    ],
+    [
+     "hover",
+     ".ne-close"
+    ],
+    [
+     "wait",
+     600
+    ]
+   ]
+  },
+  {
+   "name": "main-newentry-drop",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     "button:has-text('+ New entry')"
+    ],
+    [
+     "wait",
+     500
+    ],
+    [
+     "type",
+     "input[aria-label='New entry']",
+     "Call Tony about the arc reactor"
+    ],
+    [
+     "press",
+     "Escape"
+    ],
+    [
+     "wait",
+     140
+    ]
+   ]
+  },
+  {
+   "name": "main-row-wave",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "hover",
+     ".row-hit >> nth=1"
+    ],
+    [
+     "wait",
+     600
+    ],
+    [
+     "hover",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     110
+    ],
+    [
+     "hover",
+     ".row-hit >> nth=3"
+    ],
+    [
+     "wait",
+     110
+    ]
+   ]
+  },
+  {
+   "name": "main-detail-actions",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     600
+    ],
+    [
+     "wait",
+     300
+    ]
+   ]
+  },
+  {
+   "name": "main-tag-create",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     600
+    ],
+    [
+     "click",
+     ".pickrow .chip.more >> nth=0"
+    ],
+    [
+     "wait",
+     300
+    ],
+    [
+     "type",
+     "input[aria-label='Filter tags']",
+     "towre"
+    ],
+    [
+     "wait",
+     400
+    ]
+   ]
+  },
+  {
+   "name": "main-tag-suggest",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     600
+    ],
+    [
+     "click",
+     "input[aria-label='Add tag']"
+    ],
+    [
+     "type",
+     "input[aria-label='Add tag']",
+     "towre"
+    ],
+    [
+     "wait",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "main-pointer",
+   "path": "/main.html",
+   "viewport": [
+    1440,
+    940
+   ],
+   "steps": [
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".list:has-text('All open')"
+    ],
+    [
+     "wait",
+     700
+    ],
+    [
+     "click",
+     ".row-hit >> nth=2"
+    ],
+    [
+     "wait",
+     1000
+    ]
+   ]
   }
  ]
 }
