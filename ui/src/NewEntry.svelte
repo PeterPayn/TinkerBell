@@ -158,7 +158,7 @@
   }
 </script>
 
-<input bind:this={field} bind:value={text} placeholder="New entry: Enter saves, Esc clears" aria-label="New entry"
+<input bind:this={field} bind:value={text} class:dropping={dropped !== ""} placeholder="New entry: Enter saves, Esc clears" aria-label="New entry"
   onkeydown={(e) => {
     if (e.key === "Enter") save();
     else if (e.key === "Escape") {
