@@ -175,7 +175,7 @@ Binding for every agent and every UI change, current and future. All are Gunther
 - The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.
 
-- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Review and the due date sit behind one fixed-width "▾" chip that opens a list above Spark (Review, Due today, Due tomorrow, Due Monday). The "▾" lights up while one is set, dashed while one is only typed. This frees room for tags and people; the row never changes width with a selection.
+- (owner rule, 2026-11-20) Spark's top row keeps only Private and Important as smart chips. Review and the due date sit behind one fixed-width "▾" chip that opens a list above Spark (Review, Due today, Due tomorrow, Due Monday). The "▾" lights up while one is set or typed. (owner rule, 2026-11-25) A typed system word (`#important`, `#private`, `#review`, `#due:…`) switches its chip fully on, the same as a click, never the dashed "once" look; a click on a chip lit by a typed word takes the word out of the line. This frees room for tags and people; the row never changes width with a selection.
 - (owner rule, 2026-11-20) One overflow button per group, each at the end of its own group: the smart tags end in "▾" (a dropdown of options), the tags in "+N" (all tags, N = those not shown), the people in "+N" (all people). Nothing else in the row opens a list.
 
 - (owner rule, 2026-11-20) Switching tag, status or search: rows that go fade out where they stand, rows that stay glide, new rows fade in. No hard cut.

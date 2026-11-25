@@ -123,3 +123,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-25 | Any bug is debugged by the agent itself (`recipes/self-debug.md`): offer it, ask for one OK, no rebuild-and-paste rounds with Gunther | CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-25 | Morning brief is a child extension of Spark: Spark first at start, brief ~1 s later, hidden/moves/pins with Spark | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Row hover: darker morph (same colour when selected), wave-like button glide (in quick, out slower with a lag), Done effect about 0.55 s | `docs/ui-ux.md` (Row actions) | Unconfirmed |
+| 2026-11-25 | Spark: a typed system word switches its chip fully on (no dashed look); clicking it removes the word | `docs/ui-ux.md` (Spark) | Unconfirmed |
