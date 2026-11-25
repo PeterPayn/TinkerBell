@@ -123,7 +123,6 @@
   border-color: var(--border-default);
 }
 :root[data-theme="light"] :is(.bc-btn:hover, .dside:hover:not(:disabled)) { background-color: var(--bg-card-hover); }
-:root[data-theme="light"] .row:hover { background-color: var(--bg-row-hover); }
 :root[data-theme="light"] :is(.row.sel, .row.sel:hover) {
   background-color: var(--bg-card-selected);
   border-color: var(--vermilion);
