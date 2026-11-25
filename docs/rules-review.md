@@ -121,3 +121,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-24 | Every swap on Spark fades (suggestions/chips crossfade, chips fade out in place, list box fades) | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-24 | Spark tells its own resize from a drag by size, not by time | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-25 | Any bug is debugged by the agent itself (`recipes/self-debug.md`): offer it, ask for one OK, no rebuild-and-paste rounds with the owner | CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-25 | Morning brief is a child extension of Spark: Spark first at start, brief ~1 s later, hidden/moves/pins with Spark | `docs/ui-ux.md` | Unconfirmed |
