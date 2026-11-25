@@ -122,3 +122,10 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-24 | Spark tells its own resize from a drag by size, not by time | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-25 | Any bug is debugged by the agent itself (`recipes/self-debug.md`): offer it, ask for one OK, no rebuild-and-paste rounds with Gunther | CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-25 | Morning brief is a child extension of Spark: Spark first at start, brief ~1 s later, hidden/moves/pins with Spark | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Row hover: darker morph (same colour when selected), wave-like button glide (in quick, out slower with a lag), Done effect about 0.55 s | `docs/ui-ux.md` (Row actions) | Unconfirmed |
+| 2026-11-25 | Spark: a typed system word switches its chip fully on (no dashed look); clicking it removes the word | `docs/ui-ux.md` (Spark) | Unconfirmed |
+| 2026-11-25 | Esc: first drops the typed text (red, falls, fades), then closes; same in New entry and Spark; ✕ Cancel and close in New entry | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Adding tag/person: Enter creates a missing name, with a "New" chip and "Did you mean" look-alikes | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Handed to: Tomorrow and Next Monday quick dates; action buttons look different from unset tags | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Spark: a typed whole tag/person/system word lights its chip at once and moves forward; Esc restores; fly-outs start with New tag / New person | `docs/ui-ux.md` (Spark) | Unconfirmed |
+| 2026-11-25 | Enter finishes a typed word like a space (existing: lights then saves; new: finishes only, second Enter saves) in Spark, New entry and Pocket | `docs/ui-ux.md` | Unconfirmed |
