@@ -27,7 +27,9 @@ export function fitChips(meta: HTMLElement, _key?: string) {
     const rowGap = parseFloat(cs.columnGap) || 10;
     const others = [...row.children].filter((c) => c !== meta && !c.classList.contains("text") && getComputedStyle(c).position !== "absolute" && (c as HTMLElement).offsetWidth > 0).reduce((n, c) => n + (c as HTMLElement).offsetWidth + rowGap, 0);
     const metaOthers = [...meta.children].filter((c) => !c.classList.contains("fit") && !c.classList.contains("more")).reduce((n, c) => n + (c as HTMLElement).offsetWidth + GAP, 0);
-    const avail = inner - others - metaOthers - MIN_TITLE;
+    // Two-row layout: the tags have the line above the title to themselves, so the title keeps no minimum here.
+    const two = meta.closest<HTMLElement>(".rows")?.dataset.layout === "two";
+    const avail = inner - others - metaOthers - (two ? 0 : MIN_TITLE);
     const sized = chips.filter((c) => widths.has(c));
     const moreW = (widths.get(more) ?? 40) + GAP;
     let keep = 0;
@@ -55,10 +57,15 @@ export function fitChips(meta: HTMLElement, _key?: string) {
   };
   const ro = new ResizeObserver(schedule);
   if (row) ro.observe(row);
+  // The panel changed its row layout (lib/rowlayout.ts): fold at once, so the move starts from the right chips.
+  const panel = meta.closest<HTMLElement>(".rows");
+  const relayout = () => run();
+  panel?.addEventListener("tb-layout", relayout);
   schedule();
   return {
     update: schedule,
     destroy() {
+      panel?.removeEventListener("tb-layout", relayout);
       ro.disconnect();
       cancelAnimationFrame(frame);
     },

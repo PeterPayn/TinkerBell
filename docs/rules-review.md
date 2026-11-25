@@ -129,3 +129,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-25 | Handed to: Tomorrow and Next Monday quick dates; action buttons look different from unset tags | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Spark: a typed whole tag/person/system word lights its chip at once and moves forward; Esc restores; fly-outs start with New tag / New person | `docs/ui-ux.md` (Spark) | Unconfirmed |
 | 2026-11-25 | Enter finishes a typed word like a space (existing: lights then saves; new: finishes only, second Enter saves) in Spark, New entry and Pocket | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | One panel, one row height and layout (one row or two rows for the whole panel; no-tag rows keep the title low; Today always two rows, the list switches when narrow) | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-25 | Nothing in a list changes size by animation; rows and groups use `glide` (position only), never `flip` | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-25 | Hover wave: row buttons and tint leave slowly (about 0.7 s, eased out); the tint is an opacity overlay | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Title bar tab line: one element slides to the next tab and stretches on the way (leading edge fast, trailing edge slow); tab colours fade | `docs/ui-ux.md` | Unconfirmed |
