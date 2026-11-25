@@ -178,6 +178,8 @@
   border-color: transparent;
 }
 :root[data-theme="light"] .chip.personchip.off { opacity: 1; }
+:root[data-theme="light"] .chip.action:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--bg-card); font-weight: 600; }
+:root[data-theme="light"] .chip.action:hover:not(:disabled) { color: var(--ivory); background: var(--accent); }
 :root[data-theme="light"] .chip.danger:not(.on):not(:disabled) { color: var(--danger); background: var(--error-soft); border-color: var(--danger); }
 :root[data-theme="light"] .filters .selact .chip.danger:not(:disabled):hover { color: var(--ivory); background: var(--danger); }
 

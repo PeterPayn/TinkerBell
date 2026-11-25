@@ -517,6 +517,18 @@ export function createSparkDraft() {
     ghostTimer = setTimeout(() => (ghost = ""), ms() * 2.25); // the ghost-out animation (themes)
   }
 
+  // Esc on a typed line drops it: the text turns red, falls, goes grey and fades (the opposite of the saved-text ghost).
+  let dropped = $state("");
+  let drops = $state(0);
+  let dropTimer: ReturnType<typeof setTimeout>;
+  function dropLine(text: string) {
+    if (!text.trim()) return;
+    dropped = text;
+    drops += 1;
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(() => (dropped = ""), ms() * 2.25);
+  }
+
   function stopWalking() {
     at = -1;
     recent = [];
@@ -700,6 +712,7 @@ export function createSparkDraft() {
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (line !== "" || editing) {
+        dropLine(line);
         line = ""; // an edit that was not saved is dropped
         clearPending();
         stopWalking();
@@ -822,6 +835,8 @@ export function createSparkDraft() {
     get blurred() { return blurred; },
     get editing() { return editing; },
     get ghost() { return ghost; },
+    get dropped() { return dropped; },
+    get drops() { return drops; },
     get helpNote() { return helpNote; },
     get saves() { return saves; },
     get message() { return message; },

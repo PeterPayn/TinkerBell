@@ -44,6 +44,9 @@
       onkeydown={s.onkeydown}
     />
     {/if}
+    {#key s.drops}
+      {#if s.dropped}<span class="ghost drop" aria-hidden="true">{s.dropped}</span>{/if}
+    {/key}
     {#key s.saves}
       {#if s.ghost}<span class="ghost">{s.ghost}</span>{/if}
     {/key}
