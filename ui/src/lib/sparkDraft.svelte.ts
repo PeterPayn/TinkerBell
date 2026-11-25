@@ -81,6 +81,11 @@ export function createSparkDraft() {
     pickedPersons = pickedPersons.filter((p) => p.name.toLowerCase() !== name.toLowerCase());
     void resolvePending(); input?.focus();
   }
+  // Takes a typed system word (#private, #important) out of the line again; its chip switches off with it.
+  function removeTypedSmart(kind: "private" | "important") {
+    for (const p of pending.filter((x) => x.smart === kind)) line = line.replace(new RegExp(String.raw`(^|\s)#${reEsc(p.name)}(?=\s|$)`, "giu"), "$1");
+    void resolvePending(); input?.focus();
+  }
   function togglePerson(p: Person) {
     if (!viewing && typedPersons.some((t) => t.name.toLowerCase() === p.name.toLowerCase())) { removeTypedPerson(p.name); return; }
     const on = activePersons.some((x) => x.id === p.id);
@@ -853,6 +858,7 @@ export function createSparkDraft() {
     moreLabel: size.moreLabel,
     togglePerson,
     removeTypedPerson,
+    removeTypedSmart,
     personMoreLabel: size.personMoreLabel,
     openSettings,
     dueText,
