@@ -132,3 +132,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-25 | One panel, one row height and layout (one row or two rows for the whole panel; no-tag rows keep the title low; Today always two rows, the list switches when narrow) | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-25 | Nothing in a list changes size by animation; rows and groups use `glide` (position only), never `flip` | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-25 | Hover wave: row buttons and tint leave slowly (about 0.7 s, eased out); the tint is an opacity overlay | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Title bar tab line: one element slides to the next tab and stretches on the way (leading edge fast, trailing edge slow); tab colours fade | `docs/ui-ux.md` | Unconfirmed |

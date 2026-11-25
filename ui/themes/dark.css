@@ -8,6 +8,7 @@
   --motion-glide: 260ms; /* row buttons in */
   --motion-glide-out: 420ms; /* row buttons and row tint out: slower than in, so the list trails off like a wave */
   --motion-wave-out: 700ms; /* row buttons and row tint leaving: slow and soft, so the hover wave trails off smoothly */
+  --motion-tab: 420ms; /* the title bar tab line and tab colours */
   --motion-layout: 320ms; /* a panel moving all its rows between one-row and two-row layout */
   --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
@@ -167,7 +168,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .tb-row { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 4px 12px; box-sizing: border-box; }
 .tb-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; pointer-events: none; }
 .tb-name { font-size: 16px; font-weight: 600; color: var(--accent); }
-.tb-menu { display: flex; gap: 2px; margin-left: 16px; }
+.tb-menu { position: relative; display: flex; gap: 2px; margin-left: 16px; }
 .tb-btn { font: inherit; font-size: 13px; padding: 6px 11px; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .tb-btn:hover { color: var(--fg); background: var(--hover); }
 .tb-btn.on { color: var(--accent); background: none; font-weight: 400; }
@@ -1035,8 +1036,9 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 /* Shared brand frame does not change the dark asset or its geometry. */
 .theme-mark { display: contents; }
 /* Carry the hierarchy learning into dark: text tabs with one gold indicator. */
-:root[data-theme="dark"] .tb-btn { font-weight: 400; box-shadow: inset 0 -2px transparent; }
-:root[data-theme="dark"] .tb-btn.on { background: transparent; color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+:root[data-theme="dark"] .tb-btn { font-weight: 400; }
+:root[data-theme="dark"] .tb-btn.on { background: transparent; color: var(--gold); }
+:root[data-theme="dark"] .tb-ink { background: var(--gold); }
 :root[data-theme="dark"] .tb-btn { border-radius: 0; }
 
 /* Capture and tile geometry are shared with TinkerBell Pocket; skin owns duration and appearance. */
@@ -1069,3 +1071,11 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
 .rows[data-layout="two"] .row .meta { justify-content: flex-start; }
 .rows[data-layout="two"] .row .meta > .tag, .rows[data-layout="two"] .row .meta > .lock { margin-left: 0; margin-right: 6px; }
 .rows[data-layout="two"] .row .meta > .tag.gone { margin-right: 0; }
+
+/* Title bar tab line: one element under the current tab. The leading edge is quick, the trailing edge slow, so it stretches on the way. */
+.tb-btn { transition: color var(--motion-tab) ease, background var(--fade) ease; }
+.tb-ink { position: absolute; bottom: 0; height: 2px; left: var(--l, 0); right: var(--r, 100%); background: var(--accent); pointer-events: none;
+  transition: left calc(var(--motion-tab) * 1.15) cubic-bezier(0.65, 0, 0.2, 1), right calc(var(--motion-tab) * 1.15) cubic-bezier(0.65, 0, 0.2, 1); }
+.tb-ink.to-right { transition: left calc(var(--motion-tab) * 1.3) cubic-bezier(0.7, 0, 0.2, 1), right calc(var(--motion-tab) * 0.7) cubic-bezier(0.3, 0.7, 0.2, 1); }
+.tb-ink.to-left { transition: left calc(var(--motion-tab) * 0.7) cubic-bezier(0.3, 0.7, 0.2, 1), right calc(var(--motion-tab) * 1.3) cubic-bezier(0.7, 0, 0.2, 1); }
+.tb-ink.still { transition: none; }
