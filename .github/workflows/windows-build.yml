@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: main
       - name: Native Perl for vendored OpenSSL (see docs/recipes/build-release.md)
         shell: pwsh
         run: |
@@ -49,8 +49,7 @@ jobs:
           tools/js-test.sh
       - name: Release build
         run: cargo build --release -p tinkerbell-app --features custom-protocol
-      - name: Commit the version to main (only after the build worked; only when started on main)
-        if: github.ref_name == 'main'
+      - name: Commit the version to main (only after the build worked)
         shell: bash
         run: |
           git config user.name "github-actions"
