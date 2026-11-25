@@ -26,5 +26,6 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/full-check.md` | 3 | Verify a change fully without `make check`: build order, commands, times, traps (stale `ui/dist`, one-connection dev server, empty seed, Light theme). |
 | `recipes/ios-sideload.md` | 2 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID limits, install steps for the iPhone owner. |
 | `recipes/restore-backup.md` | 1 | Restore a backup: per-database folder, plain and protected (the two files that belong together). |
+| `recipes/self-debug.md` | 4 | A window stays blank or frozen: reproduce in headless Chrome, pause the page, count calls, fix it alone. Known causes. |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |
