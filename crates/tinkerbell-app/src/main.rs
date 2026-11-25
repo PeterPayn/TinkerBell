@@ -1863,6 +1863,28 @@ fn finish_setup(
         }
     };
 
+    // The pages start loading as soon as a window exists and call commands at once: the shared
+    // state must be there first, or a command panics ("state() called before manage()").
+    let welcome_pending = db.welcome_pending().unwrap_or(false);
+    app.manage(AppState {
+        status: Mutex::new(Status {
+            hotkey: settings.hotkey.replace("Super", "Win"),
+            hotkey_ok,
+            hide_spark: settings.hide_spark && can_hide,
+            hide_main: settings.hide_main && can_hide,
+            spark_pinned: settings.spark_pinned,
+            capture_supported: can_hide,
+            theme: settings.theme_name().to_string(),
+            autostart: autostart_on,
+            note: (!notes.is_empty()).then(|| notes.join(" ")),
+        }),
+        db: Mutex::new(db),
+        generation: AtomicU64::new(0),
+        db_path: Mutex::new(db_path),
+        key: Mutex::new(key),
+        dir: dir.clone(),
+    });
+
     let window = WebviewWindowBuilder::new(app, SPARK, WebviewUrl::App("bar.html".into()))
         .title("TinkerBell Spark")
         .inner_size(SPARK_WIDTH, SPARK_HEIGHT)
@@ -1964,29 +1986,11 @@ fn finish_setup(
     });
     // First start on an empty database: a small welcome popup, centered, on top.
     // Closing it any other way than its button shows it again next start.
-    if db.welcome_pending().unwrap_or(false) {
+    if welcome_pending {
         build_welcome(app, &dir, false)?;
     }
     build_tray(app)?;
 
-    app.manage(AppState {
-        status: Mutex::new(Status {
-            hotkey: settings.hotkey.replace("Super", "Win"),
-            hotkey_ok,
-            hide_spark: settings.hide_spark && can_hide,
-            hide_main: settings.hide_main && can_hide,
-            spark_pinned: settings.spark_pinned,
-            capture_supported: can_hide,
-            theme: settings.theme_name().to_string(),
-            autostart: autostart_on,
-            note: (!notes.is_empty()).then(|| notes.join(" ")),
-        }),
-        db: Mutex::new(db),
-        generation: AtomicU64::new(0),
-        db_path: Mutex::new(db_path),
-        key: Mutex::new(key),
-        dir,
-    });
     backup_today(&app.state::<AppState>());
     watch_drop_folder(app.clone());
     Ok(())
