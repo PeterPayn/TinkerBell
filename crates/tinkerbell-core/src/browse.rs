@@ -57,8 +57,7 @@ pub(crate) fn mask_private(entry: &mut Entry) {
 
 /// One list row: the entry plus its tag and person names. Private text is
 /// withheld, and so are the person names (the filter still counts them).
-#[derive(Debug, Clone, Serialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct Row {
     #[serde(flatten)]
     pub entry: Entry,

@@ -251,10 +251,7 @@ fn handle_api(
     }
     match dispatch(db, name, args) {
         Ok(v) => json_response(200, &v),
-        Err(e) => json_response(
-            400,
-            &json!({ "error": e.to_string(), "code": e.code() }),
-        ),
+        Err(e) => json_response(400, &json!({ "error": e.to_string(), "code": e.code() })),
     }
 }
 

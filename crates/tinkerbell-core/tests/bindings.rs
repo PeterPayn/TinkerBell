@@ -70,14 +70,24 @@ fn generated() -> String {
 /// JSON numbers are plain numbers in the UI (every id and time fits in 2^53), doc comments
 /// stay in Rust, and a patch field that is absent is simply left out.
 fn tidy(decl: &str) -> String {
-    let mut s = decl.replace("bigint", "number").replace(" | null | null", " | null");
+    let mut s = decl
+        .replace("bigint", "number")
+        .replace(" | null | null", " | null");
     while let (Some(a), Some(b)) = (s.find("/**"), s.find("*/")) {
         s.replace_range(a..b + 2, "");
     }
     let s = s.replace("\n\n", "\n");
-    let s: String = s.lines().map(str::trim_end).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n");
+    let s: String = s
+        .lines()
+        .map(str::trim_end)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
     if s.starts_with("type EntryPatch ") {
-        return s.replace(": string |", "?: string |").replace(": boolean |", "?: boolean |").replace(": number |", "?: number |");
+        return s
+            .replace(": string |", "?: string |")
+            .replace(": boolean |", "?: boolean |")
+            .replace(": number |", "?: number |");
     }
     s
 }

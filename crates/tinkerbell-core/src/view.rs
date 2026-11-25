@@ -13,8 +13,7 @@ use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 
 /// What a view remembers: the status list and the four filter sets.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 pub struct ViewSpec {
     #[serde(default)]
     pub list: List,
@@ -28,8 +27,7 @@ pub struct ViewSpec {
     pub person_folder_ids: Vec<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 pub struct SavedView {
     pub id: i64,
     pub name: String,

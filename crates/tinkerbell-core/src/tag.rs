@@ -9,8 +9,7 @@ use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 use crate::entry::{Entry, entry_cols, map_entry};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 pub struct Tag {
     pub id: i64,
     pub name: String,
@@ -24,8 +23,7 @@ pub struct Tag {
 }
 
 /// A tag as the sidebar needs it: how many live entries carry it.
-#[derive(Debug, Clone, Serialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct TagNode {
     #[serde(flatten)]
     pub tag: Tag,
