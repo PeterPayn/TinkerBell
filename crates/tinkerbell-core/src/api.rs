@@ -523,7 +523,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.get_entry(id)?)
         }
         "database_id" => out(db.database_id()?),
-        "phone_outbox" => out(db.phone_outbox()?),
+        "phone_outbox" => {
+            // The PC version rides along, so the phone can compare it with the one its build knows.
+            let mut v = out(db.phone_outbox()?)?;
+            v["version"] = json!(crate::update::VERSION);
+            Ok(v)
+        }
         "phone_confirm" => {
             let a = args::<PhoneConfirm>(name, value)?;
             let items: Vec<(i64, Option<i64>)> =

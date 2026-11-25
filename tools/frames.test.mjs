@@ -232,3 +232,25 @@ test("the database id travels both ways and a bad one is ignored", async () => {
   for (const f of out.frames) o = await phone.add(f);
   assert.equal(o.outbox.dbId, id);
 });
+
+test("the outbox carries the PC version; an old one without it reads as null", async () => {
+  const box = { tags: [], persons: [], entries: [], stamp: "0123456789" };
+  const read = async (b) => {
+    const phone = new FrameCollector(["L1", "L2", "L3"]);
+    let o;
+    for (const f of (await encodeOutbox(b)).frames) o = await phone.add(f);
+    return o.outbox.pc;
+  };
+  assert.equal(await read({ ...box, pc: "0.3.6" }), "0.3.6");
+  assert.equal(await read({ ...box, pc: "x; drop" }), null);
+  assert.equal(await read(box), null);
+});
+
+test("a code in an unknown format reports the reason version", async () => {
+  const sync = (await encodeSync([], [])).frames;
+  const phone = new FrameCollector(["L1", "L2", "L3"]); // does not know v6
+  let r;
+  for (const f of sync) r = await phone.add(f);
+  assert.equal(r.status, "error");
+  assert.equal(r.reason, "version");
+});
