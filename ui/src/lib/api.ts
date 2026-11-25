@@ -323,7 +323,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "log_page_error", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
+const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -363,7 +363,6 @@ export const api = {
   setUiState: (key: string, value: string) => call<null>("set_ui_state", { key, value }),
   welcomeDone: () => call<null>("welcome_done"),
   closeWelcome: () => call<null>("close_welcome"),
-  logPageError: (window: string, message: string) => call<null>("log_page_error", { window, message }),
   showWelcome: () => call<null>("show_welcome"),
   /** Goodbye animation: the window (now only the fairy at `cx`,`cy`) flutters to the tray, then Spark opens. */
   welcomeFly: (cx: number, cy: number) => call<null>("welcome_fly", { cx, cy }),

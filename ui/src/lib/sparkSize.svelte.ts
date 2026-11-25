@@ -112,8 +112,10 @@ export function createSparkSize(ctx: Context) {
         keepMore = visibleRow.length < totalTags;
         keepPersonMore = ctx.pHidden > 0;
       }
+      // `folding++` reads `folding` before it writes it. Outside untrack, the calling effect would
+      // watch `folding`, and the `folding--` below would start the next fold: an endless loop.
+      folding++;
     });
-    folding++;
     const run = ++foldRun;
     try {
       await untrack(() => foldSteps(run));
