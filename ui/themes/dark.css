@@ -982,6 +982,13 @@ html:has(.unlock), body:has(.unlock) { overflow: hidden; }
   border-color: #b3ada0;
 }
 :root[data-theme="dark"] .chip.personchip.off { opacity: 1; }
+/* A word typed in Spark (#important, #private, a tag, +person) lights its chip dashed in the chip's own colour, so it never reads as off. */
+:root[data-theme="dark"] :is(.chip.smart, .chip.tagchip, .chip.personchip).once:not(.on) {
+  color: #F1EAD8;
+  background: color-mix(in srgb, var(--chip-color) 24%, #17181A);
+  border-color: var(--chip-color);
+  border-style: dashed;
+}
 :root[data-theme="dark"] .row .tag {
   --chip-color: var(--tag-color, var(--gold));
   color: #F1EAD8;
