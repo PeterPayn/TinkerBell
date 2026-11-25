@@ -130,6 +130,24 @@
   // Saving reads the line the way Spark does: the first `#` and `+` words make tags and people, system words set
   // the system tags, a typed `-name` drops a draft person for this entry.
   let saving = false;
+  // Enter finishes a word being typed the way a space does: an existing tag, person or system word lights its chip
+  // and the entry saves a beat later; a brand-new word only finishes (the second Enter saves).
+  let finishing = false;
+  async function enter() {
+    if (finishing) return;
+    const open = /(?<=^|\s)([#+])([^\s#+]+)$/.exec(text);
+    if (open) {
+      const [, sign, word] = open;
+      const known = sign === "#" ? !!(await smartOf(word)) || tags.some((t) => same(t.name, word)) : persons.some((p) => same(p.name, word));
+      text += " ";
+      if (!known) return;
+      finishing = true;
+      await new Promise((r) => setTimeout(r, ms()));
+      finishing = false;
+    }
+    void save();
+  }
+
   async function save() {
     const raw = text.trim();
     if (!raw || saving) return;
@@ -160,7 +178,7 @@
 
 <input bind:this={field} bind:value={text} class:dropping={dropped !== ""} placeholder="New entry: Enter saves, Esc clears" aria-label="New entry"
   onkeydown={(e) => {
-    if (e.key === "Enter") save();
+    if (e.key === "Enter") void enter();
     else if (e.key === "Escape") {
       e.stopPropagation();
       if (!drop()) onclose();

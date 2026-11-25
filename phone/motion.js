@@ -4,6 +4,8 @@ const duration = (token, fallback) => {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   return value ? parseFloat(value) * (value.endsWith("ms") ? 1 : 1000) : fallback;
 };
+/** One fade, the beat a chip needs to light before the entry is saved (0 under reduced motion). */
+export const finishMs = () => duration("--fade", 200);
 const active = new WeakMap();
 export function moveTiles(before) {
   const ms = duration("--tile-motion", 220);

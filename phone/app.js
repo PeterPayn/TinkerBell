@@ -3,7 +3,7 @@ import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./snooze.js";
 import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
-import { moveTiles, captureCard } from "./motion.js";
+import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 
 const KEY = "pocketspark.v1";
@@ -1138,8 +1138,23 @@ function stopEdit() {
   renderSuggest();
 }
 
+// Enter finishes a word being typed the way a space does (owner rule, 2026-11-25): an existing tag, person or system
+// word lights its chip and the entry saves a beat later; a brand-new word only finishes (the second Enter saves).
+let finishing = false;
 els.form.addEventListener("submit", (e) => {
   e.preventDefault();
+  if (finishing) return;
+  const open = !editingLap && canCompose() ? /(?:^|\s)([#+])([^\s#+]+)$/.exec(els.field.value) : null;
+  if (open) {
+    const kind = open[1] === "#" ? "tags" : "persons";
+    const known = (open[1] === "#" && systemWord(open[2])) || has(poolOf(kind), open[2]);
+    els.field.value += " ";
+    renderMirror(); renderCompose(); renderSuggest();
+    if (!known) return;
+    finishing = true;
+    setTimeout(() => { finishing = false; els.form.requestSubmit(); }, finishMs());
+    return;
+  }
   const origin = els.field.getBoundingClientRect();
   let addedId = null;
   const typed = clean(els.field.value);

@@ -128,3 +128,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-25 | Adding tag/person: Enter creates a missing name, with a "New" chip and "Did you mean" look-alikes | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Handed to: Tomorrow and Next Monday quick dates; action buttons look different from unset tags | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Spark: a typed whole tag/person/system word lights its chip at once and moves forward; Esc restores; fly-outs start with New tag / New person | `docs/ui-ux.md` (Spark) | Unconfirmed |
+| 2026-11-25 | Enter finishes a typed word like a space (existing: lights then saves; new: finishes only, second Enter saves) in Spark, New entry and Pocket | `docs/ui-ux.md` | Unconfirmed |
