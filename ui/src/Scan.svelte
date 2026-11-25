@@ -44,7 +44,7 @@
       // Offline update hint: once per PC version + app version, when the phone knows a newer PC version.
       if (batch.exe) {
         const hint = await api.phoneExeHint(batch.exe, batch.app ?? "").catch(() => null);
-        if (hint?.tell) msg += ` Your phone suggests TinkerBell for PC should be at least ${hint.exe}. Check that you have it.`;
+        if (hint?.tell) msg += ` Your phone suggests TinkerBell for PC should be at least ${hint.exe}. Ask the publisher if yours is older.`;
       }
       ondone(msg, receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, msg));
       onclose();
