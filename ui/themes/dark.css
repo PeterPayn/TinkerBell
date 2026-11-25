@@ -5,7 +5,10 @@
      pops and confetti, the row buttons gliding in, the chips flying to and from the phone. */
   --motion-row: 380ms;
   --motion-pop: 560ms;
-  --motion-glide: 400ms;
+  --motion-glide: 260ms; /* row buttons in */
+  --motion-glide-out: 420ms; /* row buttons and row tint out: slower than in, so the list trails off like a wave */
+  --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
+  --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
   /* Scrollbars: quiet thumb, gold on hover (CI). */
   --scroll-thumb: #4a4842;
@@ -17,7 +20,8 @@
   --bg-panel: #1c1d20;
   --bg-card: #282a2e;
   --bg-card-hover: #303338;
-  --bg-card-selected: #2d2f33;
+  --bg-row-hover: #212326; /* hovered and selected row: a touch darker than the card */
+  --bg-card-selected: var(--bg-row-hover);
   --bg-field: #222428;
   --bg-control-hover: #303338;
   --bg-control-pressed: #383b41;
@@ -379,7 +383,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .content { background: var(--bg-app); }
 .rows { display: flex; flex-direction: column; gap: 8px; }
 .row { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); }
-.row:hover { background: var(--bg-card-hover); }
+.row:hover { background: var(--bg-row-hover); }
 .row.sel, .row.sel:hover { background: var(--bg-card-selected); border-color: var(--vermilion); box-shadow: 0 0 0 1px var(--vermilion); }
 /* Pinned from outside the list: a soft gold glow, inside (the list clips outside) and a little outside. */
 .row.pinned { box-shadow: inset 0 0 16px color-mix(in srgb, var(--gold) 30%, transparent), 0 0 10px 1px color-mix(in srgb, var(--gold) 45%, transparent); }
@@ -851,9 +855,9 @@ textarea#line::placeholder { color: var(--muted); }
 .rows { position: relative; overflow-x: hidden; margin-inline: -16px; padding-inline: var(--act-gutter); } /* the gutter reaches into the pane padding (16px): 5px outside, 20px button, 5px inside */
 .filters { padding-left: calc(var(--row-inset) + var(--act-gutter) - 16px); }
 .row { position: relative; }
-.act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); transition: opacity 260ms ease, transform 280ms ease-in, background var(--fade) ease; }
-.act.ok { right: calc(100% + 5px); --from: -8px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
-.act.del { left: calc(100% + 5px); --from: 8px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); --wave: 0ms; transition: opacity var(--motion-glide-out) ease-in-out calc(var(--motion-lag) + var(--wave)), transform var(--motion-glide-out) cubic-bezier(0.4, 0, 0.6, 1) calc(var(--motion-lag) + var(--wave)), background var(--fade) ease; }
+.act.ok { right: calc(100% + 5px); --from: -12px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
+.act.del { left: calc(100% + 5px); --from: 12px; --wave: var(--motion-wave); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
 .act.del:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 /* Hovering a row brings its two buttons in too and they leave with the hover, so moving the mouse down the list
@@ -862,12 +866,16 @@ textarea#line::placeholder { color: var(--muted); }
 .act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; }
 .act.ok::before { left: 100%; }
 .act.del::before { right: 100%; }
-@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity calc(var(--motion-glide) * 0.8) ease-out, transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; } }
-.row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity calc(var(--motion-glide) * 0.8) ease-out, transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1), background var(--fade) ease; }
+@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; } }
+.row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
 .fx-veil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.row.fx-green .row-hit { opacity: 0.7; transition: opacity 300ms ease; }
+.row.fx-green .row-hit { opacity: 0.7; transition: opacity 160ms ease; }
+/* Row tint: hover and selection morph the card to the slightly darker --bg-row-hover quickly; on leave the tint waits a beat,
+   then fades out slowly. Rows the mouse just passed are still fading while the next ones come in: that is the wave. */
+.row { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease, background-color var(--motion-glide-out) ease-out var(--motion-lag); }
+.row:hover, .row.sel { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease, background-color calc(var(--fade) * 0.7) ease-out; }
 .confetti { position: fixed; z-index: 200; width: 5px; height: 7px; margin: -3px 0 0 -2px; border-radius: 1px; pointer-events: none; }
 
 /* Phone screen: explainer and buttons on the left, a big stage for the QR code or the camera on the right. */

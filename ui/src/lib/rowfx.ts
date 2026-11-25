@@ -51,11 +51,19 @@ async function drawTick(li: HTMLElement) {
   if (cb) {
     const c = cb.getBoundingClientRect();
     tick.style.left = `${c.left + c.width / 2 - li.getBoundingClientRect().left - 11}px`;
-    await finished(cb.animate([{ opacity: getComputedStyle(cb).opacity }, { opacity: 0 }], { duration: row(120), easing: "ease-out", fill: "forwards" }));
+    await finished(cb.animate([{ opacity: getComputedStyle(cb).opacity }, { opacity: 0 }], { duration: row(80), easing: "ease-out", fill: "forwards" }));
   }
   li.appendChild(tick);
-  await finished(tick.animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: 0.7 }, { transform: "scale(1)" }], { duration: pop(350), easing: "ease-out", fill: "forwards" }));
-  await wait(pop(90));
+  await finished(tick.animate([{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: 0.7 }, { transform: "scale(1)" }], { duration: pop(220), easing: "ease-out", fill: "forwards" }));
+}
+
+/** The tick pops in; the confetti follows as it lands. */
+async function tickAndConfetti(li: HTMLElement) {
+  const box = li.getBoundingClientRect();
+  const tick = drawTick(li);
+  await wait(row(80));
+  confetti(box.left + box.width / 2, box.top + box.height / 2);
+  await tick;
 }
 
 /** A soft green wash passes over the row from left to right, then the row fades away calmly (with a little confetti for Done). */
@@ -65,19 +73,18 @@ async function sweep(li: HTMLElement, fx: Fx) {
   veil.className = "fx-veil";
   veil.style.background = `linear-gradient(90deg, color-mix(in srgb, ${tone(fx)} 26%, transparent), color-mix(in srgb, ${tone(fx)} 16%, transparent))`;
   li.appendChild(veil);
-  await finished(veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: row(380), easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }));
-  const box = li.getBoundingClientRect();
-  if (fx === "done") {
-    await drawTick(li);
-    confetti(box.left + box.width / 2, box.top + box.height / 2);
-  }
+  const veilAnim = veil.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: row(200), easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" });
+  const wash = finished(veilAnim);
+  // The tick and the confetti play while the wash is still passing, so the row is resolved in one beat.
+  const mark = fx === "done" ? tickAndConfetti(li) : Promise.resolve();
+  await Promise.all([wash, mark]);
   await finished(
     li.animate(
       [
         { transform: "translateY(0) scale(1)", opacity: 1 },
         { transform: "translateY(-3px) scale(.985)", opacity: 0 },
       ],
-      { duration: row(280), easing: "ease-out", fill: "forwards" },
+      { duration: row(160), easing: "ease-out", fill: "forwards" },
     ),
   );
 }
@@ -95,7 +102,7 @@ async function intoTrash(li: HTMLElement) {
       { transform: `translateX(${dx * 0.8}px) scale(.55)`, opacity: 0.75, offset: 0.75 },
       { transform: `translateX(${dx}px) scale(.12)`, opacity: 0 },
     ],
-    { duration: row(460), easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" },
+    { duration: row(300), easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" },
   );
   const grow = can?.animate(
     [
@@ -103,7 +110,7 @@ async function intoTrash(li: HTMLElement) {
       { transform: "scale(1.15)", opacity: 1, offset: 0.7 },
       { transform: "scale(1.15)", opacity: 0 },
     ],
-    { duration: row(520), easing: "ease-out", fill: "forwards" },
+    { duration: row(340), easing: "ease-out", fill: "forwards" },
   );
   await Promise.all([finished(swallow), grow ? finished(grow) : Promise.resolve()]);
 }
@@ -121,7 +128,7 @@ async function collapse(li: HTMLElement) {
     marginBottom: "0px",
   };
   const to = { height: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px", marginBottom: `-${cs.rowGap === "normal" ? 0 : Number.parseFloat(li.parentElement ? getComputedStyle(li.parentElement).rowGap : "0") || 0}px` };
-  await finished(li.animate([from, to], { duration: row(220), easing: "ease-in-out", fill: "forwards" }));
+  await finished(li.animate([from, to], { duration: row(180), easing: "ease-in-out", fill: "forwards" }));
 }
 
 /** Plays the animation on each row, the starts staggered a little from the top. Resolves when all are done. */
@@ -130,7 +137,7 @@ export async function playRows(ids: number[], fx: Fx): Promise<void> {
   row = timing("--motion-row", 380);
   pop = timing("--motion-pop", 560);
   const jobs = ids.map(async (id, i) => {
-    await wait(row(i * 70));
+    await wait(row(i * 40));
     const li = rowOf(id);
     if (!li) return;
     // The other button slides back out while this one runs.
