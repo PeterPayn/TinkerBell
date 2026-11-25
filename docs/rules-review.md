@@ -120,3 +120,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-24 | A typed `#every:…` lights the "▾" chip and shows in its list; no Repeat chip in the row | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-24 | Every swap on Spark fades (suggestions/chips crossfade, chips fade out in place, list box fades) | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-24 | Spark tells its own resize from a drag by size, not by time | ui-ux.md (Spark) | Unconfirmed |
+| 2026-11-25 | A blank or frozen window is debugged by the agent itself (`recipes/self-debug.md`), not through rebuild-and-paste rounds with the owner | CLAUDE.md (Rules) | Unconfirmed |
