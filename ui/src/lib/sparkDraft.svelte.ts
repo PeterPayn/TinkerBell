@@ -424,6 +424,33 @@ export function createSparkDraft() {
     }
   }
 
+  // Enter finishes a word being typed the way a space does: an existing tag, person or system word lights its chip
+  // (and glides forward) and the entry saves a beat later; a brand-new word only finishes, so the dashed "new" chip
+  // shows first and the second Enter saves.
+  let finishing = false;
+  async function enterKey() {
+    if (finishing) return;
+    const tag = editing ? "" : tailWord("#");
+    const person = editing || tag ? "" : tailWord("+");
+    if (tag || person) {
+      const known = tag
+        ? !!(await smartOf(tag)) || (await api.findTags(tag, 50)).some((t) => t.name.toLowerCase() === tag.toLowerCase())
+        : (await api.findPersons(person, 50)).some((p) => p.name.toLowerCase() === person.toLowerCase());
+      closeHint();
+      line += " ";
+      syncMirror();
+      await resolvePending();
+      if (!known) {
+        input?.focus();
+        return;
+      }
+      finishing = true;
+      await new Promise((r) => setTimeout(r, ms()));
+      finishing = false;
+    }
+    save();
+  }
+
   function closeHint() {
     lookup++; // a lookup still running must not bring the list back
     hint = null;
@@ -728,7 +755,7 @@ export function createSparkDraft() {
     } else if (event.key === "Enter") {
       if (size.multi && event.shiftKey) return; // a new line: the description
       event.preventDefault();
-      save();
+      void enterKey();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       walk = walk.then(older); // queued, so fast key repeat never loses a step
