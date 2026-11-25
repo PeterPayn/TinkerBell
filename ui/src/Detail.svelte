@@ -8,6 +8,7 @@
   import { snap, snapshotChanged, forEntry } from "./lib/undo";
   import ChipPick from "./ChipPick.svelte";
   import Suggest from "./lib/Suggest.svelte";
+  import { similar } from "./lib/similar";
   import { systemChoices, type Option } from "./lib/entryline";
   import { smartOf } from "./lib/spark";
   import { systemWord } from "../../phone/compose.js";
@@ -159,6 +160,10 @@
   };
   const flag = (patch: { private?: boolean; inbox?: boolean; important?: boolean }) => runUndo("Flag changed.", (eid) => api.updateEntry(eid, patch));
 
+  /** The quick dates next to the follow-up field fill it in; Hand off still decides. */
+  async function quickFollowUp(choice: "tomorrow" | "next_monday") {
+    followUp = toInputDate(snoozeUntil(choice, await api.now()));
+  }
   const handOff = () => {
     if (!handedTo.trim()) return;
     const [to, due] = [handedTo, fromInputDate(followUp)];
@@ -248,7 +253,13 @@
     const words = systemChoices(q);
     const smart = await Promise.all(words.map(async (word) => ({ key: `sys:${word}`, label: await systemLabel(word), fill: word, smart: true, word })));
     const found = q && !systemWord(q) ? (await api.findTags(q, 5)).filter((t) => !d?.tags.some((x) => x.id === t.id)) : [];
-    return [...smart, ...found.map((t) => ({ key: `t${t.id}`, label: t.name, fill: t.name, color: t.color, tag: t }))];
+    const taken = new Set([...found.map((t) => t.id), ...(d?.tags.map((t) => t.id) ?? [])]);
+    const near = q && !systemWord(q) && !smart.length ? similar(q, (await api.listTags()).filter((t) => !t.hidden && !taken.has(t.id))) : [];
+    return [
+      ...smart,
+      ...found.map((t) => ({ key: `t${t.id}`, label: t.name, fill: t.name, color: t.color, tag: t })),
+      ...near.map((t) => ({ key: `n${t.id}`, label: t.name, fill: t.name, color: t.color, tag: t, near: true })),
+    ];
   }
   function setSystem(word: string): Promise<boolean> {
     return runUndo("System tag changed.", async (eid) => {
@@ -274,7 +285,12 @@
   async function findPersons(typed: string): Promise<PersonOption[]> {
     const q = bare(typed);
     const found = q ? (await api.findPersons(q, 5)).filter((p) => !d?.persons.some((x) => x.id === p.id)) : [];
-    return found.map((p) => ({ key: `p${p.id}`, label: p.name, fill: p.name, color: p.color, person: p }));
+    const taken = new Set([...found.map((p) => p.id), ...(d?.persons.map((p) => p.id) ?? [])]);
+    const near = q ? similar(q, (await api.listPersons()).filter((p) => !p.hidden && !taken.has(p.id))) : [];
+    return [
+      ...found.map((p) => ({ key: `p${p.id}`, label: p.name, fill: p.name, color: p.color, person: p })),
+      ...near.map((p) => ({ key: `n${p.id}`, label: p.name, fill: p.name, color: p.color, person: p, near: true })),
+    ];
   }
   const pickPerson = (o: PersonOption) => runUndo("Person added.", (eid) => api.attachPerson(eid, o.person.id));
   function personEnter(typed: string) {
@@ -412,14 +428,14 @@
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>
       <div data-help="tags">
-        <ChipPick kind="tag" poolKey={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", (eid) => api.attachTag(eid, t))} ondetach={(t) => runUndo("Tag removed.", (eid) => api.detachTag(eid, t))} {onchange}>
+        <ChipPick kind="tag" poolKey={id} attached={d.tags} slots={8} onattach={(t) => runUndo("Tag added.", (eid) => api.attachTag(eid, t))} ondetach={(t) => runUndo("Tag removed.", (eid) => api.detachTag(eid, t))} oncreate={(n) => tagEnter(n)} {onchange}>
           {#snippet tail()}<Suggest kind="tag" placeholder="Add tag…" label="Add tag" find={findTags} onpick={pickTag} onenter={tagEnter} />{/snippet}
         </ChipPick>
       </div>
 
       <span class="d-label" data-help="persons">People</span>
       <div data-help="persons">
-        <ChipPick kind="person" poolKey={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", (eid) => api.attachPerson(eid, p))} ondetach={(p) => runUndo("Person removed.", (eid) => api.detachPerson(eid, p))} {onchange}>
+        <ChipPick kind="person" poolKey={id} attached={d.persons} slots={6} onattach={(p) => runUndo("Person added.", (eid) => api.attachPerson(eid, p))} ondetach={(p) => runUndo("Person removed.", (eid) => api.detachPerson(eid, p))} oncreate={(n) => personEnter(n)} {onchange}>
           {#snippet tail()}<Suggest kind="person" placeholder="Add person…" label="Add person" find={findPersons} onpick={pickPerson} onenter={personEnter} />{/snippet}
         </ChipPick>
       </div>
@@ -437,7 +453,9 @@
       <div class="chips" data-help="handoff">
         <input class="d-tag" placeholder="Name" bind:value={handedTo} aria-label="Handed to" />
         <input class="d-date" type="date" bind:value={followUp} aria-label="Follow-up date" />
-        <button type="button" class="chip" onclick={handOff} disabled={!handedTo.trim()}>
+        <button type="button" class="chip" onclick={() => quickFollowUp("tomorrow")}>Tomorrow</button>
+        <button type="button" class="chip" onclick={() => quickFollowUp("next_monday")}>Next Monday</button>
+        <button type="button" class="chip action" onclick={handOff} disabled={!handedTo.trim()}>
           {d.status === "waiting" ? "Update" : "Hand off"}
         </button>
         {#if d.handed_to}<button type="button" class="chip" onclick={() => runUndo("Taken back.", (eid) => api.takeBack(eid))}>Take back</button>{/if}
@@ -466,7 +484,7 @@
 
       <div class="d-sep" role="separator"></div>
       <div class="chips d-actions" data-help="reminders">
-        <button type="button" class="chip" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
+        <button type="button" class="chip action" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
         {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
       </div>
       {#if calNote}<p class="d-note" role="status" transition:fold>{calNote}</p>{/if}

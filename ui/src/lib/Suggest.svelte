@@ -37,7 +37,13 @@
   let right = $state(false);
   let field: HTMLInputElement;
   const listId = `sugg-${++made}`;
-  const open = $derived(focused && items.length > 0);
+  const typedName = $derived(text.trim().replace(/^[#+]/, "").replace(/^"(.*)"$/, "$1").trim());
+  const exact = $derived(!!typedName && items.some((i) => !i.near && i.fill.toLowerCase() === typedName.toLowerCase()));
+  // Enter on a name that matches nothing creates it: say so, and offer it as a click too.
+  const willCreate = $derived(!!typedName && !exact && !items.some((i) => i.smart));
+  const real = $derived(items.filter((i) => !i.near));
+  const nearItems = $derived(items.filter((i) => i.near));
+  const open = $derived(focused && (items.length > 0 || willCreate));
 
   // Only the newest answer counts, so a slow lookup never shows suggestions for old text.
   let seq = 0;
@@ -103,10 +109,20 @@
   {#if open}
     <!-- A press inside keeps the focus in the field, so the dropdown stays until a pick. -->
     <div id={listId} class="sugg-pop" class:right role="listbox" aria-label={label} tabindex="-1" transition:fade={{ duration: ms() }} onmousedown={(e) => e.preventDefault()}>
-      {#each items as it, i (it.key)}
-        <button type="button" role="option" tabindex="-1" aria-selected={i === active} class="chip {it.smart ? 'smart' : kind === 'tag' ? 'tagchip' : 'personchip'}" class:active={i === active}
+      {#each real as it (it.key)}
+        <button type="button" role="option" tabindex="-1" aria-selected={items.indexOf(it) === active} class="chip {it.smart ? 'smart' : kind === 'tag' ? 'tagchip' : 'personchip'}" class:active={items.indexOf(it) === active}
           style:--tag-color={it.color ?? undefined} onclick={() => take(it)}>{it.label}</button>
       {/each}
+      {#if willCreate}
+        <button type="button" tabindex="-1" class="chip create" onclick={async () => { if ((await onenter(text.trim())) !== false) clear(); field?.focus(); }}>＋ New {kind}: “{typedName}” <kbd>↵</kbd></button>
+      {/if}
+      {#if nearItems.length > 0}
+        <span class="sugg-near-label">Did you mean</span>
+        {#each nearItems as it (it.key)}
+          <button type="button" role="option" tabindex="-1" aria-selected={items.indexOf(it) === active} class="chip {kind === 'tag' ? 'tagchip' : 'personchip'} near" class:active={items.indexOf(it) === active}
+            style:--tag-color={it.color ?? undefined} onclick={() => take(it)}>{it.label}</button>
+        {/each}
+      {/if}
     </div>
   {/if}
 </span>

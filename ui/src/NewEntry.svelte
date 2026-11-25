@@ -5,6 +5,7 @@
   import { readCaptureLine, resolveCaptureTokens, smartOf, tokenNames } from "./lib/spark";
   import { plusNames } from "./lib/persons";
   import { dropToken } from "./lib/entryline";
+  import { ms } from "./lib/motion";
   import { dayKey, fromInputDate } from "../../phone/snooze.js";
 
   // The "+ New entry" row (RV3 #43): the text field plus a strip of chips, Spark-style. Tags, then people, the most
@@ -34,6 +35,24 @@
   } = $props();
 
   let text = $state("");
+  // Esc drops the typed text first (it turns red, falls, goes grey and fades: the opposite of a save); Esc on an empty line closes the row.
+  let dropped = $state("");
+  let drops = $state(0);
+  let dropTimer: ReturnType<typeof setTimeout>;
+  function drop(): boolean {
+    if (!text.trim()) return false;
+    dropped = text;
+    drops += 1;
+    text = "";
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(() => (dropped = ""), ms() * 2.25);
+    return true;
+  }
+  /** The ✕: drops what is typed (it falls first), then closes the row. */
+  function cancelAndClose() {
+    if (drop()) setTimeout(onclose, ms() * 2.25);
+    else onclose();
+  }
   let field: HTMLInputElement;
   let strip: HTMLDivElement;
   let draftTags = $state<Item[]>(untrack(() => tagFilters.flatMap((id) => tags.filter((t) => t.id === id))));
@@ -139,14 +158,19 @@
   }
 </script>
 
-<input bind:this={field} bind:value={text} placeholder="New entry: Enter saves, Esc closes" aria-label="New entry"
+<input bind:this={field} bind:value={text} placeholder="New entry: Enter saves, Esc clears" aria-label="New entry"
   onkeydown={(e) => {
     if (e.key === "Enter") save();
     else if (e.key === "Escape") {
       e.stopPropagation();
-      onclose();
+      if (!drop()) onclose();
     }
   }} />
+{#key drops}{#if dropped}<span class="drop-ghost" aria-hidden="true">{dropped}</span>{/if}{/key}
+<button type="button" class="ne-close" aria-label="Cancel and close" onclick={cancelAndClose}>
+  <span class="ne-label">Cancel and close</span>
+  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
 <div class="newstrip" bind:this={strip} data-help="tags">
   <div class="ns-line">
     <ChipPick kind="tag" poolKey="new" attached={shownTags} slots={6} onattach={(_, it) => attach("tags", it)} ondetach={(_, it) => detach("tags", it)} />
