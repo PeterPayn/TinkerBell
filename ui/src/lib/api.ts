@@ -253,6 +253,8 @@ export interface Outbox {
   stamp: string;
   /** The database these entries come from; the phone sends it back (a transfer only applies to its own database). */
   db_id: string | null;
+  /** This PC's own version; the phone compares it with the newest PC version its build knows. */
+  version?: string;
 }
 
 /** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done, or dropped from an old phone (means deleted). */
