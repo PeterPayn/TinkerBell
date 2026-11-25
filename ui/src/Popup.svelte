@@ -45,9 +45,32 @@
       void loadCounts();
     }
     await tick();
-    // Sized and shown at once at its full height; the card then slides out of Spark's top edge.
-    if (briefBox) await api.listPlace(briefBox.scrollHeight + 2, true).catch(() => {});
+    if (briefBox) {
+      // The window starts list-sized (narrow). At that width the text wraps and the height comes out
+      // wrong, so widen it to Spark's width first, wait until the page has that width, then measure.
+      await api.listPlace(briefHeight, true).catch(() => {});
+      await widthSettled();
+      await tick();
+      briefHeight = briefBox.scrollHeight + 2;
+      // Sized and shown at its true height; the card then slides out of Spark's top edge.
+      await api.listPlace(briefHeight, true).catch(() => {});
+    }
     shown = true;
+  }
+
+  // Height of the brief card from the last time, a good first guess before it is measured.
+  let briefHeight = 130;
+
+  /** Resolves once the page is wider than the narrow list popup (the shell resized the window), or after 400 ms. */
+  function widthSettled(): Promise<void> {
+    const start = performance.now();
+    return new Promise((done) => {
+      const check = () => {
+        if (window.innerWidth > 400 || performance.now() - start > 400) done();
+        else requestAnimationFrame(check);
+      };
+      check();
+    });
   }
 
   /** Slide back in, then hide the window. */

@@ -819,6 +819,7 @@ label.set-label { cursor: pointer; }
 /* Spark's morning brief prompt: fills the card area. */
 /* The morning brief is the popup window above Spark: see-through window, card slides up out of Spark's top edge and back. */
 html.pop-page, html.pop-page body { background: transparent; overflow: hidden; }
+html.pop-page body { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; margin: 0; }
 .brief-pop { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 12px 14px 10px; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; animation: brief-out var(--slide, 200ms) ease-out both; }
 .brief-pop.pre { animation: none; transform: translateY(100%); }
 .brief-pop.closing { animation: brief-in var(--slide, 200ms) ease-in both; }
