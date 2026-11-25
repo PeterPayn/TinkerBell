@@ -91,6 +91,32 @@ pub enum DbError {
     WrongKey,
 }
 
+impl DbError {
+    /// A short stable code for the UI, which maps it to a plain sentence (RF3).
+    pub fn code(&self) -> &'static str {
+        match self {
+            DbError::Sqlite(_) | DbError::Migration { .. } => "database",
+            DbError::Io(_) | DbError::File(_) => "file",
+            DbError::ReadOnly => "read_only",
+            DbError::StandIn(_) => "stand_in",
+            DbError::EmptyText => "empty_text",
+            DbError::NotFound => "not_found",
+            DbError::BadSchedule => "bad_schedule",
+            DbError::PrivateEntry => "private_entry",
+            DbError::DuplicateFolder => "duplicate_folder",
+            DbError::DuplicateView => "duplicate_view",
+            DbError::DuplicatePerson => "duplicate_person",
+            DbError::DuplicateTag => "duplicate_tag",
+            DbError::ReservedName { .. } => "system_tag",
+            DbError::AlreadyImported => "already_imported",
+            DbError::BadColor => "bad_color",
+            DbError::BadImport(_) => "bad_import",
+            DbError::Locked => "locked",
+            DbError::WrongKey => "wrong_key",
+        }
+    }
+}
+
 pub type Result<T> = std::result::Result<T, DbError>;
 
 /// Open database. All entry and tag functions hang off this type.

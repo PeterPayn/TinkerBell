@@ -10,6 +10,7 @@ use crate::db::{Db, DbError, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(ts_rs::TS)]
 pub enum Status {
     Open,
     Waiting,
@@ -46,6 +47,7 @@ impl Status {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct Entry {
     pub id: i64,
     pub text: String,
@@ -82,6 +84,7 @@ where
 /// optional field. From JSON: a missing key leaves it, `null` clears it.
 #[derive(Debug, Default, Clone, Deserialize)]
 #[serde(default)]
+#[derive(ts_rs::TS)]
 pub struct EntryPatch {
     pub text: Option<String>,
     pub description: Option<String>,
@@ -98,6 +101,7 @@ pub struct EntryPatch {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct HistoryRow {
     pub at: i64,
     pub field: String,

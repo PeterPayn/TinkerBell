@@ -10,6 +10,7 @@ use crate::db::{Db, Result};
 pub const PRIVATE_ITEM: &str = "Private item";
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(ts_rs::TS)]
 pub struct Celebrated {
     pub id: i64,
     pub text: String,

@@ -1062,3 +1062,21 @@ fn snapshot_undo_preserves_schedule_and_rolls_back_bad_restore() {
 fn crate_rule(spec: &str) -> Option<tinkerbell_core::recurrence::Rule> {
     tinkerbell_core::recurrence::Rule::parse(spec, "2026-11-24")
 }
+
+/// RF3: every failure carries a short code the UI maps to a plain sentence.
+#[test]
+fn failures_carry_codes() {
+    let db = db();
+    let code = |name: &str, args: Value| dispatch(&db, name, args).unwrap_err().code();
+    assert_eq!(code("no_such_command", Value::Null), "unknown_command");
+    assert_eq!(code("create_entry", json!({"text": 5})), "bad_args");
+    assert_eq!(code("create_entry", json!({"text": "  "})), "empty_text");
+    assert_eq!(code("get_entry", json!({"id": 9999})), "not_found");
+    call(&db, "create_tag", json!({"name": "Work"}));
+    assert_eq!(code("create_tag", json!({"name": "work"})), "duplicate_tag");
+    assert_eq!(code("create_tag", json!({"name": "important"})), "system_tag");
+
+    let failure = dispatch(&db, "get_entry", json!({"id": 9999})).unwrap_err().to_json();
+    assert_eq!(failure["code"], "not_found");
+    assert!(failure["message"].is_string());
+}

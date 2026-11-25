@@ -4,210 +4,104 @@
 // No logic lives here. Command names and shapes are defined in
 // crates/tinkerbell-core/src/api.rs.
 
-/** What `importPhoneLine` stores; times in epoch seconds. */
-export type PhoneLineImport = {
-  phone_id: string;
-  text: string;
-  tag_ids: number[];
-  person_ids: number[];
-  private: boolean;
-  inbox: boolean;
-  important: boolean;
-  follow_up_at: number | null;
-  repeat: Rule | null;
-  today: string | null;
-  created: number;
-  done_at: number | null;
-  deleted: boolean;
-  state: string | null;
-  note: string | null;
-};
-export type Status = "open" | "waiting" | "done";
-export type BatchOperation =
-  | { kind: "status"; id: number; status: Status }
-  | { kind: "restore_status"; id: number; status: Status; closed_at: number | null; celebrated_at: number | null }
-  | { kind: "delete" | "restore"; id: number }
-  | { kind: "attach_tag" | "detach_tag"; id: number; tag_id: number }
-  | { kind: "attach_person" | "detach_person"; id: number; person_id: number };
+import type {
+  BatchOperation,
+  Brief,
+  BriefAnswer,
+  BriefWindow,
+  Celebrated,
+  Detail,
+  Entry,
+  EntryPatch,
+  Folder,
+  FolderNode,
+  HistoryRow,
+  ImportReport,
+  List,
+  OutEntry,
+  OutName,
+  Person,
+  PersonCount,
+  PhoneLineImport,
+  PileUp,
+  Reason,
+  RepeatKind,
+  Revealed,
+  ReviewRow,
+  Row,
+  Rule,
+  SavedView,
+  Schedule,
+  Sort,
+  Status,
+  Tag,
+  TagNode,
+  ViewSpec,
+} from "./api.gen";
+import type { Outbox as CoreOutbox } from "./api.gen";
+export type {
+  BatchOperation,
+  Brief,
+  BriefAnswer,
+  BriefWindow,
+  Celebrated,
+  Detail,
+  Entry,
+  EntryPatch,
+  Folder,
+  FolderNode,
+  HistoryRow,
+  ImportReport,
+  List,
+  OutEntry,
+  OutName,
+  Person,
+  PersonCount,
+  PhoneLineImport,
+  PileUp,
+  Reason,
+  RepeatKind,
+  Revealed,
+  ReviewRow,
+  Row,
+  Rule,
+  SavedView,
+  Schedule,
+  Sort,
+  Status,
+  Tag,
+  TagNode,
+  ViewSpec,
+} from "./api.gen";
 
-export interface Entry {
-  id: number;
-  text: string;
-  description: string;
-  status: Status;
-  handed_to: string | null;
-  follow_up_at: number | null;
-  private: boolean;
-  inbox: boolean;
-  important: boolean;
-  snooze_until: number | null;
-  snooze_never: boolean;
-  source: string;
-  created_at: number;
-  modified_at: number;
-  /** When the follow-up or snooze last changed (settles a run-out snooze). */
-  timing_at: number;
-  closed_at: number | null;
-  deleted_at: number | null;
-}
+/** The core's outbox plus this PC's own version, which the app shell adds. */
+export type Outbox = CoreOutbox & { version?: string };
 
-export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted" | "brief";
 
-/** The local day for the brief list (Unix seconds); `keep` is the entry being edited. */
-export interface BriefWindow {
-  today_end: number;
-  soon_end: number;
-  keep: number | null;
-}
-export type Sort = "created" | "modified" | "status" | "tag";
 
-/** A list row: the entry plus its tag names. Private text is withheld by the core. */
-export interface Row extends Entry {
-  tags: string[];
-  /** Person names. Empty on private rows: the name stays hidden. */
-  persons: string[];
-}
 
-export type Reason = "follow_up" | "snooze_ended" | "stale" | "inbox";
 
-export interface ReviewRow extends Row {
-  reason: Reason;
-}
 
-export interface Brief {
-  due: Row[];
-  soon: Row[];
-  untouched: Row[];
-}
 
-export type BriefAnswer = "yes" | "not_today" | "snooze";
 
-export interface Tag {
-  id: number;
-  name: string;
-  color: string | null;
-  pinned: boolean;
-  use_count: number;
-  /** Out of the sidebar list and Spark's chips; typing it still works. */
-  hidden: boolean;
-  /** The folder the tag sits in; null = top level. */
-  folder_id: number | null;
-}
 
-/** A folder groups tags, or people (never both). Entries are not attached to it. */
-export interface Folder {
-  id: number;
-  kind: "tag" | "person";
-  name: string;
-  /** Closed: its members are folded away in the sidebar. */
-  collapsed: boolean;
-  /** Hidden: gone from the sidebar unless the eye in the section header lists it. */
-  hidden: boolean;
-}
 
-/** A folder with the entries (selected status, each once) that carry one of its members. */
-export interface FolderNode extends Folder {
-  count: number;
-}
 
-/** What a saved view remembers: the status list and the four filter sets. */
-export interface ViewSpec {
-  list: List;
-  tag_ids: number[];
-  person_ids: number[];
-  tag_folder_ids: number[];
-  person_folder_ids: number[];
-}
 
-/** A named filter listed in the sidebar. Gone tags, people and folders are already dropped. */
-export interface SavedView extends ViewSpec {
-  id: number;
-  name: string;
-}
 
-/** A person (`+Name`): a flat list, no tree. */
-export interface Person {
-  id: number;
-  name: string;
-  use_count: number;
-  color: string | null;
-  hidden: boolean;
-  folder_id: number | null;
-}
 
-/** A person in the sidebar: how many live entries carry the person. */
-export interface PersonCount extends Person {
-  count: number;
-}
 
-/** A tag in the sidebar: how many live entries (of the selected status) carry it. */
-export interface TagNode extends Tag {
-  count: number;
-}
 
-/** An entry for the detail panel: private text is withheld by the core. */
-export type RepeatKind = "daily" | "weekdays" | "weekly" | "monthly";
 
-/** A repeat rule. `weekday`: 0 = Sunday .. 6 = Saturday (weekly). `month_day`: 1..31 (monthly). */
-export interface Rule {
-  kind: RepeatKind;
-  weekday?: number | null;
-  month_day?: number | null;
-}
 
-export interface Schedule {
-  id: number;
-  rule: Rule;
-  next_date: string;
-  paused: boolean;
-}
 
-/** A schedule with two or more open copies: asks whether to pause. */
-export interface PileUp {
-  schedule_id: number;
-  entry_id: number;
-  text: string;
-  open: number;
-}
 
-export interface Detail extends Entry {
-  tags: Tag[];
-  persons: Person[];
-  schedule: Schedule | null;
-}
 
-/** The real text of a private entry, sent only on reveal. */
-export interface Revealed {
-  id: number;
-  text: string;
-  description: string;
-}
 
-export interface HistoryRow {
-  at: number;
-  field: string;
-  old: string | null;
-  new: string | null;
-}
 
-/** Fields to change. A missing key leaves a field alone; null clears an optional one. */
-export interface EntryPatch {
-  text?: string;
-  description?: string;
-  private?: boolean;
-  inbox?: boolean;
-  important?: boolean;
-  follow_up_at?: number | null;
-  snooze_until?: number | null;
-  snooze_never?: boolean;
-}
 
-/** What an import did: new entries, ones seen before, rows that could not be read. */
-export interface ImportReport {
-  added: number;
-  skipped: number;
-  failed: number;
-}
+
+
 
 export interface ShellStatus {
   hotkey: string;
@@ -221,12 +115,6 @@ export interface ShellStatus {
   note: string | null;
 }
 
-export interface Celebrated {
-  id: number;
-  text: string;
-  private: boolean;
-  closed_at: number;
-}
 
 /** The settings the Settings view edits (database path and window state are not here). */
 export interface SettingValues {
@@ -245,17 +133,6 @@ export interface SettingValues {
   phone_private: boolean;
 }
 
-export interface Outbox {
-  tags: { name: string; color: string | null }[];
-  persons: { name: string; color: string | null }[];
-  entries: { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null; modified: number; note: string }[];
-  private_skipped: number;
-  stamp: string;
-  /** The database these entries come from; the phone sends it back (a transfer only applies to its own database). */
-  db_id: string | null;
-  /** This PC's own version; the phone compares it with the newest PC version its build knows. */
-  version?: string;
-}
 
 /** A task as the phone and the laptop each see it (two-way sync, P16). `state`: open | waiting | done, or dropped from an old phone (means deleted). */
 export interface PhoneVersion {
@@ -334,13 +211,19 @@ function tauri(): TauriCore | null {
   return t?.core ?? null;
 }
 
+import { ApiFailure, failureFrom } from "./errors";
+
 export async function call<T = unknown>(name: string, args: object = {}): Promise<T> {
   const core = tauri();
   if (core) {
-    const result = SHELL_COMMANDS.has(name)
-      ? await core.invoke(name, args)
-      : await core.invoke("api", { name, args });
-    return result as T;
+    try {
+      const result = SHELL_COMMANDS.has(name)
+        ? await core.invoke(name, args)
+        : await core.invoke("api", { name, args });
+      return result as T;
+    } catch (e) {
+      throw failureFrom(e);
+    }
   }
   const response = await fetch(`/api/${name}`, {
     method: "POST",
@@ -348,7 +231,7 @@ export async function call<T = unknown>(name: string, args: object = {}): Promis
     body: JSON.stringify(args),
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error ?? response.statusText);
+  if (!response.ok) throw new ApiFailure(body.code ?? "other", body.error ?? response.statusText);
   return body as T;
 }
 

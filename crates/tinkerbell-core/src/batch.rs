@@ -8,6 +8,7 @@ use crate::entry::Status;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[derive(ts_rs::TS)]
 pub enum BatchOperation {
     Status {
         id: i64,

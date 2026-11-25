@@ -1,3 +1,4 @@
+import { errorText } from "./errors";
 export function createUndo(ctx: { surface: () => void; say: (message: string) => void; refresh: () => void; fail: (message: string) => void }) {
   let undo = $state<{ label: string; run: () => Promise<void> } | null>(null);
   let undoTimer: ReturnType<typeof setTimeout>;
@@ -22,7 +23,7 @@ export function createUndo(ctx: { surface: () => void; say: (message: string) =>
       await job.run();
       ctx.say(`Undone: ${job.label}`);
     } catch (e) {
-      ctx.fail(String(e));
+      ctx.fail(errorText(e));
     }
     ctx.refresh();
   }
