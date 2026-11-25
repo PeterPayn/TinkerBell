@@ -66,7 +66,7 @@ He does not always know what lands in these files.
 
 - No subagents. Use tools sparingly; grep before reading large files; read line ranges.
 - If the owner can run a probe more cheaply, give him the command and wait.
-- A window that stays blank or frozen: debug it yourself first (headless Chrome, pause the page, count calls) with `docs/recipes/self-debug.md`; do not send the owner through rebuild-and-paste rounds (owner rule, 2026-11-25).
+- Any bug or odd behaviour: offer to debug it yourself first (headless Chrome, pause the page, count calls, instrumented builds) with `docs/recipes/self-debug.md`, and ask him for the one OK to run. Do not send the owner through rebuild-and-paste rounds: his time costs more than yours (owner rule, 2026-11-25).
 - Ask before triggering GitHub Actions or uploading artifacts (metered).
 - Do not run the app or take screenshots unless the owner asks; if a chunk seems to need it, ask him first (owner rule, 2026-11-18). Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
 - Screenshot and test runs keep hide-from-capture off (a protected window captures black).

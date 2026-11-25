@@ -1,10 +1,12 @@
-# Recipe: debug a UI that hangs or stays blank, without the owner
+# Recipe: debug it yourself, without the owner (any bug; UI hangs and blank windows in detail)
 
 Goal: find the cause yourself in the cloud workspace. The owner should not be asked to rebuild, rerun and paste logs in many rounds. Learned on 2026-11-25 (black Spark window in 0.3.0, PR #139).
 
 ## When to use
 
-A window on the laptop stays white or black, never becomes usable, or the page freezes. Ask the owner for the one permission first (UI runs need his OK, see CLAUDE.md), then work alone.
+Any bug or odd behaviour, not only blank windows. Offer it yourself as soon as a report needs more than a code read; do not wait to be asked. Ask the owner once for the OK (UI runs need it, see CLAUDE.md), then work alone until you have a fix. His time costs more than yours.
+
+For a bug that is not a hang, the same tools apply: reproduce in headless Chrome (`run-and-screenshot.md`), read `page.on("pageerror")` and `page.on("console")`, add temporary counters or `console.log` to the unminified build, and compare with the last release (`git diff <old> <new> -- <area>`). Steps 1 to 8 below are the full method for a frozen page.
 
 ## Steps
 
