@@ -350,29 +350,21 @@ export function createSparkDraft() {
   async function resolvePending() {
     const mine = ++resolveRun;
     const out: { name: string; tag: Tag | null }[] = [];
-    // The word still being typed (no space after it yet) counts at once when it is already a whole tag name or
-    // a whole system word (#tony lights Tony, #important lights Important): the chip switches on while you type.
-    // A word that matches nothing yet, or only starts a system word (#due:f), waits for its space.
-    const tail = tailWord("#").toLowerCase();
-    for (const name of editing ? [] : tokenNames(line, true)) {
-      const inTail = name.toLowerCase() === tail;
+    // A word counts when it is finished by a space: #tony lights Tony, #important lights Important. The word still
+    // being typed only drives the suggestion row.
+    for (const name of editing ? [] : tokenNames(line, false)) {
       const smart = await smartOf(name);
       if (smart) {
-        if (!inTail || smart.smart === "private" || smart.smart === "important" || smart.smart === "inbox") out.push(smart);
+        out.push(smart);
         continue;
       }
       const found = await api.findTags(name, 50);
-      const hit = found.find((t) => t.name.toLowerCase() === name.toLowerCase());
-      if (inTail && !hit) continue;
-      out.push({ name, tag: hit ?? null });
+      out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
     const people: { name: string; person: Person | null }[] = [];
-    const plusTail = tailWord("+").toLowerCase();
-    for (const name of editing ? [] : plusNames(line, true)) {
+    for (const name of editing ? [] : plusNames(line, false)) {
       const found = await api.findPersons(name, 50);
-      const hit = found.find((p) => p.name.toLowerCase() === name.toLowerCase());
-      if (name.toLowerCase() === plusTail && !hit) continue; // still being typed and not a whole name yet
-      people.push({ name, person: hit ?? null });
+      people.push({ name, person: found.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null });
     }
     if (mine === resolveRun) {
       pending = out;
@@ -432,12 +424,6 @@ export function createSparkDraft() {
     }
   }
 
-  // The word being typed is already a whole tag, person or system word: its chip is lit in the chip row right away,
-  // so the suggestion row (which would hide that row) is not needed.
-  const wholeWord = $derived(
-    hint !== null && hint !== "" && hintKind !== "minus" &&
-      (suggestions.some((t) => t.name.toLowerCase() === hint!.toLowerCase()) || (hintKind === "tag" && ["private", "important", "review", "inbox"].includes(hint.toLowerCase()))),
-  );
   function closeHint() {
     lookup++; // a lookup still running must not bring the list back
     hint = null;
@@ -736,7 +722,7 @@ export function createSparkDraft() {
       event.preventDefault();
       const n = suggestions.length;
       sel = (sel + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
-    } else if (event.key === "Escape" && hint !== null && !wholeWord) {
+    } else if (event.key === "Escape" && hint !== null) {
       event.preventDefault();
       closeHint();
     } else if (event.key === "Enter") {
@@ -886,7 +872,6 @@ export function createSparkDraft() {
     get saves() { return saves; },
     get message() { return message; },
     get hint() { return hint; },
-    get suggesting() { return hint !== null && !wholeWord; },
     get suggestions() { return suggestions; },
     get sel() { return sel; },
     get hintKind() { return hintKind; },
