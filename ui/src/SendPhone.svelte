@@ -26,7 +26,7 @@
     try {
       await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
       box = await api.phoneOutbox();
-      const { frames } = await encodeOutbox({ ...box, dbId: box.db_id });
+      const { frames } = await encodeOutbox({ ...box, dbId: box.db_id, pc: box.version });
       let i = 0;
       const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
       const show = () => {

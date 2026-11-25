@@ -44,7 +44,7 @@
       // Offline update hint: once per PC version + app version, when the phone knows a newer PC version.
       if (batch.exe) {
         const hint = await api.phoneExeHint(batch.exe, batch.app ?? "").catch(() => null);
-        if (hint?.tell) msg += ` Your phone knows a newer TinkerBell for PC (${hint.exe}). Ask the publisher for it.`;
+        if (hint?.tell) msg += ` Your phone suggests TinkerBell for PC should be at least ${hint.exe}. Check that you have it.`;
       }
       ondone(msg, receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, msg));
       onclose();
@@ -118,7 +118,10 @@
       } else if (r.status === "error") {
         got = 0;
         count = 0;
-        status = "That code was damaged. Keep the phone up, it tries again.";
+        status =
+          r.reason === "version"
+            ? "This code uses a format this TinkerBell does not know. Check that TinkerBell for PC and the phone app are both up to date."
+            : "That code was damaged. Keep the phone up, it tries again.";
       } else if (r.status === "done") {
         got = count = r.count;
         stop();

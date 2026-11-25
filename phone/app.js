@@ -98,6 +98,7 @@ function load() {
       sent: Array.isArray(o?.sent) ? o.sent : [],
       sentWhat: typeof o?.sentWhat === "string" ? o.sentWhat : "",
       knownExe: typeof o?.knownExe === "string" ? o.knownExe : "",
+      hintedApp: typeof o?.hintedApp === "string" ? o.hintedApp : "",
       sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
       sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
       dropped,
@@ -181,7 +182,7 @@ function hideToast() {
 }
 
 // ---- offline update hint (no network): the build carries the newest PC version known then.
-// An app update that brings a newer PC version says so once. A fresh install only remembers it.
+// It is only remembered. When data arrives from the PC, the PC's own version is compared with it (updateHint).
 // The sync hands it to the PC, which tells once per PC + app version when its own is older.
 let appVersion = "";
 function newerVersion(a, b) {
@@ -195,11 +196,26 @@ function checkNewExe() {
     appVersion = String(j.version || "");
     const exe = String(j.exe || "");
     if (!/^\d+(\.\d+)*$/.test(exe) || !newerVersion(exe, state.knownExe)) return;
-    const had = state.knownExe;
-    state.knownExe = exe;
+    state.knownExe = exe; // only remembered; the phone speaks up during a transfer, never on start-up
     persist();
-    if (had) ask(`A newer TinkerBell for PC is out (${exe}). Ask the publisher for it.`, "Got it", "", "Update for your PC");
   }).catch(() => {});
+}
+
+// A soft hint for a transfer from the PC: "might", never "is". A false alarm is fine, a wrong claim is not.
+// `pc`: the PC's own version from the data, or null (older PC). Returns "" when there is nothing to say.
+function updateHint(pc) {
+  const known = state.knownExe;
+  if (pc) {
+    const met = newerVersion(pc, known) ? pc : known; // a PC version actually met wins over the bundled one
+    const hint = newerVersion(known, pc)
+      ? `Your PC version (${pc}) might be out of date. This app was built when ${known} was current. Check for a newer TinkerBell for PC.`
+      : "";
+    state.knownExe = met;
+    return hint;
+  }
+  if (!known || state.hintedApp === appVersion) return "";
+  state.hintedApp = appVersion; // the cautious "can't tell" line, once per app version
+  return `I can't tell whether your PC is up to date. It should be at least ${known}.`;
 }
 
 // ---- confirm popup (no browser dialogs)
@@ -1426,7 +1442,10 @@ async function scanTick() {
       els.scanInfo.textContent = `${r.got} of ${r.count} codes.`;
     } else if (r.status === "error") {
       els.scanBar.style.width = "0";
-      els.scanInfo.textContent = "That code was damaged or not from the PC. Keep pointing, it tries again.";
+      els.scanInfo.textContent =
+        r.reason === "version"
+          ? "This code uses a format this app does not know. Check that the app and TinkerBell for PC are both up to date."
+          : "That code was damaged or not from the PC. Keep pointing, it tries again.";
     } else if (r.status === "done") {
       closeScan();
       applyOutbox(r.outbox);
@@ -1469,8 +1488,10 @@ function applyOutbox(o) {
   // A big green Received with the entry count the PC showed before, then a short summary.
   const newOnes = incoming.filter((e) => !old.has(e.id)).map((e) => `• ${e.text.length > 40 ? e.text.slice(0, 39) + "…" : e.text}`);
   const more = fresh > 5 ? [`… and ${fresh - 5} more`] : [];
+  const hint = updateHint(o.pc);
+  persist();
   ask(
-    [`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more].join("\n"),
+    [`${plural(o.tags.length, "tag")}, ${plural(o.persons.length, "person", "people")}, ${plural(fresh, "new entry", "new entries")}.`, ...newOnes.slice(0, 5), ...more, ...(hint ? ["", hint] : [])].join("\n"),
     "Got it",
     "",
     `Received: ${plural(o.entries.length, "entry", "entries")}`,
