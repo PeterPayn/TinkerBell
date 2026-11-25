@@ -81,6 +81,8 @@ export function createSparkDraft() {
     pickedPersons = pickedPersons.filter((p) => p.name.toLowerCase() !== name.toLowerCase());
     void resolvePending(); input?.focus();
   }
+  // The `#word` or `+word` at the very end of the line, still being typed ("" when there is none).
+  const tailWord = (sign: "#" | "+") => new RegExp(String.raw`(?<=^|\s)${sign === "+" ? String.raw`\+` : "#"}([^\s#+]+)$`, "u").exec(line)?.[1] ?? "";
   // Takes a typed system word (#private, #important) out of the line again; its chip switches off with it.
   function removeTypedSmart(kind: "private" | "important") {
     for (const p of pending.filter((x) => x.smart === kind)) line = line.replace(new RegExp(String.raw`(^|\s)#${reEsc(p.name)}(?=\s|$)`, "giu"), "$1");
@@ -232,6 +234,26 @@ export function createSparkDraft() {
     input?.focus();
   }
   // What the list window shows: every tag or person, the active ones lit.
+  // "＋ New tag" / "＋ New person" is the first row of those lists. When the word being typed is new, it names it.
+  const NEW_ITEM = -1;
+  const newItem = (kind: "tags" | "persons") => {
+    const word = tailWord(kind === "tags" ? "#" : "+");
+    const known = kind === "tags" ? allTags.some((t) => t.name.toLowerCase() === word.toLowerCase()) : personChips.some((p) => p.name.toLowerCase() === word.toLowerCase());
+    const noun = kind === "tags" ? "tag" : "person";
+    return { id: NEW_ITEM, name: word && !known ? `＋ New ${noun}: “${word}”` : `＋ New ${noun}`, color: null, on: false };
+  };
+  // The click either finishes the new word being typed (a space after it) or starts one (# or +) in Spark's own line,
+  // which keeps the focus; the usual suggestion row there shows the look-alikes. The list closes.
+  function startNew(kind: "tags" | "persons") {
+    const sign = kind === "tags" ? "#" : "+";
+    const word = tailWord(sign);
+    const known = kind === "tags" ? allTags.some((t) => t.name.toLowerCase() === word.toLowerCase()) : personChips.some((p) => p.name.toLowerCase() === word.toLowerCase());
+    if (word && !known) line += " ";
+    else line = line === "" || /\s$/.test(line) ? line + sign : `${line} ${sign}`;
+    void oninput();
+    syncMirror();
+    closePopup();
+  }
   const listItems = () =>
     popup?.kind === "extras"
       ? [
@@ -240,8 +262,8 @@ export function createSparkDraft() {
           ...(typedEvery ? [{ id: REPEAT_ITEM, name: `Repeat: ${repeatLabel(typedEvery)}`, color: null, on: true }] : []),
         ]
       : popup?.kind === "tags"
-        ? [...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))
-        : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
+        ? [newItem("tags"), ...[...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))]
+        : [newItem("persons"), ...personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }))];
   const sendList = (left?: number) => {
     if (popup) api.listShow(popup.kind, listItems(), left).catch(() => {});
   };
@@ -258,16 +280,18 @@ export function createSparkDraft() {
         else if (p.id === REPEAT_ITEM) dropTypedEvery();
         else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
       } else if (p.kind === "tags") {
+        if (p.id === NEW_ITEM) return startNew("tags");
         const t = row.find((x) => x.id === p.id) ?? allTags.find((x) => x.id === p.id);
         if (t) toggle(t);
       } else {
+        if (p.id === NEW_ITEM) return startNew("persons");
         const x = personChips.find((c) => c.id === p.id);
         if (x) togglePerson(x);
       }
     }),
   );
   $effect(() => {
-    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps, typedEvery];
+    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps, typedEvery, line];
     sendList();
   });
 
@@ -326,19 +350,29 @@ export function createSparkDraft() {
   async function resolvePending() {
     const mine = ++resolveRun;
     const out: { name: string; tag: Tag | null }[] = [];
-    for (const name of editing ? [] : tokenNames(line, false)) {
+    // The word still being typed (no space after it yet) counts at once when it is already a whole tag name or
+    // a whole system word (#tony lights Tony, #important lights Important): the chip switches on while you type.
+    // A word that matches nothing yet, or only starts a system word (#due:f), waits for its space.
+    const tail = tailWord("#").toLowerCase();
+    for (const name of editing ? [] : tokenNames(line, true)) {
+      const inTail = name.toLowerCase() === tail;
       const smart = await smartOf(name);
       if (smart) {
-        out.push(smart);
+        if (!inTail || smart.smart === "private" || smart.smart === "important" || smart.smart === "inbox") out.push(smart);
         continue;
       }
       const found = await api.findTags(name, 50);
-      out.push({ name, tag: found.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? null });
+      const hit = found.find((t) => t.name.toLowerCase() === name.toLowerCase());
+      if (inTail && !hit) continue;
+      out.push({ name, tag: hit ?? null });
     }
     const people: { name: string; person: Person | null }[] = [];
-    for (const name of editing ? [] : plusNames(line, false)) {
+    const plusTail = tailWord("+").toLowerCase();
+    for (const name of editing ? [] : plusNames(line, true)) {
       const found = await api.findPersons(name, 50);
-      people.push({ name, person: found.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null });
+      const hit = found.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (name.toLowerCase() === plusTail && !hit) continue; // still being typed and not a whole name yet
+      people.push({ name, person: hit ?? null });
     }
     if (mine === resolveRun) {
       pending = out;
@@ -398,6 +432,12 @@ export function createSparkDraft() {
     }
   }
 
+  // The word being typed is already a whole tag, person or system word: its chip is lit in the chip row right away,
+  // so the suggestion row (which would hide that row) is not needed.
+  const wholeWord = $derived(
+    hint !== null && hint !== "" && hintKind !== "minus" &&
+      (suggestions.some((t) => t.name.toLowerCase() === hint!.toLowerCase()) || (hintKind === "tag" && ["private", "important", "review", "inbox"].includes(hint.toLowerCase()))),
+  );
   function closeHint() {
     lookup++; // a lookup still running must not bring the list back
     hint = null;
@@ -696,7 +736,7 @@ export function createSparkDraft() {
       event.preventDefault();
       const n = suggestions.length;
       sel = (sel + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
-    } else if (event.key === "Escape" && hint !== null) {
+    } else if (event.key === "Escape" && hint !== null && !wholeWord) {
       event.preventDefault();
       closeHint();
     } else if (event.key === "Enter") {
@@ -788,7 +828,12 @@ export function createSparkDraft() {
   );
   $effect(() => {
     void foldKey;
-    size.fold().then(() => tick()).then(() => { size.firstWidth(); size.fit(true); });
+    const refold = () => size.fold().then(() => tick()).then(() => { size.firstWidth(); size.fit(true); });
+    void refold();
+    // Once more when the chips have faded in and out: a fold that ran while a chip was still leaving measured too
+    // little room and left chips in "+N" (a lit tag that went away again did not give its slot back).
+    const settle = setTimeout(() => void refold(), ms() * 1.3);
+    return () => clearTimeout(settle);
   });
   $effect(() => {
     // A single-line input cannot hold line breaks: snapping back joins the lines with spaces.
@@ -841,6 +886,7 @@ export function createSparkDraft() {
     get saves() { return saves; },
     get message() { return message; },
     get hint() { return hint; },
+    get suggesting() { return hint !== null && !wholeWord; },
     get suggestions() { return suggestions; },
     get sel() { return sel; },
     get hintKind() { return hintKind; },

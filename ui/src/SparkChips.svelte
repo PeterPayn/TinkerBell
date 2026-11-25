@@ -21,7 +21,7 @@
   <div class="tags">
     <!-- The suggestion row and the chip row share one slot and crossfade. -->
     <div class="chip-slot">
-    {#if s.hint !== null}
+    {#if s.suggesting}
       <div class="chips suggest" role="listbox" transition:fade={{ duration: ms() }}>
         {#each s.suggestions as t, i (t.id)}
           <button type="button" class="chip" class:on={i === s.sel} onmousedown={(e) => e.preventDefault()} onclick={() => s.pick(t)}>{s.hintKind === "tag" ? "#" : ""}{t.name}</button>
