@@ -37,8 +37,9 @@ All values are opaque sRGB hex unless stated otherwise. Reference semantic token
 | background.sidebar | #1C1D20 | Navigation |
 | background.panel | #1C1D20 | Inspector and Spark |
 | background.card | #282A2E | Task cards |
-| background.cardHover | #303338 | Hovered task card |
-| background.cardSelected | #2D2F33 | Selected task card |
+| background.cardHover | #303338 | Hovered buttons on cards (the task card uses rowHover) |
+| background.rowHover | #212326 | Hovered task card and selected task card (a touch darker than the card; light skin #F0ECE2) |
+| background.cardSelected | #212326 | Same as rowHover |
 | background.field | #222428 | Inputs, selects, secondary buttons |
 | background.controlHover | #303338 | Hovered neutral controls |
 | background.controlPressed | #383B41 | Pressed neutral controls |
@@ -184,7 +185,7 @@ Vertical cards separated by 8px. Minimum height 64px; grow for supported text sc
 
 First line: status dot, title, date at the far right. Reserve a date column approximately 56–72px wide. Second line: category chips and optional “→ Christian” hand-off metadata, aligned under the title.
 
-Default fill card; hover cardHover; selection cardSelected with a 2px vermilion outline. Selected and focused may coexist: retain the vermilion outline and add the external gold keyboard ring. Border changes must not move content.
+Default fill card; hover rowHover (darker, morphs in quickly and back slowly); selection cardSelected with a 2px vermilion outline. Selected and focused may coexist: retain the vermilion outline and add the external gold keyboard ring. Border changes must not move content.
 
 Keep titles to one line by default with ellipsis and a full-title tooltip. Do not let long titles displace dates or status. The inspector exposes full content.
 

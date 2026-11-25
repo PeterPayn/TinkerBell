@@ -12,7 +12,7 @@ export function createPanelLayout(ctx: { selected: number | null; rows: Row[]; i
   function placePointer() {
     const row = ctx.selected === null || ctx.inView ? null : document.querySelector<HTMLElement>(".row.sel");
     const view = row?.closest<HTMLElement>(".rows");
-    const det = document.querySelector<HTMLElement>(".main-body > .detail");
+    const det = document.querySelector<HTMLElement>(".main-body .panel-stack .detail");
     if (!row || !view || !det) return void (pointer = null);
     const r = row.getBoundingClientRect(), v = view.getBoundingClientRect();
     const mid = r.top + r.height / 2;
@@ -68,7 +68,7 @@ export function createPanelLayout(ctx: { selected: number | null; rows: Row[]; i
     measureSplit();
     return () => ro.disconnect();
   });
-  const panelW = () => mainBody?.querySelector<HTMLElement>(":scope > .detail")?.offsetWidth ?? 380;
+  const panelW = () => mainBody?.querySelector<HTMLElement>(".panel-stack .detail")?.offsetWidth ?? 380;
   function setDetailW(w: number) {
     savedDetailW = fitDetail(w);
     void tick().then(placePointer);

@@ -5,6 +5,7 @@
   import { ms } from "./lib/motion";
   import { api } from "./lib/api";
   import { clickOutside, focusSelect } from "./lib/outside";
+  import { similar } from "./lib/similar";
 
   // A tag or person row the way Spark does it (entry panel, New entry): the most common ones as chips,
   // a click switches one on or off, "+N" opens the full list. The pool is read once per `poolKey` (the entry, or one
@@ -20,6 +21,7 @@
     ondetach,
     onchange,
     tail,
+    oncreate,
   }: {
     kind: "tag" | "person";
     /** The pool is read again only when this changes. */
@@ -32,6 +34,8 @@
     onchange?: () => void;
     /** The typed "Add …" field, at the end of the row. */
     tail?: Snippet;
+    /** Enter in the list's filter on a name that does not exist yet: create it and attach it. Without it, nothing is offered. */
+    oncreate?: (name: string) => unknown;
   } = $props();
 
   const word = $derived(kind === "tag" ? "tags" : "people");
@@ -75,6 +79,24 @@
   let filter = $state("");
   const shownAll = $derived(filter.trim() ? all.filter((a) => a.name.toLowerCase().includes(filter.trim().toLowerCase())) : all);
 
+  const typedName = $derived(filter.trim().replace(kind === "tag" ? /^#+/ : /^\+/, "").trim());
+  const exact = $derived(typedName ? all.find((a) => a.name.toLowerCase() === typedName.toLowerCase()) : undefined);
+  const canCreate = $derived(!!oncreate && !!typedName && !exact);
+  // "Did you mean": look-alikes that the plain filter does not already list.
+  const near = $derived(typedName ? similar(typedName, all.filter((a) => !shownAll.some((s) => s.id === a.id))) : []);
+  async function filterEnter(e: KeyboardEvent) {
+    if (e.key === "Escape") return void (open = null);
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (exact) return void flip(exact);
+    if (canCreate) {
+      await oncreate!(typedName);
+      filter = "";
+      loadedFor = null;
+      void loadPool();
+    }
+  }
+
   function openList() {
     filter = "";
     open = open === "list" ? null : "list";
@@ -91,14 +113,25 @@
   </div>
   {#if open === "list"}
     <div class="pick-pop" transition:fade={{ duration: ms() }} role="dialog" aria-label="All {word}">
-      <input class="d-input" placeholder="Filter" aria-label="Filter {word}" bind:value={filter} use:focusSelect onkeydown={(e) => e.key === "Escape" && (open = null)} />
+      <input class="d-input" placeholder="Filter" aria-label="Filter {word}" bind:value={filter} use:focusSelect onkeydown={filterEnter} />
       <div class="chips pick-list">
         {#each shownAll as it (it.id)}
           <button type="button" class="chip {kind === 'tag' ? 'tagchip' : 'personchip'}" class:on={on.has(it.id)} aria-pressed={on.has(it.id)} style:--tag-color={it.color ?? undefined} onclick={() => flip(it)}>{it.name}</button>
         {:else}
-          <span class="info">No {word} found</span>
+          {#if !canCreate}<span class="info">No {word} found</span>{/if}
         {/each}
+        {#if canCreate}
+          <button type="button" class="chip create" transition:fade={{ duration: ms() }} onclick={() => filterEnter(new KeyboardEvent("keydown", { key: "Enter" }))}>＋ New {kind}: “{typedName}” <kbd>↵</kbd></button>
+        {/if}
       </div>
+      {#if near.length > 0}
+        <div class="chips pick-near" transition:fade={{ duration: ms() }}>
+          <span class="info">Did you mean</span>
+          {#each near as it (it.id)}
+            <button type="button" class="chip {kind === 'tag' ? 'tagchip' : 'personchip'} near" style:--tag-color={it.color ?? undefined} onclick={() => flip(it)}>{it.name}</button>
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>

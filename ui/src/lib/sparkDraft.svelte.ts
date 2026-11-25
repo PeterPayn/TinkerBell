@@ -81,6 +81,13 @@ export function createSparkDraft() {
     pickedPersons = pickedPersons.filter((p) => p.name.toLowerCase() !== name.toLowerCase());
     void resolvePending(); input?.focus();
   }
+  // The `#word` or `+word` at the very end of the line, still being typed ("" when there is none).
+  const tailWord = (sign: "#" | "+") => new RegExp(String.raw`(?<=^|\s)${sign === "+" ? String.raw`\+` : "#"}([^\s#+]+)$`, "u").exec(line)?.[1] ?? "";
+  // Takes a typed system word (#private, #important) out of the line again; its chip switches off with it.
+  function removeTypedSmart(kind: "private" | "important") {
+    for (const p of pending.filter((x) => x.smart === kind)) line = line.replace(new RegExp(String.raw`(^|\s)#${reEsc(p.name)}(?=\s|$)`, "giu"), "$1");
+    void resolvePending(); input?.focus();
+  }
   function togglePerson(p: Person) {
     if (!viewing && typedPersons.some((t) => t.name.toLowerCase() === p.name.toLowerCase())) { removeTypedPerson(p.name); return; }
     const on = activePersons.some((x) => x.id === p.id);
@@ -227,6 +234,26 @@ export function createSparkDraft() {
     input?.focus();
   }
   // What the list window shows: every tag or person, the active ones lit.
+  // "＋ New tag" / "＋ New person" is the first row of those lists. When the word being typed is new, it names it.
+  const NEW_ITEM = -1;
+  const newItem = (kind: "tags" | "persons") => {
+    const word = tailWord(kind === "tags" ? "#" : "+");
+    const known = kind === "tags" ? allTags.some((t) => t.name.toLowerCase() === word.toLowerCase()) : personChips.some((p) => p.name.toLowerCase() === word.toLowerCase());
+    const noun = kind === "tags" ? "tag" : "person";
+    return { id: NEW_ITEM, name: word && !known ? `＋ New ${noun}: “${word}”` : `＋ New ${noun}`, color: null, on: false };
+  };
+  // The click either finishes the new word being typed (a space after it) or starts one (# or +) in Spark's own line,
+  // which keeps the focus; the usual suggestion row there shows the look-alikes. The list closes.
+  function startNew(kind: "tags" | "persons") {
+    const sign = kind === "tags" ? "#" : "+";
+    const word = tailWord(sign);
+    const known = kind === "tags" ? allTags.some((t) => t.name.toLowerCase() === word.toLowerCase()) : personChips.some((p) => p.name.toLowerCase() === word.toLowerCase());
+    if (word && !known) line += " ";
+    else line = line === "" || /\s$/.test(line) ? line + sign : `${line} ${sign}`;
+    void oninput();
+    syncMirror();
+    closePopup();
+  }
   const listItems = () =>
     popup?.kind === "extras"
       ? [
@@ -235,8 +262,8 @@ export function createSparkDraft() {
           ...(typedEvery ? [{ id: REPEAT_ITEM, name: `Repeat: ${repeatLabel(typedEvery)}`, color: null, on: true }] : []),
         ]
       : popup?.kind === "tags"
-        ? [...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))
-        : personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }));
+        ? [newItem("tags"), ...[...row, ...allTags.filter((t) => !row.some((r) => r.id === t.id))].map((t) => ({ id: t.id, name: t.name, color: t.color, on: isSelected(t) }))]
+        : [newItem("persons"), ...personChips.map((p) => ({ id: p.id, name: p.name, color: p.color, on: activePersons.some((x) => x.id === p.id) }))];
   const sendList = (left?: number) => {
     if (popup) api.listShow(popup.kind, listItems(), left).catch(() => {});
   };
@@ -253,16 +280,18 @@ export function createSparkDraft() {
         else if (p.id === REPEAT_ITEM) dropTypedEvery();
         else setDue(shownDue === dueSteps[p.id - 2] ? null : (dueSteps[p.id - 2] ?? null));
       } else if (p.kind === "tags") {
+        if (p.id === NEW_ITEM) return startNew("tags");
         const t = row.find((x) => x.id === p.id) ?? allTags.find((x) => x.id === p.id);
         if (t) toggle(t);
       } else {
+        if (p.id === NEW_ITEM) return startNew("persons");
         const x = personChips.find((c) => c.id === p.id);
         if (x) togglePerson(x);
       }
     }),
   );
   $effect(() => {
-    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps, typedEvery];
+    void [popup, allTags, personChips, activeTags, activePersons, pending, onInbox, shownDue, dueSteps, typedEvery, line];
     sendList();
   });
 
@@ -321,6 +350,8 @@ export function createSparkDraft() {
   async function resolvePending() {
     const mine = ++resolveRun;
     const out: { name: string; tag: Tag | null }[] = [];
+    // A word counts when it is finished by a space: #tony lights Tony, #important lights Important. The word still
+    // being typed only drives the suggestion row.
     for (const name of editing ? [] : tokenNames(line, false)) {
       const smart = await smartOf(name);
       if (smart) {
@@ -391,6 +422,33 @@ export function createSparkDraft() {
     } else {
       suggestions = [];
     }
+  }
+
+  // Enter finishes a word being typed the way a space does: an existing tag, person or system word lights its chip
+  // (and glides forward) and the entry saves a beat later; a brand-new word only finishes, so the dashed "new" chip
+  // shows first and the second Enter saves.
+  let finishing = false;
+  async function enterKey() {
+    if (finishing) return;
+    const tag = editing ? "" : tailWord("#");
+    const person = editing || tag ? "" : tailWord("+");
+    if (tag || person) {
+      const known = tag
+        ? !!(await smartOf(tag)) || (await api.findTags(tag, 50)).some((t) => t.name.toLowerCase() === tag.toLowerCase())
+        : (await api.findPersons(person, 50)).some((p) => p.name.toLowerCase() === person.toLowerCase());
+      closeHint();
+      line += " ";
+      syncMirror();
+      await resolvePending();
+      if (!known) {
+        input?.focus();
+        return;
+      }
+      finishing = true;
+      await new Promise((r) => setTimeout(r, ms()));
+      finishing = false;
+    }
+    save();
   }
 
   function closeHint() {
@@ -510,6 +568,18 @@ export function createSparkDraft() {
     saves += 1;
     clearTimeout(ghostTimer);
     ghostTimer = setTimeout(() => (ghost = ""), ms() * 2.25); // the ghost-out animation (themes)
+  }
+
+  // Esc on a typed line drops it: the text turns red, falls, goes grey and fades (the opposite of the saved-text ghost).
+  let dropped = $state("");
+  let drops = $state(0);
+  let dropTimer: ReturnType<typeof setTimeout>;
+  function dropLine(text: string) {
+    if (!text.trim()) return;
+    dropped = text;
+    drops += 1;
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(() => (dropped = ""), ms() * 2.25);
   }
 
   function stopWalking() {
@@ -685,7 +755,7 @@ export function createSparkDraft() {
     } else if (event.key === "Enter") {
       if (size.multi && event.shiftKey) return; // a new line: the description
       event.preventDefault();
-      save();
+      void enterKey();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       walk = walk.then(older); // queued, so fast key repeat never loses a step
@@ -695,6 +765,7 @@ export function createSparkDraft() {
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (line !== "" || editing) {
+        dropLine(line);
         line = ""; // an edit that was not saved is dropped
         clearPending();
         stopWalking();
@@ -770,7 +841,12 @@ export function createSparkDraft() {
   );
   $effect(() => {
     void foldKey;
-    size.fold().then(() => tick()).then(() => { size.firstWidth(); size.fit(true); });
+    const refold = () => size.fold().then(() => tick()).then(() => { size.firstWidth(); size.fit(true); });
+    void refold();
+    // Once more when the chips have faded in and out: a fold that ran while a chip was still leaving measured too
+    // little room and left chips in "+N" (a lit tag that went away again did not give its slot back).
+    const settle = setTimeout(() => void refold(), ms() * 1.3);
+    return () => clearTimeout(settle);
   });
   $effect(() => {
     // A single-line input cannot hold line breaks: snapping back joins the lines with spaces.
@@ -817,6 +893,8 @@ export function createSparkDraft() {
     get blurred() { return blurred; },
     get editing() { return editing; },
     get ghost() { return ghost; },
+    get dropped() { return dropped; },
+    get drops() { return drops; },
     get helpNote() { return helpNote; },
     get saves() { return saves; },
     get message() { return message; },
@@ -853,6 +931,7 @@ export function createSparkDraft() {
     moreLabel: size.moreLabel,
     togglePerson,
     removeTypedPerson,
+    removeTypedSmart,
     personMoreLabel: size.personMoreLabel,
     openSettings,
     dueText,

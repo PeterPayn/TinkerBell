@@ -11,6 +11,8 @@ export type Option = {
   color?: string | null;
   /** A system tag (Important, Private, Review, Due, Repeat): shown as a smart chip. */
   smart?: boolean;
+  /** A look-alike of what was typed ("did you mean"), listed after the real matches. */
+  near?: boolean;
 };
 
 const CHIP: Record<string, string> = { important: "Important", private: "Private", review: "Review", due: "Due", every: "Repeat" };
