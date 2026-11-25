@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   // Rarely needed fields (handed to, repeat, dates, history) sit behind "More". The choice stays when another entry opens.
   let showMore = $state(false);
   import { reveals } from "./lib/reveal.svelte";
@@ -82,7 +83,7 @@
       handedTo = shown.handed_to ?? "";
       followUp = toInputDate(shown.follow_up_at);
     } catch (e) {
-      if (mine === loadSeq) error = String(e);
+      if (mine === loadSeq) error = errorText(e);
     }
   }
 
@@ -143,7 +144,7 @@
     } catch (e) {
       if (id === eid) {
         await load();
-        if (id === eid) error = String(e);
+        if (id === eid) error = errorText(e);
       }
       return false;
     }
@@ -194,7 +195,7 @@
         });
       }
     } catch (e) {
-      if (id === eid) error = String(e);
+      if (id === eid) error = errorText(e);
     }
     return ok;
   }
@@ -419,7 +420,7 @@
       {#if links.length}
         <div class="d-links" transition:fold>
           {#each links as l (l.url)}
-            {#if l.opens}<a href={l.url} onclick={(e) => (e.preventDefault(), openUrl(l.url).catch((err) => (error = String(err))))}>{l.url}</a>{:else}<span>{l.url}</span>{/if}
+            {#if l.opens}<a href={l.url} onclick={(e) => (e.preventDefault(), openUrl(l.url).catch((err) => (error = errorText(err))))}>{l.url}</a>{:else}<span>{l.url}</span>{/if}
           {/each}
           {#if links.some((l) => !l.opens)}<span class="d-note">Only https links open.</span>{/if}
         </div>

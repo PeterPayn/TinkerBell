@@ -30,7 +30,6 @@ File and line references are from `af38eb2` (#1–#45) and `ab068a5` (#46–#59)
 | 11 | RV7 Data model cleanup (Drop, seeds, fixtures) | – | Migration: take the next free number after checking open branches. |
 | 12 | RV9 Pocket | – | – |
 | 13 | RF2 Split Bar.svelte | RV5 | Pure refactor. |
-| 14 | RF3 Typed API bindings and error codes | RV8 | Pure refactor plus friendlier error texts. |
 
 ---
 
@@ -192,8 +191,3 @@ Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for
 ## RF2 Split Bar.svelte (refactor, solo)
 
 - [x] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.svelte.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift. Both save paths use `readCaptureLine` and `resolveCaptureTokens` in `lib/spark.ts`.
-
-## RF3 Typed API bindings and error codes (refactor, solo)
-
-- [ ] **#38** Generate TypeScript types from the Rust structs (specta or ts-rs) into `ui/src/lib/api.gen.ts`; `api.ts` keeps only the call wrappers. `ApiError` gets codes (`not_found`, `bad_args`, `locked`, `read_only`, …); the UI maps codes to plain sentences ("This entry no longer exists.") instead of showing raw texts (`String(e)` in Detail, Main, Today, Views). A test fails when the generated file is stale.
-

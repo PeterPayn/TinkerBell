@@ -25,6 +25,23 @@ pub enum ApiError {
     Db(#[from] DbError),
 }
 
+impl ApiError {
+    /// A short stable code for the UI (RF3): `unknown_command`, `bad_args`, or the database error's code.
+    pub fn code(&self) -> &'static str {
+        match self {
+            ApiError::UnknownCommand(_) => "unknown_command",
+            ApiError::BadArgs { .. } => "bad_args",
+            ApiError::Db(e) => e.code(),
+        }
+    }
+
+    /// What both transports send to the UI: `{"code": …, "message": …}`. The message is the
+    /// technical text, kept for the log and as a fallback; the UI shows a sentence for the code.
+    pub fn to_json(&self) -> Value {
+        json!({ "code": self.code(), "message": self.to_string() })
+    }
+}
+
 pub type Result<T> = std::result::Result<T, ApiError>;
 
 fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T> {

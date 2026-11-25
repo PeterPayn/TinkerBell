@@ -1,6 +1,6 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
@@ -23,7 +23,7 @@ const els = {
   menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
-  fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"),
+  fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
@@ -106,6 +106,8 @@ function load() {
       // Tags and people kept on for new lines (also after a restart), and names made on the phone.
       compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
       mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
+      // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs). Two days are kept.
+      briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
     };
   } catch {
     return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] } };
@@ -318,15 +320,25 @@ function dueWhen(text) {
 function allItems() {
   const now = Math.floor(Date.now() / 1000);
   const todayEnd = Math.floor(endOfToday() / 1000);
+  const soonEnd = endOfDay(now, SOON_DAYS);
+  const seenSince = todayEnd - 86400;
+  const briefOf = (kind, id, parts, status, closed) => {
+    const key = kind + ":" + id;
+    return closed ? null : briefGroup({ ...parts, status }, now, todayEnd, soonEnd, (state.briefSeen?.[key] ?? 0) > seenSince, focusKey === key);
+  };
   const own = [...state.lines].reverse().map((l) => {
     const when = dueWhen(l.text);
-    return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd };
+    const closed = !!l.done || !!l.drop;
+    return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd,
+      brief: briefOf("own", l.id, { due: when, snooze: null, timing: 0, never: false, modified: now }, l.waiting ? "waiting" : "open", closed) };
   });
   // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
   // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
   const lap = state.laptop.entries.map((e) => {
     const parts = { due: e.due || null, snooze: e.snooze || null, timing: e.timing || 0 };
-    return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important };
+    const closed = !!e.done || e.status === "dropped";
+    return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important,
+      brief: briefOf("laptop", e.id, { ...parts, never: false, modified: e.mod || undefined }, e.status === "waiting" ? "waiting" : "open", closed) };
   });
   return [...own, ...lap];
 }
@@ -336,6 +348,7 @@ function passes(it) {
   // A row just finished (done or dropped) stays a moment, so the tick is seen and can be undone.
   const finished = it.done || it.dropped;
   const stay = lingering.has(it.kind + ":" + it.id);
+  if (filter.status === "brief" && !(it.brief !== null || (finished && stay))) return false;
   if (filter.status === "open" && finished && !stay) return false;
   if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
   if (filter.status === "done" && !(it.done && !it.dropped)) return false;
@@ -417,6 +430,8 @@ function render() {
     const a = captureTop.indexOf(x.kind + ":" + x.id), b = captureTop.indexOf(y.kind + ":" + y.id);
     return a >= 0 || b >= 0 ? (a < 0 ? Infinity : a) - (b < 0 ? Infinity : b) : rank(x) - rank(y);
   });
+  // The brief lists what needs you today first, then what is coming up, then what has been sitting untouched.
+  if (filter.status === "brief") shown.sort((x, y) => (x.brief ?? 9) - (y.brief ?? 9));
   const rows = shown.map((it) => {
       const li = document.createElement("li");
       li.dataset.kind = it.kind;
@@ -445,7 +460,8 @@ function render() {
         }
       }
       // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
-      const info = [it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "description" : ""].filter(Boolean).join(" · ");
+      const briefLabel = filter.status === "brief" && it.brief !== null ? ["Needs you today", "Coming up", "Untouched"][it.brief] : "";
+      const info = [briefLabel, it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "description" : ""].filter(Boolean).join(" · ");
       if (info) {
         const meta = document.createElement("span");
         meta.className = "time";
@@ -1555,6 +1571,7 @@ function renderFocus() {
   els.fcRow1.hidden = closed;
   els.fcRow2.hidden = own || closed;
   els.fcDelete.hidden = !own;
+  els.fcNext.hidden = !(filter.status === "brief" && it.brief !== null);
   els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
   els.fcImp.classList.toggle("on", it.important);
   // Tags live inside the line, so only phone-made lines have them here.
@@ -1715,6 +1732,25 @@ els.fcMore.addEventListener("click", () => {
   if (it?.kind === "laptop") openActions(it.id);
 });
 
+// Brief triage: "Reviewed, next" takes the entry out of today's brief and opens the next one (same as the PC's Next).
+els.fcNext.addEventListener("click", () => {
+  const key = focusKey;
+  if (!key) return;
+  const order = allItems().filter((it) => it.brief !== null).sort((x, y) => x.brief - y.brief).map((it) => it.kind + ":" + it.id);
+  const i = order.indexOf(key);
+  const others = order.filter((k) => k !== key);
+  const nextKey = others[i] ?? others[i - 1] ?? null;
+  (state.briefSeen ??= {})[key] = Math.floor(Date.now() / 1000);
+  persist();
+  if (nextKey) {
+    const [kind, ...id] = nextKey.split(":");
+    openFocus(kind, id.join(":"));
+  } else {
+    closeFocus();
+    toast("Brief done. Nothing left for today.");
+  }
+  render();
+});
 els.fcDelete.addEventListener("click", () => {
   const it = focusItem();
   if (it?.kind !== "own") return;
@@ -1778,6 +1814,7 @@ function renderDrawer() {
   top.append(logo, title);
 
   const views = [
+    ["brief", "Brief", items.filter((it) => it.brief !== null).length],
     ["open", "Open", items.filter(open).length],
     ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
     ["done", "Done", items.filter((it) => it.done && !it.dropped).length],

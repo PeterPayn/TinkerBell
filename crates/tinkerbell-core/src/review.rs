@@ -40,6 +40,7 @@ impl Default for Rules {
 /// Why an entry is in the review list. Declaration order is the sort order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(ts_rs::TS)]
 pub enum Reason {
     /// The follow-up date has come.
     FollowUp,
@@ -51,7 +52,7 @@ pub enum Reason {
     Inbox,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct ReviewRow {
     #[serde(flatten)]
     pub row: Row,
@@ -59,7 +60,7 @@ pub struct ReviewRow {
 }
 
 /// The morning brief. Private text is withheld like in every list.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct Brief {
     /// Follow-up date today or earlier, most overdue first.
     pub due: Vec<Row>,
@@ -71,6 +72,7 @@ pub struct Brief {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(ts_rs::TS)]
 pub enum BriefAnswer {
     Yes,
     NotToday,
@@ -86,7 +88,7 @@ const KEY_SEEN: &str = "brief_seen";
 /// where today ends and where the look-ahead ends (Unix seconds).
 /// `keep`: the selected entry stays in the brief while it is being edited;
 /// it leaves only when it is snoozed, closed, deleted or sent on with Next.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ts_rs::TS)]
 pub struct BriefWindow {
     pub today_end: i64,
     pub soon_end: i64,

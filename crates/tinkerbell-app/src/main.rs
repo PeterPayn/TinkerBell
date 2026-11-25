@@ -160,7 +160,7 @@ async fn api(app: AppHandle, name: String, args: Value) -> Result<Value, String>
         if state.generation.load(Ordering::SeqCst) != generation {
             return Err("The database changed. Try again.".into());
         }
-        tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_string())
+        tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_json().to_string())
     })
     .await
     .map_err(|e| e.to_string())?

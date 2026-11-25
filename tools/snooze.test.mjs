@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen } from "../phone/snooze.js";
+import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen, briefGroup, BRIEF_DUE, BRIEF_SOON, BRIEF_UNTOUCHED } from "../phone/snooze.js";
 
 const at = (y, m, d, h = 12) => Math.floor(new Date(y, m - 1, d, h).getTime() / 1000);
 const parts = (secs) => {
@@ -21,7 +21,26 @@ test("shared PC and phone Today and due vectors", () => {
     const shown = shownWhen(row, now);
     assert.equal(shown, c.shown === null ? null : now + c.shown, c.name);
     assert.equal(dueLabel(shown, now).text, c.label, c.name);
+    // The brief is Today minus what is asleep or reviewed (core `day_group`); a fresh entry is never untouched.
+    const group = briefGroup({ ...row, status: "open", modified: now }, now, end, now + 3 * 86400);
+    assert.equal(group !== null, c.brief, c.name);
   }
+});
+
+test("brief groups: due, soon, untouched, reviewed, asleep", () => {
+  const now = 1_800_000_000;
+  const end = now + 36_000;
+  const soon = now + 3 * 86400;
+  const base = { due: null, snooze: null, timing: 0, never: false, status: "open", modified: now };
+  assert.equal(briefGroup({ ...base, due: now - 100 }, now, end, soon), BRIEF_DUE);
+  assert.equal(briefGroup({ ...base, due: end + 86400 }, now, end, soon), BRIEF_SOON);
+  assert.equal(briefGroup({ ...base, due: soon + 1 }, now, end, soon), null);
+  assert.equal(briefGroup({ ...base, modified: now - 15 * 86400 }, now, end, soon), BRIEF_UNTOUCHED);
+  assert.equal(briefGroup({ ...base, status: "waiting", modified: now - 15 * 86400 }, now, end, soon), null);
+  assert.equal(briefGroup({ ...base, modified: now - 13 * 86400 }, now, end, soon), null);
+  assert.equal(briefGroup({ ...base, due: now - 100 }, now, end, soon, true), null);
+  assert.equal(briefGroup({ ...base, due: now - 100, snooze: now + 600, timing: now }, now, end, soon), null);
+  assert.equal(briefGroup(base, now, end, soon, false, true), BRIEF_UNTOUCHED);
 });
 
 // 2026-11-19 is a Thursday.

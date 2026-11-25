@@ -12,6 +12,7 @@ import { describe, listenForDrops } from "./drop";
 import { createUndo } from "./undo.svelte";
 import { createMassActions } from "./massActions";
 import { createPanelLayout } from "./panelLayout.svelte";
+import { errorText } from "./errors";
 
 export function createListState() {
   const lists: { id: List; label: string }[] = [
@@ -186,7 +187,7 @@ export function createListState() {
         }
       }
     } catch (e) {
-      if (mine === seq) error = String(e);
+      if (mine === seq) error = errorText(e);
     }
   }
 
@@ -569,7 +570,7 @@ export function createListState() {
     try {
       await api.createTag(name);
     } catch (e) {
-      say(String(e));
+      say(errorText(e));
     }
     refresh();
   }
@@ -578,7 +579,7 @@ export function createListState() {
     try {
       await api.createFolder(kind, name);
     } catch (e) {
-      say(String(e));
+      say(errorText(e));
     }
     refresh();
   }
@@ -587,7 +588,7 @@ export function createListState() {
     try {
       await api.findOrCreatePerson(name);
     } catch (e) {
-      say(String(e));
+      say(errorText(e));
     }
     refresh();
   }
@@ -597,7 +598,7 @@ export function createListState() {
     try {
       if (r.private && !reveals.get(r.id)) await reveals.show(r.id);
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
     }
     selected = r.id;
   }
@@ -650,7 +651,7 @@ export function createListState() {
       if (list === "brief") await api.briefNext(id);
       else await api.updateEntry(id, { inbox: false });
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
       leavingId = null;
       return;
     }
