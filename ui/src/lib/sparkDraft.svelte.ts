@@ -114,6 +114,8 @@ export function createSparkDraft() {
   // Due counter (a label only) and the morning brief prompt (a popup above Spark). Rechecked every minute and whenever Spark gets focus.
   let dueCount = $state(0);
   let asking = $state(false);
+  const BRIEF_DELAY_MS = 1000;
+  let briefDelayed = false;
 
   async function refreshDue() {
     try {
@@ -129,6 +131,11 @@ export function createSparkDraft() {
         // so it still shows up once something becomes due.
         const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
         if (b.due.length + b.soon.length + b.untouched.length > 0) {
+          // At start Spark is up first; the brief slides out of it a moment later.
+          if (!briefDelayed) {
+            briefDelayed = true;
+            await new Promise((done) => setTimeout(done, BRIEF_DELAY_MS));
+          }
           asking = true;
         }
       }
