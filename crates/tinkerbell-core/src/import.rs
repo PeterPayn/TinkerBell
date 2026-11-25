@@ -26,6 +26,7 @@ const SETTLE: Duration = Duration::from_secs(2);
 
 /// What one import did.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct ImportReport {
     /// New entries.
     pub added: u32,

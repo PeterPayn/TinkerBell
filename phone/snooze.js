@@ -149,3 +149,26 @@ export function closestChoice(until, never, nowSecs) {
   }
   return best;
 }
+
+/** Brief groups, in the order the brief lists them (same numbers as the core's BRIEF_DUE, BRIEF_SOON, BRIEF_UNTOUCHED). */
+export const BRIEF_DUE = 0;
+export const BRIEF_SOON = 1;
+export const BRIEF_UNTOUCHED = 2;
+/** An open entry nobody touched for this many days shows up in the brief (core `Rules::open_days`, default 14). */
+export const UNTOUCHED_DAYS = 14;
+
+/**
+ * The brief (N45, same rule as the core's `day_group` with `seen` given): Today minus what was reviewed today.
+ * Group 0 = needs you today, 1 = follow-up or running snooze within the look-ahead, 2 = open and untouched.
+ * `null` = not in the brief. `e`: { due, snooze, timing, never, status: "open" | "waiting", modified } in Unix seconds;
+ * closed entries are the caller's to skip. `seen`: sent on with "Next" today. `keep`: the entry in the focus view
+ * stays while edited. `soonEnd`: end of the look-ahead (`endOfDay(now, SOON_DAYS)`).
+ */
+export function briefGroup(e, nowSecs, todayEnd, soonEnd, seen = false, keep = false) {
+  const asleep = !!e.snooze && e.snooze > nowSecs;
+  if (e.never || asleep || seen) return null;
+  if (inToday(e, nowSecs, todayEnd)) return BRIEF_DUE;
+  if (e.due && e.due > todayEnd && e.due <= soonEnd) return BRIEF_SOON;
+  if (e.status === "open" && (e.modified ?? nowSecs) <= nowSecs - UNTOUCHED_DAYS * 86400) return BRIEF_UNTOUCHED;
+  return keep ? BRIEF_UNTOUCHED : null;
+}

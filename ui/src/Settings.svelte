@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import { api, type SettingValues, type SettingsView, type ShellStatus } from "./lib/api";
   import { setThemeChoice } from "./lib/theme";
@@ -42,7 +43,7 @@
     try {
       [view, status, backup] = await Promise.all([api.settingsView(), api.status(), api.lastBackup()]);
     } catch (e) {
-      note(String(e), true);
+      note(errorText(e), true);
     }
   });
 
@@ -68,7 +69,7 @@
       await work();
       note("Saved.");
     } catch (e) {
-      note(String(e), true);
+      note(errorText(e), true);
       await reload();
     }
   }

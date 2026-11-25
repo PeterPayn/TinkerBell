@@ -8,6 +8,7 @@ use crate::browse::List;
 use crate::db::{Db, DbError, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct Person {
     pub id: i64,
     pub name: String,
@@ -22,6 +23,7 @@ pub struct Person {
 
 /// A person as the sidebar needs it: how many live entries carry the person.
 #[derive(Debug, Clone, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct PersonCount {
     #[serde(flatten)]
     pub person: Person,

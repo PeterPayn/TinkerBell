@@ -13,3 +13,9 @@ export function closestChoice(until: number | null, never: boolean, nowSecs: num
 export interface DueParts { due: number | null; snooze: number | null; never?: boolean; timing?: number }
 export function shownWhen(e: DueParts, nowSecs: number): number | null;
 export function inToday(e: DueParts, nowSecs: number, todayEnd: number): boolean;
+export const BRIEF_DUE: 0;
+export const BRIEF_SOON: 1;
+export const BRIEF_UNTOUCHED: 2;
+export const UNTOUCHED_DAYS: number;
+export interface BriefParts extends DueParts { status: "open" | "waiting"; modified?: number }
+export function briefGroup(e: BriefParts, nowSecs: number, todayEnd: number, soonEnd: number, seen?: boolean, keep?: boolean): 0 | 1 | 2 | null;

@@ -15,6 +15,7 @@ const PHONE_DROP_TAG: &str = "FromPhone";
 
 /// A tag or person name with its color, as the phone shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct OutName {
     pub name: String,
     pub color: Option<String>,
@@ -22,6 +23,7 @@ pub struct OutName {
 
 /// An entry waiting to go to the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct OutEntry {
     pub id: i64,
     pub text: String,
@@ -49,6 +51,7 @@ pub struct PhoneMark {
 
 /// Everything the laptop shows to the phone as QR codes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(ts_rs::TS)]
 pub struct Outbox {
     pub tags: Vec<OutName>,
     pub persons: Vec<OutName>,
@@ -403,6 +406,7 @@ impl Db {
 
 /// One phone line, read by the UI (tags, people, due word, repeat) and ready to be stored as one entry.
 #[derive(Debug, Clone, Deserialize)]
+#[derive(ts_rs::TS)]
 pub struct PhoneLineImport {
     pub phone_id: String,
     pub text: String,
