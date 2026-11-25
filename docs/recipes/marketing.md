@@ -47,7 +47,7 @@ PeterPain Studios - Gunther Berthold
 
 ## Text output formats (owner rule, 2026-11-25)
 
-The pitch text comes out in one of these formats. Default: Signal/WhatsApp. Use another only when Gunther names it ("as markdown", "as email").
+The pitch text comes out in one of these formats. Default: Signal/WhatsApp. Use another only when Gunther names it ("as markdown", "as email"). The pictures go out with every format.
 
 - **Signal/WhatsApp (default).** The plain text under "Pitch wording", sent as one chat message he can copy and paste. A second message only if he wants one.
 - **Markdown.** Same content and order. Bold the name in the first line, `-` bullets, `---` before "Want a copy?", and credits on their own line. Links as `[text](url)` only when a real URL exists. Give it in one code block so it copies clean.
@@ -105,4 +105,4 @@ The current screenshot scripts default to Dark. For Light, use a temporary copy 
 6. Commit both sets to `docs/marketing/` on the session branch, replacing the old files. Store the matching pitch as `pitch.txt`; keep `README.md` links current. This folder holds only the latest pack (the ten PNGs, pitch and README): git keeps older ones.
 7. Show all ten PNGs in the chat, send the ZIP (PNGs plus pitch) for download, and paste the pitch text in the requested format (default Signal/WhatsApp).
 
-Text only: when Gunther asks for just the text, skip the pictures. Re-read `docs/tracker.md`, update `pitch.txt` if a bullet changed, and paste the text in the requested format.
+The pictures always go with the text, whatever the format (owner rule, 2026-11-25): send the current ten PNGs and the ZIP every time. Re-shoot them only when he asks or the UI changed. Before sending, re-read `docs/tracker.md` and update `pitch.txt` if a bullet changed.

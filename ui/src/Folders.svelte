@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { fade, slide } from "svelte/transition";
   import { ms } from "./lib/motion";
   import { api, type FolderNode, type TagNode } from "./lib/api";
@@ -51,7 +52,7 @@
       await job();
       error = "";
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
       ok = false;
     }
     onchange();

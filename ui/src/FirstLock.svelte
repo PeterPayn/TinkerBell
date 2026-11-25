@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { fade, slide } from "svelte/transition";
   import { ms } from "./lib/motion";
   import { api, type ProtectMode } from "./lib/api";
@@ -31,7 +32,7 @@
       saved = false;
       copied = false;
     } catch (e) {
-      message = String(e);
+      message = errorText(e);
     } finally {
       busy = false;
     }

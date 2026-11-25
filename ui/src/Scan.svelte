@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onDestroy, onMount } from "svelte";
   import Modal from "./Modal.svelte";
   import jsQR from "jsqr";
@@ -49,7 +50,7 @@
       ondone(msg, receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, msg));
       onclose();
     } catch (e) {
-      failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Import failed: ${errorText(e)}`;
     }
   }
 
@@ -78,7 +79,7 @@
       return "TinkerBell may not use the camera. In Windows: Settings, Privacy & security, Camera, allow desktop apps. Then try again.";
     if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera found.";
     if (name === "NotReadableError") return "The camera is in use by another app. Close it and try again.";
-    return `The camera could not be started: ${e instanceof Error ? e.message : String(e)}`;
+    return `The camera could not be started: ${errorText(e)}`;
   }
 
   onMount(async () => {
@@ -135,7 +136,7 @@
       }
     } catch (e) {
       stop();
-      failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Import failed: ${errorText(e)}`;
     } finally {
       busy = false;
     }

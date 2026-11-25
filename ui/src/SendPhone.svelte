@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onDestroy, onMount } from "svelte";
   import Modal from "./Modal.svelte";
   import qrcode from "../../phone/qr.js";
@@ -41,7 +42,7 @@
       if (inline) setTimeout(() => sendFx(box!.entries.map((e) => e.text)), ms() * 0.75); // once the code is fading in
       if (frames.length > 1) timer = setInterval(show, 300);
     } catch (e) {
-      failure = `Could not prepare the codes: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Could not prepare the codes: ${errorText(e)}`;
     }
   });
   onDestroy(() => clearInterval(timer));
@@ -61,7 +62,7 @@
         : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`;
       ondone(changed > 0 ? `${base} ${plural(changed, "entry", "entries")} changed here after the code was made: left as it is, send again.` : base);
     } catch (e) {
-      ondone(`Could not update the entries: ${e instanceof Error ? e.message : String(e)}`);
+      ondone(`Could not update the entries: ${errorText(e)}`);
     }
     onclose();
   }

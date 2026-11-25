@@ -28,7 +28,7 @@ impl FolderKind {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 pub struct Folder {
     pub id: i64,
     pub kind: String,
@@ -41,7 +41,7 @@ pub struct Folder {
 
 /// A folder with the number of live entries in the selected status that carry
 /// at least one of its members (each entry counted once).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct FolderNode {
     #[serde(flatten)]
     pub folder: Folder,

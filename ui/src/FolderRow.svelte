@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import FolderIcon from "./FolderIcon.svelte";
   import { fade } from "svelte/transition";
   import { ms } from "./lib/motion";
@@ -51,7 +52,7 @@
       await job();
       error = "";
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
       ok = false;
     }
     onchange();

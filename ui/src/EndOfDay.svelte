@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import Modal from "./Modal.svelte";
   import { api, type Celebrated } from "./lib/api";
@@ -60,7 +61,7 @@
           return { item, heading };
         });
       } catch (e) {
-        failed = String(e);
+        failed = errorText(e);
       }
       loaded = true;
       if (total > 0) burst += 1;
