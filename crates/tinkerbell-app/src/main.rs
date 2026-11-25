@@ -1947,6 +1947,16 @@ fn finish_setup(
         let app_handle = app.clone();
         let areas_window = window.clone();
         window.on_window_event(move |event| {
+            // Diagnostic for the black Spark window: the first resizes (a resize loop would show here).
+            if let WindowEvent::Resized(size) = event {
+                static SEEN: AtomicU64 = AtomicU64::new(0);
+                let n = SEEN.fetch_add(1, Ordering::Relaxed);
+                if n < 15
+                    && let Ok(dir) = exe_dir()
+                {
+                    log(&dir, &format!("Spark resized #{n}: {}x{}", size.width, size.height));
+                }
+            }
             if let WindowEvent::Resized(size) = event
                 && size.width > 0
                 && size.height > 0
