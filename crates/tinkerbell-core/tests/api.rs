@@ -1074,9 +1074,14 @@ fn failures_carry_codes() {
     assert_eq!(code("get_entry", json!({"id": 9999})), "not_found");
     call(&db, "create_tag", json!({"name": "Work"}));
     assert_eq!(code("create_tag", json!({"name": "work"})), "duplicate_tag");
-    assert_eq!(code("create_tag", json!({"name": "important"})), "system_tag");
+    assert_eq!(
+        code("create_tag", json!({"name": "important"})),
+        "system_tag"
+    );
 
-    let failure = dispatch(&db, "get_entry", json!({"id": 9999})).unwrap_err().to_json();
+    let failure = dispatch(&db, "get_entry", json!({"id": 9999}))
+        .unwrap_err()
+        .to_json();
     assert_eq!(failure["code"], "not_found");
     assert!(failure["message"].is_string());
 }

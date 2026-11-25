@@ -46,8 +46,7 @@ impl Kind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 pub struct Rule {
     pub kind: Kind,
     /// Weekly: 0 = Sunday .. 6 = Saturday.
@@ -123,8 +122,7 @@ fn month_day_clamped(y: i64, m: i64, want: i64) -> i64 {
 }
 
 /// A schedule as the detail panel shows it.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ts_rs::TS)]
 pub struct Schedule {
     pub id: i64,
     pub rule: Rule,
@@ -133,8 +131,7 @@ pub struct Schedule {
 }
 
 /// A schedule with two or more open copies: the pause question.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[derive(ts_rs::TS)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, ts_rs::TS)]
 pub struct PileUp {
     pub schedule_id: i64,
     /// The newest copy, to open it.
