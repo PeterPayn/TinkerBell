@@ -35,7 +35,7 @@
     /** The typed "Add …" field, at the end of the row. */
     tail?: Snippet;
     /** Enter in the list's filter on a name that does not exist yet: create it and attach it. Without it, nothing is offered. */
-    oncreate?: (name: string) => Promise<unknown> | void;
+    oncreate?: (name: string) => unknown;
   } = $props();
 
   const word = $derived(kind === "tag" ? "tags" : "people");
