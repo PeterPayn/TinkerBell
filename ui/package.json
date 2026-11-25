@@ -2,7 +2,7 @@
   "name": "tinkerbell-ui",
   "private": true,
   "license": "MIT",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "scripts": {
     "about": "node scripts/gen-about.mjs",
