@@ -3,7 +3,13 @@
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../ui/themes/dark.css", import.meta.url), "utf8");
-const tok = Object.fromEntries([...css.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
+// Literal colours, plus aliases like `--a: var(--b);` resolved to b's colour.
+const colours = (text) => {
+  const out = Object.fromEntries([...text.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
+  for (const [, name, ref] of text.matchAll(/--([a-z-]+):\s*var\(--([a-z-]+)\)\s*;/g)) if (out[ref]) out[name] = out[ref];
+  return out;
+};
+const tok = colours(css);
 const lum = (h) => {
   const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -28,7 +34,7 @@ console.log(bad ? `${bad} dark contrast problem(s)` : `dark contrast ok (${pairs
 
 const lightCss = readFileSync(new URL("../ui/themes/light.css", import.meta.url), "utf8");
 const root = lightCss.match(/:root\[data-theme="light"\]\s*\{([^}]+)\}/)?.[1] ?? "";
-const light = Object.fromEntries([...root.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
+const light = colours(root);
 const darkRoot = css.match(/:root\s*\{([^}]+)\}/)?.[1] ?? "";
 for (const [, name] of darkRoot.matchAll(/--([a-z-]+):/g)) {
   if (!["fade", "radius"].includes(name) && !name.startsWith("motion-") && !light[name]) { // timings are not colours
