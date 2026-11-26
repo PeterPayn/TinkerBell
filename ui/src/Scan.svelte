@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onDestroy, onMount } from "svelte";
   import Modal from "./Modal.svelte";
   import jsQR from "jsqr";
@@ -44,12 +45,12 @@
       // Offline update hint: once per PC version + app version, when the phone knows a newer PC version.
       if (batch.exe) {
         const hint = await api.phoneExeHint(batch.exe, batch.app ?? "").catch(() => null);
-        if (hint?.tell) msg += ` Your phone knows a newer TinkerBell for PC (${hint.exe}). Ask the publisher for it.`;
+        if (hint?.tell) msg += ` Your phone suggests TinkerBell for PC should be at least ${hint.exe}. Ask the publisher if yours is older.`;
       }
       ondone(msg, receivedOf(res, batch.lines.length, batch.tasks?.length ?? 0, msg));
       onclose();
     } catch (e) {
-      failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Import failed: ${errorText(e)}`;
     }
   }
 
@@ -78,7 +79,7 @@
       return "TinkerBell may not use the camera. In Windows: Settings, Privacy & security, Camera, allow desktop apps. Then try again.";
     if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera found.";
     if (name === "NotReadableError") return "The camera is in use by another app. Close it and try again.";
-    return `The camera could not be started: ${e instanceof Error ? e.message : String(e)}`;
+    return `The camera could not be started: ${errorText(e)}`;
   }
 
   onMount(async () => {
@@ -118,7 +119,10 @@
       } else if (r.status === "error") {
         got = 0;
         count = 0;
-        status = "That code was damaged. Keep the phone up, it tries again.";
+        status =
+          r.reason === "version"
+            ? "This code uses a format this TinkerBell does not know. Check that TinkerBell for PC and the phone app are both up to date."
+            : "That code was damaged. Keep the phone up, it tries again.";
       } else if (r.status === "done") {
         got = count = r.count;
         stop();
@@ -132,7 +136,7 @@
       }
     } catch (e) {
       stop();
-      failure = `Import failed: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Import failed: ${errorText(e)}`;
     } finally {
       busy = false;
     }

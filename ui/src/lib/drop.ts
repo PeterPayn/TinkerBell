@@ -1,6 +1,7 @@
 // Import from files the user drops on a window or picks with a button.
 
 import { api, type ImportReport } from "./api";
+import { errorText } from "./errors";
 
 /** One plain sentence for an import result. */
 export function describe(r: ImportReport): string {
@@ -22,7 +23,7 @@ export async function importFiles(files: File[]): Promise<string> {
       total.skipped += r.skipped;
       total.failed += r.failed;
     } catch (e) {
-      problems.push(`${f.name}: ${String(e).replace(/^Error: /, "")}`);
+      problems.push(`${f.name}: ${errorText(e)}`);
     }
   }
   return [...problems, ...(files.length > problems.length ? [describe(total)] : [])].join(" ");

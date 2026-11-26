@@ -14,6 +14,7 @@ pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
+#[derive(ts_rs::TS)]
 pub enum List {
     /// Entries flagged inbox that are still open or waiting, and everything that needs
     /// attention (due, snooze ended, untouched for too long; see `review`).
@@ -33,6 +34,7 @@ pub enum List {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
+#[derive(ts_rs::TS)]
 pub enum Sort {
     /// Newest first.
     #[default]
@@ -55,7 +57,7 @@ pub(crate) fn mask_private(entry: &mut Entry) {
 
 /// One list row: the entry plus its tag and person names. Private text is
 /// withheld, and so are the person names (the filter still counts them).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct Row {
     #[serde(flatten)]
     pub entry: Entry,

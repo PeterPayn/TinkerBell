@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import { api } from "./lib/api";
   import logo from "./assets/tinkerbell-large.png";
@@ -21,7 +22,7 @@
     try {
       await api.unlockStart(recovery ? "recovery" : "password", secret);
     } catch (e) {
-      message = String(e);
+      message = errorText(e);
       busy = false;
       field?.select();
     }

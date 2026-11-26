@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { untrack } from "svelte";
   import ChipPick from "./ChipPick.svelte";
   import { api } from "./lib/api";
@@ -169,7 +170,7 @@
       important = false;
       await onsaved(entry.id, origin, chips);
     } catch (e) {
-      onerror(String(e));
+      onerror(errorText(e));
     } finally {
       saving = false;
     }

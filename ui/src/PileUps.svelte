@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   // The pause question for repeating entries with two open copies. Never blocks;
   // ignoring it keeps the schedule running.
   import { onMount } from "svelte";
@@ -13,7 +14,7 @@
     try {
       ups = await api.pileUps();
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
     }
   }
   onMount(load);
@@ -24,7 +25,7 @@
       await load();
       onchange?.();
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
     }
   }
 </script>

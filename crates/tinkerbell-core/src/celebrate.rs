@@ -9,7 +9,7 @@ use crate::db::{Db, Result};
 /// Shown instead of the text of a private entry.
 pub const PRIVATE_ITEM: &str = "Private item";
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, ts_rs::TS)]
 pub struct Celebrated {
     pub id: i64,
     pub text: String,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { api, type SavedView, type ViewSpec } from "./lib/api";
   import { clickOutside, focusSelect } from "./lib/outside";
 
@@ -38,7 +39,7 @@
       await job();
       error = "";
     } catch (e) {
-      error = String(e);
+      error = errorText(e);
       ok = false;
     }
     onchange();

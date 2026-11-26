@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   // The detail pane when no entry is open: its space is always reserved, so the list never
   // moves when an entry opens or closes. It shows what needs attention today.
   import { api, type Brief, type Row } from "./lib/api";
@@ -25,7 +26,7 @@
       brief = next;
       error = "";
     } catch (e) {
-      if (mine === sequence) error = String(e);
+      if (mine === sequence) error = errorText(e);
     }
   }
   $effect(() => { void version; void load(); });
