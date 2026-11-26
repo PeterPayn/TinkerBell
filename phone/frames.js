@@ -124,6 +124,7 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, cop
 /** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
 export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
   const rows = [
+    ...(outbox.pc ? [`V\t${outbox.pc}`] : []), // the PC's own version; older phones skip unknown rows
     ...(outbox.dbId ? [`B\t${outbox.dbId}`] : []),
     ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
     ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
@@ -180,9 +181,10 @@ export class FrameCollector {
       const done = { status: "done", got: this.got, count: this.count, batch: this.batch, ...body };
       this.reset();
       return done;
-    } catch {
+    } catch (e) {
       this.reset();
-      return { status: "error", got: 0, count: 0 };
+      // "version": a well-formed code in a format this side does not know (the other side is newer or older).
+      return { status: "error", got: 0, count: 0, reason: e instanceof Error && e.message === "version" ? "version" : "damaged" };
     }
   }
 
@@ -280,11 +282,12 @@ function parseSync(rows) {
 }
 
 function parseOutbox(rows, head) {
-  const out = { tags: [], persons: [], entries: [], stamp: null, dbId: null };
+  const out = { tags: [], persons: [], entries: [], stamp: null, dbId: null, pc: null };
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
     else if (c[0] === "B" && DB_ID.test(c[1] || "")) out.dbId = c[1];
+    else if (c[0] === "V" && /^\d+(\.\d+)*$/.test(c[1] || "")) out.pc = c[1];
     else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
     else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {

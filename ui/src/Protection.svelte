@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
   import { fold } from "./lib/fold";
@@ -44,7 +45,7 @@
       reset();
       await refresh();
     } catch (e) {
-      message = String(e);
+      message = errorText(e);
       failed = true;
     } finally {
       busy = false;

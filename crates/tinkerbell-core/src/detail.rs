@@ -10,7 +10,7 @@ use crate::person::Person;
 use crate::tag::Tag;
 
 /// An entry as the detail panel shows it. Private text is withheld until reveal.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct Detail {
     #[serde(flatten)]
     pub entry: Entry,
@@ -39,7 +39,7 @@ pub struct EntrySnapshot {
 }
 
 /// The real text of a private entry, sent only on reveal.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
 pub struct Revealed {
     pub id: i64,
     pub text: String,

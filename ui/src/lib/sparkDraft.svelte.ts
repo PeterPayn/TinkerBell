@@ -10,6 +10,7 @@ import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from 
 import { readCaptureLine, resolveCaptureTokens, smartOf, stripTokens, tokenNames, type Pending } from "./spark";
 import { repeatLabel } from "./repeat";
 import { createSparkSize } from "./sparkSize.svelte";
+import { errorText } from "./errors";
 
 export function createSparkDraft() {
   let line = $state("");
@@ -199,7 +200,7 @@ export function createSparkDraft() {
         await job(id);
         await showEntry();
       } catch (e) {
-        flash(e instanceof Error ? e.message : String(e));
+        flash(errorText(e));
       }
       input?.focus();
     })();
@@ -641,7 +642,7 @@ export function createSparkDraft() {
       }
       show(text);
     } catch (e) {
-      const why = e instanceof Error ? e.message : String(e);
+      const why = errorText(e);
       if (created) {
         // The entry is saved; only its repeat or description failed. Keeping the draft would save it twice.
         due = null;

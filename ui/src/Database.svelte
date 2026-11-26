@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import { api, type DbInfo } from "./lib/api";
   import { importFiles } from "./lib/drop";
@@ -27,7 +28,7 @@
       info = result.info;
       if (result.changed) message = "Switched. Reloading…";
     } catch (e) {
-      message = String(e);
+      message = errorText(e);
       failed = true;
     } finally {
       busy = false;
@@ -66,7 +67,7 @@
         </p>
       {/if}
       <div class="db-actions">
-        <button type="button" class="chip" disabled={busy} onclick={() => api.databaseShowFolder().catch((e) => ((message = String(e)), (failed = true)))}>Show in folder</button>
+        <button type="button" class="chip" disabled={busy} onclick={() => api.databaseShowFolder().catch((e) => ((message = errorText(e)), (failed = true)))}>Show in folder</button>
         <button type="button" class="chip" disabled={busy} onclick={() => run(api.databaseOpen)}>Open another…</button>
         <button type="button" class="chip" disabled={busy} onclick={() => run(api.databaseCreate)}>Create new…</button>
         <button type="button" class="chip" disabled={busy || info?.read_only} onclick={() => run(api.databaseMove)}>Move to…</button>

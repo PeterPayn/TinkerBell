@@ -1,5 +1,6 @@
 import { api, type Row, type Status, type TagNode, type PersonCount, type BatchOperation } from "./api";
 import { playRows, resetRows, type Fx } from "./rowfx";
+import { errorText } from "./errors";
 
 type Job = { title: string; text: string; action: string; danger: boolean; run: () => Promise<void> };
 type Context = {
@@ -46,7 +47,7 @@ export function createMassActions(ctx: Context) {
       undo = await api.applyMany(prev.map(([id]) => ({ kind: "status", id, status })));
     } catch (e) {
       resetRows(ids);
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     moved(`${plural(prev.length)} set to ${label}.`, async () => { await api.applyMany(undo); });
@@ -77,7 +78,7 @@ export function createMassActions(ctx: Context) {
       undo = await api.applyMany(todo.map((id) => ({ kind: "delete", id })));
     } catch (e) {
       resetRows(todo);
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     moved(`${plural(todo.length)} deleted.`, async () => { await api.applyMany(undo); });
@@ -108,7 +109,7 @@ export function createMassActions(ctx: Context) {
       undo = await api.applyMany(todo.map((id) => ({ kind: "restore", id })));
     } catch (e) {
       resetRows(todo);
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     moved(`${plural(todo.length)} restored.`, async () => { await api.applyMany(undo); });
@@ -128,7 +129,7 @@ export function createMassActions(ctx: Context) {
       else await api.setStatus(r.id, fx === "done" ? "done" : "open");
     } catch (e) {
       resetRows([r.id]);
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     ctx.checked = new Set([...ctx.checked].filter((id) => id !== r.id));
@@ -173,7 +174,7 @@ export function createMassActions(ctx: Context) {
     try {
       undo = await api.moveTagsMany(ids, tagId, ctx.filters);
     } catch (e) {
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     if (undo.length === 0) return;
@@ -204,7 +205,7 @@ export function createMassActions(ctx: Context) {
     try {
       undo = await api.applyMany(todo.map((id) => ({ kind: "attach_person", id, person_id: personId })));
     } catch (e) {
-      ctx.say(String(e));
+      ctx.say(errorText(e));
       return;
     }
     moved(`${name} added to ${plural(todo.length)}.`, async () => { await api.applyMany(undo); });

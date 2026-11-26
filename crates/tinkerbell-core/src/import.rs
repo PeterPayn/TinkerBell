@@ -25,7 +25,7 @@ const EXPORT_SEPARATOR: u8 = b';';
 const SETTLE: Duration = Duration::from_secs(2);
 
 /// What one import did.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, ts_rs::TS)]
 pub struct ImportReport {
     /// New entries.
     pub added: u32,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./lib/errors";
   import { onDestroy, onMount } from "svelte";
   import Modal from "./Modal.svelte";
   import qrcode from "../../phone/qr.js";
@@ -26,7 +27,7 @@
     try {
       await api.findOrCreateTag("ToPhone"); // the tag exists, so it can be picked and typed
       box = await api.phoneOutbox();
-      const { frames } = await encodeOutbox({ ...box, dbId: box.db_id });
+      const { frames } = await encodeOutbox({ ...box, dbId: box.db_id, pc: box.version });
       let i = 0;
       const what = `${plural(box.tags.length, "tag")}, ${plural(box.persons.length, "person", "people")}, ${plural(box.entries.length, "entry", "entries")}`;
       const show = () => {
@@ -41,7 +42,7 @@
       if (inline) setTimeout(() => sendFx(box!.entries.map((e) => e.text)), ms() * 0.75); // once the code is fading in
       if (frames.length > 1) timer = setInterval(show, 300);
     } catch (e) {
-      failure = `Could not prepare the codes: ${e instanceof Error ? e.message : String(e)}`;
+      failure = `Could not prepare the codes: ${errorText(e)}`;
     }
   });
   onDestroy(() => clearInterval(timer));
@@ -61,7 +62,7 @@
         : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`;
       ondone(changed > 0 ? `${base} ${plural(changed, "entry", "entries")} changed here after the code was made: left as it is, send again.` : base);
     } catch (e) {
-      ondone(`Could not update the entries: ${e instanceof Error ? e.message : String(e)}`);
+      ondone(`Could not update the entries: ${errorText(e)}`);
     }
     onclose();
   }
