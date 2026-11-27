@@ -503,8 +503,9 @@ impl Db {
             None
         };
         let note = l.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-        // Every phone line arrives in the Inbox to be sorted on the PC (owner rule, 2026-11-27); the phone adds no Inbox word.
-        let inbox = true;
+        // An open or waiting phone line arrives in the Inbox to be sorted on the PC (owner rule, 2026-11-27); a done or
+        // deleted one has nothing left to sort. The phone adds no Inbox word.
+        let inbox = !closed;
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
             "INSERT INTO entry (text, description, status, closed_at, deleted_at, follow_up_at, private, inbox,
@@ -862,10 +863,11 @@ mod tests {
         a.done_at = Some(500);
         let ea = db.get_entry(db.import_phone_line(&a).unwrap()).unwrap();
         assert_eq!((ea.status.as_str(), ea.closed_at), ("done", Some(500)));
+        assert!(!ea.inbox, "a done phone line has nothing to sort");
         let mut b = line("p4", "dropped");
         b.deleted = true;
         let eb = db.get_entry(db.import_phone_line(&b).unwrap()).unwrap();
-        assert!(eb.deleted_at.is_some() && eb.status.as_str() == "done");
+        assert!(eb.deleted_at.is_some() && eb.status.as_str() == "done" && !eb.inbox);
     }
 
     #[test]
