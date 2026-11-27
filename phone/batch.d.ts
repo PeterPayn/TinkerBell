@@ -9,6 +9,6 @@ export function bareText(line: string): string;
 export function batchKey(item: BatchItem): string;
 export function parseBatch(text: string): { found: boolean; items: BatchItem[]; problems: BatchProblem[] };
 export type BatchChips = { tags?: string[]; persons?: string[]; due?: string; important?: boolean; isPrivate?: boolean; today?: string };
-export type BatchLine = { key: string; text: string; note: string };
+export type BatchLine = { key: string; text: string; description: string };
 /** The phone lines a paste makes; `known` = duplicate keys already on the phone. */
 export function batchLines(items: BatchItem[], chips?: BatchChips, known?: Set<string>): { lines: BatchLine[]; skipped: number };

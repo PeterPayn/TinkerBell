@@ -419,13 +419,13 @@ def main():
         check("batch chips: every line has the tag and Important; the entry's own due date wins",
               len(new) == 2 and all("#important" in l["text"] for l in new) and "#due:" in new[0]["text"] and "#due:" in new[1]["text"]
               and new[0]["text"].count("#due:") == 1, str([l["text"] for l in new]))
-        check("batch: the detail line is the note", st["notes"].get("own:" + new[0]["id"]) == "They promised Tuesday.", str(st["notes"]))
+        check("batch: the detail line is the description", st["notes"].get("own:" + new[0]["id"]) == "They promised Tuesday.", str(st["notes"]))
         check("batch: the keys are kept on the phone and map to the new lines", sorted(st["batchKeys"].values()) == sorted(l["id"] for l in new), str(st.get("batchKeys")))
         check("batch: the new lines are normal lines in the QR send", page.evaluate("document.querySelector('#send').disabled") is False)
         page.locator("#toast button", has_text="Undo").click()
         page.wait_for_timeout(300)
         st = state(page)
-        check("batch Undo: lines, notes and keys are gone", len(st["lines"]) == before and not st["batchKeys"] and not any(k.startswith("own:") and k[4:] in [l["id"] for l in new] for k in st["notes"]))
+        check("batch Undo: lines, descriptions and keys are gone", len(st["lines"]) == before and not st["batchKeys"] and not any(k.startswith("own:") and k[4:] in [l["id"] for l in new] for k in st["notes"]))
         ctx.close()
 
         b.close()
