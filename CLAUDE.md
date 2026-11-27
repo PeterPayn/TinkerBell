@@ -62,6 +62,13 @@ He does not always know what lands in these files.
 - At session start: `grep -n Unconfirmed docs/rules-review.md`. Rows 14+ days old go into the first Summary, max 8, default "keep": "Do you want this generally, or only in the case where you said it?" Never hold the task back.
 - His answer: Confirmed (date), rewritten, or dropped (rule deleted too). Delete Confirmed rows after six months.
 
+## Recipes improve themselves, with his OK (owner rule, 2026-11-27)
+
+Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, which version) and a "Snags seen" list.
+- Follow the recipe as written. If it did not run cleanly (a step failed, a step was missing or wrong, or you needed another way to get the result), finish the task, then ask Gunther in the reply: numbered question, what went wrong, what you did instead, the proposed change, default "update the recipe".
+- On his yes: fix the recipe, add the snag, set the Verified line, and name the recipe and the change in the reply. Never edit a recipe silently and never skip the question.
+- A task that needed steps no recipe covers and worked: offer a new recipe the same way (default yes). A new recipe gets its index line in `docs/README.md` in the same change.
+
 ## Rules
 
 - No subagents. Use tools sparingly; grep before reading large files; read line ranges.
