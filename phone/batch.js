@@ -107,7 +107,7 @@ export function parseBatch(text) {
 /**
  * Pocket (LB3): the phone lines a paste makes. Each entry line keeps its own words and gets the batch chips on top
  * (`withTokens`: a tag or person in the line counts once, the line's own #due: wins over the chip's). The details
- * become the line's note, which syncs to the PC as the description. `known` holds the duplicate keys already on the
+ * become the line's description, which syncs to the PC. `known` holds the duplicate keys already on the
  * phone; an entry whose key is known, or repeats inside the paste, makes no line.
  */
 export function batchLines(items, chips = {}, known = new Set()) {
@@ -118,7 +118,7 @@ export function batchLines(items, chips = {}, known = new Set()) {
     const key = batchKey(item);
     if (seen.has(key)) { skipped++; continue; }
     seen.add(key);
-    lines.push({ key, text: withTokens(item.line, chips), note: item.details.join("\n").trim() });
+    lines.push({ key, text: withTokens(item.line, chips), description: item.details.join("\n").trim() });
   }
   return { lines, skipped };
 }
