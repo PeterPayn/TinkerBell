@@ -5,6 +5,7 @@
   import { api, type Brief, type Row } from "./lib/api";
   import { dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import { fitChips } from "./lib/fitchips";
+  import { hoverSweep } from "./lib/hoversweep";
   import { fade, slide } from "svelte/transition";
   import { ms, rowOut, glide } from "./lib/motion";
 
@@ -59,7 +60,7 @@
   {#each sections as [title, rows, dated] (title)}
       <div class="today-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
       <h3 class="brief-h">{title}</h3>
-      <ul class="rows brief-rows" data-layout="two" data-help="reminders">
+      <ul class="rows brief-rows" data-layout="two" data-help="reminders" use:hoverSweep>
         {#each rows.slice(0, 8) as r (r.id)}
           <li class="row" animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
