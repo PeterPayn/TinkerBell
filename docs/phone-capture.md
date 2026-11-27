@@ -141,7 +141,7 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 
 ## LLM batch on the phone (LB3)
 
-Settings, then **LLM batch** (never on the list screen). Copy prompt, paste the LLM answer, chips for every entry (tags, people, Inbox on by default, Private, Important, due), one confirmation with the count, Undo for the whole batch, a second paste of the same answer adds nothing, failed lines behind **Show what did not work** with Copy fix prompt. The prompt holds no app data. Entries are normal phone lines (the detail lines are the note) and travel with Send to PC. Reader and prompts: `phone/batch.js`, shared with the PC; shared example pastes: `tools/batch-cases.json`. Details: architecture, LLM batch.
+Settings, then **LLM batch** (never on the list screen). Copy prompt, paste the LLM answer, chips for every entry (tags, people, Private, Important, due; no Inbox chip, the PC puts every imported open line in its Inbox), one confirmation with the count, Undo for the whole batch, a second paste of the same answer adds nothing, failed lines behind **Show what did not work** with Copy fix prompt. The prompt holds no app data. Entries are normal phone lines (the detail lines are the note) and travel with Send to PC. Reader and prompts: `phone/batch.js`, shared with the PC; shared example pastes: `tools/batch-cases.json`. Details: architecture, LLM batch.
 
 ## Chunks
 

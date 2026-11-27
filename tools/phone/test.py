@@ -43,8 +43,8 @@ page_errors = []
 
 
 def norm(text):
-    """A batch line without the Inbox word and the due word (a due word is saved as its date)."""
-    return re.sub(r"\s*#due:\S+|\s*#inbox", "", text)
+    """A batch line without the due word (a due word is saved as its date)."""
+    return re.sub(r"\s*#due:\S+", "", text)
 
 
 def check(name, ok, extra=""):
@@ -143,7 +143,7 @@ def main():
             check(f"batch '{c['name']}': the screen stays, the failed lines stay reachable", page.is_visible("#batch") and page.is_visible("#b-problems-btn") == bool(c["problems"]))
             check(f"batch '{c['name']}': the message has Undo", "Undo" in page.inner_text("#toast"))
             made = [l for l in lines if l["text"] in [e["line"] for e in c["entries"]]]
-            check(f"batch '{c['name']}': line text is kept, only #inbox is added and a due word turned into its date", all(any(norm(l["text"]) == norm(e["line"]) for e in c["entries"]) for l in lines[before:]))
+            check(f"batch '{c['name']}': line text is kept, only a due word turned into its date", all(any(norm(l["text"]) == norm(e["line"]) for e in c["entries"]) for l in lines[before:]))
             # the same answer again adds nothing; Undo takes the batch back and forgets its keys
             page.fill("#b-paste", c["paste"])
             check(f"batch '{c['name']}': a second paste adds nothing", page.is_disabled("#b-add") and page.inner_text("#b-info").startswith("0 new"), page.inner_text("#b-info"))
@@ -158,7 +158,7 @@ def main():
         page.locator("#b-smart .cchip", has_text="Important").click()
         page.locator("#b-due .cchip", has_text="Tomorrow").click()
         shot(page, "30-batch")
-        check("batch chips: Inbox is on by default", "on" in (page.locator("#b-smart .cchip", has_text="Inbox").get_attribute("class") or ""))
+        check("batch chips: no Inbox chip on the phone (the PC adds Inbox when it imports)", page.locator("#b-smart .cchip", has_text="Inbox").count() == 0)
         page.click("#b-add")
         page.wait_for_timeout(250)
         page.click("#ask-yes")
@@ -166,7 +166,7 @@ def main():
         st = state(page)
         new = st["lines"][before:]
         check("batch chips: every line has the tag and Important; the entry's own due date wins",
-              len(new) == 2 and all("#important" in l["text"] for l in new) and all("#inbox" in l["text"] for l in new) and "#due:" in new[0]["text"] and "#due:" in new[1]["text"]
+              len(new) == 2 and all("#important" in l["text"] for l in new) and all("#inbox" not in l["text"] for l in new) and "#due:" in new[0]["text"] and "#due:" in new[1]["text"]
               and new[0]["text"].count("#due:") == 1, str([l["text"] for l in new]))
         check("batch: the detail line is the description", st["notes"].get("own:" + new[0]["id"]) == "They promised Tuesday.", str(st["notes"]))
         check("batch: the keys are kept on the phone and map to the new lines", sorted(st["batchKeys"].values()) == sorted(l["id"] for l in new), str(st.get("batchKeys")))
