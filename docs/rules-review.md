@@ -134,3 +134,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-25 | Hover wave: row buttons and tint leave slowly (about 0.7 s, eased out); the tint is an opacity overlay | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Title bar tab line: one element slides to the next tab and stretches on the way (leading edge fast, trailing edge slow); tab colours fade | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Marketing text output: default Signal/WhatsApp plain text; markdown, email or others only when asked; the pictures always go with the text | `docs/recipes/marketing.md` | Unconfirmed |
+| 2026-11-27 | Self-improving recipes: when a recipe did not run cleanly, ask him before changing it; update recipe and Verified line on his yes | CLAUDE.md (Recipes improve themselves) | Unconfirmed |
