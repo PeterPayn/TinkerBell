@@ -166,9 +166,9 @@ export function badWords(line, today) {
 
 /** The line without the given `#words` (names without the "#"). */
 export function withoutWords(line, names) {
-  const drop = new Set(names);
+  const drop = new Set(names.map((n) => n.toLowerCase()));
   return String(line)
-    .replace(/(?<=^|\s)#([^\s#]+)/gu, (all, w) => (drop.has(w) ? "\u0000" : all))
+    .replace(/(?<=^|\s)#([^\s#]+)/gu, (all, w) => (drop.has(w.toLowerCase()) ? "\u0000" : all))
     .replace(/\s*\u0000/gu, "")
     .trim();
 }
