@@ -8,11 +8,14 @@ type Context = {
   tags: TagNode[]; filters: number[]; persons: PersonCount[];
   refresh: () => void; offerUndo: (label: string, run: () => Promise<void>) => void;
   deleted: (id: number) => void;
+  /** Drops the pin of entries that were kept on top (just created, or opened from Today) once they leave the list. */
+  release: (ids: number[]) => void;
 };
 export function createMassActions(ctx: Context) {
   const plural = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
-  function moved(label: string, back: () => Promise<void>) {
+  function moved(label: string, back: () => Promise<void>, left: number[] = []) {
     ctx.checked = new Set();
+    ctx.release(left);
     ctx.refresh();
     ctx.offerUndo(label, back);
   }
@@ -50,7 +53,7 @@ export function createMassActions(ctx: Context) {
       ctx.say(errorText(e));
       return;
     }
-    moved(`${plural(prev.length)} set to ${label}.`, async () => { await api.applyMany(undo); });
+    moved(`${plural(prev.length)} set to ${label}.`, async () => { await api.applyMany(undo); }, prev.map(([id]) => id));
   }
 
   /** Deletes the dragged or ticked entries (also the drop target "Deleted" and the Delete button). */
@@ -81,7 +84,7 @@ export function createMassActions(ctx: Context) {
       ctx.say(errorText(e));
       return;
     }
-    moved(`${plural(todo.length)} deleted.`, async () => { await api.applyMany(undo); });
+    moved(`${plural(todo.length)} deleted.`, async () => { await api.applyMany(undo); }, todo);
   }
 
   /** Brings entries back from Deleted (the Restore button in the Deleted list). */
@@ -112,7 +115,7 @@ export function createMassActions(ctx: Context) {
       ctx.say(errorText(e));
       return;
     }
-    moved(`${plural(todo.length)} restored.`, async () => { await api.applyMany(undo); });
+    moved(`${plural(todo.length)} restored.`, async () => { await api.applyMany(undo); }, todo);
   }
 
   // The buttons on a selected or ticked row act on that one row, with its own animation and no confirm window.
@@ -133,6 +136,7 @@ export function createMassActions(ctx: Context) {
       return;
     }
     ctx.checked = new Set([...ctx.checked].filter((id) => id !== r.id));
+    ctx.release([r.id]);
     ctx.refresh();
     ctx.offerUndo(fx === "delete" ? "Entry deleted." : fx === "restore" ? "Entry restored." : `Entry set to ${fx === "done" ? "Done" : "Open"}.`, undo);
   }

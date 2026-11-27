@@ -348,6 +348,8 @@ export function createListState() {
     }
     lastChecked = i;
     checked = next;
+    // Ticking starts a multi-select: the focused row (red frame, entry panel) lets go, so the panel goes neutral.
+    if (next.size > 0) selected = null;
   }
   // With something already ticked, a click anywhere on a row ticks or unticks it. Otherwise it opens the entry.
   function rowClick(e: MouseEvent, r: Row, i: number) {
@@ -728,7 +730,7 @@ export function createListState() {
 
   const undoState = createUndo({ surface, say, refresh, fail: say });
   const { offerUndo, undoDelete } = undoState;
-  const actions = createMassActions({ get rows() { return rows; }, get checked() { return checked; }, set checked(value: typeof checked) { checked = value; }, get ask() { return ask; }, set ask(value: typeof ask) { ask = value; }, say, get tags() { return tags; }, get filters() { return filters; }, get persons() { return persons; }, refresh, offerUndo, deleted });
+  const actions = createMassActions({ get rows() { return rows; }, get checked() { return checked; }, set checked(value: typeof checked) { checked = value; }, get ask() { return ask; }, set ask(value: typeof ask) { ask = value; }, say, get tags() { return tags; }, get filters() { return filters; }, get persons() { return persons; }, refresh, offerUndo, deleted, release: (ids) => { captureTop = captureTop.filter((id) => !ids.includes(id)); } });
   const { dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson } = actions;
   const panel = createPanelLayout({ get selected() { return selected; }, get rows() { return rows; }, get inView() { return inView; }, get list() { return list; } });
   return {
