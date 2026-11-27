@@ -173,6 +173,8 @@
       <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
+      <h3>Many lines at once (LLM batch)</h3>
+      <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add: one message shows the count, and Undo takes the whole batch back. Pasting the same answer again adds nothing. Lines that could not be read are listed under Show what did not work, with a Copy fix prompt for the LLM. The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
       <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
@@ -246,9 +248,36 @@
           <option value="all">All</option>
         </select>
       </label>
+      <h3>Tools</h3>
+      <button id="st-batch" type="button" class="wide secondary">LLM batch</button>
       <h3>Data</h3>
       <p id="st-dropped-info"></p>
       <button id="st-clear-dropped" type="button" class="wide secondary danger">Empty Deleted</button>
+    </div>
+  </div>
+
+  <div id="batch" class="overlay full" role="dialog" aria-modal="true" aria-label="LLM batch" hidden>
+    <div class="card page">
+      <div class="focus-top"><button id="b-back" type="button" class="secondary">&larr; Back</button></div>
+      <h2>LLM batch</h2>
+      <p class="muted">Copy the prompt, give it and your material to any LLM, then paste its whole answer below. Nothing from this app goes into the prompt.</p>
+      <input id="b-wish" type="text" autocomplete="off" placeholder="What you want (optional), e.g. only my action items" aria-label="What you want">
+      <button id="b-copy" type="button" class="wide secondary">Copy prompt</button>
+      <h3>Paste the answer</h3>
+      <textarea id="b-paste" rows="6" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the LLM's answer here" aria-label="The LLM's answer"></textarea>
+      <h3>On every entry</h3>
+      <div id="b-tags" class="bgrid" aria-label="Tags"></div>
+      <div id="b-people" class="bgrid" aria-label="People"></div>
+      <div id="b-smart" class="bgrid" aria-label="Flags"></div>
+      <div id="b-due" class="bgrid" aria-label="Due day"></div>
+      <p class="muted">Tags, people and dates in the answer come on top. An entry's own due date wins. Lines from here arrive in the PC Inbox like every phone line.</p>
+      <p id="b-info" role="status"></p>
+      <button id="b-add" type="button" class="wide" disabled>Add entries</button>
+      <button id="b-problems-btn" type="button" class="wide secondary" hidden>Show what did not work</button>
+      <div id="b-problems" hidden>
+        <ul id="b-problems-list"></ul>
+        <button id="b-fix" type="button" class="wide secondary">Copy fix prompt</button>
+      </div>
     </div>
   </div>
 

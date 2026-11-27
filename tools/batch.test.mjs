@@ -52,3 +52,72 @@ test("prompts carry the format and no app data", () => {
   const f = fixPrompt([{ raw: "- #rfi", reason: "no text" }]);
   assert.ok(f.includes('1. "- #rfi": no text') && f.includes(BATCH_HEAD));
 });
+
+// ---- Shared fixture (LB3): TinkerBell and Pocket must read the same paste the same way.
+import { readFileSync } from "node:fs";
+import { tokenNames } from "../ui/src/lib/tokens.ts";
+import { plusNames } from "../ui/src/lib/persons.ts";
+import { systemWord, namesIn, withTokens } from "../phone/compose.js";
+import { batchLines } from "../phone/batch.js";
+
+const fixture = JSON.parse(readFileSync(new URL("./batch-cases.json", import.meta.url), "utf8"));
+const dueWordOf = (names, kind) => names.find((n) => n.toLowerCase().startsWith(kind + ":"))?.slice(kind.length + 1) ?? null;
+
+/** The words of an entry line as the PC reads them (Spark rules). */
+function pcWords(line) {
+  const names = tokenNames(line, true);
+  return {
+    tags: names.filter((n) => !systemWord(n)),
+    people: plusNames(line, true).map((p) => (p.includes(" ") ? `"${p}"` : p)),
+    system: names.map(systemWord).filter((w) => w && w !== "due" && w !== "every"),
+    due: dueWordOf(names, "due"),
+    every: dueWordOf(names, "every"),
+  };
+}
+/** The same words as the phone reads them in the line it keeps. */
+function phoneWords(line) {
+  const names = namesIn(line, "#");
+  const all = [...String(line).matchAll(/(?:^|\s)#([^\s#+]+)/g)].map((m) => m[1]);
+  return {
+    tags: names,
+    people: namesIn(line, "+"),
+    system: all.map(systemWord).filter((w) => w && w !== "due" && w !== "every"),
+    due: dueWordOf(all, "due"),
+    every: dueWordOf(all, "every"),
+  };
+}
+
+for (const c of fixture.cases) {
+  test(`fixture: ${c.name}`, () => {
+    const r = parseBatch(c.paste);
+    assert.deepEqual(r.items.map((i) => ({ line: i.line, details: i.details })), c.entries.map((e) => ({ line: e.line, details: e.details })));
+    assert.deepEqual(r.problems.map((p) => p.raw), c.problems);
+    for (const [i, e] of c.entries.entries()) {
+      const want = { tags: e.tags, people: e.people, system: e.system, due: e.due, every: e.every };
+      assert.deepEqual(pcWords(r.items[i].line), want, `PC words of "${e.line}"`);
+      // The phone keeps people with their quotes out of namesIn ("+Anna" style words only), so compare plain names.
+      const plain = (w) => ({ ...w, people: w.people.map((p) => p.replace(/^"|"$/g, "").split(" ")[0]) });
+      assert.deepEqual(plain(phoneWords(r.items[i].line)), plain(want), `phone words of "${e.line}"`);
+    }
+    // A first paste adds each different entry once; the same paste again adds nothing.
+    const first = batchLines(r.items, {}, new Set());
+    assert.equal(first.lines.length, c.newEntries ?? c.entries.length);
+    const again = batchLines(r.items, {}, new Set(first.lines.map((l) => l.key)));
+    assert.equal(again.lines.length, 0);
+  });
+}
+
+for (const c of fixture.chipCases) {
+  test(`fixture chips: ${c.name}`, () => {
+    const items = c.lines.map((line) => ({ line, details: [] }));
+    const { lines } = batchLines(items, { ...c.chips, today: c.today });
+    assert.deepEqual(lines.map((l) => l.text), c.texts);
+  });
+}
+
+test("details become the line's note, a known key makes no line", () => {
+  const items = [{ line: "a", details: ["x", "y"] }, { line: "b", details: [] }];
+  const { lines, skipped } = batchLines(items, {}, new Set([batchKey(items[1])]));
+  assert.deepEqual(lines.map((l) => [l.text, l.note]), [["a", "x\ny"]]);
+  assert.equal(skipped, 1);
+});
