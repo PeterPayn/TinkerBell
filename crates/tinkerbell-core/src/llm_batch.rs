@@ -307,9 +307,7 @@ mod tests {
         let mut db = db();
         db.set_clock(|| 1_000);
         assert_eq!(db.last_batch().unwrap(), LastBatch::default());
-        let first = db
-            .create_batch(&[entry("a", "one")], "2026-11-27")
-            .unwrap();
+        let first = db.create_batch(&[entry("a", "one")], "2026-11-27").unwrap();
         db.set_clock(|| 2_000);
         let second = db
             .create_batch(&[entry("b", "two"), entry("c", "three")], "2026-11-27")
