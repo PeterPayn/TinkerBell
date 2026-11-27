@@ -167,7 +167,7 @@ export function dueOfText(text, today) {
  * The line as it is saved: the typed text plus what the sheet has on. A typed or chosen due word is
  * saved as the date it means on the day of typing, so a line sent a day later still means the same day.
  */
-export function withTokens(text, { tags = [], persons = [], due = "", important = false, isPrivate = false, inbox = false, today = localToday() } = {}) {
+export function withTokens(text, { tags = [], persons = [], due = "", important = false, isPrivate = false, today = localToday() } = {}) {
   let t = String(text).trim().replace(/(^|\s)#due:(\S+)/gi, (all, pre, spec) => {
     const iso = parseDue(spec, today);
     return iso ? `${pre}#due:${iso}` : all;
@@ -179,7 +179,6 @@ export function withTokens(text, { tags = [], persons = [], due = "", important 
   for (const n of persons) if (usable(n) && !hasPerson.has(low(n))) add.push("+" + n);
   if (important && !/(^|\s)#important(\s|$)/i.test(t)) add.push("#important");
   if (isPrivate && !/(^|\s)#private(\s|$)/i.test(t)) add.push("#private");
-  if (inbox && !/(^|\s)#(inbox|review)(\s|$)/i.test(t)) add.push("#inbox");
   const iso = due ? parseDue(due, today) : null;
   if (iso && !/(^|\s)#due:/i.test(t)) add.push("#due:" + iso);
   return add.length ? `${t} ${add.join(" ")}` : t;
