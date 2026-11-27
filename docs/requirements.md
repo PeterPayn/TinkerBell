@@ -122,7 +122,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **v1**: capture bar, main window, tags and folders, statuses and handing off, snooze and Review list, saved views, morning brief, privacy blur and hide from capture, backups, text/CSV import and export, drop file import.
 - **v1.1**: Skins: Dark and Light (V1, built). (Phone capture, TinkerBell Pocket, is already built: `phone-capture.md`.)
-- **v2**: encrypted database with password or Windows login and a recovery key (V2, built). More import sources.
+- **v2**: encrypted database with password or Windows login and a recovery key (V2, built).
 
 ## 12. Non-goals
 
