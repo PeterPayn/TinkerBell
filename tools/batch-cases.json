@@ -193,6 +193,44 @@
       ],
       "problems": [],
       "newEntries": 2
+    },
+    {
+      "name": "unreadable due and repeat words make a problem, readable ones stay",
+      "paste": "TINKERBELL BATCH v1\n- ok due #due:2026-12-01\n- bad due #due:soonish\n- ok repeat #every:weekdays\n- ok day repeat #every:Monday\n- bad repeat #every:fortnight\n- bad date #due:2026-02-30\nEND",
+      "entries": [
+        {
+          "line": "ok due #due:2026-12-01",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": "2026-12-01",
+          "every": null
+        },
+        {
+          "line": "ok repeat #every:weekdays",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": "weekdays"
+        },
+        {
+          "line": "ok day repeat #every:Monday",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": "Monday"
+        }
+      ],
+      "problems": [
+        "- bad due #due:soonish",
+        "- bad repeat #every:fortnight",
+        "- bad date #due:2026-02-30"
+      ]
     }
   ],
   "chipCases": [

@@ -1,7 +1,7 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
-import { batchPrompt, fixPrompt, parseBatch, batchLines } from "./batch.js";
+import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
@@ -1961,7 +1961,7 @@ try {
 // The reader and the prompts are phone/batch.js, shared with the PC. Nothing from the app goes into the prompt.
 // The chips are for this paste only. Lines are plain phone lines with fresh ids, so the QR sync treats them like typed
 // ones; the duplicate keys (state.batchKeys) never leave the phone.
-const bchips = { tags: [], persons: [], due: "", important: false, private: false };
+const bchips = { tags: [], persons: [], due: "", important: false, private: false, inbox: true };
 let bRead = { items: [], problems: [], fresh: 0, seen: 0 };
 
 async function copyText(text, done) {
@@ -1999,6 +1999,7 @@ function renderBatchChips() {
   grid(els.bPeople, "persons");
   const flag = (label, on, flip) => { const b = chip(label, { on, cls: "smart" }); b.addEventListener("click", () => { flip(); renderBatchChips(); }); return b; };
   els.bSmart.replaceChildren(
+    flag("Inbox", bchips.inbox, () => { bchips.inbox = !bchips.inbox; }),
     flag("★ Important", bchips.important, () => { bchips.important = !bchips.important; }),
     flag("Private", bchips.private, () => { bchips.private = !bchips.private; }),
   );
@@ -2018,13 +2019,18 @@ function renderBatchChips() {
 }
 
 // Read the box without writing anything: entries, lines that failed, and how many are on the phone already.
+// bKept: the failed lines of the batch just added; they stay (with a message) until the next paste.
+let bKept = [];
+let bDone = "";
 function readBatch() {
-  const parsed = parseBatch(els.bPaste.value);
+  const text = els.bPaste.value;
+  const parsed = readPaste(text, localToday()); // same reader as the PC, with the due and repeat words checked
   const known = new Set(Object.keys(state.batchKeys));
   const made = batchLines(parsed.items, {}, known);
-  bRead = { items: parsed.items, problems: parsed.problems, fresh: made.lines.length, seen: made.skipped };
+  const problems = text.trim() ? parsed.problems : bKept;
+  bRead = { items: parsed.items, problems, fresh: made.lines.length, seen: made.skipped };
   const bits = [];
-  if (!els.bPaste.value.trim()) bits.push("Paste the answer above.");
+  if (!text.trim()) bits.push(bDone || "Paste the answer above.");
   else {
     bits.push(plural(bRead.fresh, "new entry", "new entries"));
     if (bRead.seen) bits.push(`${bRead.seen} already here`);
@@ -2044,21 +2050,22 @@ function readBatch() {
     return li;
   }));
 }
-
 function openBatch() {
-  bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false;
+  bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false; bchips.inbox = true;
   els.bPaste.value = "";
+  els.bWish.value = "";
   els.bProblems.hidden = true;
+  bKept = [];
+  bDone = "";
   renderBatchChips();
   readBatch();
   els.batch.hidden = false;
 }
-
-function addBatch() {
-  const { lines, skipped } = batchLines(bRead.items, {
-    tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday(),
-  }, new Set(Object.keys(state.batchKeys)));
+async function addBatch() {
+  const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, inbox: bchips.inbox, today: localToday() };
+  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)));
   if (!lines.length) { readBatch(); return; }
+  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;
   const now = Date.now();
   const ids = [];
   lines.forEach((l, i) => {
@@ -2070,12 +2077,15 @@ function addBatch() {
   });
   if (filter.status === "done") filter.status = "open"; // the new lines have to be visible
   persist();
-  els.batch.hidden = true;
-  els.settings.hidden = true;
   render();
+  // The screen stays: the lines that made no entry can still be shown and fixed (Copy fix prompt).
+  bKept = bRead.problems;
+  const failed = bKept.length;
+  bDone = `Added ${plural(lines.length, "entry", "entries")}${skipped ? `, ${skipped} already here` : ""}${failed ? `, ${plural(failed, "line")} not read` : ""}.`;
+  els.bPaste.value = "";
+  readBatch();
   toast(`Added ${plural(lines.length, "entry", "entries")}${skipped ? `, ${skipped} already here` : ""}.`, { label: "Undo", run: () => undoBatch(ids) });
 }
-
 // Undo takes the whole batch back: the lines (never sent yet), their notes and their duplicate keys.
 function undoBatch(ids) {
   const gone = new Set(ids);
@@ -2084,12 +2094,12 @@ function undoBatch(ids) {
   for (const [k, id] of Object.entries(state.batchKeys)) if (gone.has(id)) delete state.batchKeys[k];
   persist();
   render();
+  if (!els.batch.hidden) { bDone = ""; readBatch(); }
 }
-
 els.stBatch.addEventListener("click", openBatch);
 els.bBack.addEventListener("click", () => { els.batch.hidden = true; });
 els.bCopy.addEventListener("click", () => copyText(batchPrompt(els.bWish.value), "Prompt copied. Give it to the LLM with your material."));
-els.bPaste.addEventListener("input", readBatch);
+els.bPaste.addEventListener("input", () => { bKept = []; bDone = ""; readBatch(); });
 els.bAdd.addEventListener("click", addBatch);
 els.bProblemsBtn.addEventListener("click", () => { els.bProblems.hidden = !els.bProblems.hidden; });
 els.bFix.addEventListener("click", () => copyText(fixPrompt(bRead.problems), "Fix prompt copied. Give it to the LLM."));

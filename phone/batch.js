@@ -3,7 +3,7 @@
 // The prompts carry no app data at all (no tags, people, entries or dates): nothing leaves the app.
 // Each entry line keeps its Spark words (#tag, +Name, #due:fri ...); the app reads them with its usual capture rules.
 
-import { withTokens } from "./compose.js";
+import { withTokens, parseDue } from "./compose.js";
 
 export const BATCH_HEAD = "TINKERBELL BATCH v1";
 
@@ -121,4 +121,35 @@ export function batchLines(items, chips = {}, known = new Set()) {
     lines.push({ key, text: withTokens(item.line, chips), note: item.details.join("\n").trim() });
   }
   return { lines, skipped };
+}
+
+const EVERY = /^(?:day|daily|weekdays|workdays|week|weekly|month|monthly|sun|sunday|mon|monday|tue|tuesday|wed|wednesday|thu|thursday|fri|friday|sat|saturday)$/;
+
+/** The problem text for a `#due:` or `#every:` word that cannot be read. One wording for PC and phone. */
+export const unreadable = (kind, name) => (kind === "due" ? `the due date "#${name}" is not understood` : `the repeat "#${name}" is not understood`);
+
+/**
+ * The first `#due:` or `#every:` word of an entry line that cannot be read, as a problem reason, or "".
+ * The PC asks its core (`parse_due`, `Rule::parse`); this is the phone's mirror of the same grammar.
+ */
+export function wordProblem(line, today) {
+  for (const m of String(line).matchAll(/(?<=^|\s)#([^\s#]+)/gu)) {
+    const low = m[1].toLowerCase();
+    if (low.startsWith("due:") && !parseDue(low.slice(4), today)) return unreadable("due", m[1]);
+    if (low.startsWith("every:") && !EVERY.test(low.slice(6).trim())) return unreadable("every", m[1]);
+  }
+  return "";
+}
+
+/** `parseBatch` plus the word check: an entry with an unreadable `#due:`/`#every:` is a problem, not an entry. */
+export function readBatch(text, today) {
+  const parsed = parseBatch(text);
+  const items = [];
+  const problems = [...parsed.problems];
+  for (const item of parsed.items) {
+    const bad = wordProblem(item.line, today);
+    if (bad) problems.push({ raw: `- ${item.line}`, reason: bad });
+    else items.push(item);
+  }
+  return { found: parsed.found, items, problems };
 }

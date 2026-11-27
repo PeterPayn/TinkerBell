@@ -8,7 +8,7 @@ What it does: serves phone/ on a free local port, seeds the page's local storage
 DOM and in the saved state, and saves screenshots. Exit code 1 if a check fails or the page raised an error.
 The camera (Send and Get by QR) cannot run here; see docs/recipes/test-phone-app.md.
 """
-import functools, http.server, json, os, shutil, sys, threading
+import functools, http.server, json, os, re, shutil, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "phone")
@@ -40,6 +40,11 @@ def seed():
 
 failures = []
 page_errors = []
+
+
+def norm(text):
+    """A batch line without the Inbox word and the due word (a due word is saved as its date)."""
+    return re.sub(r"\s*#due:\S+|\s*#inbox", "", text)
 
 
 def check(name, ok, extra=""):
@@ -110,6 +115,67 @@ def main():
 
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+
+        # --- LLM batch (LB3): the shared example pastes (tools/batch-cases.json) read the same way as on the PC
+        cases = json.load(open(os.path.join(ROOT, "..", "tools", "batch-cases.json"), encoding="utf-8"))["cases"]
+        for c in cases:
+            ctx, page = fresh(b, base)
+            before = len(state(page)["lines"])
+            want = c.get("newEntries", len(c["entries"]))
+            menu(page, "Settings")
+            page.click("#st-batch")
+            page.wait_for_timeout(250)
+            page.fill("#b-paste", c["paste"])
+            info = page.inner_text("#b-info")
+            check(f"batch '{c['name']}': the count line says {want} new", info.startswith(f"{want} new") or (want == 1 and info.startswith("1 new entry")), info)
+            check(f"batch '{c['name']}': problems button only when a line failed", page.is_visible("#b-problems-btn") == bool(c["problems"]))
+            if c["problems"]:
+                page.click("#b-problems-btn")
+                shown = page.eval_on_selector_all("#b-problems-list li", "els => els.map(e => e.firstChild.textContent)")
+                check(f"batch '{c['name']}': the failed lines are listed", shown == c["problems"], str(shown))
+            page.click("#b-add")
+            page.wait_for_timeout(250)
+            check(f"batch '{c['name']}': one confirmation names the count", page.is_visible("#ask") and str(want) in page.inner_text("#ask-text"), page.inner_text("#ask-text"))
+            page.click("#ask-yes")
+            page.wait_for_timeout(300)
+            lines = state(page)["lines"]
+            check(f"batch '{c['name']}': {want} lines made", len(lines) - before == want, str(len(lines) - before))
+            check(f"batch '{c['name']}': the screen stays, the failed lines stay reachable", page.is_visible("#batch") and page.is_visible("#b-problems-btn") == bool(c["problems"]))
+            check(f"batch '{c['name']}': the message has Undo", "Undo" in page.inner_text("#toast"))
+            made = [l for l in lines if l["text"] in [e["line"] for e in c["entries"]]]
+            check(f"batch '{c['name']}': line text is kept, only #inbox is added and a due word turned into its date", all(any(norm(l["text"]) == norm(e["line"]) for e in c["entries"]) for l in lines[before:]))
+            # the same answer again adds nothing; Undo takes the batch back and forgets its keys
+            page.fill("#b-paste", c["paste"])
+            check(f"batch '{c['name']}': a second paste adds nothing", page.is_disabled("#b-add") and page.inner_text("#b-info").startswith("0 new"), page.inner_text("#b-info"))
+            ctx.close()
+
+        ctx, page = fresh(b, base)
+        before = len(state(page)["lines"])
+        menu(page, "Settings")
+        page.click("#st-batch")
+        page.fill("#b-paste", "TINKERBELL BATCH v1\n- Call supplier #due:fri\n  > They promised Tuesday.\n- Draft RFI\nEND")
+        page.locator("#b-tags .cchip").first.click()
+        page.locator("#b-smart .cchip", has_text="Important").click()
+        page.locator("#b-due .cchip", has_text="Tomorrow").click()
+        shot(page, "30-batch")
+        check("batch chips: Inbox is on by default", "on" in (page.locator("#b-smart .cchip", has_text="Inbox").get_attribute("class") or ""))
+        page.click("#b-add")
+        page.wait_for_timeout(250)
+        page.click("#ask-yes")
+        page.wait_for_timeout(300)
+        st = state(page)
+        new = st["lines"][before:]
+        check("batch chips: every line has the tag and Important; the entry's own due date wins",
+              len(new) == 2 and all("#important" in l["text"] for l in new) and all("#inbox" in l["text"] for l in new) and "#due:" in new[0]["text"] and "#due:" in new[1]["text"]
+              and new[0]["text"].count("#due:") == 1, str([l["text"] for l in new]))
+        check("batch: the detail line is the note", st["notes"].get("own:" + new[0]["id"]) == "They promised Tuesday.", str(st["notes"]))
+        check("batch: the keys are kept on the phone and map to the new lines", sorted(st["batchKeys"].values()) == sorted(l["id"] for l in new), str(st.get("batchKeys")))
+        check("batch: the new lines are normal lines in the QR send", page.evaluate("document.querySelector('#send').disabled") is False)
+        page.locator("#toast button", has_text="Undo").click()
+        page.wait_for_timeout(300)
+        st = state(page)
+        check("batch Undo: lines, notes and keys are gone", len(st["lines"]) == before and not st["batchKeys"] and not any(k.startswith("own:") and k[4:] in [l["id"] for l in new] for k in st["notes"]))
+        ctx.close()
 
         # --- list, header
         ctx, page = fresh(b, base)
@@ -367,65 +433,6 @@ def main():
         page.keyboard.press("Escape")
         page.wait_for_timeout(300)
         check("Back on the question answers Not yet", not page.is_visible("#ask") and len(state(page)["sent"]) > 0)
-        ctx.close()
-
-        # --- LLM batch (LB3): the shared example pastes (tools/batch-cases.json) read the same way as on the PC
-        cases = json.load(open(os.path.join(ROOT, "..", "tools", "batch-cases.json"), encoding="utf-8"))["cases"]
-        for c in cases:
-            ctx, page = fresh(b, base)
-            before = len(state(page)["lines"])
-            want = c.get("newEntries", len(c["entries"]))
-            menu(page, "Settings")
-            page.click("#st-batch")
-            page.wait_for_timeout(250)
-            page.fill("#b-paste", c["paste"])
-            info = page.inner_text("#b-info")
-            check(f"batch '{c['name']}': the count line says {want} new", info.startswith(f"{want} new") or (want == 1 and info.startswith("1 new entry")), info)
-            check(f"batch '{c['name']}': problems button only when a line failed", page.is_visible("#b-problems-btn") == bool(c["problems"]))
-            if c["problems"]:
-                page.click("#b-problems-btn")
-                shown = page.eval_on_selector_all("#b-problems-list li", "els => els.map(e => e.firstChild.textContent)")
-                check(f"batch '{c['name']}': the failed lines are listed", shown == c["problems"], str(shown))
-            page.click("#b-add")
-            page.wait_for_timeout(300)
-            lines = state(page)["lines"]
-            check(f"batch '{c['name']}': {want} lines made", len(lines) - before == want, str(len(lines) - before))
-            check(f"batch '{c['name']}': the batch screen and Settings are closed", not page.is_visible("#batch") and not page.is_visible("#settings"))
-            check(f"batch '{c['name']}': the message has Undo", "Undo" in page.inner_text("#toast"))
-            made = [l for l in lines if l["text"] in [e["line"] for e in c["entries"]]]
-            check(f"batch '{c['name']}': line text is kept (no chips)", all(any(l["text"] == e["line"] for l in lines) for e in c["entries"] if "#due:" not in e["line"]))
-            # the same answer again adds nothing; Undo takes the batch back and forgets its keys
-            menu(page, "Settings")
-            page.click("#st-batch")
-            page.fill("#b-paste", c["paste"])
-            check(f"batch '{c['name']}': a second paste adds nothing", page.is_disabled("#b-add") and page.inner_text("#b-info").startswith("0 new"), page.inner_text("#b-info"))
-            page.keyboard.press("Escape")
-            page.keyboard.press("Escape")
-            ctx.close()
-
-        ctx, page = fresh(b, base)
-        before = len(state(page)["lines"])
-        menu(page, "Settings")
-        page.click("#st-batch")
-        page.fill("#b-paste", "TINKERBELL BATCH v1\n- Call supplier #due:fri\n  > They promised Tuesday.\n- Draft RFI\nEND")
-        page.locator("#b-tags .cchip").first.click()
-        page.locator("#b-smart .cchip", has_text="Important").click()
-        page.locator("#b-due .cchip", has_text="Tomorrow").click()
-        shot(page, "30-batch")
-        page.click("#b-add")
-        page.wait_for_timeout(300)
-        st = state(page)
-        new = st["lines"][before:]
-        check("batch chips: every line has the tag and Important; the entry's own due date wins",
-              len(new) == 2 and all("#important" in l["text"] for l in new) and "#due:" in new[0]["text"] and "#due:" in new[1]["text"]
-              and new[0]["text"].count("#due:") == 1, str([l["text"] for l in new]))
-        check("batch: the detail line is the note", st["notes"].get("own:" + new[0]["id"]) == "They promised Tuesday.", str(st["notes"]))
-        check("batch: the keys are kept on the phone and map to the new lines", sorted(st["batchKeys"].values()) == sorted(l["id"] for l in new), str(st.get("batchKeys")))
-        check("batch: the new lines are normal lines in the QR send", page.evaluate("document.querySelector('#send').disabled") is False)
-        page.locator("#toast button", has_text="Undo").click()
-        page.wait_for_timeout(300)
-        st = state(page)
-        check("batch Undo: lines, notes and keys are gone", len(st["lines"]) == before and not st["batchKeys"] and not any(k.startswith("own:") and k[4:] in [l["id"] for l in new] for k in st["notes"]))
         ctx.close()
 
         b.close()
