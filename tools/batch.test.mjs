@@ -89,9 +89,10 @@ function phoneWords(line) {
 
 for (const c of fixture.cases) {
   test(`fixture: ${c.name}`, () => {
-    const r = readBatch(c.paste, "2026-11-27"); // the reader both apps use: unreadable #due:/#every: words are problems
+    const r = readBatch(c.paste, "2026-11-27"); // the reader both apps use: an unreadable #due:/#every: word is left out and noted
     assert.deepEqual(r.items.map((i) => ({ line: i.line, details: i.details })), c.entries.map((e) => ({ line: e.line, details: e.details })));
     assert.deepEqual(r.problems.map((p) => p.raw), c.problems);
+    if (c.reasons) assert.deepEqual(r.problems.map((p) => p.reason), c.reasons);
     for (const [i, e] of c.entries.entries()) {
       const want = { tags: e.tags, people: e.people, system: e.system, due: e.due, every: e.every };
       assert.deepEqual(pcWords(r.items[i].line), want, `PC words of "${e.line}"`);

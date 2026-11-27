@@ -12,8 +12,10 @@ export type BatchChips = { tags?: string[]; persons?: string[]; due?: string; im
 export type BatchLine = { key: string; text: string; description: string };
 /** The phone lines a paste makes; `known` = duplicate keys already on the phone. */
 export function batchLines(items: BatchItem[], chips?: BatchChips, known?: Set<string>, tagNames?: string[]): { lines: BatchLine[]; skipped: number };
-export const unreadable: (kind: "due" | "every", name: string) => string;
-export function wordProblem(line: string, today: string): string;
+export const unreadable: (name: string) => string;
+export function badWords(line: string, today: string): string[];
+export function withoutWords(line: string, names: string[]): string;
+export function dropBadWords(item: BatchItem, names: string[], problems: BatchProblem[]): BatchItem;
 export function readBatch(text: string, today: string): { found: boolean; items: BatchItem[]; problems: BatchProblem[] };
 
 export function tagKey(name: string): string;
