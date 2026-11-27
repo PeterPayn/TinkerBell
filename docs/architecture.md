@@ -9,7 +9,7 @@ Names: **Spark** is the capture bar, **TinkerBell** is the main window. Window l
 - **Language**: Rust (stable, 2024 edition) for the core; TypeScript + Svelte for the UI.
 - **App shell**: Tauri 2. Standalone native windows; only TinkerBell has a taskbar entry (Spark and the popups are hidden from it). Uses the WebView2 engine that ships with Windows 11, but has no browser tabs, no address bar and nothing shared with Chrome or Edge sessions.
 - **Settings**: all in the database, table `settings` (migration 002), one text row per key, loaded at startup (`Db::settings`, `set_setting`, `tinkerbell-core::prefs`). Keys: `hotkey` (default `Super+Y`), `theme` (`dark` by default, `light`, or `system` to follow Windows), `hide_spark` and `hide_main` (eye buttons, default off), `autostart` (off), `review_open_days` (14), `review_waiting_days` (7), `closed_hide_days` (30), `brief_hour` (5), `brief_snooze_minutes` (60), `holiday_state` (`SN`; two-letter state code), `welcome_done` (flag, off; set by the welcome popup's button), `window_state` (JSON). Bad or missing values fall back to the default. The old `tinkerbell.toml` and `data/window-state.json` are read once on the first start after the upgrade to seed an empty table (`hide_from_capture` there sets both eyes); the toml is then unused and a broken one is kept as `.broken`. The one exception is the database path: it cannot live in the database it names, so it stays in `tinkerbell.toml` next to the exe as `database` (empty: `data/tinkerbell.db`; relative to the exe's folder or absolute; written by the Database block of Settings). The Settings view (N14, `ui/src/Settings.svelte`) edits all of them except the database path, which the Database block of Settings (`ui/src/Database.svelte`) changes through file dialogs. Number settings have ranges (`prefs::number_range`); the core refuses values outside them. Commands: `settings_view` and `set_setting` (core API, refresh the live review rules), `set_theme`, `set_hotkey` (keeps the old hotkey when the new one is refused) and `last_backup` (shell). Public holidays (`tinkerbell-core::holidays`, Germany, 16 states) are computed from fixed dates and Easter; the command `holiday_hint(date)` returns the holiday plus the nearest free working days before and after, or null.
-- **Skins**: plain CSS theme files, easy to restyle with ChatGPT. Dark look per `docs/styling-spec.md` (N7).
+- **Skins**: Dark and Light, provided by Gunther, as plain CSS theme files. Dark look per `docs/styling-spec.md` (N7).
 - **Database**: SQLite via `rusqlite` with SQLCipher (`bundled-sqlcipher-vendored-openssl`, compiled in, no DLL). A plain file opens as before; encryption is optional (§6c).
 - **Windows features**: Tauri window options for always-on-top and hide-from-capture (`WDA_EXCLUDEFROMCAPTURE`); `windows` crate where Tauri lacks an option.
 - **Global hotkey and tray**: Tauri plugin `global-shortcut` and the Tauri tray icon.
@@ -174,6 +174,4 @@ Goal: an agent can run the app, test it and screenshot it without Gunther. Steps
 
 ## 8. Open later items
 
-Built chunks and their goals are in the Note column of `docs/tracker.md`. Still open:
-
-- **Skins pass**: Dark, Light and System are available; future skins keep styling in CSS theme files.
+Built chunks and their goals are in the Note column of `docs/tracker.md`. Nothing else is open.
