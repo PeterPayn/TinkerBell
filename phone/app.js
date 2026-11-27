@@ -42,7 +42,7 @@ const els = {
 // line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
 // entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
-// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
+// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>"; they sync both ways (the PC description, payload v6 `note`);
 // a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
