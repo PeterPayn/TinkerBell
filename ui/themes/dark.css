@@ -892,7 +892,7 @@ textarea#line::placeholder { color: var(--muted); }
 .act::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; }
 .act.ok::before { left: 100%; }
 .act.del::before { right: 100%; }
-@media (hover: hover) { .row:hover > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; } }
+@media (hover: hover) { .row:hover > .act, .row.swept > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; } }
 .row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
@@ -902,10 +902,10 @@ textarea#line::placeholder { color: var(--muted); }
    then fades out slowly. Rows the mouse just passed are still fading while the next ones come in: that is the wave. */
 /* The tint is an overlay that only changes opacity, so the wave runs on the compositor and does not repaint every row on every frame. */
 .row { transition: opacity var(--fade) ease, margin var(--fade) ease, box-shadow var(--fade) ease, border-color var(--fade) ease; isolation: isolate; }
-.row:hover, .row.sel, .row.sel:hover { background: var(--bg-card); }
+.row:hover, .row.swept, .row.sel, .row.sel:hover { background: var(--bg-card); }
 .row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--bg-row-hover); opacity: 0; pointer-events: none; transition: opacity var(--motion-wave-out) ease-out var(--motion-lag); }
 .row.sel::before { background: var(--bg-card-selected); }
-.row:hover::before, .row.sel::before { opacity: 1; transition: opacity calc(var(--fade) * 0.7) ease-out; }
+.row:hover::before, .row.swept::before, .row.sel::before { opacity: 1; transition: opacity calc(var(--fade) * 0.7) ease-out; }
 .confetti { position: fixed; z-index: 200; width: 5px; height: 7px; margin: -3px 0 0 -2px; border-radius: 1px; pointer-events: none; }
 
 /* Phone screen: explainer and buttons on the left, a big stage for the QR code or the camera on the right. */
@@ -964,7 +964,7 @@ textarea#line::placeholder { color: var(--muted); }
 /* Row checkboxes, Gmail style: shown on hover or focus, on ticked rows, and on every row once any is ticked.
    The slot is always reserved, so nothing moves. */
 .rows .row-check { opacity: 0; transition: opacity 110ms ease; }
-.rows .row:hover .row-check, .rows .row:focus-within .row-check, .rows .row.acts .row-check, .rows .row-check:checked, .rows.any-ticked .row-check { opacity: 1; }
+.rows .row:hover .row-check, .rows .row.swept .row-check, .rows .row:focus-within .row-check, .rows .row.acts .row-check, .rows .row-check:checked, .rows.any-ticked .row-check { opacity: 1; }
 @media (hover: none) { .rows .row-check { opacity: 1; } }
 
 /* Protection (V2) and the unlock window */
