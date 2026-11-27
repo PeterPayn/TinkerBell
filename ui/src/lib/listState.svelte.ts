@@ -65,7 +65,7 @@ export function createListState() {
   let drawer = $state(false);
   // Picking a list closes the drawer (below 760 px).
   $effect(() => {
-    void [list, showHelp, showSettings, showAbout, showPhone];
+    void [list, showHelp, showSettings, showAbout, showPhone, showBatch];
     drawer = false;
   });
   // The morning brief is a smart list in the normal list view (N45): same filters, rows and Detail.
@@ -81,11 +81,13 @@ export function createListState() {
     loadNudge();
   }
   let showEndOfDay = $state(false);
-  let screen = $state<"tasks" | "settings" | "phone" | "help" | "about">("tasks");
+  let screen = $state<"tasks" | "settings" | "phone" | "help" | "about" | "batch">("tasks");
   const showHelp = $derived(screen === "help");
   const showSettings = $derived(screen === "settings");
   const showAbout = $derived(screen === "about");
   const showPhone = $derived(screen === "phone");
+  // LLM batch (LB2): a Tasks sub-screen, opened next to "+ New entry".
+  const showBatch = $derived(screen === "batch");
   // A mass action waits here for the person's OK (more than one entry at once).
   let ask = $state<{ title: string; text: string; action: string; danger: boolean; run: () => Promise<void> } | null>(null);
   let tags = $state<TagNode[]>([]);
@@ -296,9 +298,9 @@ export function createListState() {
 
   // The help screen opens filtered to what the help mode was pointed at ("" shows everything).
   let helpTopic = $state("");
-  const inView = $derived(showHelp || showSettings || showAbout || showPhone);
+  const inView = $derived(showHelp || showSettings || showAbout || showPhone || showBatch);
 
-  function view(v: "help" | "settings" | "about" | "phone" | "list") {
+  function view(v: "help" | "settings" | "about" | "phone" | "batch" | "list") {
     screen = v === "list" ? "tasks" : v;
     if (v !== "help") helpTopic = "";
     selected = null;
@@ -307,7 +309,7 @@ export function createListState() {
   // Help mode (the yellow ?): a click on anything with a help text opens the help for it. A click on
   // something without one offers a small note box; saving it adds an Inbox entry for the developer.
   let note = $state<{ x: number; y: number; what: string } | null>(null);
-  const screenName = $derived(showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : list === "brief" ? "Morning brief" : "Entry list");
+  const screenName = $derived(showHelp ? "Help" : showSettings ? "Settings" : showAbout ? "About" : showPhone ? "Phone" : showBatch ? "LLM batch" : list === "brief" ? "Morning brief" : "Entry list");
   onMount(() =>
     installHelpMode((topic, e) => {
       if (!topic) {
@@ -769,6 +771,7 @@ export function createListState() {
     get showSettings() { return showSettings; },
     get showAbout() { return showAbout; },
     get showPhone() { return showPhone; },
+    get showBatch() { return showBatch; },
     get inView() { return inView; },
     get colorOf() { return colorOf; },
     get personColor() { return personColor; },
