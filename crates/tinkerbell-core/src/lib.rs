@@ -13,6 +13,7 @@ pub mod folder;
 pub mod holidays;
 pub mod ics;
 pub mod import;
+pub mod llm_batch;
 pub mod palette;
 pub mod person;
 pub mod phone;

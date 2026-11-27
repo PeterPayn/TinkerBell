@@ -119,6 +119,6 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | RF2 | Refactor: split Bar.svelte | Implemented | Claude claude/rf2-split-bar | Bar is 19 lines; draft and sizing controllers, line and chips components, shared capture parser; UI check and JS tests passed. |
 | RF3 | Refactor: typed API bindings and error codes | Implemented | Claude claude/rf3-n45-phone-brief | `ts-rs` types in `ui/src/lib/api.gen.ts` (stale-file test), error codes `{code, message}` with plain sentences in `ui/src/lib/errors.ts`; 41 `String(e)` sites use `errorText`. Two old type errors fixed (Outbox `pc`, scan `reason`). |
 
-| LB1 | LLM batch: core (shared parser, prompts, batch create with duplicate guard and Undo) | In progress | Claude | |
-| LB2 | LLM batch: TinkerBell screen (Copy prompt, paste, chips, confirm, problems with fix prompt) | In progress | Claude | |
-| LB3 | LLM batch: TinkerBell Pocket (same flow, tucked away off the main screen) | Planned | | After the owner tested LB1/LB2 on the PC. |
+| LB1 | LLM batch: core (shared parser, prompts, batch create with duplicate guard and Undo) | Implemented (awaiting review) | Claude | Branch `claude/lb-llm-batch`. `phone/batch.js` (prompts, reader, 7 JS tests), core `llm_batch.rs` (`create_batch`, `batch_seen`, `undo_batch`, 4 tests). |
+| LB2 | LLM batch: TinkerBell screen (Copy prompt, paste, chips, confirm, problems with fix prompt) | Implemented (awaiting review) | Claude | Same branch. "LLM batch" button next to + New entry opens the screen; Help entry. |
+| LB3 | LLM batch: TinkerBell Pocket (same flow, tucked away off the main screen) | Planned | | Plan and open items in `docs/issues.md` (LB). After the owner tested LB1/LB2 on the PC. |

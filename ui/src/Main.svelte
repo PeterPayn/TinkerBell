@@ -20,6 +20,7 @@
   import { reservedNote } from "./lib/entryline";
   import Confirm from "./Confirm.svelte";
   import Phone from "./Phone.svelte";
+  import Batch from "./Batch.svelte";
   import bell from "./assets/tinkerbell.png";
   import { droppable } from "./lib/dnd";
   import EntryList from "./EntryList.svelte";
@@ -32,6 +33,7 @@
   let showHelp = $derived(vm.showHelp);
   let showAbout = $derived(vm.showAbout);
   let showPhone = $derived(vm.showPhone);
+  let showBatch = $derived(vm.showBatch);
   let nudge = $derived(vm.nudge);
   let selected = $derived(vm.selected);
   let inView = $derived(vm.inView);
@@ -122,6 +124,8 @@
           <Settings onimported={imported} />
         {:else if showAbout}
           <About {nudge} ondismiss={dismissNudge} />
+        {:else if showBatch}
+          <Batch onchange={refresh} onundo={offerUndo} {say} />
         {:else if showPhone}
           <Phone onchange={refresh} say={say} onshow={showFromPhone} />
         {:else}
