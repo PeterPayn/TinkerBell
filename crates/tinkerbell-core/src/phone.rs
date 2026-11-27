@@ -503,7 +503,8 @@ impl Db {
             None
         };
         let note = l.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-        let inbox = tag_ids.is_empty() || l.inbox;
+        // Every phone line arrives in the Inbox to be sorted on the PC (owner rule, 2026-11-27); the phone adds no Inbox word.
+        let inbox = true;
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
             "INSERT INTO entry (text, description, status, closed_at, deleted_at, follow_up_at, private, inbox,
@@ -823,7 +824,7 @@ mod tests {
             (e.status.as_str(), e.created_at, e.description.as_str()),
             ("waiting", 100, "bring plans")
         );
-        assert!(!e.inbox);
+        assert!(e.inbox, "a tagged phone line arrives in the Inbox too");
         assert_eq!(
             db.phone_seen(&["p1".into()]).unwrap(),
             vec!["p1".to_string()]
