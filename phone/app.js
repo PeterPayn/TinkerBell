@@ -1486,6 +1486,8 @@ function applyOutbox(o) {
   // The laptop's values replace the phone's, except what the phone changed and has not sent yet.
   const incoming = o.entries.map((e) => {
     const was = old.get(e.id);
+    // A copy that is not newer than the phone's own is refused: the laptop sends its entries every time.
+    if (was && e.modified && e.modified <= (was.mod || 0)) return was;
     const base = { status: e.waiting ? "waiting" : "open", important: !!e.important, snooze: e.snooze || null, text: e.text, note: e.note || "" };
     const cur = { ...base };
     delete cur.note;

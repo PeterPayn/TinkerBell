@@ -261,11 +261,12 @@ impl Db {
     }
 
     /// The user confirmed that the phone got these entries. The ToPhone tag
-    /// comes off, so they are not sent again. With `delete` they are also
-    /// deleted here (a soft delete, so Undo works). Returns how many changed.
+    /// stays: they go out again with every Send to phone, and the phone refuses
+    /// a copy that is not newer than its own. With `delete` they are deleted
+    /// here (a soft delete, so Undo works). Returns how many were confirmed.
     ///
     /// Each item is an entry id and, when known, the `modified_at` the code carried. An entry changed here
-    /// since then is left alone (still tagged, never deleted): the phone has an older version of it, so the next
+    /// since then is left alone (never deleted): the phone has an older version of it, so the next
     /// Send to phone must carry the new one. Returns (confirmed, changed since the code was made).
     pub fn phone_confirm(
         &self,
@@ -273,7 +274,6 @@ impl Db {
         delete: bool,
     ) -> Result<(usize, usize)> {
         self.writable()?;
-        let tag = self.to_phone_tag()?;
         let mut n = 0;
         let mut changed = 0;
         for &(id, seen) in items {
@@ -283,9 +283,6 @@ impl Db {
             if seen.is_some_and(|s| s != entry.modified_at) {
                 changed += 1;
                 continue;
-            }
-            if let Some(t) = tag {
-                self.detach_tag(id, t)?;
             }
             if delete {
                 self.delete_entry(id)?;
@@ -675,7 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn confirm_keeps_or_deletes_and_drops_the_tag() {
+    fn confirm_keeps_the_tag_or_deletes() {
         let db = Db::open_in_memory().unwrap();
         let keep = tagged(&db, "keep me");
         let gone = tagged(&db, "delete me");
@@ -683,7 +680,9 @@ mod tests {
         assert!(db.get_entry(keep).unwrap().deleted_at.is_none());
         assert_eq!(db.phone_confirm(&[(gone, None)], true).unwrap(), (1, 0));
         assert!(db.get_entry(gone).unwrap().deleted_at.is_some());
-        assert!(db.phone_outbox().unwrap().entries.is_empty());
+        let out = db.phone_outbox().unwrap().entries;
+        assert_eq!(out.len(), 1, "the kept entry keeps its tag and goes out again");
+        assert_eq!(out[0].id, keep);
         assert_eq!(db.phone_confirm(&[(9999, None)], true).unwrap(), (0, 0));
     }
 
@@ -899,7 +898,7 @@ mod tests {
         assert_eq!(
             db.phone_outbox().unwrap().entries.len(),
             1,
-            "a is still tagged and goes out again"
+            "a goes out again: the tag stays"
         );
     }
 }

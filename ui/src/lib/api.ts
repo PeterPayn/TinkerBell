@@ -343,7 +343,7 @@ export const api = {
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
   phoneOutbox: () => call<Outbox>("phone_outbox"),
-  /** The phone got these entries: the ToPhone tag comes off, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
+  /** The phone got these entries: the ToPhone tag stays, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
   phoneConfirm: (items: { id: number; modified: number }[], remove: boolean) =>
     call<{ confirmed: number; changed_since: number }>("phone_confirm", { items, delete: remove }),
   /** A phone line imported before and ticked off since: closes the imported entry. `doneAt` in epoch seconds. */
