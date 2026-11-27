@@ -2,7 +2,7 @@
 // The text reader is shared with Pocket (phone/batch.js); each entry line is read like a Spark line.
 import { api, type BatchEntry } from "./api";
 import { readCaptureLine, resolveCaptureTokens, smartOf } from "./spark";
-import { parseBatch, batchKey, unreadable, alignTags, type BatchItem, type BatchProblem } from "../../../phone/batch.js";
+import { parseBatch, batchKey, dropBadWords, alignTags, type BatchItem, type BatchProblem } from "../../../phone/batch.js";
 import { dayKey, fromInputDate } from "../../../phone/snooze.js";
 
 export type Chips = {
@@ -24,14 +24,12 @@ export async function readPaste(text: string): Promise<ReadPaste> {
   const problems = [...parsed.problems];
   for (const item of parsed.items) {
     const { names } = readCaptureLine(item.line, []);
-    let bad = "";
+    const bad: string[] = [];
     for (const name of names) {
       const s = await smartOf(name);
-      if (s?.smart === "due" && !s.date) bad = unreadable("due", name);
-      else if (s?.smart === "every" && !s.rule) bad = unreadable("every", name);
+      if ((s?.smart === "due" && !s.date) || (s?.smart === "every" && !s.rule)) bad.push(name);
     }
-    if (bad) problems.push({ raw: `- ${item.line}`, reason: bad });
-    else items.push(item);
+    items.push(dropBadWords(item, bad, problems));
   }
   const keys = items.map(batchKey);
   const seen = keys.length ? (await api.batchSeen(keys)).length : 0;
