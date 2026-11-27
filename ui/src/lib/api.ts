@@ -5,7 +5,9 @@
 // crates/tinkerbell-core/src/api.rs.
 
 import type {
+  BatchEntry,
   BatchOperation,
+  BatchReport,
   Brief,
   BriefAnswer,
   BriefWindow,
@@ -57,6 +59,8 @@ export type {
   OutName,
   Person,
   PersonCount,
+  BatchEntry,
+  BatchReport,
   PhoneLineImport,
   PileUp,
   Reason,
@@ -329,6 +333,9 @@ export const api = {
   databaseId: () => call<string | null>("database_id"),
   /** One phone line as one entry, all in one transaction (entry, tags, people, repeat, status, note, phone mapping). */
   importPhoneLine: (line: PhoneLineImport) => call<Entry>("import_phone_line", line),
+  batchSeen: (keys: string[]) => call<string[]>("batch_seen", { keys }),
+  createBatch: (entries: BatchEntry[], today: string) => call<BatchReport>("create_batch", { entries, today }),
+  undoBatch: (ids: number[]) => call<number>("undo_batch", { ids }),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */

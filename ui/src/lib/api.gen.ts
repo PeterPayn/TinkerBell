@@ -105,3 +105,7 @@ done_at: number | null,
 deleted: boolean,
 state: string | null, note: string | null, };
 
+export type BatchEntry = { key: string, text: string, description: string, tag_ids: Array<number>, person_ids: Array<number>, private: boolean, inbox: boolean, important: boolean, follow_up_at: number | null, repeat: Rule | null, };
+
+export type BatchReport = { ids: Array<number>, skipped: number, };
+

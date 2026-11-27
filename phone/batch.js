@@ -1,0 +1,103 @@
+// LLM batch (LB1): the prompt TinkerBell copies, and the reader for the answer pasted back.
+// Shared by TinkerBell and TinkerBell Pocket, so both read a paste the same way. Pure text work, no calls.
+// The prompts carry no app data at all (no tags, people, entries or dates): nothing leaves the app.
+// Each entry line keeps its Spark words (#tag, +Name, #due:fri ...); the app reads them with its usual capture rules.
+
+export const BATCH_HEAD = "TINKERBELL BATCH v1";
+
+const FORMAT = `${BATCH_HEAD}
+- Short entry text #tag +Name #due:fri
+  > Optional detail line
+- Next entry text
+END
+
+Rules:
+- One entry per "- " line. Keep the text short, one line, an action where possible.
+- Details go on "  > " lines under their entry: as many as needed, or none.
+- Words at the end of an entry line:
+  #word        a tag, one word without spaces, e.g. #rfi
+  +Name        a person, e.g. +Frank, or +"Anna Schmidt" for two words
+  #due:WHEN    a due date: today, tomorrow, a weekday (fri), nextweek, nextfri, 3d, 2w, 1m, or YYYY-MM-DD
+  #every:WHEN  a repeat: day, weekdays, a weekday (monday) or month
+  #important   only for urgent or critical items
+  #private     only for personal or sensitive items
+- Add a tag, person or date only when the material clearly gives it. Do not invent any.
+- Write nothing outside the block: no heading, no explanation, no code fence.`;
+
+/** The prompt behind "Copy prompt". `wish` is the optional "what I want" line. */
+export function batchPrompt(wish = "") {
+  const want = wish.trim() ? `\nWhat I want: ${wish.trim()}\n` : "";
+  return `You turn my material into to-do entries for my task app, TinkerBell.
+${want}
+Write one entry per task, idea or follow-up in my material.
+Answer with exactly one block in this format:
+
+${FORMAT}
+
+My material follows after the MATERIAL line. If nothing follows it, reply only "Ready" and wait for it.
+
+--- MATERIAL ---
+`;
+}
+
+/** The prompt behind "Copy fix prompt": the lines that failed, why, and the format again. */
+export function fixPrompt(problems) {
+  const list = problems.map((p, i) => `${i + 1}. ${JSON.stringify(p.raw)}: ${p.reason}`).join("\n");
+  return `My task app TinkerBell could not read these lines of a ${BATCH_HEAD} block:
+
+${list}
+
+Rewrite only these entries, keep their meaning, and answer with exactly one block in this format:
+
+${FORMAT}`;
+}
+
+// A list mark an LLM may use instead of "- ": "* ", "• ", "1. ", "1) ", and a "[ ]" or "[x]" box after it.
+const ITEM = /^\s*(?:[-*•]|\d{1,3}[.)])\s+(?:\[[ xX]?\]\s+)?(.*)$/u;
+const DETAIL = /^\s*>\s?(.*)$/u;
+const FENCE = /^\s*(?:```|~~~)/u;
+const HEAD = /^[\s*_`#>]*TINKERBELL\s+BATCH\b/iu;
+const END = /^[\s*_`]*END[\s*_`]*$/u;
+// Spark words, as in the capture line: #word, +Name or +"Two Words".
+const WORDS = /(?<=^|\s)(?:#[^\s#]+|\+(?:"[^"]+"|\p{L}[\p{L}\p{N}_'’-]*))/gu;
+
+/** The entry text without its Spark words: empty means a line of words only. */
+export const bareText = (line) => line.replace(WORDS, " ").replace(/\s+/g, " ").trim();
+
+/** Duplicate key of one entry: its line and details, case and spacing ignored. */
+export const batchKey = (item) => [item.line, ...item.details].join("\n").toLowerCase().replace(/[ \t]+/g, " ").trim();
+
+/**
+ * Read a pasted answer. Without a `TINKERBELL BATCH` line the whole paste is read, so nothing is dropped unseen.
+ * Returns the entries (`line` keeps its Spark words, `details` the `>` lines) and the problems: lines that are
+ * not an entry, a detail without an entry, or an entry with no text. A problem line makes no entry.
+ */
+export function parseBatch(text) {
+  const lines = String(text ?? "").replace(/^﻿/u, "").split(/\r?\n/u);
+  const start = lines.findIndex((l) => HEAD.test(l));
+  const items = [];
+  const problems = [];
+  let current = null;
+  for (let i = start + 1; i < lines.length; i++) {
+    const raw = lines[i];
+    if (END.test(raw)) break;
+    if (!raw.trim() || FENCE.test(raw)) continue;
+    const item = ITEM.exec(raw);
+    if (item) {
+      current = null;
+      const line = item[1].trim();
+      if (!bareText(line)) problems.push({ raw: raw.trim(), reason: "the entry has no text, only tags or people" });
+      else items.push((current = { line, details: [] }));
+      continue;
+    }
+    const detail = DETAIL.exec(raw);
+    if (detail) {
+      if (current) current.details.push(detail[1].trimEnd());
+      else problems.push({ raw: raw.trim(), reason: "a detail line without an entry above it" });
+      continue;
+    }
+    current = null;
+    problems.push({ raw: raw.trim(), reason: 'not an entry line (entries start with "- ")' });
+  }
+  return { found: start >= 0, items, problems };
+}
