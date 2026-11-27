@@ -560,6 +560,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: CreateBatch = args(name, value)?;
             out(db.create_batch(&a.entries, &a.today)?)
         }
+        "last_batch" => out(db.last_batch()?),
         "undo_batch" => out(db.undo_batch(&args::<BatchIds>(name, value)?.ids)?),
         "database_id" => out(db.database_id()?),
         "phone_outbox" => {

@@ -11,7 +11,10 @@ export function parseBatch(text: string): { found: boolean; items: BatchItem[]; 
 export type BatchChips = { tags?: string[]; persons?: string[]; due?: string; important?: boolean; isPrivate?: boolean; today?: string };
 export type BatchLine = { key: string; text: string; description: string };
 /** The phone lines a paste makes; `known` = duplicate keys already on the phone. */
-export function batchLines(items: BatchItem[], chips?: BatchChips, known?: Set<string>): { lines: BatchLine[]; skipped: number };
+export function batchLines(items: BatchItem[], chips?: BatchChips, known?: Set<string>, tagNames?: string[]): { lines: BatchLine[]; skipped: number };
 export const unreadable: (kind: "due" | "every", name: string) => string;
 export function wordProblem(line: string, today: string): string;
 export function readBatch(text: string, today: string): { found: boolean; items: BatchItem[]; problems: BatchProblem[] };
+
+export function tagKey(name: string): string;
+export function alignTags(line: string, names: string[]): string;

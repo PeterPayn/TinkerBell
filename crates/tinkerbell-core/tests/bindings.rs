@@ -12,7 +12,7 @@ use tinkerbell_core::detail::{Detail, Revealed};
 use tinkerbell_core::entry::{Entry, EntryPatch, HistoryRow, Status};
 use tinkerbell_core::folder::{Folder, FolderNode};
 use tinkerbell_core::import::ImportReport;
-use tinkerbell_core::llm_batch::{BatchEntry, BatchReport};
+use tinkerbell_core::llm_batch::{BatchEntry, BatchReport, LastBatch};
 use tinkerbell_core::person::{Person, PersonCount};
 use tinkerbell_core::phone::{OutEntry, OutName, Outbox, PhoneLineImport};
 use tinkerbell_core::recurrence::{Kind, PileUp, Rule, Schedule};
@@ -57,6 +57,7 @@ fn generated() -> String {
         PhoneLineImport::decl(),
         BatchEntry::decl(),
         BatchReport::decl(),
+        LastBatch::decl(),
     ];
     let mut out = String::from(
         "// Generated from the Rust structs by `cargo test -p tinkerbell-core --test bindings`.\n\
