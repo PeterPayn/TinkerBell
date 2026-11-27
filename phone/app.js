@@ -1,6 +1,7 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
+import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
@@ -25,6 +26,9 @@ const els = {
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
+  stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
+  bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
+  bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"),
   stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
@@ -38,7 +42,7 @@ const els = {
 // line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
 // entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
-// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
+// notes = the task descriptions written in the focus view (the stored name is old), keyed "own:<id>" or "laptop:<id>"; a description syncs both ways (payload field `note`);
 // a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -106,11 +110,13 @@ function load() {
       // Tags and people kept on for new lines (also after a restart), and names made on the phone.
       compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
       mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
+      // LLM batch duplicate keys (key -> line id): a second paste of the same answer adds nothing. The newest 2000 are kept.
+      batchKeys: Object.fromEntries(Object.entries(o?.batchKeys ?? {}).filter(([, id]) => typeof id === "string").slice(-2000)),
       // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs). Two days are kept.
       briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {} };
   }
 }
 
@@ -1951,6 +1957,153 @@ try {
   caches?.keys().then((ks) => ks.forEach((k) => caches.delete(k)));
 } catch {}
 
+// ---- LLM batch (LB3): paste an LLM's answer, many lines at once. Off the main screen: Settings -> LLM batch.
+// The reader and the prompts are phone/batch.js, shared with the PC. Nothing from the app goes into the prompt.
+// The chips are for this paste only. Lines are plain phone lines with fresh ids, so the QR sync treats them like typed
+// ones; the duplicate keys (state.batchKeys) never leave the phone.
+const bchips = { tags: [], persons: [], due: "", important: false, private: false, inbox: true };
+let bRead = { items: [], problems: [], fresh: 0, seen: 0 };
+
+async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const t = document.createElement("textarea"); // a plain page without clipboard access
+    t.value = text;
+    t.style.cssText = "position:fixed;opacity:0";
+    document.body.append(t);
+    t.select();
+    try { document.execCommand("copy"); } catch {}
+    t.remove();
+  }
+  toast(done);
+}
+
+function renderBatchChips() {
+  const grid = (el, kind) => {
+    const mark = markOf(kind);
+    const names = poolOf(kind);
+    el.replaceChildren(...names.map((n) => {
+      const on = has(bchips[kind], n);
+      const b = chip(n, { on, color: nameColor(mark, n) });
+      b.setAttribute("aria-pressed", String(on));
+      b.addEventListener("click", () => {
+        const i = bchips[kind].findIndex((x) => lc(x) === lc(n));
+        if (i >= 0) bchips[kind].splice(i, 1); else bchips[kind].push(n);
+        renderBatchChips();
+      });
+      return b;
+    }));
+  };
+  grid(els.bTags, "tags");
+  grid(els.bPeople, "persons");
+  const flag = (label, on, flip) => { const b = chip(label, { on, cls: "smart" }); b.addEventListener("click", () => { flip(); renderBatchChips(); }); return b; };
+  els.bSmart.replaceChildren(
+    flag("Inbox", bchips.inbox, () => { bchips.inbox = !bchips.inbox; }),
+    flag("★ Important", bchips.important, () => { bchips.important = !bchips.important; }),
+    flag("Private", bchips.private, () => { bchips.private = !bchips.private; }),
+  );
+  const pick = (label, val) => { const b = chip(label, { on: bchips.due === val, cls: "pick" }); b.addEventListener("click", () => { bchips.due = bchips.due === val ? "" : val; renderBatchChips(); }); return b; };
+  const custom = /^\d{4}-/.test(bchips.due);
+  const date = document.createElement("label");
+  date.className = "cchip pick" + (custom ? " on" : "");
+  const txt = document.createElement("span");
+  txt.textContent = custom ? shortDate(bchips.due) : "Date";
+  const inp = document.createElement("input");
+  inp.type = "date";
+  inp.value = custom ? bchips.due : "";
+  inp.setAttribute("aria-label", "Pick a due date for every entry");
+  inp.addEventListener("change", () => { bchips.due = inp.value ? dueWord(inp.value) : ""; renderBatchChips(); });
+  date.append(txt, inp);
+  els.bDue.replaceChildren(pick("Today", "today"), pick("Tomorrow", "tomorrow"), pick("Monday", "mon"), date);
+}
+
+// Read the box without writing anything: entries, lines that failed, and how many are on the phone already.
+// bKept: the failed lines of the batch just added; they stay (with a message) until the next paste.
+let bKept = [];
+let bDone = "";
+function readBatch() {
+  const text = els.bPaste.value;
+  const parsed = readPaste(text, localToday()); // same reader as the PC, with the due and repeat words checked
+  const known = new Set(Object.keys(state.batchKeys));
+  const made = batchLines(parsed.items, {}, known);
+  const problems = text.trim() ? parsed.problems : bKept;
+  bRead = { items: parsed.items, problems, fresh: made.lines.length, seen: made.skipped };
+  const bits = [];
+  if (!text.trim()) bits.push(bDone || "Paste the answer above.");
+  else {
+    bits.push(plural(bRead.fresh, "new entry", "new entries"));
+    if (bRead.seen) bits.push(`${bRead.seen} already here`);
+    if (bRead.problems.length) bits.push(plural(bRead.problems.length, "line") + " not read");
+  }
+  els.bInfo.textContent = bits.join(", ") + (bits.length > 1 || bRead.fresh ? "." : "");
+  els.bAdd.disabled = bRead.fresh === 0;
+  els.bAdd.textContent = bRead.fresh ? `Add ${plural(bRead.fresh, "entry", "entries")}` : "Add entries";
+  els.bProblemsBtn.hidden = bRead.problems.length === 0;
+  if (!bRead.problems.length) els.bProblems.hidden = true;
+  els.bProblemsList.replaceChildren(...bRead.problems.map((p) => {
+    const li = document.createElement("li");
+    li.textContent = p.raw;
+    const why = document.createElement("small");
+    why.textContent = p.reason;
+    li.append(why);
+    return li;
+  }));
+}
+function openBatch() {
+  bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false; bchips.inbox = true;
+  els.bPaste.value = "";
+  els.bWish.value = "";
+  els.bProblems.hidden = true;
+  bKept = [];
+  bDone = "";
+  renderBatchChips();
+  readBatch();
+  els.batch.hidden = false;
+}
+async function addBatch() {
+  const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, inbox: bchips.inbox, today: localToday() };
+  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)));
+  if (!lines.length) { readBatch(); return; }
+  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;
+  const now = Date.now();
+  const ids = [];
+  lines.forEach((l, i) => {
+    const id = newId();
+    ids.push(id);
+    state.lines.push({ id, text: l.text, created: now - i, done: null }); // the first entry of the paste is on top
+    if (l.description) state.notes["own:" + id] = l.description; // the stored name for descriptions is "notes"
+    state.batchKeys[l.key] = id;
+  });
+  if (filter.status === "done") filter.status = "open"; // the new lines have to be visible
+  persist();
+  render();
+  // The screen stays: the lines that made no entry can still be shown and fixed (Copy fix prompt).
+  bKept = bRead.problems;
+  const failed = bKept.length;
+  bDone = `Added ${plural(lines.length, "entry", "entries")}${skipped ? `, ${skipped} already here` : ""}${failed ? `, ${plural(failed, "line")} not read` : ""}.`;
+  els.bPaste.value = "";
+  readBatch();
+  toast(`Added ${plural(lines.length, "entry", "entries")}${skipped ? `, ${skipped} already here` : ""}.`, { label: "Undo", run: () => undoBatch(ids) });
+}
+// Undo takes the whole batch back: the lines (never sent yet), their descriptions and their duplicate keys.
+function undoBatch(ids) {
+  const gone = new Set(ids);
+  state.lines = state.lines.filter((l) => !gone.has(l.id));
+  for (const id of ids) delete state.notes["own:" + id];
+  for (const [k, id] of Object.entries(state.batchKeys)) if (gone.has(id)) delete state.batchKeys[k];
+  persist();
+  render();
+  if (!els.batch.hidden) { bDone = ""; readBatch(); }
+}
+els.stBatch.addEventListener("click", openBatch);
+els.bBack.addEventListener("click", () => { els.batch.hidden = true; });
+els.bCopy.addEventListener("click", () => copyText(batchPrompt(els.bWish.value), "Prompt copied. Give it to the LLM with your material."));
+els.bPaste.addEventListener("input", () => { bKept = []; bDone = ""; readBatch(); });
+els.bAdd.addEventListener("click", addBatch);
+els.bProblemsBtn.addEventListener("click", () => { els.bProblems.hidden = !els.bProblems.hidden; });
+els.bFix.addEventListener("click", () => copyText(fixPrompt(bRead.problems), "Fix prompt copied. Give it to the LLM."));
+
 // ---- Back: the phone's Back button or gesture closes the topmost layer; on the plain list it puts the app away
 // (minimize, as Android does since 12: a half-typed line survives). In a plain browser Escape does the same, for tests.
 const BACK_CLOSE = {
@@ -1958,6 +2111,7 @@ const BACK_CLOSE = {
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
   filter: () => { els.fSheet.hidden = true; },
+  batch: () => { els.batch.hidden = true; },
   settings: () => { els.settings.hidden = true; },
   about: () => { els.about.hidden = true; },
   help: () => { els.help.hidden = true; },
@@ -1975,7 +2129,7 @@ const BACK_CLOSE = {
 function openLayers() {
   return {
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
-    settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
+    batch: !els.batch.hidden, settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
     pop: cels.pop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
   };

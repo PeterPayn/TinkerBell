@@ -117,7 +117,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #ask-head.ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 14px 10px; }
 
 #toast {
-  z-index: 50; position: fixed; left: 12px; right: 12px; bottom: 200px; display: flex;
+  z-index: 120; position: fixed; left: 12px; right: 12px; bottom: 200px; display: flex;
   align-items: center; justify-content: space-between; gap: 8px;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px;
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
@@ -495,3 +495,15 @@ footer { position: relative; z-index: 1; isolation: isolate; }
 .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background var(--fade) ease; }
 .tour-dots i.on { background: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }
+
+/* LLM batch (LB3) */
+#batch textarea { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; font: inherit; }
+#batch input[type="text"] { width: 100%; box-sizing: border-box; margin: 8px 0; }
+.bgrid { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.bgrid .cchip { flex: 0 1 auto; padding-left: 12px; padding-right: 12px; }
+#b-info { margin: 10px 0; }
+#b-problems ul { margin: 8px 0; padding-left: 18px; }
+#b-problems li { margin: 4px 0; color: var(--text); overflow-wrap: anywhere; }
+#b-problems li small { display: block; color: var(--muted); }
+#batch .wide { margin-top: 8px; }
+#batch .muted { color: var(--muted); margin: 6px 0; }

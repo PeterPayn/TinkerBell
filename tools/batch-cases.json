@@ -1,0 +1,287 @@
+{
+  "_about": "Shared example pastes for the LLM batch (LB3). tools/batch.test.mjs reads each one with the PC word readers (ui/src/lib/tokens.ts, persons.ts) and with the phone ones (phone/compose.js, phone/batch.js); tools/phone/test.py pastes them into the Pocket batch screen. entries = what the reader must find, problems = raw lines that must make no entry, newEntries = lines a first paste adds (default: all entries, duplicates inside the paste make none). tags = plain # words, people = + words, system = #important, #private, #review words, due and every = the word after #due: and #every:.",
+  "cases": [
+    {
+      "name": "clean block with details",
+      "paste": "Sure! Here you go:\n\nTINKERBELL BATCH v1\n- Call supplier #proj1 +Frank #due:fri\n  > They promised Tuesday.\n  > Ask for tracking.\n- Draft RFI #rfi #important\nEND\nAnything else?",
+      "entries": [
+        {
+          "line": "Call supplier #proj1 +Frank #due:fri",
+          "details": [
+            "They promised Tuesday.",
+            "Ask for tracking."
+          ],
+          "tags": [
+            "proj1"
+          ],
+          "people": [
+            "Frank"
+          ],
+          "system": [],
+          "due": "fri",
+          "every": null
+        },
+        {
+          "line": "Draft RFI #rfi #important",
+          "details": [],
+          "tags": [
+            "rfi"
+          ],
+          "people": [],
+          "system": [
+            "important"
+          ],
+          "due": null,
+          "every": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "name": "markdown leftovers and other list marks",
+      "paste": "```\n**TINKERBELL BATCH v1**\n* one #a\n• two +\"Anna Schmidt\"\n1. three #private\n2) four #every:weekdays\n- [ ] five #inbox\n- [x] six #due:2026-12-24\n**END**\n```",
+      "entries": [
+        {
+          "line": "one #a",
+          "details": [],
+          "tags": [
+            "a"
+          ],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "two +\"Anna Schmidt\"",
+          "details": [],
+          "tags": [],
+          "people": [
+            "\"Anna Schmidt\""
+          ],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "three #private",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [
+            "private"
+          ],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "four #every:weekdays",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": "weekdays"
+        },
+        {
+          "line": "five #inbox",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [
+            "review"
+          ],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "six #due:2026-12-24",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": "2026-12-24",
+          "every": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "name": "problem lines make no entry",
+      "paste": "TINKERBELL BATCH v1\n> orphan\nNote: these are rough\n- #rfi +Frank\n- real one #Work\nEND",
+      "entries": [
+        {
+          "line": "real one #Work",
+          "details": [],
+          "tags": [
+            "Work"
+          ],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        }
+      ],
+      "problems": [
+        "> orphan",
+        "Note: these are rough",
+        "- #rfi +Frank"
+      ]
+    },
+    {
+      "name": "no head line: the whole paste is read",
+      "paste": "Here are your tasks\n- a #x\n- b",
+      "entries": [
+        {
+          "line": "a #x",
+          "details": [],
+          "tags": [
+            "x"
+          ],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "b",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        }
+      ],
+      "problems": [
+        "Here are your tasks"
+      ]
+    },
+    {
+      "name": "same entry twice in one paste",
+      "paste": "TINKERBELL BATCH v1\n- Call  Frank\n- call frank\n- Call Frank\n  > with a detail\nEND",
+      "entries": [
+        {
+          "line": "Call  Frank",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "call frank",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "Call Frank",
+          "details": [
+            "with a detail"
+          ],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        }
+      ],
+      "problems": [],
+      "newEntries": 2
+    },
+    {
+      "name": "unreadable due and repeat words make a problem, readable ones stay",
+      "paste": "TINKERBELL BATCH v1\n- ok due #due:2026-12-01\n- bad due #due:soonish\n- ok repeat #every:weekdays\n- ok day repeat #every:Monday\n- bad repeat #every:fortnight\n- bad date #due:2026-02-30\nEND",
+      "entries": [
+        {
+          "line": "ok due #due:2026-12-01",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": "2026-12-01",
+          "every": null
+        },
+        {
+          "line": "ok repeat #every:weekdays",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": "weekdays"
+        },
+        {
+          "line": "ok day repeat #every:Monday",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": "Monday"
+        }
+      ],
+      "problems": [
+        "- bad due #due:soonish",
+        "- bad repeat #every:fortnight",
+        "- bad date #due:2026-02-30"
+      ]
+    }
+  ],
+  "chipCases": [
+    {
+      "name": "chips go on every entry, a typed tag counts once",
+      "today": "2026-11-27",
+      "chips": {
+        "tags": [
+          "Work"
+        ],
+        "persons": [
+          "Frank"
+        ],
+        "important": true,
+        "isPrivate": false,
+        "due": "mon"
+      },
+      "lines": [
+        "Call supplier",
+        "Draft #work +frank"
+      ],
+      "texts": [
+        "Call supplier #Work +Frank #important #due:2026-11-30",
+        "Draft #work +frank #important #due:2026-11-30"
+      ]
+    },
+    {
+      "name": "an entry's own due date wins over the chip",
+      "today": "2026-11-27",
+      "chips": {
+        "due": "tomorrow"
+      },
+      "lines": [
+        "Pay invoice #due:fri",
+        "Water plants"
+      ],
+      "texts": [
+        "Pay invoice #due:2026-12-04",
+        "Water plants #due:2026-11-28"
+      ]
+    },
+    {
+      "name": "no chips: the line stays as it is",
+      "today": "2026-11-27",
+      "chips": {},
+      "lines": [
+        "Plain line #x"
+      ],
+      "texts": [
+        "Plain line #x"
+      ]
+    }
+  ]
+}
