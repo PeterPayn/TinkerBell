@@ -5,9 +5,11 @@ import { ms } from "./motion";
  * sweep down the list jumps over rows and they never light up. This reads every pointer sample
  * (coalesced events too) and gives each row between two samples the `swept` class for one fade-in
  * time; the CSS treats `.swept` like `:hover`, so the skipped row lights up and trails off in the wave.
+ * A row the pointer just left gets the same hold, so its fade-in plays to the end before the slow fade-out starts.
  */
 export function hoverSweep(node: HTMLElement) {
   let lastY: number | null = null;
+  let current: Element | null = null;
   const timers = new Map<Element, ReturnType<typeof setTimeout>>();
 
   function mark(el: Element) {
@@ -36,6 +38,9 @@ export function hoverSweep(node: HTMLElement) {
 
   function move(e: PointerEvent) {
     if (e.pointerType !== "mouse") return;
+    const row = (e.target as Element | null)?.closest(".row") ?? null;
+    if (current && current !== row) mark(current);
+    current = row;
     const samples = e.getCoalescedEvents?.() ?? [];
     if (samples.length === 0) samples.push(e);
     for (const s of samples) {
@@ -45,7 +50,11 @@ export function hoverSweep(node: HTMLElement) {
     }
   }
 
-  const reset = () => (lastY = null);
+  const reset = () => {
+    if (current) mark(current);
+    current = null;
+    lastY = null;
+  };
 
   node.addEventListener("pointermove", move);
   node.addEventListener("pointerleave", reset);
