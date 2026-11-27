@@ -1,7 +1,7 @@
 // LLM batch reader and prompts (LB1). Run: node --test tools/batch.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBatch, batchPrompt, fixPrompt, batchKey, bareText, BATCH_HEAD } from "../phone/batch.js";
+import { parseBatch, batchPrompt, fixPrompt, batchKey, bareText, alignTags, tagKey, BATCH_HEAD } from "../phone/batch.js";
 
 test("a clean block: entries, details, words kept", () => {
   const r = parseBatch(`Sure! Here you go:\n\n${BATCH_HEAD}\n- Call supplier #proj1 +Frank #due:fri\n  > They promised Tuesday.\n  > Ask for tracking.\n- Draft RFI #rfi\nEND\nAnything else?`);
@@ -120,4 +120,36 @@ test("details become the line's description, a known key makes no line", () => {
   const { lines, skipped } = batchLines(items, {}, new Set([batchKey(items[1])]));
   assert.deepEqual(lines.map((l) => [l.text, l.description]), [["a", "x\ny"]]);
   assert.equal(skipped, 1);
+});
+
+test("tag spellings land on the tag that exists (LB4)", () => {
+  const names = ["RFI", "Project-X", "Spec Review"];
+  assert.equal(tagKey("project_x"), tagKey("PROJECT-X"));
+  assert.equal(alignTags("Draft #rfi #Rfi", names), "Draft #RFI #RFI");
+  assert.equal(alignTags("Plan #project_x #Project-X", names), "Plan #Project-X #Project-X");
+  // system words, #due:/#every: words and tags with spaces stay as typed
+  assert.equal(alignTags("a #Important #due:fri #every:weekly #specreview", names), "a #Important #due:fri #every:weekly #specreview");
+  assert.deepEqual(names, ["RFI", "Project-X", "Spec Review", "specreview"]);
+});
+
+test("a new tag typed two ways in one paste is one tag (LB4)", () => {
+  const names = [];
+  assert.equal(alignTags("one #Late-Parts", names), "one #Late-Parts");
+  assert.equal(alignTags("two #late_parts", names), "two #Late-Parts");
+});
+
+test("two existing tags that match the same word: the exact spelling wins, otherwise left as typed", () => {
+  assert.equal(alignTags("x #rfi", ["RFI", "rfi"]), "x #rfi");
+  assert.equal(alignTags("x #Rfi", ["RFI", "rfi"]), "x #Rfi");
+});
+
+test("Pocket lines take the existing tag spelling and the pasted names (LB4)", () => {
+  const items = [{ line: "a #rfi", details: [] }, { line: "b #Late-Parts", details: [] }, { line: "c #late_parts", details: [] }];
+  const r = batchLines(items, {}, new Set(), ["RFI"]);
+  assert.deepEqual(r.lines.map((l) => l.text), ["a #RFI", "b #Late-Parts", "c #Late-Parts"]);
+});
+
+test("curly quotes read as plain quotes: +\u201CAnna Schmidt\u201D is one person (LB4)", () => {
+  const r = parseBatch(`${BATCH_HEAD}\n- Call +\u201CAnna Schmidt\u201D\nEND`);
+  assert.equal(r.items[0].line, 'Call +"Anna Schmidt"');
 });

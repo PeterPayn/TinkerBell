@@ -28,7 +28,7 @@ const els = {
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
-  bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"),
+  bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
   stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
@@ -112,11 +112,13 @@ function load() {
       mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
       // LLM batch duplicate keys (key -> line id): a second paste of the same answer adds nothing. The newest 2000 are kept.
       batchKeys: Object.fromEntries(Object.entries(o?.batchKeys ?? {}).filter(([, id]) => typeof id === "string").slice(-2000)),
+      // The last few batches (newest last), for "Undo last batch" once the toast is gone: [{ at: epoch ms, ids: line ids }].
+      batchLog: (Array.isArray(o?.batchLog) ? o.batchLog : []).filter((b) => b && typeof b.at === "number" && Array.isArray(b.ids)).map((b) => ({ at: b.at, ids: b.ids.filter((id) => typeof id === "string") })).slice(-5),
       // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs). Two days are kept.
       briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {} };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {}, batchLog: [] };
   }
 }
 
@@ -2025,7 +2027,7 @@ function readBatch() {
   const text = els.bPaste.value;
   const parsed = readPaste(text, localToday()); // same reader as the PC, with the due and repeat words checked
   const known = new Set(Object.keys(state.batchKeys));
-  const made = batchLines(parsed.items, {}, known);
+  const made = batchLines(parsed.items, {}, known, poolOf("tags"));
   const problems = text.trim() ? parsed.problems : bKept;
   bRead = { items: parsed.items, problems, fresh: made.lines.length, seen: made.skipped };
   const bits = [];
@@ -2038,6 +2040,9 @@ function readBatch() {
   els.bInfo.textContent = bits.join(", ") + (bits.length > 1 || bRead.fresh ? "." : "");
   els.bAdd.disabled = bRead.fresh === 0;
   els.bAdd.textContent = bRead.fresh ? `Add ${plural(bRead.fresh, "entry", "entries")}` : "Add entries";
+  const last = lastBatch();
+  els.bUndo.hidden = !last;
+  if (last) els.bUndo.textContent = `Undo last batch (${last.ids.length}, ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})`;
   els.bProblemsBtn.hidden = bRead.problems.length === 0;
   if (!bRead.problems.length) els.bProblems.hidden = true;
   els.bProblemsList.replaceChildren(...bRead.problems.map((p) => {
@@ -2053,16 +2058,14 @@ function openBatch() {
   bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false;
   els.bPaste.value = "";
   els.bWish.value = "";
-  els.bProblems.hidden = true;
-  bKept = [];
-  bDone = "";
+  els.bProblems.hidden = true; // the failed lines (bKept) stay until the next paste or Clear list
   renderBatchChips();
   readBatch();
   els.batch.hidden = false;
 }
 async function addBatch() {
   const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday() };
-  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)));
+  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)), poolOf("tags"));
   if (!lines.length) { readBatch(); return; }
   if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;
   const now = Date.now();
@@ -2075,6 +2078,7 @@ async function addBatch() {
     state.batchKeys[l.key] = id;
   });
   if (filter.status === "done") filter.status = "open"; // the new lines have to be visible
+  state.batchLog = [...state.batchLog, { at: now, ids }].slice(-5);
   persist();
   render();
   // The screen stays: the lines that made no entry can still be shown and fixed (Copy fix prompt).
@@ -2091,15 +2095,34 @@ function undoBatch(ids) {
   state.lines = state.lines.filter((l) => !gone.has(l.id));
   for (const id of ids) delete state.notes["own:" + id];
   for (const [k, id] of Object.entries(state.batchKeys)) if (gone.has(id)) delete state.batchKeys[k];
+  state.batchLog = state.batchLog.map((b) => ({ at: b.at, ids: b.ids.filter((id) => !gone.has(id)) })).filter((b) => b.ids.length);
   persist();
   render();
   if (!els.batch.hidden) { bDone = ""; readBatch(); }
+}
+// The newest batch that still has lines here, or null: shown as "Undo last batch" on this screen.
+function lastBatch() {
+  const here = new Set(state.lines.map((l) => l.id));
+  for (let i = state.batchLog.length - 1; i >= 0; i--) {
+    const ids = state.batchLog[i].ids.filter((id) => here.has(id));
+    if (ids.length) return { at: state.batchLog[i].at, ids };
+  }
+  return null;
+}
+async function undoLastBatch() {
+  const last = lastBatch();
+  if (!last) return;
+  if (!(await ask(`Remove the ${plural(last.ids.length, "entry", "entries")} of the batch from ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}? Lines you already deleted stay as they are.`, "Remove"))) return;
+  undoBatch(last.ids);
+  toast(`Removed ${plural(last.ids.length, "entry", "entries")}.`);
 }
 els.stBatch.addEventListener("click", openBatch);
 els.bBack.addEventListener("click", () => { els.batch.hidden = true; });
 els.bCopy.addEventListener("click", () => copyText(batchPrompt(els.bWish.value), "Prompt copied. Give it to the LLM with your material."));
 els.bPaste.addEventListener("input", () => { bKept = []; bDone = ""; readBatch(); });
 els.bAdd.addEventListener("click", addBatch);
+els.bUndo.addEventListener("click", undoLastBatch);
+els.bClear.addEventListener("click", () => { bKept = []; bDone = ""; els.bProblems.hidden = true; readBatch(); });
 els.bProblemsBtn.addEventListener("click", () => { els.bProblems.hidden = !els.bProblems.hidden; });
 els.bFix.addEventListener("click", () => copyText(fixPrompt(bRead.problems), "Fix prompt copied. Give it to the LLM."));
 

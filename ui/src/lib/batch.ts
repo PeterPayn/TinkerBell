@@ -2,7 +2,7 @@
 // The text reader is shared with Pocket (phone/batch.js); each entry line is read like a Spark line.
 import { api, type BatchEntry } from "./api";
 import { readCaptureLine, resolveCaptureTokens, smartOf } from "./spark";
-import { parseBatch, batchKey, unreadable, type BatchItem, type BatchProblem } from "../../../phone/batch.js";
+import { parseBatch, batchKey, unreadable, alignTags, type BatchItem, type BatchProblem } from "../../../phone/batch.js";
 import { dayKey, fromInputDate } from "../../../phone/snooze.js";
 
 export type Chips = {
@@ -42,8 +42,11 @@ export async function readPaste(text: string): Promise<ReadPaste> {
 export async function createFromPaste(items: BatchItem[], chips: Chips) {
   const today = dayKey(await api.now());
   const entries: BatchEntry[] = [];
+  // Tags typed in the paste take the spelling of an existing tag (#RFI, #rfi, #project_x, #Project-X).
+  const tagNames = (await api.listTags()).map((t) => t.name);
   for (const item of items) {
-    const { text, names, plus, off } = readCaptureLine(item.line, chips.persons.map((p) => p.name));
+    const line = alignTags(item.line, tagNames);
+    const { text, names, plus, off } = readCaptureLine(line, chips.persons.map((p) => p.name));
     const r = await resolveCaptureTokens({
       names, plus, off, tagIds: chips.tagIds, persons: chips.persons,
       private: chips.private, inbox: chips.inbox, important: chips.important, due: chips.due || null,

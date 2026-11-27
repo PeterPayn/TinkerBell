@@ -254,7 +254,7 @@
       ],
       "texts": [
         "Call supplier #Work +Frank #important #due:2026-11-30",
-        "Draft #work +frank #important #due:2026-11-30"
+        "Draft #Work +frank #important #due:2026-11-30"
       ]
     },
     {

@@ -8,6 +8,7 @@ import type {
   BatchEntry,
   BatchOperation,
   BatchReport,
+  LastBatch,
   Brief,
   BriefAnswer,
   BriefWindow,
@@ -61,6 +62,7 @@ export type {
   PersonCount,
   BatchEntry,
   BatchReport,
+  LastBatch,
   PhoneLineImport,
   PileUp,
   Reason,
@@ -335,6 +337,7 @@ export const api = {
   importPhoneLine: (line: PhoneLineImport) => call<Entry>("import_phone_line", line),
   batchSeen: (keys: string[]) => call<string[]>("batch_seen", { keys }),
   createBatch: (entries: BatchEntry[], today: string) => call<BatchReport>("create_batch", { entries, today }),
+  lastBatch: () => call<LastBatch>("last_batch"),
   undoBatch: (ids: number[]) => call<number>("undo_batch", { ids }),
   /** Which of these phone line ids were imported before. */
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
