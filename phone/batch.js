@@ -150,31 +150,43 @@ export function batchLines(items, chips = {}, known = new Set(), tagNames = []) 
 
 const EVERY = /^(?:day|daily|weekdays|workdays|week|weekly|month|monthly|sun|sunday|mon|monday|tue|tuesday|wed|wednesday|thu|thursday|fri|friday|sat|saturday)$/;
 
-/** The problem text for a `#due:` or `#every:` word that cannot be read. One wording for PC and phone. */
-export const unreadable = (kind, name) => (kind === "due" ? `the due date "#${name}" is not understood` : `the repeat "#${name}" is not understood`);
+/** The note for an unreadable `#due:`/`#every:` word; `name` is the word without the "#" (due:eow). One wording for PC and phone. */
+export const unreadable = (name) => `not understood: #${name}`;
 
-/**
- * The first `#due:` or `#every:` word of an entry line that cannot be read, as a problem reason, or "".
- * The PC asks its core (`parse_due`, `Rule::parse`); this is the phone's mirror of the same grammar.
- */
-export function wordProblem(line, today) {
+/** The unreadable `#due:`/`#every:` words of an entry line, as names (due:eow). The PC asks its core; this mirrors the same grammar. */
+export function badWords(line, today) {
+  const bad = [];
   for (const m of String(line).matchAll(/(?<=^|\s)#([^\s#]+)/gu)) {
     const low = m[1].toLowerCase();
-    if (low.startsWith("due:") && !parseDue(low.slice(4), today)) return unreadable("due", m[1]);
-    if (low.startsWith("every:") && !EVERY.test(low.slice(6).trim())) return unreadable("every", m[1]);
+    if (low.startsWith("due:") && !parseDue(low.slice(4), today)) bad.push(m[1]);
+    else if (low.startsWith("every:") && !EVERY.test(low.slice(6).trim())) bad.push(m[1]);
   }
-  return "";
+  return bad;
 }
 
-/** `parseBatch` plus the word check: an entry with an unreadable `#due:`/`#every:` is a problem, not an entry. */
+/** The line without the given `#words` (names without the "#"). */
+export function withoutWords(line, names) {
+  const drop = new Set(names.map((n) => n.toLowerCase()));
+  return String(line)
+    .replace(/(?<=^|\s)#([^\s#]+)/gu, (all, w) => (drop.has(w.toLowerCase()) ? "\u0000" : all))
+    .replace(/\s*\u0000/gu, "")
+    .trim();
+}
+
+/**
+ * The one rule for an entry with unreadable `#due:`/`#every:` words (LB4b): the entry is made without them, and each
+ * word is a note in `problems` ("not understood: #due:eow"). Returns the entry to make.
+ */
+export function dropBadWords(item, names, problems) {
+  if (!names.length) return item;
+  for (const name of names) problems.push({ raw: `- ${item.line}`, reason: unreadable(name) });
+  return { ...item, line: withoutWords(item.line, names) };
+}
+
+/** `parseBatch` plus the word check: an entry with an unreadable `#due:`/`#every:` is made without that word. */
 export function readBatch(text, today) {
   const parsed = parseBatch(text);
-  const items = [];
   const problems = [...parsed.problems];
-  for (const item of parsed.items) {
-    const bad = wordProblem(item.line, today);
-    if (bad) problems.push({ raw: `- ${item.line}`, reason: bad });
-    else items.push(item);
-  }
+  const items = parsed.items.map((item) => dropBadWords(item, badWords(item.line, today), problems));
   return { found: parsed.found, items, problems };
 }

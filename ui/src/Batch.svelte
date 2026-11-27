@@ -208,7 +208,7 @@
 {#if showProblems}
   <Modal label="What did not work" cls="batch-problems" onclose={() => (showProblems = false)}>
     <header class="d-head"><span class="d-title">What did not work</span></header>
-    <p class="d-note">These lines made no entry. Copy the fix prompt into the LLM and paste its answer here again.</p>
+    <p class="d-note">Lines with a "not understood" word made their entry without it. Other lines made no entry. Copy the fix prompt into the LLM and paste its answer here again.</p>
     <ol class="batch-problem-list">
       {#each problems as p, i (i)}
         <li><code>{p.raw}</code><span>{p.reason}</span></li>
