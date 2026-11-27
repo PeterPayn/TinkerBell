@@ -1,5 +1,5 @@
 {
-  "_about": "Shared example pastes for the LLM batch (LB3). tools/batch.test.mjs reads each one with the PC word readers (ui/src/lib/tokens.ts, persons.ts) and with the phone ones (phone/compose.js, phone/batch.js); tools/phone/test.py pastes them into the Pocket batch screen. entries = what the reader must find, problems = raw lines that must make no entry, newEntries = lines a first paste adds (default: all entries, duplicates inside the paste make none). tags = plain # words, people = + words, system = #important, #private, #review words, due and every = the word after #due: and #every:.",
+  "_about": "Shared example pastes for the LLM batch (LB3). tools/batch.test.mjs reads each one with the PC word readers (ui/src/lib/tokens.ts, persons.ts) and with the phone ones (phone/compose.js, phone/batch.js); tools/phone/test.py pastes them into the Pocket batch screen. entries = what the reader must find, problems = raw lines that need a note in the failed-lines list (a line that is no entry, or an entry made without an unreadable #due:/#every: word), reasons = their notes, in the same order, newEntries = lines a first paste adds (default: all entries, duplicates inside the paste make none). tags = plain # words, people = + words, system = #important, #private, #review words, due and every = the word after #due: and #every:.",
   "cases": [
     {
       "name": "clean block with details",
@@ -195,8 +195,8 @@
       "newEntries": 2
     },
     {
-      "name": "unreadable due and repeat words make a problem, readable ones stay",
-      "paste": "TINKERBELL BATCH v1\n- ok due #due:2026-12-01\n- bad due #due:soonish\n- ok repeat #every:weekdays\n- ok day repeat #every:Monday\n- bad repeat #every:fortnight\n- bad date #due:2026-02-30\nEND",
+      "name": "unreadable due and repeat words are left out and noted, the entry stays",
+      "paste": "TINKERBELL BATCH v1\n- ok due #due:2026-12-01\n- bad due #due:soonish\n- ok repeat #every:weekdays\n- ok day repeat #every:Monday\n- bad repeat #every:fortnight\n- #due:2026-02-30 bad date\n- both bad #x #due:soonish #every:fortnight\n  > a detail stays\nEND",
       "entries": [
         {
           "line": "ok due #due:2026-12-01",
@@ -205,6 +205,15 @@
           "people": [],
           "system": [],
           "due": "2026-12-01",
+          "every": null
+        },
+        {
+          "line": "bad due",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
           "every": null
         },
         {
@@ -224,12 +233,52 @@
           "system": [],
           "due": null,
           "every": "Monday"
+        },
+        {
+          "line": "bad repeat",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "bad date",
+          "details": [],
+          "tags": [],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
+        },
+        {
+          "line": "both bad #x",
+          "details": [
+            "a detail stays"
+          ],
+          "tags": [
+            "x"
+          ],
+          "people": [],
+          "system": [],
+          "due": null,
+          "every": null
         }
       ],
       "problems": [
         "- bad due #due:soonish",
         "- bad repeat #every:fortnight",
-        "- bad date #due:2026-02-30"
+        "- #due:2026-02-30 bad date",
+        "- both bad #x #due:soonish #every:fortnight",
+        "- both bad #x #due:soonish #every:fortnight"
+      ],
+      "reasons": [
+        "not understood: #due:soonish",
+        "not understood: #every:fortnight",
+        "not understood: #due:2026-02-30",
+        "not understood: #due:soonish",
+        "not understood: #every:fortnight"
       ]
     }
   ],

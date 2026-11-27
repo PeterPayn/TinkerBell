@@ -943,6 +943,162 @@
           700
         ]
       ]
+    },
+    {
+      "name": "batch-dark",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "button.chip:has-text('LLM batch')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "type",
+          "textarea.batch-paste",
+          "TINKERBELL BATCH v1\n- Call supplier #due:eow +Frank\n  > They promised Tuesday.\n- Draft RFI #rfi\n- Weekly review #every:fortnight\nEND"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          ".batch-strip .tagchip >> nth=0"
+        ],
+        [
+          "click",
+          ".batch-strip .personchip >> nth=0"
+        ],
+        [
+          "click",
+          "button.chip:has-text('Important')"
+        ],
+        [
+          "click",
+          "button.chip:has-text('Tomorrow')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "shot"
+        ],
+        [
+          "click",
+          "text=Show what did not work"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
+    },
+    {
+      "name": "batch-light",
+      "path": "/main.html",
+      "steps": [
+        [
+          "wait",
+          500
+        ],
+        [
+          "click-if",
+          "text=Not today"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "text=Settings"
+        ],
+        [
+          "wait",
+          200
+        ],
+        [
+          "click",
+          "button.chip:has-text('Light')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "text=All open"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          "button.chip:has-text('LLM batch')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "type",
+          "textarea.batch-paste",
+          "TINKERBELL BATCH v1\n- Call supplier #due:eow +Frank\n  > They promised Tuesday.\n- Draft RFI #rfi\n- Weekly review #every:fortnight\nEND"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "click",
+          ".batch-strip .tagchip >> nth=0"
+        ],
+        [
+          "click",
+          ".batch-strip .personchip >> nth=0"
+        ],
+        [
+          "click",
+          "button.chip:has-text('Important')"
+        ],
+        [
+          "click",
+          "button.chip:has-text('Tomorrow')"
+        ],
+        [
+          "wait",
+          300
+        ],
+        [
+          "shot"
+        ],
+        [
+          "click",
+          "text=Show what did not work"
+        ],
+        [
+          "wait",
+          400
+        ]
+      ]
     }
   ]
 }
