@@ -1961,7 +1961,7 @@ try {
 // The reader and the prompts are phone/batch.js, shared with the PC. Nothing from the app goes into the prompt.
 // The chips are for this paste only. Lines are plain phone lines with fresh ids, so the QR sync treats them like typed
 // ones; the duplicate keys (state.batchKeys) never leave the phone.
-const bchips = { tags: [], persons: [], due: "", important: false, private: false, inbox: true };
+const bchips = { tags: [], persons: [], due: "", important: false, private: false };
 let bRead = { items: [], problems: [], fresh: 0, seen: 0 };
 
 async function copyText(text, done) {
@@ -1999,7 +1999,6 @@ function renderBatchChips() {
   grid(els.bPeople, "persons");
   const flag = (label, on, flip) => { const b = chip(label, { on, cls: "smart" }); b.addEventListener("click", () => { flip(); renderBatchChips(); }); return b; };
   els.bSmart.replaceChildren(
-    flag("Inbox", bchips.inbox, () => { bchips.inbox = !bchips.inbox; }),
     flag("★ Important", bchips.important, () => { bchips.important = !bchips.important; }),
     flag("Private", bchips.private, () => { bchips.private = !bchips.private; }),
   );
@@ -2051,7 +2050,7 @@ function readBatch() {
   }));
 }
 function openBatch() {
-  bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false; bchips.inbox = true;
+  bchips.tags = []; bchips.persons = []; bchips.due = ""; bchips.important = false; bchips.private = false;
   els.bPaste.value = "";
   els.bWish.value = "";
   els.bProblems.hidden = true;
@@ -2062,7 +2061,7 @@ function openBatch() {
   els.batch.hidden = false;
 }
 async function addBatch() {
-  const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, inbox: bchips.inbox, today: localToday() };
+  const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday() };
   const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)));
   if (!lines.length) { readBatch(); return; }
   if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;

@@ -121,8 +121,3 @@ test("details become the line's description, a known key makes no line", () => {
   assert.deepEqual(lines.map((l) => [l.text, l.description]), [["a", "x\ny"]]);
   assert.equal(skipped, 1);
 });
-
-test("Inbox chip: #inbox joins a line once, a typed one counts", () => {
-  const { lines } = batchLines([{ line: "a #review", details: [] }, { line: "b", details: [] }], { inbox: true });
-  assert.deepEqual(lines.map((l) => l.text), ["a #review", "b #inbox"]);
-});

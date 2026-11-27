@@ -135,3 +135,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with Gunther after two weeks".
 | 2026-11-25 | Title bar tab line: one element slides to the next tab and stretches on the way (leading edge fast, trailing edge slow); tab colours fade | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Marketing text output: default Signal/WhatsApp plain text; markdown, email or others only when asked; the pictures always go with the text | `docs/recipes/marketing.md` | Unconfirmed |
 | 2026-11-27 | Self-improving recipes: when a recipe did not run cleanly, ask him before changing it; update recipe and Verified line on his yes | CLAUDE.md (Recipes improve themselves) | Unconfirmed |
+| 2026-11-27 | Every phone line imported on the PC lands in the Inbox; the phone adds no Inbox word | phone.rs, architecture.md, requirements.md | Unconfirmed |
