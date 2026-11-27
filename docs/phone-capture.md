@@ -26,7 +26,7 @@ nothing extra installed on the laptop.
 1. Tag entries **ToPhone**. It is a normal tag, made at start, so it can be picked or typed (`#tophone` takes the stored casing).
 2. In TinkerBell: top row Phone, **Send to phone**. The view shows cycling QR codes. Sent: all tag and person names with colors (hidden ones and the tags ToPhone and FromPhone left out) and every open entry tagged ToPhone (text, due date).
 3. On the phone: **Get from PC**, point the camera at the codes. The lists replace the phone's tag and person lists; entries are added or updated by their laptop id.
-4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag comes off), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
+4. Click **Done**. TinkerBell asks whether the phone got the entries: **Yes, keep them here** (the ToPhone tag stays; the entries go out again with every Send to phone, and the phone refuses a copy that is not newer than its own), **Yes, delete them here** (soft delete, they are in Deleted) or **Not yet** (they stay tagged and go out again). Close and Esc skip the question.
 5. Phone: tag and person names are suggestions while typing `#` or `+` (tap one to insert it). The entries join the phone's one list (label **Laptop**); tap one to tick it off.
 6. Ticked laptop entries ride in the next **Send to PC** (rows `D<TAB>id`). The laptop marks them done and takes the tag off. Scanning twice does nothing, entries already closed or deleted are skipped.
 
