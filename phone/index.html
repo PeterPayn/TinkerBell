@@ -183,6 +183,8 @@
       <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from PC and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone.</p>
       <h3>Description</h3>
       <p>The description of a task is the same text as on the PC. It travels with Send to PC and Get from PC.</p>
+      <h3>Add many entries</h3>
+      <p>Settings, then Add many entries (LLM). Tap Copy prompt, give it to any LLM together with your material, and paste its answer into the box. The prompt holds only the format: no tags, people, entries or dates leave this app. Tags, people, Inbox, Private, Important and a due day apply to every entry; tags, people and due days in the answer come on top, and an entry's own due day wins. Tap Add and confirm the count. Undo takes the whole batch back. Pasting the same answer again adds nothing. Lines that made no entry stay behind a button, with a fix prompt to copy. The entries go to the PC with Send to PC like any other line.</p>
       <h3>Your data</h3>
       <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the PC.</p>
       <button id="help-close" type="button" class="wide secondary">Close</button>
@@ -246,9 +248,42 @@
           <option value="all">All</option>
         </select>
       </label>
+      <h3>Add many</h3>
+      <button id="st-batch" type="button" class="wide secondary">Add many entries (LLM)</button>
       <h3>Data</h3>
       <p id="st-dropped-info"></p>
       <button id="st-clear-dropped" type="button" class="wide secondary danger">Empty Deleted</button>
+    </div>
+  </div>
+
+  <div id="batch" class="overlay full" role="dialog" aria-modal="true" aria-label="Add many entries" hidden>
+    <div class="card page">
+      <div class="focus-top"><button id="b-back" type="button" class="secondary">&larr; Back</button></div>
+      <h2>Add many entries</h2>
+      <p class="muted">Many entries at once from any LLM. The prompt holds only the format, nothing from this app.</p>
+      <h3>1. Copy the prompt</h3>
+      <input id="b-wish" type="text" autocomplete="off" enterkeyhint="done" placeholder="What you want (optional)" aria-label="What you want">
+      <button id="b-copy" type="button" class="wide secondary">Copy prompt</button>
+      <h3>2. Paste the answer</h3>
+      <textarea id="b-paste" rows="6" spellcheck="false" placeholder="Paste the LLM answer here" aria-label="LLM answer"></textarea>
+      <p id="b-status" class="muted" role="status">Paste the whole answer. Text around the block is ignored.</p>
+      <button id="b-problems" type="button" class="wide secondary" hidden>Show what did not work</button>
+      <h3>3. Add to every entry</h3>
+      <div id="b-tags" class="bchips" aria-label="Tags"></div>
+      <div id="b-people" class="bchips" aria-label="People"></div>
+      <div id="b-smart" class="cgrid smart3"></div>
+      <div id="b-due" class="cgrid due"></div>
+      <button id="b-go" type="button" class="wide" disabled>Add entries</button>
+    </div>
+  </div>
+
+  <div id="b-bad" class="overlay full" role="dialog" aria-modal="true" aria-label="What did not work" hidden>
+    <div class="card page">
+      <div class="focus-top"><button id="b-bad-back" type="button" class="secondary">&larr; Back</button></div>
+      <h2>What did not work</h2>
+      <p class="muted">These lines made no entry. Copy the fix prompt, give it to the LLM and paste its new answer.</p>
+      <ol id="b-bad-list" class="badlist"></ol>
+      <button id="b-fix" type="button" class="wide secondary">Copy fix prompt</button>
     </div>
   </div>
 

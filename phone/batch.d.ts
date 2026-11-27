@@ -8,3 +8,7 @@ export function fixPrompt(problems: BatchProblem[]): string;
 export function bareText(line: string): string;
 export function batchKey(item: BatchItem): string;
 export function parseBatch(text: string): { found: boolean; items: BatchItem[]; problems: BatchProblem[] };
+export const unreadable: (kind: "due" | "every", name: string) => string;
+export function wordProblem(line: string, today: string): string;
+export function readBatch(text: string, today: string): { found: boolean; items: BatchItem[]; problems: BatchProblem[] };
+export function keyHash(key: string): string;

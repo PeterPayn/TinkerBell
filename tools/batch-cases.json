@@ -1,0 +1,109 @@
+[
+  {
+    "name": "clean block with chatter around it",
+    "text": "Sure! Here you go:\n\nTINKERBELL BATCH v1\n- Call supplier #proj1 +Frank #due:fri\n  > They promised Tuesday.\n  > Ask for tracking.\n- Draft RFI #rfi\nEND\nAnything else?",
+    "found": true,
+    "items": [
+      { "line": "Call supplier #proj1 +Frank #due:fri", "details": ["They promised Tuesday.", "Ask for tracking."] },
+      { "line": "Draft RFI #rfi", "details": [] }
+    ],
+    "problems": []
+  },
+  {
+    "name": "markdown leftovers: fence, bold head, other list marks, boxes",
+    "text": "```\n**TINKERBELL BATCH v1**\n* one\n• two\n1. three\n2) four\n- [ ] five\n- [x] six\n**END**\n```",
+    "found": true,
+    "items": [
+      { "line": "one", "details": [] }, { "line": "two", "details": [] }, { "line": "three", "details": [] },
+      { "line": "four", "details": [] }, { "line": "five", "details": [] }, { "line": "six", "details": [] }
+    ],
+    "problems": []
+  },
+  {
+    "name": "stray text, orphan detail and words-only line are problems",
+    "text": "TINKERBELL BATCH v1\n> orphan\nNote: these are rough\n- #rfi +Frank\n- real one\nEND",
+    "found": true,
+    "items": [{ "line": "real one", "details": [] }],
+    "problems": [
+      { "raw": "> orphan", "reason": "a detail line without an entry above it" },
+      { "raw": "Note: these are rough", "reason": "not an entry line (entries start with \"- \")" },
+      { "raw": "- #rfi +Frank", "reason": "the entry has no text, only tags or people" }
+    ]
+  },
+  {
+    "name": "no head line: the whole paste is read",
+    "text": "Here are your tasks\n- a\n- b",
+    "found": false,
+    "items": [{ "line": "a", "details": [] }, { "line": "b", "details": [] }],
+    "problems": [{ "raw": "Here are your tasks", "reason": "not an entry line (entries start with \"- \")" }]
+  },
+  {
+    "name": "a stray line ends the details of the entry above",
+    "text": "TINKERBELL BATCH v1\n- a\nstray\n> late\nEND",
+    "found": true,
+    "items": [{ "line": "a", "details": [] }],
+    "problems": [
+      { "raw": "stray", "reason": "not an entry line (entries start with \"- \")" },
+      { "raw": "> late", "reason": "a detail line without an entry above it" }
+    ]
+  },
+  {
+    "name": "unreadable due and repeat words make a problem, readable ones stay",
+    "text": "TINKERBELL BATCH v1\n- ok due #due:2026-12-01\n- bad due #due:soonish\n- ok repeat #every:weekdays\n- ok repeat day #every:Monday\n- bad repeat #every:fortnight\n- bad date #due:2026-02-30\nEND",
+    "found": true,
+    "items": [
+      { "line": "ok due #due:2026-12-01", "details": [] },
+      { "line": "ok repeat #every:weekdays", "details": [] },
+      { "line": "ok repeat day #every:Monday", "details": [] }
+    ],
+    "problems": [
+      { "raw": "- bad due #due:soonish", "reason": "the due date \"#due:soonish\" is not understood" },
+      { "raw": "- bad repeat #every:fortnight", "reason": "the repeat \"#every:fortnight\" is not understood" },
+      { "raw": "- bad date #due:2026-02-30", "reason": "the due date \"#due:2026-02-30\" is not understood" }
+    ]
+  },
+  {
+    "name": "due words: weekday, nextweek, span, case",
+    "text": "TINKERBELL BATCH v1\n- a #due:fri\n- b #DUE:NextWeek\n- c #due:3d\n- d #due:tomorrow\nEND",
+    "found": true,
+    "items": [
+      { "line": "a #due:fri", "details": [] }, { "line": "b #DUE:NextWeek", "details": [] },
+      { "line": "c #due:3d", "details": [] }, { "line": "d #due:tomorrow", "details": [] }
+    ],
+    "problems": []
+  },
+  {
+    "name": "two-word person, plus sign in text, hash inside a word",
+    "text": "TINKERBELL BATCH v1\n- Ask +\"Anna Schmidt\" about 5% more +5 C#\n- Issue #12 follow up\nEND",
+    "found": true,
+    "items": [
+      { "line": "Ask +\"Anna Schmidt\" about 5% more +5 C#", "details": [] },
+      { "line": "Issue #12 follow up", "details": [] }
+    ],
+    "problems": []
+  },
+  {
+    "name": "empty paste and head only",
+    "text": "TINKERBELL BATCH v1\nEND",
+    "found": true,
+    "items": [],
+    "problems": []
+  },
+  {
+    "name": "windows line ends and a leading BOM",
+    "text": "﻿TINKERBELL BATCH v1\r\n- one\r\n  > detail\r\n- two\r\nEND\r\n",
+    "found": true,
+    "items": [{ "line": "one", "details": ["detail"] }, { "line": "two", "details": [] }],
+    "problems": []
+  },
+  {
+    "name": "duplicate entries differ only by case and spacing",
+    "text": "TINKERBELL BATCH v1\n- Call  Frank\n  > X\n- call frank\n  > x\n- call frank\nEND",
+    "found": true,
+    "items": [
+      { "line": "Call  Frank", "details": ["X"] }, { "line": "call frank", "details": ["x"] }, { "line": "call frank", "details": [] }
+    ],
+    "problems": [],
+    "keys": 2
+  }
+]

@@ -52,3 +52,26 @@ test("prompts carry the format and no app data", () => {
   const f = fixPrompt([{ raw: "- #rfi", reason: "no text" }]);
   assert.ok(f.includes('1. "- #rfi": no text') && f.includes(BATCH_HEAD));
 });
+
+// The shared example pastes (LB3): the PC and the phone must read a paste the same way. The phone page runs the
+// same file in tools/phone/test.py. `today` is a Friday, so "fri" means the next one.
+import { readFileSync } from "node:fs";
+import { readBatch, keyHash, wordProblem } from "../phone/batch.js";
+const CASES = JSON.parse(readFileSync(new URL("./batch-cases.json", import.meta.url), "utf8"));
+const TODAY = "2026-11-27";
+for (const c of CASES) {
+  test(`shared case: ${c.name}`, () => {
+    const r = readBatch(c.text, TODAY);
+    assert.equal(r.found, c.found);
+    assert.deepEqual(r.items, c.items);
+    assert.deepEqual(r.problems, c.problems);
+    if (c.keys !== undefined) assert.equal(new Set(r.items.map((i) => keyHash(batchKey(i)))).size, c.keys);
+  });
+}
+
+test("key hash is stable and tells entries apart", () => {
+  assert.equal(keyHash("a"), keyHash("a"));
+  assert.notEqual(keyHash("a"), keyHash("b"));
+  assert.equal(wordProblem("x #due:mon", TODAY), "");
+  assert.equal(wordProblem("x #every:month", TODAY), "");
+});

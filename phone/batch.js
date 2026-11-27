@@ -3,6 +3,8 @@
 // The prompts carry no app data at all (no tags, people, entries or dates): nothing leaves the app.
 // Each entry line keeps its Spark words (#tag, +Name, #due:fri ...); the app reads them with its usual capture rules.
 
+import { parseDue } from "./compose.js";
+
 export const BATCH_HEAD = "TINKERBELL BATCH v1";
 
 const FORMAT = `${BATCH_HEAD}
@@ -100,4 +102,48 @@ export function parseBatch(text) {
     problems.push({ raw: raw.trim(), reason: 'not an entry line (entries start with "- ")' });
   }
   return { found: start >= 0, items, problems };
+}
+
+const EVERY = /^(?:day|daily|weekdays|workdays|week|weekly|month|monthly|sun|sunday|mon|monday|tue|tuesday|wed|wednesday|thu|thursday|fri|friday|sat|saturday)$/;
+
+/** The problem text for a `#due:` or `#every:` word that cannot be read. One wording for PC and phone. */
+export const unreadable = (kind, name) => (kind === "due" ? `the due date "#${name}" is not understood` : `the repeat "#${name}" is not understood`);
+
+/**
+ * The first `#due:` or `#every:` word of an entry line that cannot be read, as a problem reason, or "".
+ * The PC asks its core (`parse_due`, `Rule::parse`); this is the phone's mirror of the same grammar.
+ */
+export function wordProblem(line, today) {
+  for (const m of String(line).matchAll(/(?<=^|\s)#([^\s#]+)/gu)) {
+    const low = m[1].toLowerCase();
+    if (low.startsWith("due:") && !parseDue(low.slice(4), today)) return unreadable("due", m[1]);
+    if (low.startsWith("every:") && !EVERY.test(low.slice(6).trim())) return unreadable("every", m[1]);
+  }
+  return "";
+}
+
+/** `parseBatch` plus the word check: an entry with an unreadable `#due:`/`#every:` is a problem, not an entry. */
+export function readBatch(text, today) {
+  const parsed = parseBatch(text);
+  const items = [];
+  const problems = [...parsed.problems];
+  for (const item of parsed.items) {
+    const bad = wordProblem(item.line, today);
+    if (bad) problems.push({ raw: `- ${item.line}`, reason: bad });
+    else items.push(item);
+  }
+  return { found: parsed.found, items, problems };
+}
+
+/** A short stable id of a duplicate key, so the phone keeps keys without keeping the text. */
+export function keyHash(key) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const c of String(key)) {
+    const k = c.codePointAt(0);
+    a = Math.imul(a ^ k, 2654435761);
+    b = Math.imul(b ^ k, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }

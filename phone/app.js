@@ -5,6 +5,7 @@ import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, du
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
+import { batchPrompt, fixPrompt, readBatch, batchKey, keyHash } from "./batch.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -41,6 +42,7 @@ const els = {
 // notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>" (they stay on the phone);
 // a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
+const BATCH_KEYS_KEEP = 3000; // about a hundred big pastes; older keys are forgotten
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
@@ -106,11 +108,13 @@ function load() {
       // Tags and people kept on for new lines (also after a restart), and names made on the phone.
       compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
       mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
+      // LLM batch (LB3): short hashes of the entries already added by a paste, so the same answer adds nothing twice.
+      batchKeys: Array.isArray(o?.batchKeys) ? o.batchKeys.filter((k) => typeof k === "string").slice(-BATCH_KEYS_KEEP) : [],
       // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs). Two days are kept.
       briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] } };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: [] };
   }
 }
 
@@ -1921,6 +1925,170 @@ els.stClearDropped.addEventListener("click", async () => {
 });
 els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 
+// ---- add many entries from an LLM answer (LB3): Settings, then "Add many entries (LLM)"
+// Same flow as TinkerBell: copy the prompt (format only, nothing from this app), paste the answer, many lines at once.
+// The chips apply to every entry; tags, people and due days in the answer come on top, an entry's own #due: wins.
+const bels = {
+  screen: $("batch"), back: $("b-back"), wish: $("b-wish"), copy: $("b-copy"), paste: $("b-paste"), status: $("b-status"),
+  problems: $("b-problems"), tags: $("b-tags"), people: $("b-people"), smart: $("b-smart"), due: $("b-due"), go: $("b-go"),
+  bad: $("b-bad"), badBack: $("b-bad-back"), badList: $("b-bad-list"), fix: $("b-fix"),
+};
+const batch = { tags: [], persons: [], inbox: true, private: false, important: false, due: "", read: null, fresh: [], seen: 0, problems: [], result: "" };
+
+async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    toast("Could not copy. Allow clipboard access for this app.");
+  }
+}
+
+function batchChip(label, on, flip, opts = {}) {
+  const b = chip(label, { on, ...opts });
+  b.setAttribute("aria-pressed", String(on));
+  b.addEventListener("click", flip);
+  return b;
+}
+function renderBatchChips() {
+  for (const [kind, key, box] of [["tags", "tags", bels.tags], ["persons", "persons", bels.people]]) {
+    const pool = poolOf(kind);
+    const names = kind === "tags" ? [...pool].sort((a, b) => lc(a).localeCompare(lc(b))) : pool;
+    box.replaceChildren(...names.map((name) => batchChip(name, has(batch[key], name), () => {
+      const i = batch[key].findIndex((x) => lc(x) === lc(name));
+      if (i >= 0) batch[key].splice(i, 1);
+      else batch[key].push(name);
+      renderBatchChips();
+    }, { color: nameColor(markOf(kind), name) })));
+    if (!names.length) {
+      const none = document.createElement("span");
+      none.className = "muted";
+      none.textContent = kind === "tags" ? "No tags yet. Tags in the answer are made for you." : "No people yet. People in the answer are made for you.";
+      box.replaceChildren(none);
+    }
+  }
+  const flag = (label, k) => batchChip(label, batch[k], () => { batch[k] = !batch[k]; renderBatchChips(); }, { cls: "smart" });
+  bels.smart.replaceChildren(flag("Inbox", "inbox"), flag("Private", "private"), flag("★ Important", "important"));
+  const pick = (label, val) => batchChip(label, batch.due === val, () => { batch.due = batch.due === val ? "" : val; renderBatchChips(); }, { cls: "pick" });
+  const custom = /^\d{4}-/.test(batch.due);
+  const date = document.createElement("label");
+  date.className = "cchip pick" + (custom ? " on" : "");
+  const txt = document.createElement("span");
+  txt.textContent = custom ? shortDate(batch.due) : "Date";
+  const inp = document.createElement("input");
+  inp.type = "date";
+  inp.value = custom ? batch.due : "";
+  inp.setAttribute("aria-label", "Pick a due date");
+  inp.addEventListener("change", () => { batch.due = dueWord(inp.value); renderBatchChips(); });
+  date.append(txt, inp);
+  bels.due.replaceChildren(pick("Today", "today"), pick("Tomorrow", "tomorrow"), pick("Monday", "mon"), date);
+}
+
+// Read the paste: the entries not added before, the ones already there, and the lines that failed.
+function readBatchPaste() {
+  const text = bels.paste.value;
+  batch.result = "";
+  if (!text.trim()) {
+    Object.assign(batch, { read: null, fresh: [], seen: 0, problems: [] });
+  } else {
+    const r = readBatch(text, localToday());
+    const known = new Set(state.batchKeys);
+    const fresh = [];
+    const keys = new Set();
+    let seen = 0;
+    for (const item of r.items) {
+      const k = keyHash(batchKey(item));
+      if (known.has(k) || keys.has(k)) seen++;
+      else { keys.add(k); fresh.push({ item, k }); }
+    }
+    Object.assign(batch, { read: r, fresh, seen, problems: r.problems });
+  }
+  renderBatchStatus();
+}
+function renderBatchStatus() {
+  const r = batch.read;
+  const n = batch.problems.length;
+  bels.status.textContent = batch.result || (!r
+    ? "Paste the whole answer. Text around the block is ignored."
+    : `${plural(r.items.length, "entry", "entries")} found` + (batch.seen ? `, ${batch.seen} already there` : "") + (n ? `, ${n} not understood` : ""));
+  bels.problems.hidden = !n;
+  bels.go.disabled = !batch.fresh.length;
+  bels.go.textContent = batch.fresh.length ? `Add ${plural(batch.fresh.length, "entry", "entries")}` : "Add entries";
+}
+
+function openBatch() {
+  batch.tags = [];
+  batch.persons = [];
+  Object.assign(batch, { inbox: true, private: false, important: false, due: "" });
+  bels.wish.value = "";
+  bels.paste.value = "";
+  readBatchPaste();
+  renderBatchChips();
+  bels.screen.hidden = false;
+}
+async function addBatch() {
+  const fresh = batch.fresh;
+  if (!fresh.length) return;
+  const n = fresh.length;
+  if (!(await ask(`Add ${plural(n, "entry", "entries")} to this phone?${batch.problems.length ? `\n${batch.problems.length} not understood lines make no entry.` : ""}`, "Add"))) return;
+  const today = localToday();
+  const now = Date.now();
+  const ids = [];
+  fresh.forEach(({ item }, i) => {
+    const id = newId();
+    const text = withTokens(item.line, { tags: batch.tags, persons: batch.persons, due: batch.due, important: batch.important, isPrivate: batch.private, inbox: batch.inbox, today });
+    state.lines.push({ id, text, created: now - i, done: null }); // the first entry of the answer stays on top
+    const note = item.details.join("\n").trim();
+    if (note) state.notes["own:" + id] = note;
+    ids.push(id);
+  });
+  const hashes = fresh.map((f) => f.k);
+  state.batchKeys = [...state.batchKeys, ...hashes].slice(-BATCH_KEYS_KEEP);
+  if (filter.status === "done") filter.status = "open"; // the new lines have to be visible
+  persist();
+  render();
+  const left = batch.problems.length;
+  batch.result = `${plural(n, "entry", "entries")} added` + (batch.seen ? `, ${batch.seen} already there` : "") + (left ? `, ${left} not understood` : "") + ".";
+  bels.paste.value = "";
+  Object.assign(batch, { read: null, fresh: [], seen: 0 }); // the failed lines stay until the next paste
+  renderBatchStatus();
+  toast(`${plural(n, "entry", "entries")} added.`, { label: "Undo", run: () => undoBatch(ids, hashes) });
+}
+// Undo takes the whole batch back: its lines, their descriptions and their keys, so the same answer can be pasted again.
+function undoBatch(ids, hashes) {
+  const gone = new Set(ids);
+  state.lines = state.lines.filter((l) => !gone.has(l.id));
+  for (const id of ids) delete state.notes["own:" + id];
+  const keys = new Set(hashes);
+  state.batchKeys = state.batchKeys.filter((k) => !keys.has(k));
+  persist();
+  render();
+  if (!bels.screen.hidden) readBatchPaste();
+  toast(`${plural(ids.length, "entry", "entries")} taken back.`);
+}
+function openBatchProblems() {
+  bels.badList.replaceChildren(...batch.problems.map((p) => {
+    const li = document.createElement("li");
+    const code = document.createElement("code");
+    code.textContent = p.raw;
+    const why = document.createElement("span");
+    why.className = "muted";
+    why.textContent = p.reason;
+    li.append(code, why);
+    return li;
+  }));
+  bels.bad.hidden = false;
+}
+els.stBatch = $("st-batch");
+els.stBatch.addEventListener("click", openBatch);
+bels.back.addEventListener("click", () => { bels.screen.hidden = true; });
+bels.copy.addEventListener("click", () => copyText(batchPrompt(bels.wish.value), "Prompt copied. Paste it into the LLM, then your material after it."));
+bels.paste.addEventListener("input", readBatchPaste);
+bels.go.addEventListener("click", addBatch);
+bels.problems.addEventListener("click", openBatchProblems);
+bels.badBack.addEventListener("click", () => { bels.bad.hidden = true; });
+bels.fix.addEventListener("click", () => copyText(fixPrompt(batch.problems), "Fix prompt copied. Paste it into the LLM and use its new answer."));
+
 els.menuBtn.addEventListener("click", openDrawer);
 els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
 els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
@@ -1958,6 +2126,8 @@ const BACK_CLOSE = {
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
   filter: () => { els.fSheet.hidden = true; },
+  batchBad: () => { bels.bad.hidden = true; },
+  batch: () => { bels.screen.hidden = true; },
   settings: () => { els.settings.hidden = true; },
   about: () => { els.about.hidden = true; },
   help: () => { els.help.hidden = true; },
@@ -1975,6 +2145,7 @@ const BACK_CLOSE = {
 function openLayers() {
   return {
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
+    batchBad: !bels.bad.hidden, batch: !bels.screen.hidden,
     settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
     pop: cels.pop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
