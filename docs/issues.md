@@ -192,13 +192,13 @@ Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for
 
 - [x] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.svelte.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift. Both save paths use `readCaptureLine` and `resolveCaptureTokens` in `lib/spark.ts`.
 
-## LB LLM batch (LB1 to LB4 done)
+## LB LLM batch (LB1 to LB5 done)
 
 Plan and rules (owner, 2026-11-27): Copy prompt, paste the answer without reading, many entries at once. Not in Spark. Nothing from the app is ever copied out (no tags, people, entries, dates): "we defend against data leaks". Failed lines get a button and a Copy fix prompt. On the phone it stays hidden away: the main screen stays extremely clean.
 
 - [x] **LB3 Pocket** (implemented, awaiting review). Settings, then LLM batch: Copy prompt, paste, chips (tags, people, Private, Important, due; the PC puts every imported open phone line in its Inbox), one confirmation with the count, Undo for the batch, problems list with Copy fix prompt (stays after Add). Details become the line note. The phone reads a paste like the PC (bad `#due:`/`#every:` words are problems). The owner tests on the phone.
 - [x] **LB4 Review** (implemented, awaiting review). The owner's decisions (2026-11-27): last batch only for Undo, keep the failed lines, match tags loosely. Built: "Undo last batch" on both batch screens (time and count, asks first); failed lines kept after leaving the screen, with Clear list; `#word` tags take the spelling of an existing tag (case, spaces, dashes, underscores ignored; one spelling per paste); curly quotes read as plain quotes. Inbox on PC import checked: every open or waiting phone line, batch lines with a note included, lands in the Inbox (core test exists).
-- [ ] **LB4b Open question.** An entry whose only fault is an unreadable `#due:`/`#every:` word is dropped whole, text and tags included (found in the simulated test). Option: make the entry without that word and list the word as a note.
-- [ ] **LB5 Screenshots (only if the owner asks).** Batch screen and the problems dialog via `docs/recipes/run-and-screenshot.md`. Not run in LB2.
+- [x] **LB4b Unreadable due/repeat word** (implemented, awaiting review). The owner's decision (2026-11-27): the entry is made without the word, and the word is a note in the failed-lines list ("not understood: #due:eow"), one note per word. One shared rule (`dropBadWords` in `phone/batch.js`) for PC and Pocket; fixture `tools/batch-cases.json` has `reasons`.
+- [x] **LB5 Screenshots** (done 2026-11-27). PC Dark and Light and Pocket, with the failed-lines list open. Scenarios `batch-dark`, `batch-light` in `tools/shots/scenarios.json`.
 
 Done when: the same paste gives the same entries on PC and phone, `tools/js-test.sh` and `cargo test -p tinkerbell-core` pass, and Help, requirements §9 and architecture are current.

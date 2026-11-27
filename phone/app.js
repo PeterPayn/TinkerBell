@@ -2035,7 +2035,7 @@ function readBatch() {
   else {
     bits.push(plural(bRead.fresh, "new entry", "new entries"));
     if (bRead.seen) bits.push(`${bRead.seen} already here`);
-    if (bRead.problems.length) bits.push(plural(bRead.problems.length, "line") + " not read");
+    if (bRead.problems.length) bits.push(bRead.problems.length + " not understood");
   }
   els.bInfo.textContent = bits.join(", ") + (bits.length > 1 || bRead.fresh ? "." : "");
   els.bAdd.disabled = bRead.fresh === 0;
