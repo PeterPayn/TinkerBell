@@ -87,7 +87,7 @@ export function parseBatch(text) {
     const item = ITEM.exec(raw);
     if (item) {
       current = null;
-      const line = item[1].trim();
+      const line = item[1].trim().replace(/[“”„‟]/gu, '"'); // curly quotes from a chatbot: +"Two Words" still reads as one name
       if (!bareText(line)) problems.push({ raw: raw.trim(), reason: "the entry has no text, only tags or people" });
       else items.push((current = { line, details: [] }));
       continue;
@@ -104,21 +104,46 @@ export function parseBatch(text) {
   return { found: start >= 0, items, problems };
 }
 
+/** The same-tag test for a pasted #word (LB4): case, spaces, dashes and underscores do not count. */
+export const tagKey = (name) => String(name).toLowerCase().replace(/[\s_\-–—]+/gu, "");
+
+const SYSTEM_WORDS = new Set(["inbox", "private", "important", "review", "done"]);
+
+/**
+ * Writes the plain #words of an entry line in the spelling of the tag that exists already (LB4), so `#RFI`, `#Rfi`,
+ * `#project_x` and `#Project-X` land on one tag. The LLM never sees the person's tag names, so this is the only
+ * place where the match can happen. `names` lists the tags known so far; a word that matches none is added to it,
+ * so the next line of the same paste spells it the same way. A word that matches two tags, a tag with spaces, a
+ * system word and `#due:`/`#every:` words are left as typed.
+ */
+export function alignTags(line, names) {
+  return String(line).replace(/(?<=^|\s)#([^\s#:]+)(?=\s|$)/gu, (all, word) => {
+    const key = tagKey(word);
+    if (!key || SYSTEM_WORDS.has(key)) return all;
+    const hits = names.filter((n) => !/\s/u.test(n) && tagKey(n) === key);
+    if (!hits.length) { names.push(word); return all; }
+    const exact = hits.find((n) => n === word);
+    const one = exact ?? (hits.length === 1 ? hits[0] : null);
+    return one ? "#" + one : all;
+  });
+}
+
 /**
  * Pocket (LB3): the phone lines a paste makes. Each entry line keeps its own words and gets the batch chips on top
  * (`withTokens`: a tag or person in the line counts once, the line's own #due: wins over the chip's). The details
  * become the line's description, which syncs to the PC. `known` holds the duplicate keys already on the
  * phone; an entry whose key is known, or repeats inside the paste, makes no line.
  */
-export function batchLines(items, chips = {}, known = new Set()) {
+export function batchLines(items, chips = {}, known = new Set(), tagNames = []) {
   const seen = new Set(known);
+  const names = [...tagNames, ...(chips.tags ?? [])];
   const lines = [];
   let skipped = 0;
   for (const item of items) {
     const key = batchKey(item);
     if (seen.has(key)) { skipped++; continue; }
     seen.add(key);
-    lines.push({ key, text: withTokens(item.line, chips), description: item.details.join("\n").trim() });
+    lines.push({ key, text: withTokens(alignTags(item.line, names), chips), description: item.details.join("\n").trim() });
   }
   return { lines, skipped };
 }
