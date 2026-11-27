@@ -174,7 +174,7 @@
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
       <h3>Many lines at once (LLM batch)</h3>
-      <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back. Pasting the same answer again adds nothing. Lines that could not be read are listed under Show what did not work, with a Copy fix prompt for the LLM. The new lines sync to the PC like any phone line.</p>
+      <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back, and "Undo last batch" on the same screen does it later. Pasting the same answer again adds nothing. Lines that could not be read are listed under Show what did not work, with a Copy fix prompt for the LLM; the list stays when you leave the screen, until the next paste or Clear list. A tag in the answer takes the spelling of a tag you have (#rfi, #RFI, #project_x and #Project-X are one tag). The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
       <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
@@ -273,10 +273,12 @@
       <p class="muted">Tags, people and dates in the answer come on top. An entry's own due date wins. The PC puts every open line you send into its Inbox.</p>
       <p id="b-info" role="status"></p>
       <button id="b-add" type="button" class="wide" disabled>Add entries</button>
+      <button id="b-undo" type="button" class="wide secondary" hidden>Undo last batch</button>
       <button id="b-problems-btn" type="button" class="wide secondary" hidden>Show what did not work</button>
       <div id="b-problems" hidden>
         <ul id="b-problems-list"></ul>
         <button id="b-fix" type="button" class="wide secondary">Copy fix prompt</button>
+        <button id="b-clear" type="button" class="wide secondary">Clear list</button>
       </div>
     </div>
   </div>

@@ -46,6 +46,14 @@ pub struct BatchReport {
     pub skipped: u32,
 }
 
+/// The newest batch still on record (LB4): when it was made and its entries that are not deleted yet.
+/// All entries of one batch share one `imported_at`, so that is what ties them together.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, ts_rs::TS)]
+pub struct LastBatch {
+    pub at: i64,
+    pub ids: Vec<i64>,
+}
+
 impl Db {
     /// The keys of this list that a batch stored before.
     pub fn batch_seen(&self, keys: &[String]) -> Result<Vec<String>> {
@@ -59,6 +67,29 @@ impl Db {
             }
         }
         Ok(seen)
+    }
+
+    /// The newest batch with entries left, for "Undo last batch" after the toast is gone. After an undo (or when all
+    /// of a batch was deleted by hand) this is the batch before it; the screen shows its time and count and asks first.
+    pub fn last_batch(&self) -> Result<LastBatch> {
+        // The newest batch that still has an entry that is not deleted.
+        let at: Option<i64> = self.conn.query_row(
+            "SELECT MAX(i.imported_at) FROM import_item i JOIN entry e ON e.id = i.entry_id
+             WHERE i.source = ?1 AND e.deleted_at IS NULL",
+            params![SOURCE],
+            |r| r.get(0),
+        )?;
+        let Some(at) = at else {
+            return Ok(LastBatch::default());
+        };
+        let mut stmt = self.conn.prepare(
+            "SELECT i.entry_id FROM import_item i JOIN entry e ON e.id = i.entry_id
+             WHERE i.source = ?1 AND i.imported_at = ?2 AND e.deleted_at IS NULL ORDER BY i.entry_id",
+        )?;
+        let ids = stmt
+            .query_map(params![SOURCE, at], |r| r.get(0))?
+            .collect::<std::result::Result<Vec<i64>, _>>()?;
+        Ok(LastBatch { at, ids })
     }
 
     /// Stores a batch. `today` is the local day a repeat rule starts from.
@@ -79,6 +110,7 @@ impl Db {
                 return Err(DbError::BadSchedule);
             }
         }
+        let at = self.now();
         let mut report = BatchReport::default();
         let mut keys: Vec<&str> = Vec::new();
         for e in entries {
@@ -89,7 +121,7 @@ impl Db {
                 continue;
             }
             keys.push(&e.key);
-            match self.create_batch_entry(e, today) {
+            match self.create_batch_entry(e, today, at) {
                 Ok(id) => report.ids.push(id),
                 Err(err) => {
                     // All or nothing: take back what this batch made so far.
@@ -101,7 +133,7 @@ impl Db {
         Ok(report)
     }
 
-    fn create_batch_entry(&self, e: &BatchEntry, today: &str) -> Result<i64> {
+    fn create_batch_entry(&self, e: &BatchEntry, today: &str, at: i64) -> Result<i64> {
         let id = self.create_entry_tagged(
             &e.text,
             SOURCE,
@@ -131,7 +163,7 @@ impl Db {
             self.conn.execute(
                 "INSERT INTO import_item (source, source_key, raw, imported_at, entry_id)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![SOURCE, e.key, e.text, self.now(), id],
+                params![SOURCE, e.key, e.text, at, id],
             )?;
             Ok(())
         })();
@@ -269,5 +301,26 @@ mod tests {
         assert!(db.get_entry(r.ids[0]).unwrap().deleted_at.is_some());
         let again = db.create_batch(&[entry("a", "one")], "2026-11-27").unwrap();
         assert_eq!(again.ids.len(), 1);
+    }
+    #[test]
+    fn last_batch_is_the_newest_and_leaves_deleted_entries_out() {
+        let mut db = db();
+        db.set_clock(|| 1_000);
+        assert_eq!(db.last_batch().unwrap(), LastBatch::default());
+        let first = db.create_batch(&[entry("a", "one")], "2026-11-27").unwrap();
+        db.set_clock(|| 2_000);
+        let second = db
+            .create_batch(&[entry("b", "two"), entry("c", "three")], "2026-11-27")
+            .unwrap();
+        let last = db.last_batch().unwrap();
+        assert_eq!((last.at, last.ids.clone()), (2_000, second.ids.clone()));
+        db.delete_entry(second.ids[0]).unwrap();
+        assert_eq!(db.last_batch().unwrap().ids, vec![second.ids[1]]);
+        db.delete_entry(second.ids[1]).unwrap();
+        // Nothing left of the newest batch: the one before it is offered.
+        let back = db.last_batch().unwrap();
+        assert_eq!((back.at, back.ids.clone()), (1_000, first.ids.clone()));
+        assert_eq!(db.undo_batch(&back.ids).unwrap(), 1);
+        assert_eq!(db.last_batch().unwrap(), LastBatch::default());
     }
 }

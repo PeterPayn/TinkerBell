@@ -109,3 +109,5 @@ export type BatchEntry = { key: string, text: string, description: string, tag_i
 
 export type BatchReport = { ids: Array<number>, skipped: number, };
 
+export type LastBatch = { at: number, ids: Array<number>, };
+

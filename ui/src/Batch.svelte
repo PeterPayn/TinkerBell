@@ -5,7 +5,8 @@
   import { api } from "./lib/api";
   import { errorText } from "./lib/errors";
   import { readPaste, createFromPaste, type ReadPaste } from "./lib/batch";
-  import { batchPrompt, fixPrompt, type BatchProblem } from "../../phone/batch.js";
+  import { kept } from "./lib/batchKeep.svelte";
+  import { batchPrompt, fixPrompt } from "../../phone/batch.js";
   import { dayKey } from "../../phone/snooze.js";
 
   // LLM batch (LB2): Copy prompt -> any LLM -> paste the answer -> many entries at once.
@@ -29,8 +30,8 @@
   let due = $state("");
   let asking = $state(false);
   let busy = $state(false);
-  /** The failed lines of the latest paste: they stay after a batch is made, until the next paste. */
-  let problems = $state<BatchProblem[]>([]);
+  /** The failed lines of the latest paste: they stay after a batch is made and after leaving this screen, until the next paste or Clear. */
+  const problems = $derived(kept.problems);
   let showProblems = $state(false);
   let result = $state("");
   /** The chip pool is read once per key: a new key after a batch shows the tags and people it made. */
@@ -47,10 +48,32 @@
     readPaste(text).then((r) => {
       if (mine !== readSeq) return;
       read = r;
-      problems = r.problems;
+      kept.problems = r.problems;
       result = "";
     }).catch(() => {});
   });
+
+  /** The newest batch still on record: Undo after the toast is gone (LB4). */
+  let last = $state<{ at: number; ids: number[] } | null>(null);
+  let undoing = $state(false);
+  async function loadLast() {
+    try { last = await api.lastBatch(); } catch { last = null; }
+  }
+  $effect(() => { loadLast(); });
+  const lastWhen = $derived(last ? new Date(last.at * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+  async function undoLast() {
+    if (!last || busy) return;
+    undoing = false;
+    try {
+      const n = await api.undoBatch(last.ids);
+      say(`${n} batch ${n === 1 ? "entry" : "entries"} moved to Deleted.`);
+      onchange();
+    } catch (e) {
+      say(errorText(e));
+    }
+    await loadLast();
+    pool++;
+  }
 
   // Quick due dates, the same set as New entry.
   let dueChoices = $state<{ label: string; date: string }[]>([]);
@@ -74,7 +97,9 @@
   const fresh = $derived(read ? read.items.length - read.seen : 0);
   const status = $derived(
     result ||
-    (!read ? "Paste the whole answer. Text around the block is ignored." :
+    (!read ? (problems.length
+      ? `Paste the whole answer. ${problems.length} ${problems.length === 1 ? "line was" : "lines were"} not understood last time.`
+      : "Paste the whole answer. Text around the block is ignored.") :
      `${read.items.length} ${read.items.length === 1 ? "entry" : "entries"} found` +
      (read.seen ? `, ${read.seen} already there` : "") +
      (problems.length ? `, ${problems.length} not understood` : "")),
@@ -99,7 +124,9 @@
       if (ids.length) onundo(`${ids.length} batch ${ids.length === 1 ? "entry" : "entries"} created.`, async () => {
         await api.undoBatch(ids);
         onchange();
+        loadLast();
       });
+      loadLast();
     } catch (e) {
       say(errorText(e));
     } finally {
@@ -158,6 +185,11 @@
     <button type="button" class="chip accent" disabled={!read || fresh <= 0 || busy} onclick={() => (asking = true)}>
       Create {fresh > 0 ? fresh : ""} {fresh === 1 ? "entry" : "entries"}
     </button>
+    {#if last && last.ids.length}
+      <button type="button" class="chip" disabled={busy} onclick={() => (undoing = true)}>
+        Undo last batch ({last.ids.length}, {lastWhen})
+      </button>
+    {/if}
   </div>
 </section>
 
@@ -165,6 +197,12 @@
   <Confirm title="Create entries" action="Create"
     text={`Create ${fresh} ${fresh === 1 ? "entry" : "entries"}?` + (read.seen ? ` ${read.seen} already there are skipped.` : "") + (problems.length ? ` ${problems.length} ${problems.length === 1 ? "line was" : "lines were"} not understood.` : "")}
     onconfirm={create} oncancel={() => (asking = false)} />
+{/if}
+
+{#if undoing && last}
+  <Confirm title="Undo last batch" action="Undo"
+    text={`Move the ${last.ids.length} ${last.ids.length === 1 ? "entry" : "entries"} of the batch from ${lastWhen} to Deleted? Entries you already deleted stay as they are.`}
+    onconfirm={undoLast} oncancel={() => (undoing = false)} />
 {/if}
 
 {#if showProblems}
@@ -178,6 +216,7 @@
     </ol>
     <div class="confirm-btns">
       <button type="button" class="chip cancel" onclick={() => (showProblems = false)}>Close</button>
+      <button type="button" class="chip" onclick={() => { kept.problems = []; showProblems = false; }}>Clear list</button>
       <button type="button" class="chip accent" onclick={() => copy(fixPrompt(problems), "Fix prompt copied.")}>Copy fix prompt</button>
     </div>
   </Modal>
