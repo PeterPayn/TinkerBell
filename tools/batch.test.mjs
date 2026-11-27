@@ -58,7 +58,7 @@ import { readFileSync } from "node:fs";
 import { tokenNames } from "../ui/src/lib/tokens.ts";
 import { plusNames } from "../ui/src/lib/persons.ts";
 import { systemWord, namesIn, withTokens } from "../phone/compose.js";
-import { batchLines } from "../phone/batch.js";
+import { batchLines, readBatch } from "../phone/batch.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./batch-cases.json", import.meta.url), "utf8"));
 const dueWordOf = (names, kind) => names.find((n) => n.toLowerCase().startsWith(kind + ":"))?.slice(kind.length + 1) ?? null;
@@ -89,7 +89,7 @@ function phoneWords(line) {
 
 for (const c of fixture.cases) {
   test(`fixture: ${c.name}`, () => {
-    const r = parseBatch(c.paste);
+    const r = readBatch(c.paste, "2026-11-27"); // the reader both apps use: unreadable #due:/#every: words are problems
     assert.deepEqual(r.items.map((i) => ({ line: i.line, details: i.details })), c.entries.map((e) => ({ line: e.line, details: e.details })));
     assert.deepEqual(r.problems.map((p) => p.raw), c.problems);
     for (const [i, e] of c.entries.entries()) {
@@ -120,4 +120,9 @@ test("details become the line's note, a known key makes no line", () => {
   const { lines, skipped } = batchLines(items, {}, new Set([batchKey(items[1])]));
   assert.deepEqual(lines.map((l) => [l.text, l.note]), [["a", "x\ny"]]);
   assert.equal(skipped, 1);
+});
+
+test("Inbox chip: #inbox joins a line once, a typed one counts", () => {
+  const { lines } = batchLines([{ line: "a #review", details: [] }, { line: "b", details: [] }], { inbox: true });
+  assert.deepEqual(lines.map((l) => l.text), ["a #review", "b #inbox"]);
 });

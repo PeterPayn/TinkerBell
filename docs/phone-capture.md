@@ -139,6 +139,10 @@ So the phone keeps them until the user confirms. Thanks to the duplicate check, 
 - The word and icon behind a swiped row show from 12 px of movement (green check right, orange delete left).
 - One **peek** after install: the first open row slides 64 px right, then left, then back. It runs once (`settings.hinted`); **Help, Show the swipe hint** replays it. Reduced motion skips it.
 
+## LLM batch on the phone (LB3)
+
+Settings, then **LLM batch** (never on the list screen). Copy prompt, paste the LLM answer, chips for every entry (tags, people, Inbox on by default, Private, Important, due), one confirmation with the count, Undo for the whole batch, a second paste of the same answer adds nothing, failed lines behind **Show what did not work** with Copy fix prompt. The prompt holds no app data. Entries are normal phone lines (the detail lines are the note) and travel with Send to PC. Reader and prompts: `phone/batch.js`, shared with the PC; shared example pastes: `tools/batch-cases.json`. Details: architecture, LLM batch.
+
 ## Chunks
 
 P1–P16, P23 and P24 in `tracker.md`. P10, P21 and P22 (laptop to phone) need the Android app on a phone (debug APK from `android-app`). P1+P2 can be tested alone (any QR scanner app reads the codes). P3+P4 need the app.
