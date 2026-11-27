@@ -318,6 +318,22 @@ struct PhoneApply {
 }
 
 #[derive(Deserialize)]
+struct CreateBatch {
+    entries: Vec<crate::llm_batch::BatchEntry>,
+    today: String,
+}
+
+#[derive(Deserialize)]
+struct BatchKeys {
+    keys: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct BatchIds {
+    ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
 struct PhoneConfirm {
     items: Vec<ConfirmItem>,
     delete: bool,
@@ -539,6 +555,12 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let id = db.import_phone_line(&a)?;
             out(db.get_entry(id)?)
         }
+        "batch_seen" => out(db.batch_seen(&args::<BatchKeys>(name, value)?.keys)?),
+        "create_batch" => {
+            let a: CreateBatch = args(name, value)?;
+            out(db.create_batch(&a.entries, &a.today)?)
+        }
+        "undo_batch" => out(db.undo_batch(&args::<BatchIds>(name, value)?.ids)?),
         "database_id" => out(db.database_id()?),
         "phone_outbox" => {
             // The PC version rides along, so the phone can compare it with the one its build knows.

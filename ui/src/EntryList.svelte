@@ -50,6 +50,7 @@
     <header class="tools" data-help="sort">
       <input bind:this={vm.search} bind:value={vm.query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
+      <button type="button" class="chip" data-help="batch" title="Many entries at once from an LLM answer" onclick={() => vm.view("batch")}>LLM batch</button>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="sort-menu" class:open={sortOpen} class:picked={sortPicked} data-help="sort"
         onmouseleave={() => { vm.sortOpen = false; vm.sortPicked = false; }}
