@@ -33,6 +33,8 @@
   let problems = $state<BatchProblem[]>([]);
   let showProblems = $state(false);
   let result = $state("");
+  /** The chip pool is read once per key: a new key after a batch shows the tags and people it made. */
+  let pool = $state(0);
 
   let readSeq = 0;
   $effect(() => {
@@ -92,6 +94,7 @@
       paste = "";
       read = null;
       readSeq++;
+      pool++;
       onchange();
       if (ids.length) onundo(`${ids.length} batch ${ids.length === 1 ? "entry" : "entries"} created.`, async () => {
         await api.undoBatch(ids);
@@ -127,12 +130,12 @@
   <h2 class="brief-h">3. Add to every entry</h2>
   <div class="newstrip batch-strip">
     <div class="ns-line">
-      <ChipPick kind="tag" poolKey="batch" attached={tags} slots={6}
+      <ChipPick kind="tag" poolKey={`batch${pool}`} attached={tags} slots={6}
         onattach={(_, it) => { tags = [...tags.filter((t) => t.id !== it.id), it]; }}
         ondetach={(_, it) => { tags = tags.filter((t) => t.id !== it.id); }} />
     </div>
     <div class="ns-line">
-      <ChipPick kind="person" poolKey="batch" attached={persons} slots={3}
+      <ChipPick kind="person" poolKey={`batch${pool}`} attached={persons} slots={3}
         onattach={(_, it) => { persons = [...persons.filter((p) => p.id !== it.id), it]; }}
         ondetach={(_, it) => { persons = persons.filter((p) => p.id !== it.id); }} />
       <span class="ns-sep" aria-hidden="true"></span>
