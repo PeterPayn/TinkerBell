@@ -115,10 +115,10 @@ for (const c of fixture.chipCases) {
   });
 }
 
-test("details become the line's note, a known key makes no line", () => {
+test("details become the line's description, a known key makes no line", () => {
   const items = [{ line: "a", details: ["x", "y"] }, { line: "b", details: [] }];
   const { lines, skipped } = batchLines(items, {}, new Set([batchKey(items[1])]));
-  assert.deepEqual(lines.map((l) => [l.text, l.note]), [["a", "x\ny"]]);
+  assert.deepEqual(lines.map((l) => [l.text, l.description]), [["a", "x\ny"]]);
   assert.equal(skipped, 1);
 });
 

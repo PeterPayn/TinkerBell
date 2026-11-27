@@ -42,7 +42,7 @@ const els = {
 // line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
 // entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
 // sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
-// notes = text written in the focus view, keyed "own:<id>" or "laptop:<id>"; they sync both ways (the PC description, payload v6 `note`);
+// notes = the task descriptions written in the focus view (the stored name is old), keyed "own:<id>" or "laptop:<id>"; a description syncs both ways (payload field `note`);
 // a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
 // settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
 const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -2072,7 +2072,7 @@ async function addBatch() {
     const id = newId();
     ids.push(id);
     state.lines.push({ id, text: l.text, created: now - i, done: null }); // the first entry of the paste is on top
-    if (l.note) state.notes["own:" + id] = l.note;
+    if (l.description) state.notes["own:" + id] = l.description; // the stored name for descriptions is "notes"
     state.batchKeys[l.key] = id;
   });
   if (filter.status === "done") filter.status = "open"; // the new lines have to be visible
@@ -2086,7 +2086,7 @@ async function addBatch() {
   readBatch();
   toast(`Added ${plural(lines.length, "entry", "entries")}${skipped ? `, ${skipped} already here` : ""}.`, { label: "Undo", run: () => undoBatch(ids) });
 }
-// Undo takes the whole batch back: the lines (never sent yet), their notes and their duplicate keys.
+// Undo takes the whole batch back: the lines (never sent yet), their descriptions and their duplicate keys.
 function undoBatch(ids) {
   const gone = new Set(ids);
   state.lines = state.lines.filter((l) => !gone.has(l.id));
