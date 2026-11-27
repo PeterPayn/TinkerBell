@@ -3,6 +3,7 @@
   import { ms, rowOut, glide } from "./lib/motion";
   import { fitChips } from "./lib/fitchips";
   import { rowLayout } from "./lib/rowlayout";
+  import { hoverSweep } from "./lib/hoversweep";
   import { reveals } from "./lib/reveal.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import NewEntry from "./NewEntry.svelte";
@@ -143,7 +144,7 @@
         <span class="empty-line">{emptyLine()}</span>
       </p>
     {:else}
-      <div class="rows" class:any-ticked={checked.size > 0} data-help="move" use:rowLayout out:rowOut={{ duration: fadeMs() }}>
+      <div class="rows" class:any-ticked={checked.size > 0} data-help="move" use:rowLayout use:hoverSweep out:rowOut={{ duration: fadeMs() }}>
         {#each rowGroups as g (g.key)}
         <div class="list-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
         {#if g.title}<h3 class="brief-h">{g.title}</h3>{/if}
