@@ -177,4 +177,3 @@ Goal: an agent can run the app, test it and screenshot it without the owner. Ste
 Built chunks and their goals are in the Note column of `docs/tracker.md`. Still open:
 
 - **Skins pass**: Dark, Light and System are available; future skins keep styling in CSS theme files.
-- **More import sources** (v2).
