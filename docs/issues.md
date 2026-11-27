@@ -192,11 +192,11 @@ Test: `cargo test -p tinkerbell-core`, `tools/js-test.sh`, `make phone-test` for
 
 - [x] **#40 (Spark)** `Bar.svelte` (986 lines) into: `lib/sparkDraft.svelte.ts` (sticky tags, people, flags, typed tokens), `lib/sparkSize.svelte.ts` (fit, fold, user size), `SparkChips.svelte`, `SparkLine.svelte` (input, mirror, ghost, hint). No behaviour change. Test as RF1. Done when: Bar.svelte under 300 lines. Watch: `NewEntry.svelte` `save()` (RV3) reads the line the same way as Bar's `save()`; move the shared part into one helper so they cannot drift. Both save paths use `readCaptureLine` and `resolveCaptureTokens` in `lib/spark.ts`.
 
-## LB LLM batch (LB1 and LB2 done on branch `claude/lb-llm-batch`; open items for the next session)
+## LB LLM batch (LB1 to LB3 done; open items for the next session)
 
 Plan and rules (owner, 2026-11-27): Copy prompt, paste the answer without reading, many entries at once. Not in Spark. Nothing from the app is ever copied out (no tags, people, entries, dates): "we defend against data leaks". Failed lines get a button and a Copy fix prompt. On the phone it stays hidden away: the main screen stays extremely clean.
 
-- [ ] **LB3 Pocket.** Same flow in `phone/app.js`, using `phone/batch.js` (same reader, same prompts). Entry point hidden: the input sheet's menu or Settings, never on the list screen. Chips like the Pocket entry sheet (tags, people, Inbox, Private, Important, due). Paste box, count line, confirm, Undo, Show what did not work + Copy fix prompt. Entries sync to the PC as usual. Keys for the duplicate guard live on the phone. Add a shared fixture of example pastes (`tools/batch-cases.json`) and run it from `tools/batch.test.mjs` and the phone test so PC and phone read a paste the same way. Needs Gunther's OK on the plan first (workflow step 2).
+- [x] **LB3 Pocket** (implemented, awaiting review). Settings, then LLM batch: Copy prompt, paste, chips (tags, people, Important, Private, due; no Inbox chip, every phone line lands in the PC Inbox), one message with the count and Undo, problems list with Copy fix prompt. Details become the line note. Open: `make phone-test` not run yet; Gunther tests on the phone.
 - [ ] **LB4 Review after Gunther's test.** His answers on the PC screen decide: a batch history or a "last batch" Undo after the toast is gone; whether the failed-lines list should survive leaving the screen; whether `#word` tags should match existing tags more loosely (the LLM never sees his tag names, so `#RFI` vs `#rfi` is matched by case only).
 - [ ] **LB5 Screenshots (only if Gunther asks).** Batch screen and the problems dialog via `docs/recipes/run-and-screenshot.md`. Not run in LB2.
 
