@@ -239,6 +239,7 @@
         "Pick chips that go on every entry: tags, people, Inbox, Private, Important, a due date. Tags, people and dates written in the answer come on top; an entry's own due date wins.",
         "Click Create and confirm. Undo takes the whole batch back for 8 seconds (or Ctrl+Z). Pasting the same answer again skips what is already there.",
         "Lines that made no entry show as not understood. Click Show what did not work, then Copy fix prompt, give it to the LLM and paste its answer here again.",
+        "On TinkerBell Pocket the same flow is under Settings, then LLM batch. Its entries reach the PC with the usual Send to PC.",
       ],
     },
     {
