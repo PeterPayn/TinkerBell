@@ -28,12 +28,12 @@
     </div>
   </header>
 
-  <nav id="filters" aria-label="Filter">
-    <button id="f-open" type="button" class="tab on">Open</button>
-    <button id="f-waiting" type="button" class="tab">Waiting</button>
-    <button id="f-done" type="button" class="tab">Done</button>
-    <button id="f-all" type="button" class="tab">All</button>
-    <button id="f-more" type="button" class="tab">Filter</button>
+  <nav id="filters" aria-label="Show tasks of a tag or person">
+    <div class="srow" id="scope-wrap">
+      <div id="scope" class="crow scroll" role="group" aria-label="Tags and people"></div>
+      <span class="sind l" aria-hidden="true">‹</span><span class="sind r" aria-hidden="true">›</span>
+    </div>
+    <button id="f-more" type="button" class="fbtn" aria-label="Filter"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="currentColor"/></svg></button>
   </nav>
   <div id="searchbar">
     <input id="search" type="search" placeholder="Search" aria-label="Search" autocomplete="off" enterkeyhint="search">
@@ -178,7 +178,7 @@
       <h3>Many lines at once (LLM batch)</h3>
       <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back, and "Undo last batch" on the same screen does it later. Pasting the same answer again adds nothing. A due or repeat word that is not understood is left out and the entry is still made. Lines that could not be read, and those left-out words, are listed under Show what did not work, with a Copy fix prompt for the LLM; the list stays when you leave the screen, until the next paste or Clear list. A tag in the answer takes the spelling of a tag you have (#rfi, #RFI, #project_x and #Project-X are one tag). The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
-      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
+      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
       <p>The phone's Back button or gesture closes what is open on top: a menu, a sheet, a task, Settings or Help. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing.</p>
       <h3>Send to PC</h3>

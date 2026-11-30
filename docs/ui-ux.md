@@ -219,6 +219,14 @@ Binding for every agent and every UI change, current and future. All are the own
 - A new entry's tags pop once, so a wrong tag is easy to see.
 - A keystroke never touches the sheet. It changes only when a chip is switched on or off. Chips keep their size; they move between the rows with smooth position animations.
 
+## TinkerBell Pocket scope row (owner rule, 2026-11-30)
+
+- The row under the title replaces the Open, Waiting, Done and All tabs: one slim line of the tags and people that have open tasks, each with its open count, most open first. First chip: All. Scroll arrows at its ends; the Filter button (funnel) sits at its right end.
+- One tap on a tag or person shows only its open tasks; a second tap on it shows all. One view at a time. The tag or person in view is not repeated on every row.
+- A line added in a tag or person view carries that tag or person.
+- Waiting, Done, Deleted and Brief are in the menu. While one of them is on, a chip with its name leads back to the open tasks.
+- The row never changes size; chips glide into new places.
+
 ## TinkerBell Pocket Back and footer
 
 - Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit (a changed one keeps its edit open and says "Tap Cancel"). On the plain list Back minimizes the app. Escape does the same in a browser.
