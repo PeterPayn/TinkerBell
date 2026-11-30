@@ -3,6 +3,11 @@ name: windows-build
 # Manual only: Actions minutes and artifact storage are metered.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional: use this version (x.y.z) instead of the next one, for example to match the Android build"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -28,8 +33,16 @@ jobs:
           "OPENSSL_SRC_PERL=$perl" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Next version (highest of desktop and android, plus one); committed only after the build works
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          v=$(tools/next-version.sh desktop)
+          if [ -n "$INPUT_VERSION" ]; then
+            [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 0.3.9"; exit 1; }
+            v="$INPUT_VERSION"
+            echo "$v" > VERSION-DESKTOP
+          else
+            v=$(tools/next-version.sh desktop)
+          fi
           echo "NEW_VERSION=$v" >> "$GITHUB_ENV"
           sed -i "s/^version = \".*\"/version = \"$v\"/" Cargo.toml
           (cd ui && npm version "$v" --no-git-tag-version)

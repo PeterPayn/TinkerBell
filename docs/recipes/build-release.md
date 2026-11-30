@@ -56,7 +56,7 @@ gh run watch WINDOWS_RUN_ID --repo PeterPayn/TinkerBell --exit-status
 Replace the run IDs with the newly created runs; do not silently use old artifacts.
 If the connector cannot dispatch workflows, use the signed-in GitHub Actions page or authenticated CLI. A rerun may be used only if its workflow definition matches the intended version: reruns reuse the original workflow definition, even though checkout explicitly fetches current `main`. After fixing the YAML, start a fresh run.
 
-Each workflow takes the higher of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds one to the patch number, and commits its own version files only after its tests and build succeed. On failure, inspect the failed job logs; do not report an EXE or APK as built merely because an older artifact exists.
+Each workflow takes the higher of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds one to the patch number, and commits its own version files only after its tests and build succeed. The Windows workflow also takes an optional `version` input (`gh workflow run windows-build.yml -f version=0.3.9`) to match an Android build instead of bumping again. On failure, inspect the failed job logs; do not report an EXE or APK as built merely because an older artifact exists.
 
 ## Android outputs
 

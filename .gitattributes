@@ -1,3 +1,7 @@
 # phone/jsqr.js is compared byte for byte with npm jsqr (tools/sync-jsqr.mjs --check).
 # Keep LF on Windows runners, or the check fails after the CRLF conversion.
 phone/jsqr.js -text
+
+# The bindings test compares ui/src/lib/api.gen.ts byte for byte with the generated file.
+# Keep LF on Windows runners, or the test fails after the CRLF conversion.
+ui/src/lib/api.gen.ts text eol=lf
