@@ -104,5 +104,6 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - Never write user data outside the exe's folder.
 - UI, window and hotkey behaviour: `docs/ui-ux.md` is binding for every UI change (owner rule, 2026-11-19).
 - One panel, one row height and layout: every row of a list panel (middle list, Today) has the same height and layout, and a row without tags keeps its title on the lower line in two-row mode (owner rule, 2026-11-25; `docs/ui-ux.md`). Nothing in a list changes size by animation; use `glide`, never `flip`.
+- Layout stability is scoped (owner rule, 2026-11-30): list rows and the phone entry sheet keep a fixed size whatever is in them. Dungeon Draft's rule "a row's size never depends on what is in it" is for its tightly scripted UI and is not copied here; TinkerBell and Vor-Freude stay adaptive. Revisit if something visibly jumps.
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
 - Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with the owner (owner rule, 2026-11-23).
