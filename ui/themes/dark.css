@@ -221,7 +221,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .detail { flex: none; width: var(--detail-w, 380px); display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
 .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.today-apply { display: inline-flex; align-items: center; gap: 6px; }
+/* Icon only; after a short wait on hover or focus it opens to the left and names itself (like the ✕ in New entry). */
+.today-apply { display: inline-flex; align-items: center; }
+.ta-label { max-width: 0; margin-left: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width var(--motion-glide-out) ease var(--motion-lag), margin-left var(--motion-glide-out) ease var(--motion-lag), opacity calc(var(--motion-glide-out) * 0.5) ease var(--motion-lag); }
+.today-apply:is(:hover, :focus-visible) .ta-label { max-width: 120px; margin-left: 6px; opacity: 1; transition: max-width var(--motion-glide) ease 500ms, margin-left var(--motion-glide) ease 500ms, opacity var(--fade) ease 500ms; }
 .d-title { font-size: 15px; font-weight: 600; color: var(--accent); }
 .d-body { margin: 0; padding: 0; border: 0; min-width: 0; }
 .d-sep { height: 1px; margin: 16px 0 4px; background: linear-gradient(to right, transparent, var(--line) 12%, var(--line) 88%, transparent); }

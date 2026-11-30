@@ -50,8 +50,8 @@
 
 <aside class="detail today" aria-label="Today">
   <header class="d-head"><span class="d-title">Today</span>
-    <button type="button" class="chip today-apply" title="Show this as the list: today and the next few days, ordered by due" onclick={onapply}>
-      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3-1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>Apply filter
+    <button type="button" class="chip today-apply" aria-label="Apply filter" title="Show this as the list: today and the next few days, ordered by due" onclick={onapply}>
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13l-3-1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg><span class="ta-label">Apply filter</span>
     </button>
   </header>
   {#if error}
