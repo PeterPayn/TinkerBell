@@ -435,12 +435,15 @@ def main():
         page.wait_for_timeout(400)
         check("scope: one tap on a person shows that person's tasks", texts(page) == ["Plan the Q1 review #due:fri"], str(texts(page)))
         shot(page, "43-scope-person")
+        swipe(page, "Plan the Q1 review", 140)
+        page.wait_for_timeout(2300)
+        check("scope: ticking off the last task keeps the person's chip, lit, with 0", "tony 0" in chips() and "on" in (page.locator("#scope .cchip", has_text="tony").get_attribute("class") or ""), str(chips()))
         page.locator("#scope .cchip.all").click()
         menu(page, "Done")
         check("scope: a status view from the menu shows as a chip that leads back", chips()[0] == "Done" and "Done" not in chips()[1:], str(chips()))
         page.locator("#scope .cchip.status").click()
         page.wait_for_timeout(400)
-        check("scope: tapping the status chip returns to Open", chips()[0].startswith("All") and len(texts(page)) == 5, str(chips()))
+        check("scope: tapping the status chip returns to Open", chips()[0].startswith("All") and len(texts(page)) == 4, str(chips()))
         ctx.close()
 
         # --- help and about
