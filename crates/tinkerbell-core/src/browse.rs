@@ -444,7 +444,17 @@ fn sort_rows(rows: &mut [Row], sort: Sort, searching: bool) {
         }),
         Sort::Due => rows.sort_by_key(|r| {
             let when = r.entry.follow_up_at.or(r.entry.snooze_until);
-            (when.is_none(), when, r.entry.modified_at, r.entry.id)
+            // Same keys as the Today panel: the time, then the id; no time: last change, then the id.
+            (
+                when.is_none(),
+                when,
+                if when.is_none() {
+                    r.entry.modified_at
+                } else {
+                    0
+                },
+                r.entry.id,
+            )
         }),
         Sort::Tag => rows.sort_by_key(|r| {
             (
