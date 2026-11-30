@@ -175,7 +175,7 @@
         "The first time you open Spark after 5:00, it asks: Morning brief now? The question slides out above Spark and slides back in when you answer. Nothing to show: no question.",
         "Yes opens this window on the brief: due today, due soon, and sitting untouched.",
         "Not today skips it. Snooze asks again later. Opening the brief in TinkerBell counts as doing it: Spark does not ask again that day.",
-        "The brief is a list like any other: search, sort, tag and people filters all work on it. It opens with the first entry selected.",
+        "The brief is a list like any other: search, sort, tag and people filters all work on it. It opens clean, with all filters and the search removed and the first entry selected. A tag or person you click afterwards narrows the brief.",
         "Work through it: snooze, Done, Delete or \"Reviewed, next item\" takes the entry out of the brief and selects the next one. Editing text or tags keeps it there.",
         "Next asks no reason. The entry comes back tomorrow if it still needs you; an overdue one stays marked late in the other lists.",
       ],

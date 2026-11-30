@@ -197,6 +197,13 @@ export function createListState() {
   async function openBrief() {
     view("list");
     pickFirst = true;
+    // The brief starts clean: tag, person and folder filters and the search are removed.
+    // A filter clicked afterwards is added on top of the brief.
+    filters = [];
+    personFilters = [];
+    tagFolderFilters = [];
+    personFolderFilters = [];
+    query = "";
     if (list === "brief") void load();
     else list = "brief";
     try {
