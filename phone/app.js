@@ -897,11 +897,22 @@ function toggleDuePop() {
   date.append(txt, inp);
   cels.duePop.replaceChildren(...items, date);
   const btn = cels.scroll.querySelector(".c-duebtn");
-  const host = cels.duePop.offsetParent?.getBoundingClientRect() ?? { left: 0 };
-  if (btn) cels.duePop.style.left = Math.max(8, btn.getBoundingClientRect().left - host.left) + "px";
+  if (btn) {
+    // The list sits right on top of the Due chip and grows out of it.
+    const host = cels.duePop.offsetParent?.getBoundingClientRect() ?? { left: 0, bottom: innerHeight };
+    const b = btn.getBoundingClientRect();
+    const left = Math.max(8, b.left - host.left);
+    cels.duePop.style.left = left + "px";
+    cels.duePop.style.bottom = host.bottom - b.top + 8 + "px";
+    cels.duePop.style.setProperty("--ox", b.left + b.width / 2 - host.left - left + "px");
+    btn.setAttribute("aria-expanded", "true");
+  }
   cels.duePop.classList.add("open");
 }
-function closeDuePop() { cels.duePop.classList.remove("open"); }
+function closeDuePop() {
+  cels.duePop.classList.remove("open");
+  cels.scroll.querySelector(".c-duebtn")?.removeAttribute("aria-expanded");
+}
 
 function renderSheet() {
   refreshOrder();
