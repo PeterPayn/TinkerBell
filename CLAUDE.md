@@ -62,12 +62,35 @@ He does not always know what lands in these files.
 - At session start: `grep -n Unconfirmed docs/rules-review.md`. Rows 14+ days old go into the first Summary, max 8, default "keep": "Do you want this generally, or only in the case where you said it?" Never hold the task back.
 - His answer: Confirmed (date), rewritten, or dropped (rule deleted too). Delete Confirmed rows after six months.
 
+## Recipes: where they live (owner rule, 2026-11-30)
+
+This is the index. A recipe not listed here does not exist for the next session. One home per recipe: this file holds the pointer, never a second copy of the steps.
+
+| When he asks for… | Read |
+|---|---|
+| run the laptop UI, screenshots, `make shots` | `docs/recipes/run-and-screenshot.md` |
+| test the phone page (TinkerBell Pocket), `make phone-test` | `docs/recipes/test-phone-app.md` |
+| "run the scenarios", a usage or ease-of-use check, `make phone-scenarios` | `docs/recipes/usage-scenarios.md` |
+| a full check without `make check` (build order, commands, traps) | `docs/recipes/full-check.md` |
+| a blank or frozen window, odd behaviour to debug alone | `docs/recipes/self-debug.md` |
+| one pointer, hover or animation behaviour on a small page | `docs/recipes/test-ui-harness.md` |
+| a Windows EXE or Android APK | `docs/recipes/build-release.md` |
+| Tauri build libraries on Linux | `docs/recipes/build-tauri-linux.md` |
+| the iPhone build | `docs/recipes/ios-sideload.md` |
+| a new logo | `docs/recipes/logo-update.md` |
+| pitch or demo pictures and texts | `docs/recipes/marketing.md` |
+| a backup restore | `docs/recipes/restore-backup.md` |
+| a standing rule added or changed; session start (rules due for his confirmation) | `docs/rules-review.md` |
+
+- A new recipe gets its row here and its line in `docs/README.md` in the same change.
+- Nothing matches? Grep `docs/` for a keyword before improvising.
+
 ## Recipes improve themselves, with his OK (owner rule, 2026-11-27)
 
 Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, which version) and a "Snags seen" list.
 - Follow the recipe as written. If it did not run cleanly (a step failed, a step was missing or wrong, or you needed another way to get the result), finish the task, then ask the owner in the reply: numbered question, what went wrong, what you did instead, the proposed change, default "update the recipe".
 - On his yes: fix the recipe, add the snag, set the Verified line, and name the recipe and the change in the reply. Never edit a recipe silently and never skip the question.
-- A task that needed steps no recipe covers and worked: offer a new recipe the same way (default yes). A new recipe gets its index line in `docs/README.md` in the same change.
+- A task that needed steps no recipe covers and worked: offer a new recipe the same way (default yes). A new recipe gets its row in the index above and its line in `docs/README.md` in the same change.
 
 ## Rules
 
@@ -81,5 +104,6 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - Never write user data outside the exe's folder.
 - UI, window and hotkey behaviour: `docs/ui-ux.md` is binding for every UI change (owner rule, 2026-11-19).
 - One panel, one row height and layout: every row of a list panel (middle list, Today) has the same height and layout, and a row without tags keeps its title on the lower line in two-row mode (owner rule, 2026-11-25; `docs/ui-ux.md`). Nothing in a list changes size by animation; use `glide`, never `flip`.
+- Layout stability is scoped (owner rule, 2026-11-30): list rows and the phone entry sheet keep a fixed size whatever is in them. Dungeon Draft's rule "a row's size never depends on what is in it" is for its tightly scripted UI and is not copied here; TinkerBell and Vor-Freude stay adaptive. Revisit if something visibly jumps.
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
 - Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with the owner (owner rule, 2026-11-23).

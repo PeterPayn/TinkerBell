@@ -138,3 +138,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-27 | Every open phone line imported on the PC lands in the Inbox; the phone adds no Inbox word | phone.rs, architecture.md, requirements.md | Unconfirmed |
 | 2026-11-30 | TinkerBell Pocket entry sheet is two rows: what is on, and one sideways-scrolling row of tags and people with scroll arrows; a Due button opening a list upward; empty top row keeps a # + slot; less text | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | TinkerBell Pocket scope row: tags and people with open counts replace the status tabs; one tap shows one tag or person; status views live in the menu | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-30 | CLAUDE.md holds the index of recipes (when he asks for X, read Y); a new recipe gets its row there and in docs/README.md | CLAUDE.md (Recipes: where they live) | Unconfirmed |
+| 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Unconfirmed |
