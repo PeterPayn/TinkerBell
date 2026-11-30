@@ -6,7 +6,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills.
 - True circles only for real circles: status dots, logos, the bell icon.
-- The window buttons read the same in Spark and TinkerBell: flat icons with a 6px hover box, the ? as a yellow 6px square.
+- The window buttons are one set in Spark and TinkerBell: eye, pin, ?, logo, minimize, maximize, close are all the same 28 px box with a 6px corner and the same resting panel and border, 4 px apart. The ? is the same box filled yellow, the logo sits in the same box, close turns red on hover.
 
 ## Spark pin
 

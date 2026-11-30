@@ -213,7 +213,7 @@
 }
 :root[data-theme="light"] :is(.d-done:hover, .d-review:hover:not(:disabled), .bc-btn.bc-yes:hover, .w-go:hover) { background: var(--gold-hover); border-color: var(--gold-hover); }
 :root[data-theme="light"] .w-go:active { background: var(--gold-pressed); }
-:root[data-theme="light"] .wbtn.close:hover { color: var(--ivory); background: var(--danger); }
+:root[data-theme="light"] .wbtn.close:hover { color: var(--ivory); background: var(--danger); border-color: var(--danger); }
 :root[data-theme="light"] .f-icon.danger:hover { color: var(--danger); }
 :root[data-theme="light"] .help-q { color: var(--text-primary); }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px var(--gold); }
