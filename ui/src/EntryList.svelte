@@ -1,4 +1,5 @@
 <script lang="ts">
+  let sortLeave: ReturnType<typeof setTimeout>;
   import { fade, slide } from "svelte/transition";
   import { ms, rowOut, glide } from "./lib/motion";
   import { fitChips } from "./lib/fitchips";
@@ -54,16 +55,15 @@
       <button type="button" class="chip" data-help="batch" title="Many entries at once from an LLM answer" onclick={() => vm.view("batch")}>LLM batch</button>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="sort-menu" class:open={sortOpen} class:picked={sortPicked} data-help="sort"
-        onmouseleave={() => { vm.sortOpen = false; vm.sortPicked = false; }}
+        onmouseenter={() => clearTimeout(sortLeave)}
+        onmouseleave={() => { clearTimeout(sortLeave); sortLeave = setTimeout(() => { vm.sortOpen = false; vm.sortPicked = false; }, 400); }}
         onfocusout={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) vm.sortOpen = false; }}
         onkeydown={(e) => { if (e.key === "Escape" && sortOpen) { e.stopPropagation(); vm.sortOpen = false; (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".sort-btn")?.focus(); } }}>
         <button type="button" class="chip sort-btn" aria-haspopup="menu" aria-expanded={sortOpen} title="Sort the list"
           onclick={(e) => {
-            // A click closes the menu when it is showing (opened by hover or an earlier click), else opens it.
-            const menu = (e.currentTarget as HTMLElement).parentElement;
-            const shown = sortOpen || (!sortPicked && !!menu?.matches(":hover"));
-            vm.sortOpen = !shown;
-            vm.sortPicked = shown;
+            // Hovering already shows the menu, so a click keeps it open; a click never closes it (the old toggle shut it at once).
+            vm.sortOpen = true;
+            vm.sortPicked = false;
           }}>
           <span class="sort-label">Sort by</span>{sortLabel}<span class="sort-caret" aria-hidden="true">▾</span>
         </button>

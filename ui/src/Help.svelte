@@ -35,6 +35,7 @@
         `To change the hotkey (now ${hotkey}), click it and press the new keys. Hold Ctrl, Alt, Shift or Win with a letter, number or F-key. If Windows refuses the keys, the old hotkey stays.`,
         "Choose Dark, Light or System under Look. System follows Windows; changes apply to TinkerBell and Spark at once.",
         "Reminder times, screen-capture hiding, holidays and the database file (location, import, export) are here too.",
+        "\"Done on the right\" swaps the row buttons: Done (or Reinstate) on the right, Delete on the left.",
       ],
     },
     {
@@ -132,6 +133,8 @@
       steps: [
         "Spark shows a label with how many entries are due. It is only a label: manage the entries in TinkerBell (the Today pane, Review).",
         "The Today pane on the right shows what is due today and soon, with each entry's tags and people. Drag the line between the list and the pane to make the pane wider or narrower, or focus it and use the arrow keys; double-click it to reset. The width stays as you left it, also after a restart.",
+        "The small funnel button at the top right of Today shows the same entries as the list: hover it to see its name \"Apply filter\". It removes earlier filters and the search and sorts by Due, like Today. Pick a sort again to re-sort; a tag or person you click afterwards narrows it.",
+        "Sort by has five choices: Created, Modified, Status, Tag and Due. Due puts the soonest due date first (the snooze time if there is no due date), then the last change. The menu opens on hover and stays open while the pointer is on it.",
         "An Important entry has a big ! in front of its text, in every list and on the phone.",
         "Snooze: the option closest to the saved time is lit, and it can change on later days (In 3 working days becomes Tomorrow morning). Choices: Later today, Tomorrow morning, In 3 working days, Next Monday, a date, or Don't remind me. The timed choices skip Saturday and Sunday; a date you pick is kept as picked. When the snooze date is a public holiday, a hint offers the day before or after; ignore it and the date stays.",
         "The Review lists unsorted entries, entries whose date has come, ended snoozes, and old open or waiting entries.",

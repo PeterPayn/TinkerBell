@@ -14,7 +14,7 @@ export type BatchOperation = { "kind": "status", id: number, status: Status, } |
 
 export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted" | "brief";
 
-export type Sort = "created" | "modified" | "status" | "tag";
+export type Sort = "created" | "modified" | "status" | "tag" | "due";
 
 export type Row = { tags: Array<string>, persons: Array<string>, id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
 timing_at: number, };

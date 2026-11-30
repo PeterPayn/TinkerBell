@@ -90,7 +90,7 @@
 <div class="main-body" class:has-detail={selected !== null} class:splitting={vm.panel.splitting} bind:this={vm.panel.mainBody} style:--detail-w={vm.panel.detailW === null ? undefined : `${vm.panel.detailW}px`}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
-      <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={openBrief}>Morning brief</button>
+      <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={() => void openBrief()}>Morning brief</button>
       <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (vm.showEndOfDay = true)}>End of day</button>
     </div>
     <Section id="status" title="Status" help="sort">
@@ -146,7 +146,7 @@
         </div>
       {:else}
         <div class="panel-layer" transition:fade={{ duration: ms() }}>
-          <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} {version} />
+          <Today onopen={(id) => void show(id)} onapply={() => void openBrief(false)} tagColor={colorOf} {personColor} {version} />
         </div>
       {/if}
     </div>
@@ -172,7 +172,7 @@
 {/if}
 
 {#if undo !== null}
-  <div class="toast undo-toast" transition:fly={{ y: 12, duration: ms() }} role="status">
+  <div class="toast undo-toast" onpointerenter={() => vm.undoHover(true)} onpointerleave={() => vm.undoHover(false)} transition:fly={{ y: 12, duration: ms() }} role="status">
     <span class="toast-label">{#key undo.label}<span transition:fade={{ duration: ms() }}>{undo.label}</span>{/key}</span>
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>

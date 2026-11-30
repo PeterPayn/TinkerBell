@@ -141,3 +141,9 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | CLAUDE.md holds the index of recipes (when he asks for X, read Y); a new recipe gets its row there and in docs/README.md | CLAUDE.md (Recipes: where they live) | Unconfirmed |
 | 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-30 | Keep every repo clean of private and work-related things; ask the owner when unsure | CLAUDE.md (Keep the repo clean) | Unconfirmed |
+| 2026-11-30 | Row buttons start leaving sooner after the mouse leaves: short hold (about 0.3 of the fade), hover-leave delay 50 ms, hold about 0.5 of the fade; a quick pass still shows move in, halt, move out | docs/ui-ux.md (row buttons) | Unconfirmed |
+| 2026-11-30 | Settings switch "Done on the right": Done/Reinstate and Delete trade sides | docs/ui-ux.md (row buttons) | Unconfirmed |
+| 2026-11-30 | The Undo box stays while hovered; its display time restarts on leave | docs/ui-ux.md | Unconfirmed |
+| 2026-11-30 | Sort menu: a click never closes it, 0.4 s grace on leave; new sort "Due" | docs/ui-ux.md | Unconfirmed |
+| 2026-11-30 | Today "Apply filter" button: brief as the list, clean filters, sorted by Due | docs/ui-ux.md | Unconfirmed |
+| 2026-11-30 | Two corner sizes (6px small, 10px large) as tokens, no pills, circles only for real circles; window buttons share the look in Spark and TinkerBell | docs/ui-ux.md (Corners) | Unconfirmed |\n

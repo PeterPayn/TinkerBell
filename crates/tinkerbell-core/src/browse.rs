@@ -45,6 +45,8 @@ pub enum Sort {
     Status,
     /// First tag name, A to Z; untagged entries last.
     Tag,
+    /// Soonest due first, like the Today panel; entries without a time by last change, oldest first.
+    Due,
 }
 
 /// Hide the text of a private entry until it is revealed (C8).
@@ -406,7 +408,9 @@ impl Db {
         }
         sort_rows(&mut rows, sort, searching);
         // Stable: inside each group the chosen sort stays.
-        rows.sort_by_key(|r| !top.contains(&r.entry.id));
+        if sort != Sort::Due {
+            rows.sort_by_key(|r| !top.contains(&r.entry.id));
+        }
         if brief.is_some() {
             rows.sort_by_key(|r| groups.get(&r.entry.id).copied());
         }
@@ -436,6 +440,20 @@ fn sort_rows(rows: &mut [Row], sort: Sort, searching: bool) {
                 status_rank(r.entry.status),
                 -r.entry.created_at,
                 -r.entry.id,
+            )
+        }),
+        Sort::Due => rows.sort_by_key(|r| {
+            let when = r.entry.follow_up_at.or(r.entry.snooze_until);
+            // Same keys as the Today panel: the time, then the id; no time: last change, then the id.
+            (
+                when.is_none(),
+                when,
+                if when.is_none() {
+                    r.entry.modified_at
+                } else {
+                    0
+                },
+                r.entry.id,
             )
         }),
         Sort::Tag => rows.sort_by_key(|r| {

@@ -13,10 +13,10 @@
   --motion-wave-out: 700ms;
   --motion-tab: 420ms;
   --motion-layout: 320ms;
-  --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
+  --motion-lag: 50ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
-  --radius: 10px;
+  --radius: 10px; --radius-s: 6px;
   --act-gutter: 30px;
   --scroll-thumb: #81776A;
   --scroll-thumb-hover: #302B25;
@@ -213,7 +213,7 @@
 }
 :root[data-theme="light"] :is(.d-done:hover, .d-review:hover:not(:disabled), .bc-btn.bc-yes:hover, .w-go:hover) { background: var(--gold-hover); border-color: var(--gold-hover); }
 :root[data-theme="light"] .w-go:active { background: var(--gold-pressed); }
-:root[data-theme="light"] .wbtn.close:hover { color: var(--ivory); background: var(--danger); }
+:root[data-theme="light"] .wbtn.close:hover { color: var(--ivory); background: var(--danger); border-color: var(--danger); }
 :root[data-theme="light"] .f-icon.danger:hover { color: var(--danger); }
 :root[data-theme="light"] .help-q { color: var(--text-primary); }
 :root[data-theme="light"] .help-q::before { background: #FFC94D; box-shadow: 0 0 0 1px var(--gold); }

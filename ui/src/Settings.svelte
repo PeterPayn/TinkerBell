@@ -2,7 +2,7 @@
   import { errorText } from "./lib/errors";
   import { onMount } from "svelte";
   import { api, type SettingValues, type SettingsView, type ShellStatus } from "./lib/api";
-  import { setThemeChoice } from "./lib/theme";
+  import { setThemeChoice, setRowSides } from "./lib/theme";
   import Database from "./Database.svelte";
 
   let { onimported }: { onimported: (message: string) => void } = $props();
@@ -107,7 +107,10 @@
   }
 
   const setPlain = (key: keyof SettingValues, value: string) =>
-    run(async () => void (view = await api.setSetting(key, value)));
+    run(async () => {
+      view = await api.setSetting(key, value);
+      if (key === "swap_row_buttons") setRowSides(value === "1");
+    });
 
   /** Back to the default, through the same path as a normal change. */
   function reset(key: keyof SettingValues) {
@@ -116,7 +119,7 @@
     if (key === "theme") return setTheme(value as SettingValues["theme"]);
     if (key === "hotkey") return setHotkey(value as string);
     if (key === "autostart" || key === "hide_spark" || key === "hide_main") return setFlag(key, value as boolean);
-    if (key === "phone_private") return setPlain(key, value ? "1" : "0");
+    if (key === "phone_private" || key === "swap_row_buttons") return setPlain(key, value ? "1" : "0");
     return setPlain(key, String(value));
   }
 
@@ -235,6 +238,12 @@
       <label class="set-label" for="set-phone_private">Send private entries to the phone<small>Private entries tagged ToPhone. Off: they stay on the PC.</small></label>
       <span class="set-field"><input id="set-phone_private" type="checkbox" checked={v.phone_private} onchange={(e) => setPlain("phone_private", e.currentTarget.checked ? "1" : "0")} aria-label="Send private entries to the phone" /></span>
       {@render resetLink("phone_private")}
+    </div>
+
+    <div class="set-row">
+      <label class="set-label" for="set-swap_row_buttons">Done on the right<small>Swaps the row buttons: Done (or Reinstate) on the right, Delete on the left.</small></label>
+      <span class="set-field"><input id="set-swap_row_buttons" type="checkbox" checked={v.swap_row_buttons} onchange={(e) => setPlain("swap_row_buttons", e.currentTarget.checked ? "1" : "0")} aria-label="Done on the right" /></span>
+      {@render resetLink("swap_row_buttons")}
     </div>
 
     <h2 class="brief-h">Calendar and data</h2>
