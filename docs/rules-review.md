@@ -144,3 +144,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | Row buttons start leaving sooner after the mouse leaves: short hold (about 0.3 of the fade), hover-leave delay 50 ms, hold about 0.5 of the fade; a quick pass still shows move in, halt, move out | docs/ui-ux.md (row buttons) | Unconfirmed |
 | 2026-11-30 | Settings switch "Done on the right": Done/Reinstate and Delete trade sides | docs/ui-ux.md (row buttons) | Unconfirmed |
 | 2026-11-30 | The Undo box stays while hovered; its display time restarts on leave | docs/ui-ux.md | Unconfirmed |
+| 2026-11-30 | Sort menu: a click never closes it, 0.4 s grace on leave; new sort "Due" | docs/ui-ux.md | Unconfirmed |
+| 2026-11-30 | Today "Apply filter" button: brief as the list, clean filters, sorted by Due | docs/ui-ux.md | Unconfirmed |

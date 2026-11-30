@@ -192,7 +192,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .sort-btn { display: inline-flex; align-items: center; gap: 6px; }
 .sort-caret { font-size: 10px; color: var(--muted); transition: transform var(--fade) ease; }
 .sort-pop { position: absolute; z-index: 40; right: 0; top: 100%; margin-top: 6px; min-width: 100%; display: flex; flex-direction: column; padding: 4px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(-4px); transform-origin: top right; transition: opacity var(--fade) ease, transform var(--fade) ease, visibility 0s linear var(--fade); }
+  visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(-4px); transform-origin: top right; transition: opacity var(--fade) ease 300ms, transform var(--fade) ease 300ms, visibility 0s linear calc(var(--fade) + 300ms); }
+.sort-menu.picked .sort-pop { transition: opacity var(--fade) ease, transform var(--fade) ease, visibility 0s linear var(--fade); }
 .sort-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; } /* keeps the hover across the gap */
 .sort-menu:not(.picked):hover .sort-pop, .sort-menu.open .sort-pop { visibility: visible; opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--fade) ease 80ms, transform var(--fade) cubic-bezier(0.2, 0.8, 0.25, 1) 80ms, visibility 0s linear 80ms; }
 .sort-menu:not(.picked):hover .sort-caret, .sort-menu.open .sort-caret { transform: rotate(180deg); }
@@ -220,6 +221,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .detail { flex: none; width: var(--detail-w, 380px); display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
 .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.today-apply { display: inline-flex; align-items: center; gap: 6px; }
 .d-title { font-size: 15px; font-weight: 600; color: var(--accent); }
 .d-body { margin: 0; padding: 0; border: 0; min-width: 0; }
 .d-sep { height: 1px; margin: 16px 0 4px; background: linear-gradient(to right, transparent, var(--line) 12%, var(--line) 88%, transparent); }

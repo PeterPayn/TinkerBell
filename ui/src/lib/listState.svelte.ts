@@ -28,6 +28,7 @@ export function createListState() {
     { id: "modified", label: "Modified" },
     { id: "status", label: "Status" },
     { id: "tag", label: "Tag" },
+    { id: "due", label: "Due" },
   ];
 
   let list = $state<List>("open");
@@ -194,9 +195,9 @@ export function createListState() {
   }
 
   /** Opens the morning brief: the brief list with its first entry selected. Looking at it is doing it. */
-  async function openBrief() {
+  async function openBrief(pick = true) {
     view("list");
-    pickFirst = true;
+    pickFirst = pick;
     // The brief starts clean: tag, person and folder filters and the search are removed.
     // A filter clicked afterwards is added on top of the brief.
     filters = [];
@@ -204,6 +205,7 @@ export function createListState() {
     tagFolderFilters = [];
     personFolderFilters = [];
     query = "";
+    sort = "due"; // the order of the Today panel
     if (list === "brief") void load();
     else list = "brief";
     try {

@@ -89,7 +89,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## List header (owner rule, 2026-11-19)
 
-- (owner rule, 2026-11-23) Sorting is one chip, "Sort by <mode> ▾". Hovering it (or a click, Enter) opens the options below it, the current one marked with an arrow; picking one closes the menu, keeps it shut until the mouse leaves, and the list resorts with gliding rows.
+- (owner rule, 2026-11-23) Sorting is one chip, "Sort by <mode> ▾". Hovering it (or a click, Enter) opens the options below it, the current one marked with an arrow. A click never closes it (owner rule, 2026-11-30); it stays open while the pointer is on the button or the options, and a short grace (0.4 s) covers a slip out. Picking one closes the menu, keeps it shut until the mouse leaves, and the list resorts with gliding rows. Sorts: Created, Modified, Status, Tag, Due (due date, else snooze date, like Today; then last change).
 - Import and Export CSV live in the Database block of Settings; Autostart lives in Settings. The list header holds only search, New entry and sorting.
 
 ## Screens and help (owner rule, 2026-11-19)
@@ -139,6 +139,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - A list panel (the middle list, Today) shows every row in the same height and the same layout. The panel decides, never a single row.
 - One row: icons, title, tags, due date in a line (45 px). Two rows (62 px): icons on the left over both lines, tags on the upper line, title on the lower line, due date on the right over both lines. A row without tags keeps the title on the lower line, so rows look alike.
+- (owner rule, 2026-11-30) Today has an "Apply filter" button at the top right: it opens the list as the brief (today and the next few days), removes earlier filters and the search, and sorts by Due, exactly like Today. A re-picked sort re-sorts it; further filters add on top. It does not open an entry, so Today stays.
 - Today is always two rows. The middle list switches to two rows when it is narrow (below 640 px, back above 680 px; `lib/rowlayout.ts`) and back when it is wide again. All rows change together: they grow or shrink (`--motion-layout`), and icons, tags, title and due date glide to their new places. Reduced motion: instant.
 - In the two-row layout the tags have the upper line to themselves and fold into "+N" only when that line is full. The due column is a fixed width in a panel (80 px in two rows), so titles end at the same place on every row. Today's "Sitting untouched" rows show just the number of days; the group header says the rest.
 

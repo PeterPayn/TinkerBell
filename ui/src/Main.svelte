@@ -146,7 +146,7 @@
         </div>
       {:else}
         <div class="panel-layer" transition:fade={{ duration: ms() }}>
-          <Today onopen={(id) => void show(id)} tagColor={colorOf} {personColor} {version} />
+          <Today onopen={(id) => void show(id)} onapply={() => void openBrief(false)} tagColor={colorOf} {personColor} {version} />
         </div>
       {/if}
     </div>
