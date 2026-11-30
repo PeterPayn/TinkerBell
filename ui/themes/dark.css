@@ -10,7 +10,7 @@
   --motion-wave-out: 700ms; /* row buttons and row tint leaving: slow and soft, so the hover wave trails off smoothly */
   --motion-tab: 420ms; /* the title bar tab line and tab colours */
   --motion-layout: 320ms; /* a panel moving all its rows between one-row and two-row layout */
-  --motion-lag: 90ms; /* hover-leave waits this long before it starts to fade */
+  --motion-lag: 40ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
   /* Scrollbars: quiet thumb, gold on hover (CI). */
