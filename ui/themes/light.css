@@ -16,7 +16,7 @@
   --motion-lag: 50ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
-  --radius: 10px;
+  --radius: 10px; --radius-s: 6px;
   --act-gutter: 30px;
   --scroll-thumb: #81776A;
   --scroll-thumb-hover: #302B25;

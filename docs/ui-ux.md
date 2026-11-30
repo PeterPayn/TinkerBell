@@ -2,6 +2,12 @@
 
 Binding for every agent and every UI change, current and future. All are the owner's rules (owner rule, 2026-11-19). Colours and looks live in `ui/themes/*.css`.
 
+## Corners (owner rule, 2026-11-30)
+
+- Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills.
+- True circles only for real circles: status dots, logos, the bell icon.
+- The window buttons read the same in Spark and TinkerBell: flat icons with a 6px hover box, the ? as a yellow 6px square.
+
 ## Spark pin
 
 - (owner rule, 2026-11-24) Spark's top-right buttons start with a pin needle. Pinned (default): Spark stays on top of other windows. Unpinned: it is a normal window that other windows can cover. The needle tilts when unpinned. Saved in the database (`spark_pinned`); the list and brief popups follow it.
