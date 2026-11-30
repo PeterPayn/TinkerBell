@@ -55,9 +55,13 @@
       <input id="c-pop-q" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Filter or add" aria-label="Filter or add">
       <div id="c-pop-list"></div>
     </div>
+    <div id="c-due-pop" role="menu" aria-label="Due day"></div>
     <section id="compose" aria-label="Tags, people and due date for new lines">
       <div id="c-active" class="crow" role="group" aria-label="On for new lines"></div>
-      <div id="c-scroll" class="crow scroll" role="group" aria-label="Tags, people and due day"></div>
+      <div class="srow" id="c-srow">
+        <div id="c-scroll" class="crow scroll" role="group" aria-label="Tags, people and due day"></div>
+        <span class="sind l" aria-hidden="true">‹</span><span class="sind r" aria-hidden="true">›</span>
+      </div>
     </section>
     <form id="form" autocomplete="off">
       <button id="c-badge" type="button" class="c-badge" aria-label="Tags for new lines"><span id="c-count">0</span></button>
@@ -159,7 +163,7 @@
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
       <h3>Tags for new lines</h3>
-      <p>Tap the line box. Two rows open above it. The top row shows what is on for new lines; tap a chip there to switch it off. The row under it scrolls sideways: ★ Important, a due day, then your tags (#) and people (+), then Private. Tap one to switch it on. A tag stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box counts what is on. A tag you type counts for that line only. The # and + chips open the full lists: type to filter, or to add a new one. Important and the due day are for one line. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. Tap the list above to close the rows.</p>
+      <p>Tap the line box. Two rows open above it. The top row shows what is on for new lines; tap a chip there to switch it off. The row under it scrolls sideways (arrows show where there is more): ★ Important, Due, then your tags (#) and people (+), then Private. Tap one to switch it on. A tag stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box counts what is on. A tag you type counts for that line only. Due opens a list of days above it: Today, Tomorrow, Monday or a date. The # and + chips open the full lists: type to filter, or to add a new one. Important and the due day are for one line. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. Tap the list above to close the rows.</p>
       <h3>Open a task</h3>
       <p>Tap a row. The task opens big. There you can mark it done, delete it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>

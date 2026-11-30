@@ -772,7 +772,7 @@ els.field.addEventListener("input", (e) => { autocase(e); renderSuggest(); });
 // The sheet grows up out of the line when it is tapped and folds down when the list is tapped.
 // Two lines: what is on for new lines, and one line to scroll through the rest (Important, due days, tags, people).
 const cels = {
-  compose: $("compose"), active: $("c-active"), scroll: $("c-scroll"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
+  compose: $("compose"), active: $("c-active"), scroll: $("c-scroll"), srow: $("c-srow"), duePop: $("c-due-pop"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
 };
 let composeOpen = false;
 let popKind = null; // "tags" | "persons" | null: which All list is open
@@ -847,8 +847,7 @@ function sheetItems() {
   for (const n of selP) named("persons", n, "active");
 
   if (!composeImportant) add("scroll", "imp", "★", { cls: "smart", aria: "Important", click: () => { composeImportant = true; } });
-  for (const [val, label] of DUE_CHOICES) if (composeDue !== val) add("scroll", "due:" + val, label, { cls: "pick", aria: "Due " + label, click: () => { composeDue = val; } });
-  if (!/^\d{4}-/.test(composeDue)) add("scroll", "due:date", "Date", { cls: "pick", date: true });
+  add("scroll", "due:menu", "Due", { cls: "pick c-duebtn", aria: "Due day", click: () => toggleDuePop() });
   add("scroll", "all:tags", "#", { cls: "all c-all", aria: "All tags", click: () => togglePop("tags") });
   for (const n of order.tags) if (!has(selT, n)) named("tags", n, "scroll");
   add("scroll", "all:persons", "+", { cls: "all c-all", aria: "All people", click: () => togglePop("persons") });
@@ -858,25 +857,51 @@ function sheetItems() {
 }
 
 function makeNode(it) {
-  let el;
-  if (it.date) {
-    el = document.createElement("label");
-    const txt = document.createElement("span");
-    txt.textContent = it.label;
-    const inp = document.createElement("input");
-    inp.type = "date";
-    inp.setAttribute("aria-label", "Pick a due date");
-    inp.addEventListener("change", () => { composeDue = dueWord(inp.value); inp.value = ""; renderCompose(); els.field.focus(); });
-    el.append(txt, inp);
-  } else {
-    el = document.createElement("button");
-    el.type = "button";
-    el.textContent = it.label;
-    el.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
-    el.addEventListener("click", () => { el._click?.(); renderCompose(); });
-  }
+  const el = document.createElement("button");
+  el.type = "button";
+  el.textContent = it.label;
+  el.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+  el.addEventListener("click", () => { el._click?.(); renderCompose(); });
   return el;
 }
+
+// Arrows at the left and right end of the scroll row show where there is more.
+function updateInds() {
+  const row = cels.scroll;
+  cels.srow.classList.toggle("more-l", row.scrollLeft > 2);
+  cels.srow.classList.toggle("more-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+}
+cels.scroll.addEventListener("scroll", updateInds, { passive: true });
+addEventListener("resize", updateInds);
+
+// The Due button opens a list of days upward from itself.
+function toggleDuePop() {
+  if (cels.duePop.classList.contains("open")) { closeDuePop(); return; }
+  closePop();
+  const pick = (val) => { composeDue = composeDue === val ? "" : val; closeDuePop(); renderCompose(); };
+  const items = DUE_CHOICES.map(([val, label]) => {
+    const b = chip(val === "tomorrow" ? "Tomorrow" : val === "mon" ? "Monday" : label, { on: composeDue === val, cls: "pick" });
+    b.addEventListener("click", () => pick(val));
+    return b;
+  });
+  const custom = /^\d{4}-/.test(composeDue);
+  const date = document.createElement("label");
+  date.className = "cchip pick" + (custom ? " on" : "");
+  const txt = document.createElement("span");
+  txt.textContent = custom ? shortDate(composeDue) : "Date";
+  const inp = document.createElement("input");
+  inp.type = "date";
+  inp.value = custom ? composeDue : "";
+  inp.setAttribute("aria-label", "Pick a due date");
+  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
+  date.append(txt, inp);
+  cels.duePop.replaceChildren(...items, date);
+  const btn = cels.scroll.querySelector(".c-duebtn");
+  const host = cels.duePop.offsetParent?.getBoundingClientRect() ?? { left: 0 };
+  if (btn) cels.duePop.style.left = Math.max(8, btn.getBoundingClientRect().left - host.left) + "px";
+  cels.duePop.classList.add("open");
+}
+function closeDuePop() { cels.duePop.classList.remove("open"); }
 
 function renderSheet() {
   refreshOrder();
@@ -896,10 +921,10 @@ function renderSheet() {
     el.className = "cchip" + (it.on ? " on" : "") + (it.color ? "" : " nocolor") + (it.cls ? " " + it.cls : "") + (el.classList.contains("pop") ? " pop" : "");
     if (it.color) el.style.setProperty("--c", it.color);
     else el.style.removeProperty("--c");
-    if (!it.date && el.textContent !== it.label) el.textContent = it.label;
+    if (el.textContent !== it.label) el.textContent = it.label;
     if (it.aria) el.setAttribute("aria-label", it.aria);
     else el.removeAttribute("aria-label");
-    if (!it.date) el.setAttribute("aria-pressed", String(!!it.on));
+    el.setAttribute("aria-pressed", String(!!it.on));
     if (fresh && it.on) {
       el.classList.add("pop");
       el.addEventListener("animationend", () => el.classList.remove("pop"), { once: true });
@@ -912,6 +937,7 @@ function renderSheet() {
     while (box.children.length > rows[row].length) box.lastElementChild.remove();
   }
   moveTiles(before);
+  updateInds();
 }
 
 // The small # button next to the line shows how many are on, so a remembered tag is never silent.
@@ -948,6 +974,7 @@ function toggleCompose(kind, name) {
 
 function togglePop(kind) {
   if (popKind === kind) { closePop(); return; }
+  closeDuePop();
   popKind = kind;
   cels.pop.setAttribute("aria-label", kind === "tags" ? "All tags" : "All people");
   cels.popQ.placeholder = kind === "tags" ? "Filter or add a tag" : "Filter or add a person";
@@ -958,6 +985,7 @@ function togglePop(kind) {
 function closePop() {
   popKind = null;
   cels.pop.classList.remove("open");
+  closeDuePop();
 }
 
 function renderPop() {
@@ -1002,6 +1030,8 @@ function openCompose() {
   lastSig = "";
   renderCompose();
   cels.compose.classList.add("open");
+  requestAnimationFrame(updateInds);
+  setTimeout(updateInds, 300);
 }
 function closeCompose() {
   if (!composeOpen) return;
@@ -1026,6 +1056,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!composeOpen) return;
   if (e.target.closest("footer")) {
     if (popKind && !e.target.closest("#c-pop") && !e.target.closest(".c-all")) closePop();
+    if (cels.duePop.classList.contains("open") && !e.target.closest("#c-due-pop") && !e.target.closest(".c-duebtn")) closeDuePop();
     return;
   }
   closeCompose();
@@ -2160,7 +2191,7 @@ function openLayers() {
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
     batch: !els.batch.hidden, settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
-    pop: cels.pop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
+    pop: cels.pop.classList.contains("open") || cels.duePop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
   };
 }
 /** Closes the topmost layer. Returns false when only the plain list was showing. */
