@@ -212,12 +212,12 @@ Binding for every agent and every UI change, current and future. All are the own
 - Phone (TinkerBell Pocket): a coach-mark tour over the real controls on the first start of an empty install (welcome, entry line, tags for new lines, swipe, Send/Get from PC, menu). Skip ends it. Help, "Show the welcome tour again", replays it.
 - The phone app is called "TinkerBell Pocket" everywhere the user sees it. Package id and storage keys keep `pocketspark`.
 
-## TinkerBell Pocket entry sheet (owner rule, 2026-11-21)
+## TinkerBell Pocket entry sheet (owner rule, 2026-11-21; reworked 2026-11-30)
 
 - The phone remembers the tags and people that were on for the last entry, also after the app is closed.
-- Tapping the entry line opens a sheet above it with room for about 5 tags and 3 people, due chips, and always an All button for each. The All list opens as a popover above the sheet. Tapping the list folds the sheet down again.
+- Tapping the entry line opens a sheet above it with exactly two rows, each one chip high. Top row: what is on for new lines (tap a chip to switch it off). Second row: one line that scrolls sideways with ★, the due days, the tags and the people that are not on; the # and + chips in it open the All lists. Less text: short labels, no row titles. Tapping the list folds the sheet down again.
 - A new entry's tags pop once, so a wrong tag is easy to see.
-- Slots keep their size. Selection changes can reorder tiles, with smooth position animations.
+- A keystroke never touches the sheet. It changes only when a chip is switched on or off. Chips keep their size; they move between the rows with smooth position animations.
 
 ## TinkerBell Pocket Back and footer
 

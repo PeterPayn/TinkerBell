@@ -1,7 +1,7 @@
 // TinkerBell Pocket entry sheet: slots, remembered tags, tokens. Run: node --test tools/compose.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { namesIn, pickSlots, swapIn, withTokens, dueWord, parseDue, dueOfText, usable, isTopic } from "../phone/compose.js";
+import { namesIn, withTokens, dueWord, parseDue, dueOfText, usable, isTopic } from "../phone/compose.js";
 
 test("names in a line: as typed, once each, smart and due words left out", () => {
   assert.deepEqual(namesIn("milk #Shopping #shopping #due:fri #important #private +Ivan", "#"), ["Shopping"]);
@@ -15,27 +15,6 @@ test("usable names are one word without # or +", () => {
   assert.ok(!usable("a#b"));
   assert.ok(!isTopic("due:fri"));
   assert.ok(!isTopic("Important"));
-});
-
-test("slots: selected first, then used lately, then the pool order; hidden counts the overflow", () => {
-  const pool = ["Work", "Personal", "Shopping", "Home", "Car", "Garden", "Books"];
-  const a = pickSlots({ pool, selected: ["shopping"], recent: ["car", "home"], n: 5 });
-  assert.deepEqual(a.slots, ["Shopping", "Car", "Home", "Work", "Personal"]);
-  assert.equal(a.hidden, 0);
-  const b = pickSlots({ pool, selected: ["a", "b", "c", "d", "e", "f"], recent: [], n: 5 });
-  assert.equal(b.slots.length, 5);
-  assert.equal(b.hidden, 1);
-  const c = pickSlots({ pool: ["One"], selected: [], recent: [], n: 5 });
-  assert.deepEqual(c.slots, ["One"]);
-});
-
-test("a name from the All list takes the last unselected slot, others stay", () => {
-  const slots = ["Shopping", "Car", "Home", "Work", "Personal"];
-  const next = swapIn(slots, "Books", ["Shopping", "Personal"], 5);
-  assert.deepEqual(next, ["Shopping", "Car", "Home", "Books", "Personal"]);
-  assert.deepEqual(swapIn(slots, "home", [], 5), slots, "already visible: nothing moves");
-  assert.deepEqual(swapIn(slots, "Books", slots, 5), slots, "all selected: nothing moves");
-  assert.deepEqual(swapIn(["A"], "B", [], 5), ["A", "B"]);
 });
 
 const SAT = "2026-11-21"; // a Saturday
@@ -103,16 +82,13 @@ test('phone tag colours use the approved palette and remain stable without PC da
   assert.ok(new Set(['test', 'garden', 'shopping', 'work', 'home', 'spec'].map(fallbackColor)).size >= 4);
   for (const n of ['test', 'family', 'Books']) assert.ok(TAG_PALETTE.includes(fallbackColor(n)));
 });
-test('completed typed tags are selected immediately, deduplicated, and displace popular tags', () => {
+test('completed typed tags are selected immediately, deduplicated', () => {
   const sticky = ['Home'];
   const typed = completedNames('Get plants #Garden #garden +Eva #unfinished', '#');
   assert.deepEqual(typed, ['Garden']);
   const selected = selectedNames(sticky, typed);
   assert.deepEqual(selected, ['Home', 'Garden']);
   assert.deepEqual(sticky, ['Home'], 'one-shot typed tags do not become sticky');
-  const { slots, hidden } = pickSlots({ pool: ['Popular', 'Other', 'Home'], selected, recent: ['Popular'], n: 2 });
-  assert.deepEqual(slots, ['Home', 'Garden']);
-  assert.equal(hidden, 0);
   assert.deepEqual(completedNames('Get plants #Garden', '#'), []);
   assert.deepEqual(completedNames('Get plants #Garden ', '#'), ['Garden']);
   assert.deepEqual(completedNames('Get plants ', '#'), [], 'deleting a token clears its one-shot selection');

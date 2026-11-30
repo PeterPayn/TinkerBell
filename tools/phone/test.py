@@ -33,7 +33,7 @@ def seed():
             own(3, "Plan the Q1 review +tony #due:fri"),
             own(4, "Order new shield polish #shield", done=NOW),
         ],
-        "laptop": {"tags": ["shield", "home"], "persons": ["tony"],
+        "laptop": {"tags": [{"name": "shield", "color": "#62B8E8"}, {"name": "home", "color": "#80C896"}], "persons": [{"name": "tony", "color": "#B79CF2"}],
                    "entries": [lap(101, "Send invoice to Stark Industries", imp=True), lap(102, "Wait for Thor to answer", "waiting")]},
     }
 
@@ -206,7 +206,7 @@ def main():
         heads = page.eval_on_selector_all("#drawer-body h3", "e => e.map(x => x.textContent)")
         check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Tags", "PC"], str(heads))
         items = page.eval_on_selector_all("#drawer-body .item", "e => e.map(x => x.firstChild.textContent)")
-        check("menu has Dropped, Settings, Help, About", all(x in items for x in ("Dropped", "Settings", "Help", "About")), str(items))
+        check("menu has Deleted, Settings, Help, About", all(x in items for x in ("Deleted", "Settings", "Help", "About")), str(items))
         check("menu: Settings, Help and About are on screen without scrolling",
               page.evaluate("[...document.querySelectorAll('.drawer-foot .item')].every(b => b.getBoundingClientRect().bottom <= innerHeight)"))
         shot(page, "02-menu")
@@ -247,8 +247,8 @@ def main():
         check("swipe left: phone line dropped, not deleted", bool(line.get("drop")) and len(st["lines"]) == 4)
         check("swipe left: row gone from Open", not any("Nick Fury" in x for x in texts(page)))
         check("swipe left: dropped line is still sent (the laptop hears the drop)", page.inner_text("#send") == before, f"{before} -> {page.inner_text('#send')}")
-        menu(page, "Dropped")
-        check("Dropped view lists it", any("Nick Fury" in x for x in texts(page)), str(texts(page)))
+        menu(page, "Deleted")
+        check("Deleted view lists it", any("Nick Fury" in x for x in texts(page)), str(texts(page)))
         shot(page, "06-dropped-view")
         # bring it back through the task view
         row(page, "Nick Fury").locator(".text").click()
@@ -374,10 +374,44 @@ def main():
         check("no tour after a restart", not page.is_visible("#tour"))
         ctx.close()
 
+        # --- entry sheet: one line of what is on, one line to scroll through the rest (P23 rework)
+        ctx, page = fresh(b, base)
+        page.click("#field")
+        page.wait_for_timeout(450)
+        active = lambda: page.eval_on_selector_all("#c-active .cchip", "els => els.map(e => e.textContent)")
+        scroll = lambda: page.eval_on_selector_all("#c-scroll .cchip", "els => els.map(e => e.textContent)")
+        check("sheet: two rows, nothing on yet", active() == [] and page.inner_text("#c-active") == "")
+        check("sheet: the scroll row holds Important, due days, tags and people", scroll()[:5] == ["★", "Today", "Tmrw", "Mon", "Date"] and "shield" in scroll() and "tony" in scroll(), str(scroll()))
+        check("sheet: both rows are one chip high and the sheet is short", page.evaluate("document.getElementById('compose').getBoundingClientRect().height") < 100)
+        page.locator("#c-scroll .cchip", has_text="shield").click()
+        page.locator("#c-scroll .cchip", has_text="Tmrw").click()
+        page.locator("#c-scroll .cchip", has_text="★").click()
+        page.wait_for_timeout(450)
+        check("sheet: a tapped chip moves up to the first row", active() == ["★", "Due Tmrw", "shield"], str(active()))
+        check("sheet: and leaves the scroll row", "shield" not in scroll() and "Tmrw" not in scroll() and "★" not in scroll())
+        shot(page, "40-sheet-on")
+        page.fill("#field", "")
+        page.keyboard.type("Pick up the cake ")
+        page.evaluate("window.__n = 0; new MutationObserver(m => { window.__n += m.length; }).observe(document.getElementById('compose'), {childList: true, subtree: true, attributes: true});")
+        page.keyboard.type("#bakery ")
+        page.wait_for_timeout(600)
+        check("sheet: a new typed tag shows in the first row", "bakery" in active(), str(active()))
+        page.evaluate("window.__n = 0")
+        page.keyboard.type("on the way home")
+        page.wait_for_timeout(100)
+        check("sheet: typing on touches nothing in the sheet (no flicker)", page.evaluate("window.__n") == 0, str(page.evaluate("window.__n")))
+        page.click("#save")
+        page.wait_for_timeout(1500)
+        last = state(page)["lines"][-1]["text"]
+        check("sheet: the saved line has its tags, Important and due day", all(x in last for x in ("#bakery", "#shield", "#important", "#due:")), last)
+        check("sheet: Important and the due day were for one line only", "★" not in active() and "Due Tmrw" not in active() and "shield" in active(), str(active()))
+        shot(page, "41-sheet-after-add")
+        ctx.close()
+
         # --- help and about
         ctx, page = fresh(b, base)
         menu(page, "Help")
-        check("help opens", "drop a task" in page.inner_text("#help").lower())
+        check("help opens", "delete a task" in page.inner_text("#help").lower())
         shot(page, "12-help")
         page.click("#help-tour")
         page.wait_for_timeout(400)
