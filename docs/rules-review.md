@@ -140,3 +140,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | TinkerBell Pocket scope row: tags and people with open counts replace the status tabs; one tap shows one tag or person; status views live in the menu | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | CLAUDE.md holds the index of recipes (when he asks for X, read Y); a new recipe gets its row there and in docs/README.md | CLAUDE.md (Recipes: where they live) | Unconfirmed |
 | 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-30 | Keep every repo clean of private and work-related things; ask the owner when unsure | CLAUDE.md (Keep the repo clean) | Unconfirmed |

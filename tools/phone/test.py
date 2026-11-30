@@ -461,7 +461,7 @@ def main():
         page.click("#help-close")
         page.wait_for_timeout(300)
         menu(page, "About")
-        check("about names the maker", "PeterPain Studios" in page.inner_text("#about"))
+        check("about names the maker", "PeterPain Studios" in page.inner_text("#about") and "Gunther Berthold" in page.inner_text("#about") and "peterpain.studios@gmail.com" in page.inner_text("#about"))
         check("about has the coffee link", page.get_attribute("#about-coffee", "href") == "https://ko-fi.com/peterpain")
         shot(page, "13-about")
         ctx.close()

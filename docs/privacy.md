@@ -8,4 +8,4 @@ Applies to TinkerBell (Windows) and TinkerBell Pocket (Android).
 - The camera is used only to scan those QR codes. No photo or video is saved or sent.
 - We do not collect, store or share any personal data.
 
-Contact: PeterPain Studios.
+Contact: PeterPain Studios, peterpain.studios@gmail.com.

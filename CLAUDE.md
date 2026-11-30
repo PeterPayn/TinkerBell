@@ -107,3 +107,17 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - Layout stability is scoped (owner rule, 2026-11-30): list rows and the phone entry sheet keep a fixed size whatever is in them. Dungeon Draft's rule "a row's size never depends on what is in it" is for its tightly scripted UI and is not copied here; TinkerBell and Vor-Freude stay adaptive. Revisit if something visibly jumps.
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
 - Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with the owner (owner rule, 2026-11-23).
+
+## Keep the repo clean of private things (owner rule, 2026-11-30)
+
+Treat every repo as if it could become public one day. Keep personal and work-related things out of it: files, demo data, tests, docs, comments, commit messages, PR text and screenshots.
+
+Before you write or commit anything, check it for:
+- real names of people, including the owner's (the studio name "PeterPain Studios" is fine)
+- anything that points to the owner's employer, job, customers, colleagues or industry
+- private contact details, accounts, paths, hostnames, keys or tokens
+- data copied from real life (tasks, notes, messages, documents)
+
+Use invented examples instead: made-up names, generic tasks, neutral topics.
+
+If you are not sure whether something is private, stop and ask the owner first, as a short numbered question with a default. When in doubt, leave it out.
