@@ -376,12 +376,19 @@ li .when:empty { display: none; }
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
 #c-due-pop {
-  position: absolute; z-index: 5; bottom: 100%; margin-bottom: 4px; left: 8px; min-width: 150px;
+  position: absolute; z-index: 5; left: 8px; bottom: 0; min-width: 150px;
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
-  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
+  opacity: 0; visibility: hidden; pointer-events: none; transform-origin: var(--ox, 24px) 100%; transform: scale(.4) translateY(10px);
+  transition: opacity var(--fade) ease, transform var(--fade) cubic-bezier(.2, .9, .3, 1.2), visibility var(--fade);
 }
-#c-due-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+/* a small pointer joins the list to the Due chip it grows out of */
+#c-due-pop::after {
+  content: ""; position: absolute; bottom: -7px; left: calc(var(--ox, 24px) - 6px); width: 12px; height: 12px;
+  background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+}
+.c-duebtn[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+#c-due-pop.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
 #c-due-pop .cchip { justify-content: flex-start; min-height: 40px; margin: 0; }
 #c-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
 #c-pop-q { width: 100%; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }

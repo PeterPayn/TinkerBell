@@ -391,7 +391,7 @@ def main():
         page.locator("#c-scroll .cchip", has_text="shield").click()
         page.locator("#c-scroll .c-duebtn").click()
         page.wait_for_timeout(300)
-        check("sheet: Due opens a list of days above the sheet", page.is_visible("#c-due-pop") and page.evaluate("document.getElementById('c-due-pop').getBoundingClientRect().bottom <= document.getElementById('compose').getBoundingClientRect().top + 2"))
+        check("sheet: Due opens a list of days right on top of the Due chip", page.is_visible("#c-due-pop") and page.evaluate("(() => { const p = document.getElementById('c-due-pop').getBoundingClientRect(), b = document.querySelector('.c-duebtn').getBoundingClientRect(); return p.bottom <= b.top && b.top - p.bottom < 16 && Math.abs((p.left + p.right) / 2 - (b.left + b.right) / 2) < p.width; })()"))
         shot(page, "42-due-list")
         page.locator("#c-due-pop .cchip", has_text="Tomorrow").click()
         page.wait_for_timeout(300)
