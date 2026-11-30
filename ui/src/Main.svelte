@@ -172,7 +172,7 @@
 {/if}
 
 {#if undo !== null}
-  <div class="toast undo-toast" transition:fly={{ y: 12, duration: ms() }} role="status">
+  <div class="toast undo-toast" onpointerenter={() => vm.undoHover(true)} onpointerleave={() => vm.undoHover(false)} transition:fly={{ y: 12, duration: ms() }} role="status">
     <span class="toast-label">{#key undo.label}<span transition:fade={{ duration: ms() }}>{undo.label}</span>{/key}</span>
     <button type="button" class="chip on" onclick={undoDelete}>Undo</button>
   </div>

@@ -795,7 +795,7 @@ export function createListState() {
     get lists() { return lists; },
     get sorts() { return sorts; },
     get screen() { return screen; },
-    loadNudge, dismissNudge, onKey, view, openBrief, applyView, refresh, addTag, addFolder, addPerson, toggleFolderFilter, toggleFilter, togglePersonFilter, imported, say, showFromPhone, startNew, pickSort, ticked, checkAll, listLabel, newSaved, load, emptyLine, dragStart, rowClick, dueOf, reviewNext, show, saveNote, fadeMs, dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson, offerUndo, undoDelete, get undo() { return undoState.undo; }, panel
+    undoHover: undoState.hover, loadNudge, dismissNudge, onKey, view, openBrief, applyView, refresh, addTag, addFolder, addPerson, toggleFolderFilter, toggleFilter, togglePersonFilter, imported, say, showFromPhone, startNew, pickSort, ticked, checkAll, listLabel, newSaved, load, emptyLine, dragStart, rowClick, dueOf, reviewNext, show, saveNote, fadeMs, dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson, offerUndo, undoDelete, get undo() { return undoState.undo; }, panel
   };
 }
 export type ListState = ReturnType<typeof createListState>;

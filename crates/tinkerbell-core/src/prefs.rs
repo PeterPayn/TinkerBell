@@ -9,13 +9,14 @@ use crate::db::{Db, DbError, Result};
 use crate::settings::Settings;
 use crate::window_state::WindowState;
 
-const FLAGS: [&str; 6] = [
+const FLAGS: [&str; 7] = [
     "hide_spark",
     "hide_main",
     "spark_pinned",
     "autostart",
     "welcome_done",
     "phone_private",
+    "swap_row_buttons",
 ];
 const NUMBERS: [&str; 5] = [
     "review_open_days",
@@ -84,6 +85,7 @@ impl Db {
         s.spark_pinned = flag("spark_pinned", s.spark_pinned)?;
         s.autostart = flag("autostart", s.autostart)?;
         s.phone_private = flag("phone_private", s.phone_private)?;
+        s.swap_row_buttons = flag("swap_row_buttons", s.swap_row_buttons)?;
         if let Some(h) = self
             .setting_text("hotkey")?
             .filter(|h| !h.trim().is_empty())
@@ -144,6 +146,7 @@ impl Db {
                 "brief_snooze_minutes": s.brief_snooze_minutes,
                 "holiday_state": s.holiday_state,
                 "phone_private": s.phone_private,
+                "swap_row_buttons": s.swap_row_buttons,
             })
         };
         Ok(serde_json::json!({

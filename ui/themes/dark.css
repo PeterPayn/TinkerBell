@@ -10,7 +10,7 @@
   --motion-wave-out: 700ms; /* row buttons and row tint leaving: slow and soft, so the hover wave trails off smoothly */
   --motion-tab: 420ms; /* the title bar tab line and tab colours */
   --motion-layout: 320ms; /* a panel moving all its rows between one-row and two-row layout */
-  --motion-lag: 40ms; /* hover-leave waits this long before it starts to fade */
+  --motion-lag: 50ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
   /* Scrollbars: quiet thumb, gold on hover (CI). */
@@ -884,6 +884,11 @@ textarea#line::placeholder { color: var(--muted); }
 .act { position: absolute; top: 0; bottom: 0; width: 20px; margin: 0; padding: 0; display: grid; place-content: center; box-sizing: border-box; border: 1px solid; border-radius: var(--radius); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(var(--from)); --wave: 0ms; transition: opacity var(--motion-wave-out) ease-out calc(var(--motion-lag) + var(--wave)), transform var(--motion-wave-out) cubic-bezier(0.25, 0.6, 0.3, 1) calc(var(--motion-lag) + var(--wave)), background var(--fade) ease; }
 .act.ok { right: calc(100% + 5px); --from: -12px; color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, transparent); background: color-mix(in srgb, var(--done) 10%, transparent); }
 .act.del { left: calc(100% + 5px); --from: 12px; --wave: var(--motion-wave); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+/* Done on the right (Settings): the buttons trade sides; the 40 ms follow-up goes to the right-hand one. */
+:root[data-swap] .act.ok { right: auto; left: calc(100% + 5px); --from: 12px; --wave: var(--motion-wave); }
+:root[data-swap] .act.del { left: auto; right: calc(100% + 5px); --from: -12px; --wave: 0ms; }
+:root[data-swap] .act.ok::before { left: auto; right: 100%; }
+:root[data-swap] .act.del::before { right: auto; left: 100%; }
 .act.ok:hover { background: color-mix(in srgb, var(--done) 22%, transparent); }
 .act.del:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
 /* Hovering a row brings its two buttons in too and they leave with the hover, so moving the mouse down the list

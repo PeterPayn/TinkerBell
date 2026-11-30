@@ -13,7 +13,7 @@
   --motion-wave-out: 700ms;
   --motion-tab: 420ms;
   --motion-layout: 320ms;
-  --motion-lag: 40ms; /* hover-leave waits this long before it starts to fade */
+  --motion-lag: 50ms; /* hover-leave waits this long before it starts to fade */
   --motion-wave: 40ms; /* the right button follows the left one by this much */
   --motion-fly: 900ms;
   --radius: 10px;

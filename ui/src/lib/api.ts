@@ -137,6 +137,8 @@ export interface SettingValues {
   holiday_state: string;
   /** Private entries tagged ToPhone go to the phone too. */
   phone_private: boolean;
+  /** Done/Reinstate on the right, Delete on the left. */
+  swap_row_buttons: boolean;
 }
 
 

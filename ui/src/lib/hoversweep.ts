@@ -8,7 +8,7 @@ import { ms } from "./motion";
  * A row the pointer just left gets a short hold (a small pull inward, then the buttons leave soon).
  */
 // A row the pointer leaves keeps its buttons only a short pull inward, then they start to leave (owner rule, 2026-11-30).
-const LEAVE_HOLD = 0.3;
+const LEAVE_HOLD = 0.5;
 
 export function hoverSweep(node: HTMLElement) {
   let lastY: number | null = null;

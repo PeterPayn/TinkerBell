@@ -11,8 +11,18 @@ export function createUndo(ctx: { surface: () => void; say: (message: string) =>
     undo = { label, run };
     undoStack.push(undo);
     if (undoStack.length > UNDO_DEPTH) undoStack.shift();
+    startTimer();
+  }
+  const UNDO_SHOWN_MS = 8000;
+  function startTimer() {
     clearTimeout(undoTimer);
-    undoTimer = setTimeout(() => (undo = null), 8000);
+    undoTimer = setTimeout(() => (undo = null), UNDO_SHOWN_MS);
+  }
+  /** Hovering the box keeps it; the full display time starts again when the pointer leaves (owner rule, 2026-11-30). */
+  function hover(on: boolean) {
+    if (undo === null) return;
+    if (on) clearTimeout(undoTimer);
+    else startTimer();
   }
   /** The toast button and Ctrl+Z: undo the latest change, then the one before it, and so on. */
   async function undoDelete() {
@@ -33,5 +43,5 @@ export function createUndo(ctx: { surface: () => void; say: (message: string) =>
     void undoDelete();
     return true;
   }
-  return { get undo() { return undo; }, offerUndo, undoDelete, handleKey };
+  return { get undo() { return undo; }, hover, offerUndo, undoDelete, handleKey };
 }

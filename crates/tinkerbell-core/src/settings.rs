@@ -50,6 +50,8 @@ pub struct Settings {
     pub holiday_state: String,
     /// Private entries tagged ToPhone go to the phone too. Default: never.
     pub phone_private: bool,
+    /// Row buttons swapped: Done (or Reinstate) on the right, Delete on the left. Default: Done on the left.
+    pub swap_row_buttons: bool,
 }
 
 impl Default for Settings {
@@ -70,6 +72,7 @@ impl Default for Settings {
             database: String::new(),
             holiday_state: "SN".to_string(),
             phone_private: false,
+            swap_row_buttons: false,
         }
     }
 }
