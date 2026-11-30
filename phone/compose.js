@@ -39,45 +39,6 @@ export function namesIn(text, mark) {
 /** The stored casing of a name: the pool's spelling wins over what was typed. */
 export const canon = (name, pool) => pool.find((p) => low(p) === low(name)) ?? name;
 
-/**
- * Which names fill the visible slots. Selected ones always show (up to n), then the ones used
- * lately, then the pool in its own order. `hidden` counts selected names that did not fit.
- */
-export function pickSlots({ pool, selected, recent, n }) {
-  const seen = new Set();
-  const slots = [];
-  const take = (name) => {
-    const k = low(name);
-    if (seen.has(k) || slots.length >= n) return;
-    seen.add(k);
-    slots.push(canon(name, pool));
-  };
-  for (const s of selected) take(s);
-  const chosen = new Set(slots.map(low));
-  for (const r of recent) take(r);
-  for (const p of pool) take(p);
-  const shown = selected.filter((s) => chosen.has(low(s))).length;
-  return { slots, hidden: selected.length - shown };
-}
-
-/**
- * A name picked from the "All" list must be visible. It takes the last slot that is not selected;
- * the other slots keep their place. When every slot is selected, nothing moves.
- */
-export function swapIn(slots, name, selected, n) {
-  if (slots.some((s) => low(s) === low(name))) return slots;
-  if (slots.length < n) return [...slots, name];
-  const sel = new Set(selected.map(low));
-  for (let i = slots.length - 1; i >= 0; i--) {
-    if (!sel.has(low(slots[i]))) {
-      const next = slots.slice();
-      next[i] = name;
-      return next;
-    }
-  }
-  return slots;
-}
-
 const pad = (v) => String(v).padStart(2, "0");
 
 // ---- due words: the same grammar as the PC (smart.rs `parse_due`), worked out on the phone

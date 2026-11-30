@@ -124,11 +124,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 }
 #toast.on { opacity: 1; visibility: visible; pointer-events: auto; }
 
-nav#filters { display: flex; gap: 8px; padding: 8px 12px 0; }
-.tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 4px; font-size: 14px; }
-.tab.on { background: var(--gold); color: var(--on-gold); }
-#f-more { flex: 1.2; border: 2px solid transparent; }
-#f-more.active { border-color: var(--gold); color: var(--accent); }
+nav#filters { display: flex; align-items: center; gap: 4px; padding: 8px 8px 0 12px; }
 label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 select {
   display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text);
@@ -338,11 +334,18 @@ li .when:empty { display: none; }
   max-height: 0; opacity: 0; visibility: hidden; padding: 0;
   transition: max-height var(--fade) ease, opacity var(--fade) ease, padding var(--fade) ease, visibility var(--fade);
 }
-#compose.open { max-height: 280px; opacity: 1; visibility: visible; padding: 2px 0 8px; }
-.cgrid { display: grid; gap: 6px; }
-.cgrid.tags { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cgrid.people, .cgrid.due { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.cgrid.smart { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#compose.open { max-height: 110px; opacity: 1; visibility: visible; padding: 2px 0 8px; }
+/* Two rows of one height. A chip never changes size; it only changes colour or moves between the rows. */
+.crow { display: flex; gap: 6px; min-height: 36px; align-items: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.crow::-webkit-scrollbar { display: none; }
+/* Nothing on: an empty slot (dashed chip with # and +) shows that tags and people go here */
+#c-active:empty::before { content: "#  +"; display: flex; align-items: center; min-height: 34px; padding: 0 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
+.srow { position: relative; }
+.sind { position: absolute; top: 0; bottom: 0; width: 28px; display: flex; align-items: center; font-size: 22px; font-weight: 700; color: var(--accent); pointer-events: none; opacity: 0; transition: opacity var(--fade) ease; }
+.sind.l { left: 0; justify-content: flex-start; padding-left: 3px; background: linear-gradient(to right, var(--panel) 40%, transparent); }
+.sind.r { right: 0; justify-content: flex-end; padding-right: 3px; background: linear-gradient(to left, var(--panel) 40%, transparent); }
+.srow.more-l .sind.l, .srow.more-r .sind.r { opacity: 1; }
+.crow .cchip { flex: none; max-width: 150px; margin: 0; }
 .cchip.smart { --c: #5fd0c8; }
 /* Off: dark and muted. On: the tag's own colour, full, lighter text (same rule as the PC). */
 .cchip {
@@ -354,9 +357,7 @@ li .when:empty { display: none; }
 }
 .cchip.on { background: var(--c, var(--gold)); border-color: var(--c, var(--gold)); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .4); }
 .cchip.on.nocolor { color: var(--on-gold); text-shadow: none; }
-.cchip.empty { visibility: hidden; }
-.cchip.all { background: none; color: var(--accent); border-left: 1px solid var(--line); font-weight: 400; }
-.cchip.all.lit { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.cchip.all { background: none; color: var(--accent); border-left: 1px solid var(--line); font-weight: 700; font-size: 17px; min-width: 40px; padding: 4px 10px; }
 .cchip.pick { --c: var(--gold); }
 .cchip.pick:not(.on) { border-left-color: var(--line); }
 .cchip input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
@@ -370,6 +371,21 @@ li .when:empty { display: none; }
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
+#c-due-pop {
+  position: absolute; z-index: 5; left: 8px; bottom: 0; min-width: 150px;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  opacity: 0; visibility: hidden; pointer-events: none; transform-origin: var(--ox, 24px) 100%; transform: scale(.4) translateY(10px);
+  transition: opacity var(--fade) ease, transform var(--fade) cubic-bezier(.2, .9, .3, 1.2), visibility var(--fade);
+}
+/* a small pointer joins the list to the Due chip it grows out of */
+#c-due-pop::after {
+  content: ""; position: absolute; bottom: -7px; left: calc(var(--ox, 24px) - 6px); width: 12px; height: 12px;
+  background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+}
+.c-duebtn[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+#c-due-pop.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+#c-due-pop .cchip { justify-content: flex-start; min-height: 40px; margin: 0; }
 #c-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
 #c-pop-q { width: 100%; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 #c-pop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
@@ -391,7 +407,7 @@ li.peeking { transition: transform .35s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .tok.pop, .cchip.pop { animation: none; }
-  #compose, #c-pop { transition: none; }
+  #compose, #c-pop, #c-due-pop { transition: none; }
 }
 .cchip.pick.on { color: var(--on-gold); text-shadow: none; }
 
@@ -409,7 +425,7 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="light"] header #menu-btn { color: var(--text); background: transparent; border: 0; }
 :root[data-theme="light"] li { border-color: #C8C3B9; }
 :root[data-theme="light"] .overlay { background: rgba(48, 43, 37, 0.32); }
-:root[data-theme="light"] :is(#c-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
+:root[data-theme="light"] :is(#c-pop, #c-due-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
 :root[data-theme="light"] :is(.drawer button.item.on, #act-body button.primary) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] .seg button.on { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] :is(.cchip, .cchip.smart) {
@@ -418,14 +434,14 @@ li.peeking { transition: transform .35s ease; }
   background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--field));
   border-color: #81776A; text-shadow: none;
 }
-:root[data-theme="light"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .cchip.all.lit, .tok[style*="--c"], .tok.person[style*="--c"]) {
+:root[data-theme="light"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .tok[style*="--c"], .tok.person[style*="--c"]) {
   color: #FFF8E8;
   background: color-mix(in srgb, var(--c, var(--gold)) 32%, #302B25);
   background: oklch(from var(--c, var(--gold)) 0.45 min(c, 0.15) h);
   border-color: transparent; text-shadow: none; box-shadow: none;
 }
 :root[data-theme="light"] :is(.cchip.pick, .cchip.all, .c-badge) { color: #625B51; background: #EEEAE3; border-color: #81776A; }
-:root[data-theme="light"] :is(.cchip.pick.on, .cchip.all.lit) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
+:root[data-theme="light"] :is(.cchip.pick.on) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] .c-badge.has { color: #302B25; background: #FFC94D; border-color: #785A00; }
 :root[data-theme="light"] :is(.cchip.on[style*="#ffc94d" i], .tok[style*="#ffc94d" i], .tok.person[style*="#ffc94d" i]) { color: #302B25; background: #FFC94D; border-color: transparent; }
 :root[data-theme="light"] .tok.meta { color: var(--muted); background: var(--field); border-color: var(--line); }
@@ -443,7 +459,7 @@ li.peeking { transition: transform .35s ease; }
   border-color: #8d897e;
   text-shadow: none;
 }
-:root[data-theme="dark"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .cchip.all.lit, .tok[style*="--c"], .tok.person[style*="--c"]) {
+:root[data-theme="dark"] :is(.cchip.on, .cchip.on.nocolor, .cchip.pick.on, .tok[style*="--c"], .tok.person[style*="--c"]) {
   color: #F1EAD8;
   background: color-mix(in srgb, var(--c, var(--gold)) 32%, #17181A);
   background: oklch(from var(--c, var(--gold)) 0.48 min(c, 0.16) h);
@@ -455,12 +471,6 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
 
 /* E: one quiet header, text navigation and stable, thin chip boundaries. */
-#filters { gap: 0; border-bottom: 1px solid var(--line); }
-#filters .tab, #filters #f-more { color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
-:root[data-theme="light"] #filters { background: var(--bg); border-bottom-color: #D4D0C6; }
-:root[data-theme="light"] #filters .tab.on { color: #963524; background: transparent; border-bottom-color: #A83E2C; }
-:root[data-theme="dark"] #filters .tab.on { color: #FFC94D; background: transparent; border-bottom-color: #FFC94D; }
-#filters #f-more.active { color: var(--text); border-bottom-color: var(--text); }
 .cchip { border-left-width: 1px; }
 .logo-mark { display: contents; }
 
@@ -507,3 +517,14 @@ footer { position: relative; z-index: 1; isolation: isolate; }
 #b-problems li small { display: block; color: var(--muted); }
 #batch .wide { margin-top: 8px; }
 #batch .muted { color: var(--muted); margin: 6px 0; }
+
+/* Scope row: one slim line of tags and people with how many are open; replaces the Open/Waiting/Done/All tabs */
+nav#filters #scope-wrap { flex: 1; min-width: 0; }
+#scope .cchip { min-height: 36px; gap: 6px; }
+#scope .cchip .n { font-size: 12px; font-weight: 700; opacity: .75; }
+#scope .cchip.person { border-left: 1px solid var(--line); }
+#scope .cchip.all { color: var(--text); border-left-width: 1px; font-weight: 700; font-size: 14px; padding: 4px 12px; min-width: 0; }
+#scope .cchip.status { --c: var(--gold); }
+.fbtn { flex: none; width: 40px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: var(--muted); border: 1px solid transparent; border-radius: 10px; }
+.fbtn.active { color: var(--accent); border-color: var(--gold); }
+nav#filters .sind.l, nav#filters .sind.r { --panel: var(--bg); }
