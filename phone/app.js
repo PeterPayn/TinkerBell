@@ -15,7 +15,7 @@ const els = {
   toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrCount: $("qr-count"), qrInfo: $("qr-info"),
   done: $("done"), closeSheet: $("close-sheet"),
   get: $("get"), suggest: $("suggest"),
-  fOpen: $("f-open"), fWaiting: $("f-waiting"), fDone: $("f-done"), fAll: $("f-all"), fMore: $("f-more"), fSheet: $("filter-sheet"),
+  fMore: $("f-more"), scope: $("scope"), scopeWrap: $("scope-wrap"), fSheet: $("filter-sheet"),
   fSource: $("f-source"), fTag: $("f-tag"), fDue: $("f-due"), fImp: $("f-imp"), search: $("search"),
   actSheet: $("act-sheet"), actTitle: $("act-title"), actBody: $("act-body"), actClose: $("act-close"), fClear: $("f-clear"), fClose: $("f-close"),
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
@@ -67,7 +67,7 @@ let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 let editFrom = ""; // the text an edit started from: Back cancels only an unchanged edit
 // The list filter lives only in memory: every start shows the open entries again.
-const filter = { status: state.settings.start, source: "all", tag: "", due: false, imp: false, q: "" };
+const filter = { status: state.settings.start, source: "all", tag: "", person: "", due: false, imp: false, q: "" };
 
 function load() {
   try {
@@ -253,7 +253,7 @@ function nameColor(mark, name) {
   return hit?.color || fallbackColor(name);
 }
 // `bang`: Important shows as the big "!" in front of the text (as in TinkerBell), so its #important word is left out.
-function richText(text, bang = false) {
+function richText(text, bang = false, scoped = false) {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)/g)) {
@@ -261,6 +261,11 @@ function richText(text, bang = false) {
     if (start > last) out.push(text.slice(last, start));
     const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
     if (bang && mark === "#" && /^important$/i.test(name)) {
+      last = start + word.length;
+      continue;
+    }
+    // In a tag or person view, that tag or person is not repeated on every row.
+    if (scoped && ((mark === "#" && name.toLowerCase() === filter.tag) || (mark === "+" && name.toLowerCase() === filter.person))) {
       last = start + word.length;
       continue;
     }
@@ -366,11 +371,25 @@ function passes(it) {
   if (filter.source === "phone" && it.kind !== "own") return false;
   if (filter.source === "laptop" && it.kind !== "laptop") return false;
   if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
+  if (filter.person && !(it.kind === "own" && personsOf(it.text).includes(filter.person))) return false;
   if (filter.due && !it.today) return false;
   return true;
 }
 
-function filterActive() { return filter.source !== "all" || filter.tag !== "" || filter.due || filter.imp; }
+function personsOf(text) {
+  const out = [];
+  for (const m of text.matchAll(/(^|\s)\+([^\s#+]+)/g)) { const n = m[2].toLowerCase(); if (!out.includes(n)) out.push(n); }
+  return out;
+}
+// Adding while a tag or person is in view puts the line into that view (it carries the tag or person).
+function scopeAdd(kind, names) {
+  const k = kind === "tags" ? filter.tag : filter.person;
+  if (!k) return names;
+  const pool = poolOf(kind);
+  const canon = pool.find((n) => n.toLowerCase() === k) ?? k;
+  return names.some((n) => n.toLowerCase() === k) ? names : [...names, canon];
+}
+function filterActive() { return filter.source !== "all" || filter.due || filter.imp; } // the tag and person are shown in the scope row
 
 // Updates the list in place: kept rows are patched (so their colours fade), new rows fade in,
 // removed rows fade out and then close their space.
@@ -460,7 +479,7 @@ function render() {
       imp.className = "imp" + (it.important ? " on" : "");
       imp.textContent = it.important ? "!" : "";
       if (it.important) imp.setAttribute("aria-label", "Important");
-      text.append(...richText(it.text, true));
+      text.append(...richText(it.text, true, true));
       if (popId && it.kind === "own" && it.id === popId) {
         for (const t of text.querySelectorAll(".tok")) {
           t.classList.add("pop");
@@ -492,8 +511,7 @@ function render() {
       return li;
   });
   syncList(rows);
-  const status = { open: els.fOpen, waiting: els.fWaiting, done: els.fDone, all: els.fAll };
-  for (const [k, b] of Object.entries(status)) b.classList.toggle("on", filter.status === k);
+  renderScope(items);
   els.fMore.classList.toggle("active", filterActive());
   els.empty.hidden = shown.length > 0;
   els.empty.textContent = items.length === 0
@@ -699,10 +717,68 @@ els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 // ---- search: matches the text of every row
 els.search.addEventListener("input", () => { captureTop = []; filter.q = els.search.value.trim().toLowerCase(); render(); });
 
-// ---- filter: Open / Waiting / Done / All, and a pane for source, tag, due and importance
-for (const [b, v] of [[els.fOpen, "open"], [els.fWaiting, "waiting"], [els.fDone, "done"], [els.fAll, "all"]]) {
-  b.addEventListener("click", () => { captureTop = []; filter.status = v; render(); });
+// ---- scope row: tap a tag or person to see only its open tasks; tap it again for all. The status views are in the menu.
+const STATUS_NAME = { brief: "Brief", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
+const scopeNodes = new Map();
+let scopeSig = "";
+function renderScope(items) {
+  const openOwn = items.filter((it) => it.kind === "own" && !it.done && !it.dropped);
+  const count = (names) => {
+    const m = new Map(); // lower case -> { name as first typed, n }
+    for (const it of openOwn) for (const n of names(it.text)) {
+      const k = n.toLowerCase();
+      const e = m.get(k) ?? { name: n, n: 0 };
+      e.n++; m.set(k, e);
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+  };
+  const tags = count((t) => namesIn(t, "#"));
+  const people = count((t) => namesIn(t, "+"));
+  const scoped = Boolean(filter.tag || filter.person);
+  const list = [];
+  if (filter.status !== "open") list.push({ key: "status", label: STATUS_NAME[filter.status] ?? filter.status, cls: "status on", on: true, aria: "Back to open tasks", run: () => { filter.status = "open"; } });
+  list.push({ key: "all", label: "All", n: openOwn.length + items.filter((it) => it.kind === "laptop" && !it.done && !it.dropped).length, cls: "all" + (scoped ? "" : " on"), on: !scoped, run: () => { filter.tag = ""; filter.person = ""; } });
+  for (const [k, e] of tags) list.push({ key: "t:" + k, label: e.name, n: e.n, color: nameColor("#", e.name), on: filter.tag === k, run: () => { filter.tag = filter.tag === k ? "" : k; filter.person = ""; } });
+  for (const [k, e] of people) list.push({ key: "p:" + k, label: e.name, n: e.n, color: nameColor("+", e.name), cls: "person", on: filter.person === k, run: () => { filter.person = filter.person === k ? "" : k; filter.tag = ""; } });
+  const sig = list.map((i) => [i.key, i.label, i.n ?? "", i.on ? 1 : 0].join("|")).join("~");
+  if (sig === scopeSig) return;
+  scopeSig = sig;
+  const before = new Map([...scopeNodes.values()].map((el) => [el, el.getBoundingClientRect()]));
+  const seen = new Set();
+  const nodesNow = list.map((it) => {
+    let el = scopeNodes.get(it.key);
+    if (!el) {
+      el = document.createElement("button");
+      el.type = "button";
+      el.addEventListener("click", () => { captureTop = []; el._run(); render(); });
+      scopeNodes.set(it.key, el);
+    }
+    seen.add(it.key);
+    el._run = it.run;
+    el.className = "cchip" + (it.on && !/\bon\b/.test(it.cls ?? "") ? " on" : "") + (it.color ? "" : " nocolor") + (it.cls ? " " + it.cls : "");
+    if (it.color) el.style.setProperty("--c", it.color); else el.style.removeProperty("--c");
+    el.setAttribute("aria-pressed", String(!!it.on));
+    el.setAttribute("aria-label", it.aria ?? (it.n !== undefined ? `${it.label}, ${it.n} open` : it.label));
+    const same = el.firstChild?.textContent === it.label && (el.querySelector(".n")?.textContent ?? "") === String(it.n ?? "");
+    if (!same) {
+      el.replaceChildren(document.createTextNode(it.label));
+      if (it.n !== undefined) { const b = document.createElement("span"); b.className = "n"; b.textContent = it.n; el.append(b); }
+    }
+    return el;
+  });
+  for (const [k, el] of scopeNodes) if (!seen.has(k)) { el.remove(); scopeNodes.delete(k); }
+  nodesNow.forEach((el, i) => { if (els.scope.children[i] !== el) els.scope.insertBefore(el, els.scope.children[i] ?? null); });
+  while (els.scope.children.length > nodesNow.length) els.scope.lastElementChild.remove();
+  moveTiles(before);
+  updateScopeInds();
 }
+function updateScopeInds() {
+  const r = els.scope;
+  els.scopeWrap.classList.toggle("more-l", r.scrollLeft > 2);
+  els.scopeWrap.classList.toggle("more-r", r.scrollLeft + r.clientWidth < r.scrollWidth - 2);
+}
+els.scope.addEventListener("scroll", updateScopeInds, { passive: true });
+addEventListener("resize", updateScopeInds);
 
 function openFilter() {
   const tags = [...new Set(state.lines.flatMap((l) => tagsOf(l.text)))].sort();
@@ -726,7 +802,7 @@ els.fMore.addEventListener("click", openFilter);
 for (const el of [els.fSource, els.fTag, els.fDue, els.fImp]) el.addEventListener("change", readFilter);
 els.fClear.addEventListener("click", () => {
   captureTop = [];
-  Object.assign(filter, { source: "all", tag: "", due: false, imp: false });
+  Object.assign(filter, { source: "all", tag: "", person: "", due: false, imp: false });
   openFilter();
   render();
 });
@@ -1271,7 +1347,7 @@ els.form.addEventListener("submit", (e) => {
   } else {
     // The sheet's tags, people and due day join the typed text; a typed tag counts once.
     const id = newId();
-    state.lines.push({ id, text: withTokens(text, { tags: state.compose.tags, persons: state.compose.persons, due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
+    state.lines.push({ id, text: withTokens(text, { tags: scopeAdd("tags", state.compose.tags), persons: scopeAdd("persons", state.compose.persons), due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
     popId = id;
     addedId = id;
     captureTop.unshift("own:" + id);
@@ -1828,7 +1904,7 @@ function closeDrawer() { els.drawer.hidden = true; }
 
 function showView(next) {
   captureTop = [];
-  Object.assign(filter, { status: "open", source: "all", tag: "", due: false, imp: false, q: "" }, next);
+  Object.assign(filter, { status: "open", source: "all", tag: "", person: "", due: false, imp: false, q: "" }, next);
   els.search.value = "";
   render();
   closeDrawer();

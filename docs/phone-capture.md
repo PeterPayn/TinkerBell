@@ -189,3 +189,11 @@ Every phone line and every changed PC task carries the time of its last change. 
 TinkerBell Pocket offers Dark, Light and System in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light uses the approved Paper & Vermilion (E) treatment: a light header, paper-framed fairy logo, text tabs with a vermilion selection line, and bright-gold actions with dark ink. Dark keeps obsidian surfaces and a gold navigation line; both modes use thin chip boundaries. Theme choices do not transfer with tasks.
 
 - **Brief on the phone** (N45): the menu has Brief, the same set as the PC brief (`briefGroup` in `snooze.js`, shared vectors in `tools/rules-cases.json`, `tools/snooze.test.mjs`): needs you today (overdue first), coming up in the next 3 days, open and untouched for 14 days, minus what is asleep or was sent on today. Rows are grouped in that order with a small label. In the task view, "Reviewed, next" sends the entry out of today's brief and opens the next one (kept in `briefSeen`, two days); snooze, Done and Delete take it out as well. The untouched time uses the PC's last change of the entry, so it is only as fresh as the last Send to PC.
+
+## Scope row (P28)
+
+- Under the title, one scrolling row: **All N**, then the tags, then the people that have open phone lines, each with its open count, most open first (`renderScope` in `app.js`). It replaces the Open, Waiting, Done and All tabs. The Filter button (funnel) is at its right end and lights only for Source, Due or Important.
+- A tap on a tag or person sets `filter.tag` or `filter.person` (one at a time); a second tap clears it. PC tasks carry no tags on the phone, so they show only under All.
+- The scoped tag or person is left off the row pills (`richText` with `scoped`). A line added while a tag or person is in view carries it (`scopeAdd`).
+- Waiting, Done, Deleted and Brief stay in the menu; the active one shows as a gold chip first in the row, and a tap on it returns to Open.
+- Tests: `tools/phone/test.py` (scope block), `tools/phone/scenarios.py` (S2 In the store). Recipe: `docs/recipes/usage-scenarios.md`.

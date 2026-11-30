@@ -124,11 +124,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 }
 #toast.on { opacity: 1; visibility: visible; pointer-events: auto; }
 
-nav#filters { display: flex; gap: 8px; padding: 8px 12px 0; }
-.tab { flex: 1; background: var(--card); color: var(--muted); min-height: 40px; padding: 6px 4px; font-size: 14px; }
-.tab.on { background: var(--gold); color: var(--on-gold); }
-#f-more { flex: 1.2; border: 2px solid transparent; }
-#f-more.active { border-color: var(--gold); color: var(--accent); }
+nav#filters { display: flex; align-items: center; gap: 4px; padding: 8px 8px 0 12px; }
 label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 select {
   display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text);
@@ -475,12 +471,6 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="dark"] ::selection { color: #17181A; background: #FFC94D; }
 
 /* E: one quiet header, text navigation and stable, thin chip boundaries. */
-#filters { gap: 0; border-bottom: 1px solid var(--line); }
-#filters .tab, #filters #f-more { color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 500; }
-:root[data-theme="light"] #filters { background: var(--bg); border-bottom-color: #D4D0C6; }
-:root[data-theme="light"] #filters .tab.on { color: #963524; background: transparent; border-bottom-color: #A83E2C; }
-:root[data-theme="dark"] #filters .tab.on { color: #FFC94D; background: transparent; border-bottom-color: #FFC94D; }
-#filters #f-more.active { color: var(--text); border-bottom-color: var(--text); }
 .cchip { border-left-width: 1px; }
 .logo-mark { display: contents; }
 
@@ -527,3 +517,14 @@ footer { position: relative; z-index: 1; isolation: isolate; }
 #b-problems li small { display: block; color: var(--muted); }
 #batch .wide { margin-top: 8px; }
 #batch .muted { color: var(--muted); margin: 6px 0; }
+
+/* Scope row: one slim line of tags and people with how many are open; replaces the Open/Waiting/Done/All tabs */
+nav#filters #scope-wrap { flex: 1; min-width: 0; }
+#scope .cchip { min-height: 36px; gap: 6px; }
+#scope .cchip .n { font-size: 12px; font-weight: 700; opacity: .75; }
+#scope .cchip.person { border-left: 1px solid var(--line); }
+#scope .cchip.all { color: var(--text); border-left-width: 1px; font-weight: 700; font-size: 14px; padding: 4px 12px; min-width: 0; }
+#scope .cchip.status { --c: var(--gold); }
+.fbtn { flex: none; width: 40px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: var(--muted); border: 1px solid transparent; border-radius: 10px; }
+.fbtn.active { color: var(--accent); border-color: var(--gold); }
+nav#filters .sind.l, nav#filters .sind.r { --panel: var(--bg); }
