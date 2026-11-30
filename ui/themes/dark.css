@@ -221,10 +221,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .row-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .detail { flex: none; width: var(--detail-w, 380px); display: flex; flex-direction: column; padding: 12px 14px; box-sizing: border-box; overflow-y: auto; background: var(--sunken); border-left: 1px solid var(--line-soft); }
 .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-/* Icon only; after a short wait on hover or focus it opens to the left and names itself (like the ✕ in New entry). */
-.today-apply { display: inline-flex; align-items: center; }
-.ta-label { max-width: 0; margin-left: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width var(--motion-glide-out) ease var(--motion-lag), margin-left var(--motion-glide-out) ease var(--motion-lag), opacity calc(var(--motion-glide-out) * 0.5) ease var(--motion-lag); }
-.today-apply:is(:hover, :focus-visible) .ta-label { max-width: 120px; margin-left: 6px; opacity: 1; transition: max-width var(--motion-glide) ease 500ms, margin-left var(--motion-glide) ease 500ms, opacity var(--fade) ease 500ms; }
+/* Icon in its own box; on hover or focus the box grows to the left and names itself, exactly like the ✕ in New entry (in quick, out slower and a beat late). */
+.today-apply { box-sizing: border-box; width: 28px; height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 0 8px; overflow: hidden; white-space: nowrap; font-size: 12px; transition: width var(--motion-glide-out) cubic-bezier(0.4, 0, 0.6, 1) var(--motion-lag); }
+.today-apply svg { flex: none; }
+.ta-label { opacity: 0; transition: opacity calc(var(--motion-glide-out) * 0.5) ease var(--motion-lag); }
+.today-apply:hover, .today-apply:focus-visible { width: 118px; transition: width var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1); }
+.today-apply:hover .ta-label, .today-apply:focus-visible .ta-label { opacity: 1; transition: opacity var(--fade) ease 60ms; }
 .d-title { font-size: 15px; font-weight: 600; color: var(--accent); }
 .d-body { margin: 0; padding: 0; border: 0; min-width: 0; }
 .d-sep { height: 1px; margin: 16px 0 4px; background: linear-gradient(to right, transparent, var(--line) 12%, var(--line) 88%, transparent); }
@@ -283,13 +285,13 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .newrow > input { padding-right: 40px; }
 .newrow > input.dropping::placeholder { color: transparent; } /* the fall is the only thing in the field */
 .newrow .drop-ghost { position: absolute; z-index: 2; left: calc(var(--act-gutter) + 13px); right: calc(var(--act-gutter) + 10px + 40px); top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 14px/20px inherit; pointer-events: none; animation: drop-out calc(var(--fade) * 2.25) ease-in forwards; }
-/* Cancel and close: a quiet ✕ at the end of the field. On hover it grows to the left into "Cancel and close ✕"; the ✕ stays put under the mouse. In is quick, out is slower and starts a beat late, like the row buttons. */
-.ne-close { position: absolute; z-index: 3; top: 4px; right: calc(var(--act-gutter) + 10px + 4px); box-sizing: border-box; width: 28px; height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 0 8px; overflow: hidden; white-space: nowrap; font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer;
-  transition: width var(--motion-glide-out) cubic-bezier(0.4, 0, 0.6, 1) var(--motion-lag), color var(--motion-glide-out) ease var(--motion-lag), background-color var(--motion-glide-out) ease var(--motion-lag), border-color var(--motion-glide-out) ease var(--motion-lag); }
+/* Cancel and close: a ✕ at the end of the field, always in its reddish bordered box. On hover the box grows to the left into "Cancel and close ✕"; the ✕ stays put under the mouse. In is quick, out is slower and starts a beat late, like the row buttons. */
+.ne-close { position: absolute; z-index: 3; top: 4px; right: calc(var(--act-gutter) + 10px + 4px); box-sizing: border-box; width: 28px; height: 28px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 0 8px; overflow: hidden; white-space: nowrap; font: inherit; font-size: 12px; color: var(--fg); background-color: color-mix(in srgb, var(--danger) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: var(--radius); cursor: pointer;
+  transition: width var(--motion-glide-out) cubic-bezier(0.4, 0, 0.6, 1) var(--motion-lag); }
 .ne-close svg { flex: none; }
 .ne-label { opacity: 0; transition: opacity calc(var(--motion-glide-out) * 0.5) ease var(--motion-lag); }
-.ne-close:hover, .ne-close:focus-visible { width: 150px; color: var(--fg); background-color: color-mix(in srgb, var(--danger) 16%, var(--panel)); border-color: color-mix(in srgb, var(--danger) 45%, transparent); outline: none;
-  transition: width var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1), color var(--fade) ease, background-color var(--fade) ease, border-color var(--fade) ease; }
+.ne-close:hover, .ne-close:focus-visible { width: 150px; outline: none;
+  transition: width var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1); }
 .ne-close:hover .ne-label, .ne-close:focus-visible .ne-label { opacity: 1; transition: opacity var(--fade) ease 60ms; }
 .drag-ghost { position: fixed; z-index: 90; top: -100px; left: -100px; padding: 6px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, var(--ivory)); font-size: 13px; }
 .f-tree { margin: 0; padding: 0; list-style: none; }
