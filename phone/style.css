@@ -342,7 +342,13 @@ li .when:empty { display: none; }
 /* Two rows of one height. A chip never changes size; it only changes colour or moves between the rows. */
 .crow { display: flex; gap: 6px; min-height: 36px; align-items: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .crow::-webkit-scrollbar { display: none; }
-.crow:empty::before { content: "Nothing on"; color: var(--muted); font-size: 13px; padding: 0 4px; }
+/* Nothing on: an empty slot (dashed chip with # and +) shows that tags and people go here */
+#c-active:empty::before { content: "#  +"; display: flex; align-items: center; min-height: 34px; padding: 0 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
+.srow { position: relative; }
+.sind { position: absolute; top: 0; bottom: 0; width: 28px; display: flex; align-items: center; font-size: 22px; font-weight: 700; color: var(--accent); pointer-events: none; opacity: 0; transition: opacity var(--fade) ease; }
+.sind.l { left: 0; justify-content: flex-start; padding-left: 3px; background: linear-gradient(to right, var(--panel) 40%, transparent); }
+.sind.r { right: 0; justify-content: flex-end; padding-right: 3px; background: linear-gradient(to left, var(--panel) 40%, transparent); }
+.srow.more-l .sind.l, .srow.more-r .sind.r { opacity: 1; }
 .crow .cchip { flex: none; max-width: 150px; margin: 0; }
 .cchip.smart { --c: #5fd0c8; }
 /* Off: dark and muted. On: the tag's own colour, full, lighter text (same rule as the PC). */
@@ -369,6 +375,14 @@ li .when:empty { display: none; }
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
+#c-due-pop {
+  position: absolute; z-index: 5; bottom: 100%; margin-bottom: 4px; left: 8px; min-width: 150px;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
+}
+#c-due-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+#c-due-pop .cchip { justify-content: flex-start; min-height: 40px; margin: 0; }
 #c-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
 #c-pop-q { width: 100%; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 #c-pop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
@@ -390,7 +404,7 @@ li.peeking { transition: transform .35s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .tok.pop, .cchip.pop { animation: none; }
-  #compose, #c-pop { transition: none; }
+  #compose, #c-pop, #c-due-pop { transition: none; }
 }
 .cchip.pick.on { color: var(--on-gold); text-shadow: none; }
 
@@ -408,7 +422,7 @@ li.peeking { transition: transform .35s ease; }
 :root[data-theme="light"] header #menu-btn { color: var(--text); background: transparent; border: 0; }
 :root[data-theme="light"] li { border-color: #C8C3B9; }
 :root[data-theme="light"] .overlay { background: rgba(48, 43, 37, 0.32); }
-:root[data-theme="light"] :is(#c-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
+:root[data-theme="light"] :is(#c-pop, #c-due-pop, .card) { box-shadow: 0 6px 24px rgba(48, 43, 37, 0.18); }
 :root[data-theme="light"] :is(.drawer button.item.on, #act-body button.primary) { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] .seg button.on { color: #FFF8E8; background: #302B25; border-color: #302B25; }
 :root[data-theme="light"] :is(.cchip, .cchip.smart) {
