@@ -734,13 +734,16 @@ function renderScope(items) {
   };
   const tags = count((t) => namesIn(t, "#"));
   const people = count((t) => namesIn(t, "+"));
+  // The tag or person in view keeps its chip when its last open task is ticked off, so the view never has nothing lit.
+  if (filter.tag && !tags.some(([k]) => k === filter.tag)) tags.push([filter.tag, { name: filter.tag, n: 0 }]);
+  if (filter.person && !people.some(([k]) => k === filter.person)) people.push([filter.person, { name: filter.person, n: 0 }]);
   const scoped = Boolean(filter.tag || filter.person);
   const list = [];
   if (filter.status !== "open") list.push({ key: "status", label: STATUS_NAME[filter.status] ?? filter.status, cls: "status on", on: true, aria: "Back to open tasks", run: () => { filter.status = "open"; } });
   list.push({ key: "all", label: "All", n: openOwn.length + items.filter((it) => it.kind === "laptop" && !it.done && !it.dropped).length, cls: "all" + (scoped ? "" : " on"), on: !scoped, run: () => { filter.tag = ""; filter.person = ""; } });
   for (const [k, e] of tags) list.push({ key: "t:" + k, label: e.name, n: e.n, color: nameColor("#", e.name), on: filter.tag === k, run: () => { filter.tag = filter.tag === k ? "" : k; filter.person = ""; } });
   for (const [k, e] of people) list.push({ key: "p:" + k, label: e.name, n: e.n, color: nameColor("+", e.name), cls: "person", on: filter.person === k, run: () => { filter.person = filter.person === k ? "" : k; filter.tag = ""; } });
-  const sig = list.map((i) => [i.key, i.label, i.n ?? "", i.on ? 1 : 0].join("|")).join("~");
+  const sig = list.map((i) => [i.key, i.label, i.n ?? "", i.on ? 1 : 0, i.color ?? ""].join("|")).join("~");
   if (sig === scopeSig) return;
   scopeSig = sig;
   const before = new Map([...scopeNodes.values()].map((el) => [el, el.getBoundingClientRect()]));
