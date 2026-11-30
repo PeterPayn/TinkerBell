@@ -2,7 +2,7 @@ import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
-import { usable, isTopic, systemWord, namesIn, pickSlots, swapIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+import { usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
@@ -15,7 +15,7 @@ const els = {
   toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrCount: $("qr-count"), qrInfo: $("qr-info"),
   done: $("done"), closeSheet: $("close-sheet"),
   get: $("get"), suggest: $("suggest"),
-  fOpen: $("f-open"), fWaiting: $("f-waiting"), fDone: $("f-done"), fAll: $("f-all"), fMore: $("f-more"), fSheet: $("filter-sheet"),
+  fMore: $("f-more"), scope: $("scope"), scopeWrap: $("scope-wrap"), fSheet: $("filter-sheet"),
   fSource: $("f-source"), fTag: $("f-tag"), fDue: $("f-due"), fImp: $("f-imp"), search: $("search"),
   actSheet: $("act-sheet"), actTitle: $("act-title"), actBody: $("act-body"), actClose: $("act-close"), fClear: $("f-clear"), fClose: $("f-close"),
   scan: $("scan"), scanVideo: $("scan-video"), scanCanvas: $("scan-canvas"), scanBar: $("scan-bar").firstElementChild,
@@ -67,7 +67,7 @@ let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 let editFrom = ""; // the text an edit started from: Back cancels only an unchanged edit
 // The list filter lives only in memory: every start shows the open entries again.
-const filter = { status: state.settings.start, source: "all", tag: "", due: false, imp: false, q: "" };
+const filter = { status: state.settings.start, source: "all", tag: "", person: "", due: false, imp: false, q: "" };
 
 function load() {
   try {
@@ -253,7 +253,7 @@ function nameColor(mark, name) {
   return hit?.color || fallbackColor(name);
 }
 // `bang`: Important shows as the big "!" in front of the text (as in TinkerBell), so its #important word is left out.
-function richText(text, bang = false) {
+function richText(text, bang = false, scoped = false) {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(/(^|\s)([#+])([^\s#+]+)/g)) {
@@ -261,6 +261,11 @@ function richText(text, bang = false) {
     if (start > last) out.push(text.slice(last, start));
     const [word, mark, name] = [m[2] + m[3], m[2], m[3]];
     if (bang && mark === "#" && /^important$/i.test(name)) {
+      last = start + word.length;
+      continue;
+    }
+    // In a tag or person view, that tag or person is not repeated on every row.
+    if (scoped && ((mark === "#" && name.toLowerCase() === filter.tag) || (mark === "+" && name.toLowerCase() === filter.person))) {
       last = start + word.length;
       continue;
     }
@@ -366,11 +371,25 @@ function passes(it) {
   if (filter.source === "phone" && it.kind !== "own") return false;
   if (filter.source === "laptop" && it.kind !== "laptop") return false;
   if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
+  if (filter.person && !(it.kind === "own" && personsOf(it.text).includes(filter.person))) return false;
   if (filter.due && !it.today) return false;
   return true;
 }
 
-function filterActive() { return filter.source !== "all" || filter.tag !== "" || filter.due || filter.imp; }
+function personsOf(text) {
+  const out = [];
+  for (const m of text.matchAll(/(^|\s)\+([^\s#+]+)/g)) { const n = m[2].toLowerCase(); if (!out.includes(n)) out.push(n); }
+  return out;
+}
+// Adding while a tag or person is in view puts the line into that view (it carries the tag or person).
+function scopeAdd(kind, names) {
+  const k = kind === "tags" ? filter.tag : filter.person;
+  if (!k) return names;
+  const pool = poolOf(kind);
+  const canon = pool.find((n) => n.toLowerCase() === k) ?? k;
+  return names.some((n) => n.toLowerCase() === k) ? names : [...names, canon];
+}
+function filterActive() { return filter.source !== "all" || filter.due || filter.imp; } // the tag and person are shown in the scope row
 
 // Updates the list in place: kept rows are patched (so their colours fade), new rows fade in,
 // removed rows fade out and then close their space.
@@ -460,7 +479,7 @@ function render() {
       imp.className = "imp" + (it.important ? " on" : "");
       imp.textContent = it.important ? "!" : "";
       if (it.important) imp.setAttribute("aria-label", "Important");
-      text.append(...richText(it.text, true));
+      text.append(...richText(it.text, true, true));
       if (popId && it.kind === "own" && it.id === popId) {
         for (const t of text.querySelectorAll(".tok")) {
           t.classList.add("pop");
@@ -492,8 +511,7 @@ function render() {
       return li;
   });
   syncList(rows);
-  const status = { open: els.fOpen, waiting: els.fWaiting, done: els.fDone, all: els.fAll };
-  for (const [k, b] of Object.entries(status)) b.classList.toggle("on", filter.status === k);
+  renderScope(items);
   els.fMore.classList.toggle("active", filterActive());
   els.empty.hidden = shown.length > 0;
   els.empty.textContent = items.length === 0
@@ -699,10 +717,71 @@ els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 // ---- search: matches the text of every row
 els.search.addEventListener("input", () => { captureTop = []; filter.q = els.search.value.trim().toLowerCase(); render(); });
 
-// ---- filter: Open / Waiting / Done / All, and a pane for source, tag, due and importance
-for (const [b, v] of [[els.fOpen, "open"], [els.fWaiting, "waiting"], [els.fDone, "done"], [els.fAll, "all"]]) {
-  b.addEventListener("click", () => { captureTop = []; filter.status = v; render(); });
+// ---- scope row: tap a tag or person to see only its open tasks; tap it again for all. The status views are in the menu.
+const STATUS_NAME = { brief: "Brief", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
+const scopeNodes = new Map();
+let scopeSig = "";
+function renderScope(items) {
+  const openOwn = items.filter((it) => it.kind === "own" && !it.done && !it.dropped);
+  const count = (names) => {
+    const m = new Map(); // lower case -> { name as first typed, n }
+    for (const it of openOwn) for (const n of names(it.text)) {
+      const k = n.toLowerCase();
+      const e = m.get(k) ?? { name: n, n: 0 };
+      e.n++; m.set(k, e);
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+  };
+  const tags = count((t) => namesIn(t, "#"));
+  const people = count((t) => namesIn(t, "+"));
+  // The tag or person in view keeps its chip when its last open task is ticked off, so the view never has nothing lit.
+  if (filter.tag && !tags.some(([k]) => k === filter.tag)) tags.push([filter.tag, { name: filter.tag, n: 0 }]);
+  if (filter.person && !people.some(([k]) => k === filter.person)) people.push([filter.person, { name: filter.person, n: 0 }]);
+  const scoped = Boolean(filter.tag || filter.person);
+  const list = [];
+  if (filter.status !== "open") list.push({ key: "status", label: STATUS_NAME[filter.status] ?? filter.status, cls: "status on", on: true, aria: "Back to open tasks", run: () => { filter.status = "open"; } });
+  list.push({ key: "all", label: "All", n: openOwn.length + items.filter((it) => it.kind === "laptop" && !it.done && !it.dropped).length, cls: "all" + (scoped ? "" : " on"), on: !scoped, run: () => { filter.tag = ""; filter.person = ""; } });
+  for (const [k, e] of tags) list.push({ key: "t:" + k, label: e.name, n: e.n, color: nameColor("#", e.name), on: filter.tag === k, run: () => { filter.tag = filter.tag === k ? "" : k; filter.person = ""; } });
+  for (const [k, e] of people) list.push({ key: "p:" + k, label: e.name, n: e.n, color: nameColor("+", e.name), cls: "person", on: filter.person === k, run: () => { filter.person = filter.person === k ? "" : k; filter.tag = ""; } });
+  const sig = list.map((i) => [i.key, i.label, i.n ?? "", i.on ? 1 : 0, i.color ?? ""].join("|")).join("~");
+  if (sig === scopeSig) return;
+  scopeSig = sig;
+  const before = new Map([...scopeNodes.values()].map((el) => [el, el.getBoundingClientRect()]));
+  const seen = new Set();
+  const nodesNow = list.map((it) => {
+    let el = scopeNodes.get(it.key);
+    if (!el) {
+      el = document.createElement("button");
+      el.type = "button";
+      el.addEventListener("click", () => { captureTop = []; el._run(); render(); });
+      scopeNodes.set(it.key, el);
+    }
+    seen.add(it.key);
+    el._run = it.run;
+    el.className = "cchip" + (it.on && !/\bon\b/.test(it.cls ?? "") ? " on" : "") + (it.color ? "" : " nocolor") + (it.cls ? " " + it.cls : "");
+    if (it.color) el.style.setProperty("--c", it.color); else el.style.removeProperty("--c");
+    el.setAttribute("aria-pressed", String(!!it.on));
+    el.setAttribute("aria-label", it.aria ?? (it.n !== undefined ? `${it.label}, ${it.n} open` : it.label));
+    const same = el.firstChild?.textContent === it.label && (el.querySelector(".n")?.textContent ?? "") === String(it.n ?? "");
+    if (!same) {
+      el.replaceChildren(document.createTextNode(it.label));
+      if (it.n !== undefined) { const b = document.createElement("span"); b.className = "n"; b.textContent = it.n; el.append(b); }
+    }
+    return el;
+  });
+  for (const [k, el] of scopeNodes) if (!seen.has(k)) { el.remove(); scopeNodes.delete(k); }
+  nodesNow.forEach((el, i) => { if (els.scope.children[i] !== el) els.scope.insertBefore(el, els.scope.children[i] ?? null); });
+  while (els.scope.children.length > nodesNow.length) els.scope.lastElementChild.remove();
+  moveTiles(before);
+  updateScopeInds();
 }
+function updateScopeInds() {
+  const r = els.scope;
+  els.scopeWrap.classList.toggle("more-l", r.scrollLeft > 2);
+  els.scopeWrap.classList.toggle("more-r", r.scrollLeft + r.clientWidth < r.scrollWidth - 2);
+}
+els.scope.addEventListener("scroll", updateScopeInds, { passive: true });
+addEventListener("resize", updateScopeInds);
 
 function openFilter() {
   const tags = [...new Set(state.lines.flatMap((l) => tagsOf(l.text)))].sort();
@@ -726,7 +805,7 @@ els.fMore.addEventListener("click", openFilter);
 for (const el of [els.fSource, els.fTag, els.fDue, els.fImp]) el.addEventListener("change", readFilter);
 els.fClear.addEventListener("click", () => {
   captureTop = [];
-  Object.assign(filter, { source: "all", tag: "", due: false, imp: false });
+  Object.assign(filter, { source: "all", tag: "", person: "", due: false, imp: false });
   openFilter();
   render();
 });
@@ -770,18 +849,14 @@ els.field.addEventListener("input", (e) => { autocase(e); renderSuggest(); });
 
 // ---- entry sheet above the line (P23): tags and people stay on for new lines, due chips, All lists
 // The sheet grows up out of the line when it is tapped and folds down when the list is tapped.
-// Slots never change size; a chip only changes colour. The slot order is fixed while the sheet is open.
-const N_TAGS = 5;
-const N_PEOPLE = 3;
+// Two lines: what is on for new lines, and one line to scroll through the rest (Important, due days, tags, people).
 const cels = {
-  compose: $("compose"), tags: $("c-tags"), people: $("c-people"), due: $("c-due"),
-  smart: $("c-smart"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
+  compose: $("compose"), active: $("c-active"), scroll: $("c-scroll"), srow: $("c-srow"), duePop: $("c-due-pop"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
 };
 let composeOpen = false;
 let popKind = null; // "tags" | "persons" | null: which All list is open
 let composeDue = ""; // today | tomorrow | mon | YYYY-MM-DD, for the next line only
 let composeImportant = false; // for the next line only; Private stays on like a tag
-let slots = { tags: [], persons: [] };
 let popId = null; // the line just added: its tags pop once
 
 const lc = (s) => s.toLowerCase();
@@ -807,14 +882,6 @@ function poolOf(kind) {
 const canonName = (kind, name) => poolOf(kind).find((n) => lc(n) === lc(name)) ?? name;
 const typedOf = (kind) => canCompose() ? completedNames(els.field.value, markOf(kind)) : [];
 const selectedOf = (kind) => selectedNames(state.compose[kind], typedOf(kind));
-const hiddenCount = (kind) => selectedOf(kind).filter((n) => !has(slots[kind], n)).length;
-
-function computeSlots() {
-  for (const [kind, n] of [["tags", N_TAGS], ["persons", N_PEOPLE]]) {
-    slots[kind] = pickSlots({ pool: poolOf(kind), selected: selectedOf(kind), recent: recentOf(kind), n }).slots;
-  }
-}
-
 function chip(label, { on = false, color = "", cls = "" } = {}) {
   const b = document.createElement("button");
   b.type = "button";
@@ -825,57 +892,77 @@ function chip(label, { on = false, color = "", cls = "" } = {}) {
   return b;
 }
 
-function renderGrid(kind) {
-  const isTags = kind === "tags";
-  const n = isTags ? N_TAGS : N_PEOPLE;
-  const cells = [];
-  for (let i = 0; i < n; i++) {
-    const name = slots[kind][i];
-    if (!name) {
-      const e = chip("", { cls: "empty" });
-      e.disabled = true;
-      cells.push(e);
-      continue;
-    }
-    const b = chip(name, { on: has(selectedOf(kind), name), color: nameColor(markOf(kind), name) });
-    b.dataset.name = lc(name);
-    b.setAttribute("aria-pressed", String(has(selectedOf(kind), name)));
-    b.addEventListener("click", () => toggleCompose(kind, name));
-    cells.push(b);
-  }
-  const hidden = hiddenCount(kind);
-  const all = chip(hidden ? `+${hidden} more` : isTags ? "All tags" : "All people", { cls: "all c-all" + (hidden ? " lit" : "") });
-  all.addEventListener("click", () => togglePop(kind));
-  cells.push(all);
-  const grid = isTags ? cels.tags : cels.people;
-  const before = new Map([...grid.children].map((el) => [el, el.getBoundingClientRect()]));
-  const existing = new Map([...grid.children].map((el) => [el.dataset.name, el]));
-  const next = cells.map((fresh) => {
-    const old = fresh.dataset.name && existing.get(fresh.dataset.name);
-    if (!old) { if (fresh.classList.contains("on")) fresh.classList.add("pop"); return fresh; }
-    if (!old.classList.contains("on") && fresh.classList.contains("on")) {
-      old.classList.add("pop");
-      old.addEventListener("animationend", () => old.classList.remove("pop"), { once: true });
-    }
-    old.classList.toggle("on", fresh.classList.contains("on"));
-    old.setAttribute("aria-pressed", fresh.getAttribute("aria-pressed"));
-    old.style.cssText = fresh.style.cssText;
-    return old;
-  });
-  grid.replaceChildren(...next);
-  moveTiles(before);
-}
-
 const shortDate = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 };
-function renderDue() {
-  const choice = (label, val) => {
-    const b = chip(label, { on: composeDue === val, cls: "pick" });
-    b.addEventListener("click", () => { composeDue = composeDue === val ? "" : val; renderDue(); });
+const DUE_CHOICES = [["today", "Today"], ["tomorrow", "Tmrw"], ["mon", "Mon"]];
+const chipDue = (v) => DUE_CHOICES.find(([k]) => k === v)?.[1] ?? (/^\d{4}-/.test(v) ? shortDate(v) : v);
+const nodes = new Map(); // chip key -> element. Chips live on between renders, so a keystroke changes nothing.
+let lastSig = "";
+let order = { tags: [], persons: [] }; // the scroll line's order: used lately first, then the PC's order; stays put while open
+
+function refreshOrder() {
+  for (const kind of ["tags", "persons"]) {
+    const pool = poolOf(kind);
+    const keep = order[kind].filter((n) => has(pool, n));
+    for (const n of [...recentOf(kind), ...pool]) if (!has(keep, n)) keep.push(n);
+    order[kind] = keep;
+  }
+}
+
+// Everything the sheet shows, in order. "active" is the line of what is on; "scroll" is the rest.
+function sheetItems() {
+  const items = [];
+  const add = (row, key, label, o = {}) => items.push({ row, key, label, ...o });
+  const selT = selectedOf("tags"), selP = selectedOf("persons");
+  const named = (kind, n, row) => add(row, (kind === "tags" ? "t:" : "p:") + lc(n), n, {
+    on: row === "active", color: nameColor(markOf(kind), n), click: () => toggleCompose(kind, n),
+  });
+  if (composeImportant) add("active", "imp", "★", { on: true, cls: "smart", aria: "Important", click: () => { composeImportant = false; } });
+  if (composeDue) add("active", "due", "Due " + chipDue(composeDue), { on: true, cls: "pick", click: () => { composeDue = ""; } });
+  if (state.compose.private) add("active", "priv", "Private", { on: true, cls: "smart", click: () => { state.compose.private = false; persist(); } });
+  for (const n of selT) named("tags", n, "active");
+  for (const n of selP) named("persons", n, "active");
+
+  if (!composeImportant) add("scroll", "imp", "★", { cls: "smart", aria: "Important", click: () => { composeImportant = true; } });
+  add("scroll", "due:menu", "Due", { cls: "pick c-duebtn", aria: "Due day", click: () => toggleDuePop() });
+  add("scroll", "all:tags", "#", { cls: "all c-all", aria: "All tags", click: () => togglePop("tags") });
+  for (const n of order.tags) if (!has(selT, n)) named("tags", n, "scroll");
+  add("scroll", "all:persons", "+", { cls: "all c-all", aria: "All people", click: () => togglePop("persons") });
+  for (const n of order.persons) if (!has(selP, n)) named("persons", n, "scroll");
+  if (!state.compose.private) add("scroll", "priv", "Private", { cls: "smart", click: () => { state.compose.private = true; persist(); } });
+  return items;
+}
+
+function makeNode(it) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.textContent = it.label;
+  el.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+  el.addEventListener("click", () => { el._click?.(); renderCompose(); });
+  return el;
+}
+
+// Arrows at the left and right end of the scroll row show where there is more.
+function updateInds() {
+  const row = cels.scroll;
+  cels.srow.classList.toggle("more-l", row.scrollLeft > 2);
+  cels.srow.classList.toggle("more-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+}
+cels.scroll.addEventListener("scroll", updateInds, { passive: true });
+addEventListener("resize", updateInds);
+
+// The Due button opens a list of days upward from itself.
+function toggleDuePop() {
+  if (cels.duePop.classList.contains("open")) { closeDuePop(); return; }
+  closePop();
+  const pick = (val) => { composeDue = composeDue === val ? "" : val; closeDuePop(); renderCompose(); };
+  const items = DUE_CHOICES.map(([val, label]) => {
+    const b = chip(val === "tomorrow" ? "Tomorrow" : val === "mon" ? "Monday" : label, { on: composeDue === val, cls: "pick" });
+    b.addEventListener("click", () => pick(val));
     return b;
-  };
+  });
   const custom = /^\d{4}-/.test(composeDue);
   const date = document.createElement("label");
   date.className = "cchip pick" + (custom ? " on" : "");
@@ -885,36 +972,74 @@ function renderDue() {
   inp.type = "date";
   inp.value = custom ? composeDue : "";
   inp.setAttribute("aria-label", "Pick a due date");
-  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); renderDue(); els.field.focus(); });
+  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
   date.append(txt, inp);
-  cels.due.replaceChildren(choice("Today", "today"), choice("Tomorrow", "tomorrow"), choice("Monday", "mon"), date);
+  cels.duePop.replaceChildren(...items, date);
+  const btn = cels.scroll.querySelector(".c-duebtn");
+  if (btn) {
+    // The list sits right on top of the Due chip and grows out of it.
+    const host = cels.duePop.offsetParent?.getBoundingClientRect() ?? { left: 0, bottom: innerHeight };
+    const b = btn.getBoundingClientRect();
+    const left = Math.max(8, b.left - host.left);
+    cels.duePop.style.left = left + "px";
+    cels.duePop.style.bottom = host.bottom - b.top + 8 + "px";
+    cels.duePop.style.setProperty("--ox", b.left + b.width / 2 - host.left - left + "px");
+    btn.setAttribute("aria-expanded", "true");
+  }
+  cels.duePop.classList.add("open");
+}
+function closeDuePop() {
+  cels.duePop.classList.remove("open");
+  cels.scroll.querySelector(".c-duebtn")?.removeAttribute("aria-expanded");
 }
 
-function renderSmart() {
-  const mk = (label, on, flip) => {
-    const b = chip(label, { on, cls: "smart" });
-    b.addEventListener("click", flip);
-    return b;
-  };
-  cels.smart.replaceChildren(
-    mk("★ Important", composeImportant, () => { composeImportant = !composeImportant; renderSmart(); }),
-    mk("Private", state.compose.private, () => { state.compose.private = !state.compose.private; persist(); renderSmart(); renderBadge(); }),
-  );
+function renderSheet() {
+  refreshOrder();
+  const items = sheetItems();
+  const sig = items.map((i) => [i.row, i.key, i.label, i.on ? 1 : 0, i.color ?? ""].join("|")).join("~");
+  if (sig === lastSig) return; // nothing changed: touch nothing, so nothing can flicker
+  lastSig = sig;
+  const before = new Map([...nodes.values()].map((el) => [el, el.getBoundingClientRect()]));
+  const rows = { active: [], scroll: [] };
+  const seen = new Set();
+  for (const it of items) {
+    let el = nodes.get(it.key);
+    const fresh = !el;
+    if (fresh) { el = makeNode(it); nodes.set(it.key, el); }
+    seen.add(it.key);
+    el._click = it.click;
+    el.className = "cchip" + (it.on ? " on" : "") + (it.color ? "" : " nocolor") + (it.cls ? " " + it.cls : "") + (el.classList.contains("pop") ? " pop" : "");
+    if (it.color) el.style.setProperty("--c", it.color);
+    else el.style.removeProperty("--c");
+    if (el.textContent !== it.label) el.textContent = it.label;
+    if (it.aria) el.setAttribute("aria-label", it.aria);
+    else el.removeAttribute("aria-label");
+    el.setAttribute("aria-pressed", String(!!it.on));
+    if (fresh && it.on) {
+      el.classList.add("pop");
+      el.addEventListener("animationend", () => el.classList.remove("pop"), { once: true });
+    }
+    rows[it.row].push(el);
+  }
+  for (const [key, el] of nodes) if (!seen.has(key)) { el.remove(); nodes.delete(key); }
+  for (const [row, box] of [["active", cels.active], ["scroll", cels.scroll]]) {
+    rows[row].forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] ?? null); });
+    while (box.children.length > rows[row].length) box.lastElementChild.remove();
+  }
+  moveTiles(before);
+  updateInds();
 }
 
 // The small # button next to the line shows how many are on, so a remembered tag is never silent.
 function renderBadge() {
-  const n = selectedOf("tags").length + selectedOf("persons").length + (state.compose.private ? 1 : 0);
+  const n = selectedOf("tags").length + selectedOf("persons").length + (state.compose.private ? 1 : 0) + (composeImportant ? 1 : 0) + (composeDue ? 1 : 0);
   cels.count.textContent = n ? "#" + n : "#";
   cels.badge.classList.toggle("has", n > 0);
   cels.badge.setAttribute("aria-label", n ? `${plural(n, "tag or person", "tags and people")} on for new lines` : "Tags for new lines");
 }
 
 function renderCompose() {
-  computeSlots();
-  renderGrid("tags");
-  renderGrid("persons");
-  renderSmart();
+  renderSheet();
   renderBadge();
   renderPop();
 }
@@ -932,8 +1057,6 @@ function toggleCompose(kind, name) {
   if (i >= 0) sel.splice(i, 1);
   else {
     sel.push(canonName(kind, name));
-    // A name picked from the All list must be visible in the slots.
-    slots[kind] = swapIn(slots[kind], canonName(kind, name), sel, kind === "tags" ? N_TAGS : N_PEOPLE);
   }
   persist();
   renderCompose();
@@ -941,6 +1064,7 @@ function toggleCompose(kind, name) {
 
 function togglePop(kind) {
   if (popKind === kind) { closePop(); return; }
+  closeDuePop();
   popKind = kind;
   cels.pop.setAttribute("aria-label", kind === "tags" ? "All tags" : "All people");
   cels.popQ.placeholder = kind === "tags" ? "Filter or add a tag" : "Filter or add a person";
@@ -951,6 +1075,7 @@ function togglePop(kind) {
 function closePop() {
   popKind = null;
   cels.pop.classList.remove("open");
+  closeDuePop();
 }
 
 function renderPop() {
@@ -991,10 +1116,12 @@ cels.popQ.addEventListener("keydown", (e) => {
 function openCompose() {
   if (composeOpen || !canCompose()) return;
   composeOpen = true;
-  computeSlots();
+  order = { tags: [], persons: [] }; // a fresh order each time the sheet opens
+  lastSig = "";
   renderCompose();
-  renderDue();
   cels.compose.classList.add("open");
+  requestAnimationFrame(updateInds);
+  setTimeout(updateInds, 300);
 }
 function closeCompose() {
   if (!composeOpen) return;
@@ -1019,6 +1146,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!composeOpen) return;
   if (e.target.closest("footer")) {
     if (popKind && !e.target.closest("#c-pop") && !e.target.closest(".c-all")) closePop();
+    if (cels.duePop.classList.contains("open") && !e.target.closest("#c-due-pop") && !e.target.closest(".c-duebtn")) closeDuePop();
     return;
   }
   closeCompose();
@@ -1222,7 +1350,7 @@ els.form.addEventListener("submit", (e) => {
   } else {
     // The sheet's tags, people and due day join the typed text; a typed tag counts once.
     const id = newId();
-    state.lines.push({ id, text: withTokens(text, { tags: state.compose.tags, persons: state.compose.persons, due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
+    state.lines.push({ id, text: withTokens(text, { tags: scopeAdd("tags", state.compose.tags), persons: scopeAdd("persons", state.compose.persons), due: composeDue, important: composeImportant, isPrivate: state.compose.private }), created: Date.now(), done: null });
     popId = id;
     addedId = id;
     captureTop.unshift("own:" + id);
@@ -1241,7 +1369,7 @@ els.form.addEventListener("submit", (e) => {
     popSheet();
     composeDue = ""; // a due day and Important are for one line only
     composeImportant = false;
-    setTimeout(() => { renderDue(); renderSmart(); }, 450);
+    setTimeout(() => { order = { tags: [], persons: [] }; lastSig = ""; renderCompose(); }, 450); // what was just used moves to the front
   }
   renderSuggest();
   els.field.focus(); // stay open for the next line
@@ -1779,7 +1907,7 @@ function closeDrawer() { els.drawer.hidden = true; }
 
 function showView(next) {
   captureTop = [];
-  Object.assign(filter, { status: "open", source: "all", tag: "", due: false, imp: false, q: "" }, next);
+  Object.assign(filter, { status: "open", source: "all", tag: "", person: "", due: false, imp: false, q: "" }, next);
   els.search.value = "";
   render();
   closeDrawer();
@@ -2153,7 +2281,7 @@ function openLayers() {
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
     batch: !els.batch.hidden, settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
-    pop: cels.pop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
+    pop: cels.pop.classList.contains("open") || cels.duePop.classList.contains("open"), compose: composeOpen, edit: Boolean(editingId || editingLap),
   };
 }
 /** Closes the topmost layer. Returns false when only the plain list was showing. */

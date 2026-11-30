@@ -1,5 +1,5 @@
 # Needs the Cargo workspace (chunks S0/C1). One gate for every agent.
-.PHONY: check shots shots-demo phone-test ui-build
+.PHONY: check shots shots-demo phone-test phone-scenarios ui-build
 
 # The Tauri build needs ui/dist, so build the UI first.
 check: ui-build
@@ -20,6 +20,9 @@ shots:
 
 phone-test:
 	python3 -I tools/phone/test.py $(OUT)
+
+phone-scenarios:
+	python3 -I tools/phone/scenarios.py $(OUT)
 
 shots-demo:
 	TB_SEED=tools/shots/demo/seed.json TB_SCENARIOS=tools/shots/demo/scenarios.json tools/shots/run.sh $(NAMES)

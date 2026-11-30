@@ -28,12 +28,12 @@
     </div>
   </header>
 
-  <nav id="filters" aria-label="Filter">
-    <button id="f-open" type="button" class="tab on">Open</button>
-    <button id="f-waiting" type="button" class="tab">Waiting</button>
-    <button id="f-done" type="button" class="tab">Done</button>
-    <button id="f-all" type="button" class="tab">All</button>
-    <button id="f-more" type="button" class="tab">Filter</button>
+  <nav id="filters" aria-label="Show tasks of a tag or person">
+    <div class="srow" id="scope-wrap">
+      <div id="scope" class="crow scroll" role="group" aria-label="Tags and people"></div>
+      <span class="sind l" aria-hidden="true">‹</span><span class="sind r" aria-hidden="true">›</span>
+    </div>
+    <button id="f-more" type="button" class="fbtn" aria-label="Filter"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="currentColor"/></svg></button>
   </nav>
   <div id="searchbar">
     <input id="search" type="search" placeholder="Search" aria-label="Search" autocomplete="off" enterkeyhint="search">
@@ -55,18 +55,20 @@
       <input id="c-pop-q" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Filter or add" aria-label="Filter or add">
       <div id="c-pop-list"></div>
     </div>
+    <div id="c-due-pop" role="menu" aria-label="Due day"></div>
     <section id="compose" aria-label="Tags, people and due date for new lines">
-      <div id="c-tags" class="cgrid tags"></div>
-      <div id="c-people" class="cgrid people"></div>
-      <div id="c-smart" class="cgrid smart"></div>
-      <div id="c-due" class="cgrid due"></div>
+      <div id="c-active" class="crow" role="group" aria-label="On for new lines"></div>
+      <div class="srow" id="c-srow">
+        <div id="c-scroll" class="crow scroll" role="group" aria-label="Tags, people and due day"></div>
+        <span class="sind l" aria-hidden="true">‹</span><span class="sind r" aria-hidden="true">›</span>
+      </div>
     </section>
     <form id="form" autocomplete="off">
       <button id="c-badge" type="button" class="c-badge" aria-label="Tags for new lines"><span id="c-count">0</span></button>
       <div class="fieldwrap">
         <div id="mirror" aria-hidden="true"></div>
         <input id="field" type="text" enterkeyhint="done" autocapitalize="sentences"
-               placeholder="Line, #tag, +person, #due:fri" aria-label="New line">
+               placeholder="Line, #tag, +person" aria-label="New line">
       </div>
       <button id="save" type="submit">Add</button>
     </form>
@@ -161,7 +163,7 @@
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
       <h3>Tags for new lines</h3>
-      <p>Tap the box at the bottom. A sheet opens above it with your tags, your people and a due day. Tap a tag to switch it on. It stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box shows how many are on. A tag you type counts for that line only. A finished #tag or +person gets a pill, the stored casing and a selected chip immediately. Selected chips take priority over popular unselected chips; tiles glide into their new positions. Important is for one line, Private stays on until you switch it off. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. All tags and All people open the full lists: type to filter, or to add a new one. New lines lift into a card, collect their tags and settle at the top while the existing rows glide down. Tap the list above to close the sheet and restore its normal ordering.</p>
+      <p>Tap the line box. Two rows open above it. The top row shows what is on for new lines; tap a chip there to switch it off. The row under it scrolls sideways (arrows show where there is more): ★ Important, Due, then your tags (#) and people (+), then Private. Tap one to switch it on. A tag stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box counts what is on. A tag you type counts for that line only. Due opens a list of days above it: Today, Tomorrow, Monday or a date. The # and + chips open the full lists: type to filter, or to add a new one. Important and the due day are for one line. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. Tap the list above to close the rows.</p>
       <h3>Open a task</h3>
       <p>Tap a row. The task opens big. There you can mark it done, delete it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
       <h3>Mark done</h3>
@@ -176,7 +178,7 @@
       <h3>Many lines at once (LLM batch)</h3>
       <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back, and "Undo last batch" on the same screen does it later. Pasting the same answer again adds nothing. A due or repeat word that is not understood is left out and the entry is still made. Lines that could not be read, and those left-out words, are listed under Show what did not work, with a Copy fix prompt for the LLM; the list stays when you leave the screen, until the next paste or Clear list. A tag in the answer takes the spelling of a tag you have (#rfi, #RFI, #project_x and #Project-X are one tag). The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
-      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The tabs under the title are the short way. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
+      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
       <p>The phone's Back button or gesture closes what is open on top: a menu, a sheet, a task, Settings or Help. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing.</p>
       <h3>Send to PC</h3>

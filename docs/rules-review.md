@@ -136,3 +136,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-25 | Marketing text output: default Signal/WhatsApp plain text; markdown, email or others only when asked; the pictures always go with the text | `docs/recipes/marketing.md` | Unconfirmed |
 | 2026-11-27 | Self-improving recipes: when a recipe did not run cleanly, ask him before changing it; update recipe and Verified line on his yes | CLAUDE.md (Recipes improve themselves) | Unconfirmed |
 | 2026-11-27 | Every open phone line imported on the PC lands in the Inbox; the phone adds no Inbox word | phone.rs, architecture.md, requirements.md | Unconfirmed |
+| 2026-11-30 | TinkerBell Pocket entry sheet is two rows: what is on, and one sideways-scrolling row of tags and people with scroll arrows; a Due button opening a list upward; empty top row keeps a # + slot; less text | ui-ux.md, phone-capture.md | Unconfirmed |
+| 2026-11-30 | TinkerBell Pocket scope row: tags and people with open counts replace the status tabs; one tap shows one tag or person; status views live in the menu | ui-ux.md, phone-capture.md | Unconfirmed |
