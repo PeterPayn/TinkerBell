@@ -18,6 +18,8 @@ const PHONE_DROP_TAG: &str = "FromPhone";
 pub struct OutName {
     pub name: String,
     pub color: Option<String>,
+    /// Hidden on the laptop: the phone keeps it out of its lists until "Show hidden". Typing it still works.
+    pub hidden: bool,
 }
 
 /// An entry waiting to go to the phone.
@@ -76,6 +78,9 @@ fn list_stamp(tags: &[OutName], persons: &[OutName]) -> String {
             eat(kind);
             eat(&n.name);
             eat(n.color.as_deref().unwrap_or(""));
+            if n.hidden {
+                eat("hidden");
+            }
         }
     }
     format!("{:010x}", h & 0xff_ffff_ffff)
@@ -174,7 +179,7 @@ impl Db {
         Ok(true)
     }
 
-    /// Tag and person names (hidden ones and the two phone tags left out) and
+    /// Tag and person names (hidden ones flagged, the two phone tags left out) and
     /// the open entries tagged ToPhone. Private entries go only when the
     /// setting `phone_private` is on.
     pub fn phone_outbox(&self) -> Result<Outbox> {
@@ -185,19 +190,20 @@ impl Db {
         let tags: Vec<OutName> = self
             .list_tags()?
             .into_iter()
-            .filter(|t| !t.hidden && !skip(&t.name))
+            .filter(|t| !skip(&t.name))
             .map(|t| OutName {
                 name: t.name,
                 color: t.color,
+                hidden: t.hidden,
             })
             .collect();
         let persons: Vec<OutName> = self
             .list_persons()?
             .into_iter()
-            .filter(|p| !p.hidden)
             .map(|p| OutName {
                 name: p.name,
                 color: p.color,
+                hidden: p.hidden,
             })
             .collect();
         let mut entries = Vec::new();
@@ -651,6 +657,25 @@ mod tests {
         assert_eq!(o.persons.len(), 1);
         assert_eq!(o.entries.len(), 1);
         assert_eq!(o.entries[0].id, a);
+    }
+
+    #[test]
+    fn hidden_names_go_to_the_phone_flagged() {
+        let db = Db::open_in_memory().unwrap();
+        let work = db.find_or_create_tag("Work").unwrap();
+        let home = db.find_or_create_tag("Home").unwrap();
+        let frank = db.find_or_create_person("Frank").unwrap();
+        db.find_or_create_person("Gina").unwrap();
+        let before = db.phone_outbox().unwrap();
+        db.set_tag_hidden(home.id, true).unwrap();
+        db.set_person_hidden(frank.id, true).unwrap();
+        let o = db.phone_outbox().unwrap();
+        let flag = |list: &[OutName], n: &str| list.iter().find(|x| x.name == n).unwrap().hidden;
+        assert!(flag(&o.tags, "Home") && !flag(&o.tags, "Work"));
+        assert!(flag(&o.persons, "Frank") && !flag(&o.persons, "Gina"));
+        // Hiding changes the lists, so a phone with the old copy is out of date.
+        assert_ne!(before.stamp, o.stamp);
+        let _ = work;
     }
 
     #[test]

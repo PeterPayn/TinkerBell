@@ -390,7 +390,7 @@ function personsOf(text) {
 function scopeAdd(kind, names) {
   const k = kind === "tags" ? filter.tag : filter.person;
   if (!k) return names;
-  const pool = poolOf(kind);
+  const pool = poolOf(kind, true);
   const canon = pool.find((n) => n.toLowerCase() === k) ?? k;
   return names.some((n) => n.toLowerCase() === k) ? names : [...names, canon];
 }
@@ -841,7 +841,7 @@ function renderSuggest() {
 
   const pool = t ? (t.mark === "#" ? state.laptop.tags : state.laptop.persons) : [];
   const hits = t
-    ? pool.filter((n) => !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
+    ? pool.filter((n) => !n.hidden && !/\s/.test(n.name) && n.name.toLowerCase().startsWith(t.part.toLowerCase()) && n.name.toLowerCase() !== t.part.toLowerCase()).slice(0, 8)
     : [];
   els.suggest.hidden = hits.length === 0;
   if (!hits.length) return; // the old chips stay while the bar fades and closes
@@ -867,10 +867,11 @@ els.field.addEventListener("input", (e) => { autocase(e); renderSuggest(); });
 // The sheet grows up out of the line when it is tapped and folds down when the list is tapped.
 // Two lines: what is on for new lines, and one line to scroll through the rest (Important, due days, tags, people).
 const cels = {
-  compose: $("compose"), active: $("c-active"), scroll: $("c-scroll"), srow: $("c-srow"), duePop: $("c-due-pop"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"),
+  compose: $("compose"), active: $("c-active"), scroll: $("c-scroll"), srow: $("c-srow"), duePop: $("c-due-pop"), badge: $("c-badge"), count: $("c-count"), pop: $("c-pop"), popQ: $("c-pop-q"), popList: $("c-pop-list"), popHidden: $("c-pop-hidden"),
 };
 let composeOpen = false;
 let popKind = null; // "tags" | "persons" | null: which All list is open
+let popHidden = false; // the open All list also shows names hidden on the PC; off again each time a list opens
 let composeDue = ""; // today | tomorrow | mon | YYYY-MM-DD, for the next line only
 let composeImportant = false; // for the next line only; Private stays on like a tag
 let popId = null; // the line just added: its tags pop once
@@ -889,13 +890,17 @@ function recentOf(kind) {
   return out;
 }
 // Every name the phone knows: the PC lists in the PC's order, then names made here, then names in lines.
-function poolOf(kind) {
+// Names hidden on the PC are left out unless `withHidden`: typing one still works, it just is not offered.
+function poolOf(kind, withHidden = false) {
   const fromPc = (kind === "tags" ? state.laptop.tags : state.laptop.persons).map((n) => String(n.name ?? n)).filter(kind === "tags" ? isTopic : usable);
   const out = [];
-  for (const n of [...fromPc, ...state.mine[kind], ...recentOf(kind)]) if (!has(out, n)) out.push(n);
+  for (const n of [...fromPc, ...state.mine[kind], ...recentOf(kind)]) if (!has(out, n) && (withHidden || !has(hiddenOf(kind), n))) out.push(n);
   return out;
 }
-const canonName = (kind, name) => poolOf(kind).find((n) => lc(n) === lc(name)) ?? name;
+function hiddenOf(kind) {
+  return (kind === "tags" ? state.laptop.tags : state.laptop.persons).filter((n) => n.hidden === true).map((n) => String(n.name));
+}
+const canonName = (kind, name) => poolOf(kind, true).find((n) => lc(n) === lc(name)) ?? name;
 const typedOf = (kind) => canCompose() ? completedNames(els.field.value, markOf(kind)) : [];
 const selectedOf = (kind) => selectedNames(state.compose[kind], typedOf(kind));
 function chip(label, { on = false, color = "", cls = "" } = {}) {
@@ -1088,11 +1093,13 @@ function togglePop(kind) {
   cels.pop.setAttribute("aria-label", kind === "tags" ? "All tags" : "All people");
   cels.popQ.placeholder = kind === "tags" ? "Filter or add a tag" : "Filter or add a person";
   cels.popQ.value = "";
+  popHidden = false;
   renderPop();
   cels.pop.classList.add("open");
 }
 function closePop() {
   popKind = null;
+  popHidden = false;
   cels.pop.classList.remove("open");
   closeDuePop();
 }
@@ -1101,7 +1108,11 @@ function renderPop() {
   if (!popKind) return;
   const kind = popKind;
   const q = cels.popQ.value.trim().replace(/^[#+]/, "");
-  const pool = poolOf(kind);
+  const pool = poolOf(kind, popHidden);
+  const hiddenNames = hiddenOf(kind);
+  cels.popHidden.hidden = hiddenNames.length === 0;
+  cels.popHidden.textContent = popHidden ? "Hide hidden" : "Show hidden";
+  cels.popHidden.setAttribute("aria-pressed", String(popHidden));
   // Tags A-Z (as on the PC); people with the most recently used first.
   const order = kind === "tags"
     ? [...pool].sort((a, b) => lc(a).localeCompare(lc(b)))
@@ -1109,12 +1120,13 @@ function renderPop() {
   const rows = order.filter((n) => lc(n).includes(lc(q))).map((name) => {
     const b = chip(name, { on: has(selectedOf(kind), name), color: nameColor(markOf(kind), name) });
     b.dataset.name = lc(name);
+    if (has(hiddenNames, name)) b.classList.add("muted");
     b.setAttribute("aria-pressed", String(has(selectedOf(kind), name)));
     b.addEventListener("click", () => toggleCompose(kind, name));
     return b;
   });
   const fits = kind === "tags" ? isTopic(q) : usable(q);
-  if (q && fits && !has(pool, q)) {
+  if (q && fits && !has(poolOf(kind, true), q)) {
     const a = chip(`Add “${q}”`, { cls: "add" });
     a.addEventListener("click", () => {
       if (!has(state.mine[kind], q)) state.mine[kind].push(q);
@@ -1126,6 +1138,7 @@ function renderPop() {
   cels.popList.replaceChildren(...rows);
 }
 cels.popQ.addEventListener("input", renderPop);
+cels.popHidden.addEventListener("click", () => { popHidden = !popHidden; renderPop(); });
 cels.popQ.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   e.preventDefault();
@@ -1202,7 +1215,7 @@ document.addEventListener("selectionchange", () => { if (document.activeElement 
 // A finished word takes the casing of the tag or person it names; new names stay as typed.
 function storedCase(mark, name, pools) {
   if (mark === "#" && !isTopic(name)) return name;
-  const pool = pools[mark === "#" ? "tags" : "persons"] ?? (pools[mark === "#" ? "tags" : "persons"] = poolOf(mark === "#" ? "tags" : "persons"));
+  const pool = pools[mark === "#" ? "tags" : "persons"] ?? (pools[mark === "#" ? "tags" : "persons"] = poolOf(mark === "#" ? "tags" : "persons", true));
   return pool.find((n) => n.toLowerCase() === name.toLowerCase()) ?? name;
 }
 function autocase(e) {
@@ -1334,7 +1347,7 @@ els.form.addEventListener("submit", (e) => {
   const open = !editingLap && canCompose() ? /(?:^|\s)([#+])([^\s#+]+)$/.exec(els.field.value) : null;
   if (open) {
     const kind = open[1] === "#" ? "tags" : "persons";
-    const known = (open[1] === "#" && systemWord(open[2])) || has(poolOf(kind), open[2]);
+    const known = (open[1] === "#" && systemWord(open[2])) || has(poolOf(kind, true), open[2]);
     els.field.value += " ";
     renderMirror(); renderCompose(); renderSuggest();
     if (!known) return;
@@ -2250,7 +2263,7 @@ function readBatch() {
   const text = els.bPaste.value;
   const parsed = readPaste(text, localToday()); // same reader as the PC, with the due and repeat words checked
   const known = new Set(Object.keys(state.batchKeys));
-  const made = batchLines(parsed.items, {}, known, poolOf("tags"));
+  const made = batchLines(parsed.items, {}, known, poolOf("tags", true));
   const problems = text.trim() ? parsed.problems : bKept;
   bRead = { items: parsed.items, problems, fresh: made.lines.length, seen: made.skipped };
   const bits = [];
@@ -2288,7 +2301,7 @@ function openBatch() {
 }
 async function addBatch() {
   const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday() };
-  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)), poolOf("tags"));
+  const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)), poolOf("tags", true));
   if (!lines.length) { readBatch(); return; }
   if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, `Add ${plural(lines.length, "entry", "entries")}`, "Cancel", "Add to this phone"))) return;
   const now = Date.now();

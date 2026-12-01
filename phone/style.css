@@ -389,6 +389,9 @@ li .when:empty { display: none; }
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
+#c-pop-hidden { align-self: flex-start; flex: none; }
+#c-pop-hidden[hidden] { display: none; }
+.cchip.muted { opacity: .55; }
 #c-due-pop {
   position: absolute; z-index: 5; left: 8px; bottom: 0; min-width: 150px;
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
