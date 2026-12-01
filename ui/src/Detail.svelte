@@ -508,7 +508,7 @@
       {/if}
     </fieldset>
 
-    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less ▴" : "More ▾"}</button>
+    <button type="button" class="chip more" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Less" : "More"}<span class="dd" class:up={showMore} aria-hidden="true">▾</span></button>
     {#if showMore}
     <div transition:fold>
     <fieldset class="d-body" disabled={deleted}>

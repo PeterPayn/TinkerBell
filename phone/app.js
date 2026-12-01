@@ -926,7 +926,7 @@ function sheetItems() {
   for (const n of selP) named("persons", n, "active");
 
   if (!composeImportant) add("scroll", "imp", "★", { cls: "smart", aria: "Important", click: () => { composeImportant = true; } });
-  add("scroll", "due:menu", "Due", { cls: "pick c-duebtn", aria: "Due day", click: () => toggleDuePop() });
+  add("scroll", "due:menu", "Due ▾", { cls: "pick c-duebtn", aria: "Due day", click: () => toggleDuePop() });
   add("scroll", "all:tags", "#", { cls: "all c-all", aria: "All tags", click: () => togglePop("tags") });
   for (const n of order.tags) if (!has(selT, n)) named("tags", n, "scroll");
   add("scroll", "all:persons", "+", { cls: "all c-all", aria: "All people", click: () => togglePop("persons") });
