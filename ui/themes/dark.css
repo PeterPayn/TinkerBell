@@ -329,6 +329,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .brief-title { margin: 4px 0 8px; font-size: 18px; font-weight: 600; color: var(--accent); }
 .brief-h { margin: 16px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
 .brief-rows { flex: none; overflow: visible; }
+.brief-rows .row.day-start { margin-top: 14px; } /* a new day in Today: a gap on top of the normal row gap */
 .row-group { display: flex; flex-direction: column; gap: 8px; flex: none; margin: 0; padding: 0; list-style: none; }
 
 /* About window (C11) */

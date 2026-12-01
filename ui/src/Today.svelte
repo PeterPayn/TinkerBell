@@ -3,7 +3,7 @@
   // The detail pane when no entry is open: its space is always reserved, so the list never
   // moves when an entry opens or closes. It shows what needs attention today.
   import { api, type Brief, type Row } from "./lib/api";
-  import { dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
+  import { dayKey, dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import { fitChips } from "./lib/fitchips";
   import { hoverSweep } from "./lib/hoversweep";
   import { fade, slide } from "svelte/transition";
@@ -39,6 +39,10 @@
       ? { text: "new", late: false }
       : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
 
+  // A new day starts a visual gap (date groups only; "Added today" and "Sitting untouched" are one run).
+  const dayOf = (r: Row) => dayKey(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs) ?? 0);
+  const newDay = (rows: Row[], i: number, mode: Mode) => mode === "date" && i > 0 && dayOf(rows[i]) !== dayOf(rows[i - 1]);
+
   const sections = $derived(
     (brief
       ? ([
@@ -70,8 +74,8 @@
       <div class="today-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
       <h3 class="brief-h">{title}</h3>
       <ul class="rows brief-rows" data-layout="two" data-help="reminders" use:hoverSweep>
-        {#each rows.slice(0, 8) as r (r.id)}
-          <li class="row" animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
+        {#each rows.slice(0, 8) as r, i (r.id)}
+          <li class="row" class:day-start={newDay(rows, i, mode)} animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="lead"><span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span></span>
               <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
