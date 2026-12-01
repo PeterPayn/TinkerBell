@@ -191,6 +191,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 /* "More choices behind a click": every button that opens a list or reveals more ends in this caret (owner rule, 2026-12-01). */
 .dd { font-size: 10px; margin-left: 5px; color: var(--muted); transition: transform var(--fade) ease; }
 .dd.up { transform: rotate(180deg); }
+.chip.on .dd { color: inherit; }
 .sort-pop { position: absolute; z-index: 40; right: 0; top: 100%; margin-top: 6px; min-width: 100%; display: flex; flex-direction: column; padding: 4px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(-4px); transform-origin: top right; transition: opacity var(--fade) ease 300ms, transform var(--fade) ease 300ms, visibility 0s linear calc(var(--fade) + 300ms); }
 .sort-menu.picked .sort-pop { transition: opacity var(--fade) ease, transform var(--fade) ease, visibility 0s linear var(--fade); }
