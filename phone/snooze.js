@@ -154,12 +154,25 @@ export function closestChoice(until, never, nowSecs) {
 export const BRIEF_DUE = 0;
 export const BRIEF_SOON = 1;
 export const BRIEF_UNTOUCHED = 2;
+/** Added today, still unplanned (owner decision 2026-12-01, core `BRIEF_ADDED`). */
+export const BRIEF_ADDED = 3;
+/** Where a brief group sits in the list: due, added, soon, untouched (core `brief_rank`). */
+export const briefRank = (group) => [0, 2, 3, 1][group] ?? 4;
 /** An open entry nobody touched for this many days shows up in the brief (core `Rules::open_days`, default 14). */
 export const UNTOUCHED_DAYS = 14;
 
 /**
+ * "Added today" (same rule as the core's `added_today`): a new entry still in the Inbox, open, with no follow-up
+ * and no snooze, made within the last day. Planned, sent on with Next or closed, it is out; editing the text is not.
+ * `e`: { inbox, created } (Unix seconds); the rest as for `briefGroup`.
+ */
+export function addedToday(e, todayEnd) {
+  return !!e.inbox && e.status === "open" && !e.due && !e.snooze && !e.never && (e.created ?? 0) > todayEnd - 86400;
+}
+
+/**
  * The brief (N45, same rule as the core's `day_group` with `seen` given): Today minus what was reviewed today.
- * Group 0 = needs you today, 1 = follow-up or running snooze within the look-ahead, 2 = open and untouched.
+ * Group 0 = needs you today, 3 = added today and not planned yet, 1 = follow-up or running snooze within the look-ahead, 2 = open and untouched.
  * `null` = not in the brief. `e`: { due, snooze, timing, never, status: "open" | "waiting", modified } in Unix seconds;
  * closed entries are the caller's to skip. `seen`: sent on with "Next" today. `keep`: the entry in the focus view
  * stays while edited. `soonEnd`: end of the look-ahead (`endOfDay(now, SOON_DAYS)`).
@@ -168,6 +181,7 @@ export function briefGroup(e, nowSecs, todayEnd, soonEnd, seen = false, keep = f
   const asleep = !!e.snooze && e.snooze > nowSecs;
   if (e.never || asleep || seen) return null;
   if (inToday(e, nowSecs, todayEnd)) return BRIEF_DUE;
+  if (addedToday(e, todayEnd)) return BRIEF_ADDED;
   if (e.due && e.due > todayEnd && e.due <= soonEnd) return BRIEF_SOON;
   if (e.status === "open" && (e.modified ?? nowSecs) <= nowSecs - UNTOUCHED_DAYS * 86400) return BRIEF_UNTOUCHED;
   return keep ? BRIEF_UNTOUCHED : null;

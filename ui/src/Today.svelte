@@ -31,17 +31,22 @@
     }
   }
   $effect(() => { void version; void load(); });
-  const label = (r: Row, dated: boolean) => dated
+  // "date": the due or snooze time; "new": added today, no date yet; "age": days since the last edit.
+  type Mode = "date" | "new" | "age";
+  const label = (r: Row, mode: Mode) => mode === "date"
     ? dueLabel(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs), nowSecs)
-    : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
+    : mode === "new"
+      ? { text: "new", late: false }
+      : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
 
   const sections = $derived(
     (brief
       ? ([
-          ["Due today and overdue", brief.due, true],
-          [`Due in the next ${SOON_DAYS} days`, brief.soon, true],
-          ["Sitting untouched", brief.untouched, false],
-        ] as [string, Row[], boolean][])
+          ["Due today and overdue", brief.due, "date"],
+          ["Added today", brief.added, "new"],
+          [`Due in the next ${SOON_DAYS} days`, brief.soon, "date"],
+          ["Sitting untouched", brief.untouched, "age"],
+        ] as [string, Row[], Mode][])
       : []).filter(([, rows]) => rows.length > 0),
   );
 </script>
@@ -61,7 +66,7 @@
   {:else if !brief}
     <p class="empty">&nbsp;</p>
   {/if}
-  {#each sections as [title, rows, dated] (title)}
+  {#each sections as [title, rows, mode] (title)}
       <div class="today-group" animate:glide={{ duration: ms() }} transition:slide={{ duration: ms() }}>
       <h3 class="brief-h">{title}</h3>
       <ul class="rows brief-rows" data-layout="two" data-help="reminders" use:hoverSweep>
@@ -76,7 +81,7 @@
                 {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
                 {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
                 <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span></span>
-              <span class="due" class:late={label(r, dated).late}>{label(r, dated).text}</span>
+              <span class="due" class:late={label(r, mode).late}>{label(r, mode).text}</span>
             </button>
           </li>
         {/each}

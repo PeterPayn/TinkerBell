@@ -61,6 +61,9 @@ export function createListState() {
   let query = $state("");
   let rows = $state<Row[]>([]);
   let counts = $state<Partial<Record<List, number>>>({});
+  // Beside the Morning brief and End of day buttons; shown only above 0.
+  let briefCount = $state(0);
+  let eodCount = $state(0);
   let error = $state("");
   let selected = $state<number | null>(null);
   let drawer = $state(false);
@@ -216,24 +219,36 @@ export function createListState() {
   }
 
   // Rows in the brief come grouped by the core; the headers follow the same rule.
-  const briefTitles = ["Due today and overdue", `Due in the next ${SOON_DAYS} days`, "Sitting untouched"];
+  const briefTitles = ["Due today and overdue", `Due in the next ${SOON_DAYS} days`, "Sitting untouched", "Added today"];
   const rowGroups = $derived.by(() => {
     const w = briefWin;
     if (list !== "brief" || !w) return [{ key: "all", title: "", rows }];
     // A pinned entry sits on top of the brief, above the groups.
     const top = rows.filter((r) => pinned.includes(r.id));
     // Same rule as the core: snoozed entries are not in the brief, so "soon" is the follow-up.
-    const groupOf = (r: Row) => (inToday(parts(r), nowSecs, w.today_end) ? 0 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
+    // "Added today" (core `added_today`): new, still in the Inbox, no date, no snooze.
+    const added = (r: Row) => r.inbox && r.status === "open" && r.follow_up_at === null && r.snooze_until === null && !r.snooze_never && r.created_at > w.today_end - 86400;
+    const groupOf = (r: Row) => (inToday(parts(r), nowSecs, w.today_end) ? 0 : added(r) ? 3 : r.follow_up_at !== null && r.follow_up_at <= w.soon_end ? 1 : 2);
     const rest = rows.filter((r) => !pinned.includes(r.id));
-    return [{ key: "pin", title: "", rows: top }, ...[0, 1, 2].map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rest.filter((r) => groupOf(r) === g) }))]
+    return [{ key: "pin", title: "", rows: top }, ...[0, 3, 1, 2].map((g) => ({ key: `g${g}`, title: briefTitles[g], rows: rest.filter((r) => groupOf(r) === g) }))]
       .filter((g) => g.rows.length > 0);
   });
 
   let countsSeq = 0;
   async function loadCounts() {
     const mine = ++countsSeq;
-    const next = await api.listCounts(filters, personFilters, tagFolderFilters, personFolderFilters);
-    if (mine === countsSeq) counts = next;
+    const now = await api.now();
+    // The two button numbers ignore the filters: they say what is waiting, not what is shown.
+    const [next, brief, eod] = await Promise.all([
+      api.listCounts(filters, personFilters, tagFolderFilters, personFolderFilters),
+      api.briefCount(endOfDay(now), endOfDay(now, SOON_DAYS)).catch(() => 0),
+      api.endOfDayCount().catch(() => 0),
+    ]);
+    if (mine === countsSeq) {
+      counts = next;
+      briefCount = brief;
+      eodCount = eod;
+    }
   }
 
   $effect(() => {
@@ -245,6 +260,12 @@ export function createListState() {
   $effect(() => {
     // The list counts only follow the tag filter, not each keystroke.
     void [filters, personFilters, tagFolderFilters, personFolderFilters];
+    loadCounts();
+  });
+
+  $effect(() => {
+    // The End of day number drops when the celebration opens and is read again when it closes.
+    void showEndOfDay;
     loadCounts();
   });
 
@@ -746,6 +767,8 @@ export function createListState() {
     get query() { return query; }, set query(value: typeof query) { query = value; },
     get rows() { return rows; }, set rows(value: typeof rows) { rows = value; },
     get counts() { return counts; }, set counts(value: typeof counts) { counts = value; },
+    get briefCount() { return briefCount; },
+    get eodCount() { return eodCount; },
     get error() { return error; }, set error(value: typeof error) { error = value; },
     get selected() { return selected; }, set selected(value: typeof selected) { selected = value; },
     get drawer() { return drawer; }, set drawer(value: typeof drawer) { drawer = value; },

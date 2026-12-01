@@ -138,7 +138,7 @@ export function createSparkDraft() {
         // An empty brief is not worth asking about. It is checked again every minute,
         // so it still shows up once something becomes due.
         const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
-        if (b.due.length + b.soon.length + b.untouched.length > 0) {
+        if (b.due.length + b.added.length + b.soon.length + b.untouched.length > 0) {
           // At start Spark is up first; the brief slides out of it a moment later.
           if (!briefDelayed) {
             briefDelayed = true;

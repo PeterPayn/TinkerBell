@@ -24,6 +24,17 @@ pub struct EndOfDay {
 }
 
 impl Db {
+    /// How many done entries wait for End of day. The number beside its button.
+    pub fn end_of_day_count(&self) -> Result<usize> {
+        let n: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM entry
+             WHERE status = 'done' AND deleted_at IS NULL AND celebrated_at IS NULL",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(n as usize)
+    }
+
     /// Done, not deleted, not celebrated yet: returned newest first and marked
     /// celebrated now. Deleted entries (an old "dropped" too) are not celebrated. Private text never
     /// leaves the core.
@@ -72,6 +83,19 @@ mod tests {
         let id = db.create_entry(text, "t").unwrap();
         db.set_status(id, Status::Done).unwrap();
         id
+    }
+
+    #[test]
+    fn count_follows_what_is_waiting_to_be_celebrated() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.end_of_day_count().unwrap(), 0);
+        let a = done(&db, "a");
+        done(&db, "b");
+        assert_eq!(db.end_of_day_count().unwrap(), 2);
+        db.delete_entry(a).unwrap();
+        assert_eq!(db.end_of_day_count().unwrap(), 1);
+        db.end_of_day().unwrap();
+        assert_eq!(db.end_of_day_count().unwrap(), 0);
     }
 
     #[test]

@@ -16,6 +16,9 @@ export function inToday(e: DueParts, nowSecs: number, todayEnd: number): boolean
 export const BRIEF_DUE: 0;
 export const BRIEF_SOON: 1;
 export const BRIEF_UNTOUCHED: 2;
+export const BRIEF_ADDED: 3;
+export function briefRank(group: number): number;
 export const UNTOUCHED_DAYS: number;
-export interface BriefParts extends DueParts { status: "open" | "waiting"; modified?: number }
-export function briefGroup(e: BriefParts, nowSecs: number, todayEnd: number, soonEnd: number, seen?: boolean, keep?: boolean): 0 | 1 | 2 | null;
+export interface BriefParts extends DueParts { status: "open" | "waiting"; modified?: number; inbox?: boolean; created?: number }
+export function addedToday(e: BriefParts, todayEnd: number): boolean;
+export function briefGroup(e: BriefParts, nowSecs: number, todayEnd: number, soonEnd: number, seen?: boolean, keep?: boolean): 0 | 1 | 2 | 3 | null;

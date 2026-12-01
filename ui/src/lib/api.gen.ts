@@ -28,6 +28,7 @@ timing_at: number, };
 
 export type Brief = {
 due: Array<Row>,
+added: Array<Row>,
 soon: Array<Row>,
 untouched: Array<Row>, };
 
