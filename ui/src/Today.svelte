@@ -40,7 +40,7 @@
       : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
 
   // Date groups: each day gets a small header ("Today", "Tomorrow", "In 2 days") in a gap above its first row,
-  // so the rows need no due text. Overdue rows have no day; they keep their red due text on the row.
+  // so the rows need no due text. Overdue rows have no day; they show a yellow "2d overdue" chip first in the tag line.
   const whenOf = (r: Row) => shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs);
   const dayNo = (secs: number) => { const d = new Date(secs * 1000); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); };
   const isLate = (r: Row) => label(r, "date").late;
@@ -52,7 +52,7 @@
     const n = dayNo(w) - dayNo(nowSecs);
     return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
   };
-  const noDue = (r: Row, mode: Mode) => mode === "date" && !isLate(r);
+  const noDue = (_r: Row, mode: Mode) => mode === "date";
 
   const sections = $derived(
     (brief
@@ -93,7 +93,8 @@
               <span class="lead"><span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span></span>
               <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
               <span class="text" class:blur={r.private}>{r.text}</span>
-              <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
+              <span class="meta" use:fitChips={(isLate(r) ? label(r, "date").text : "") + "#" + r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
+                {#if mode === "date" && isLate(r)}<span class="tag late-chip">{label(r, mode).text}</span>{/if}
                 {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={tagColor.get(t) ?? undefined} class:plain={!tagColor.get(t)}>{t}</span>{/each}
                 {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
                 {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
