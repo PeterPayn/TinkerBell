@@ -10,6 +10,9 @@ App name: **TinkerBell**. Files and crates: `tinkerbell.exe`, `tinkerbell-core`,
 3. Read `docs/requirements.md` (what, why) and `docs/architecture.md` (how) by section: `grep -n '^#' <file>`, then read the range. Never read a big file whole.
 - Update the docs when a decision changes. No outdated history: git keeps it. A new doc gets its index line in the same change.
 
+
+UI convergence with Vor-Freude: read [docs/plans/ui-convergence.md](docs/plans/ui-convergence.md) for the coordinated implementation plan and UX chunks. The plan is for Claude, Codex and other contributors; planning alone does not change application behaviour or the existing execution permissions.
+
 ## Reply style
 
 - English, plain language, short sentences.

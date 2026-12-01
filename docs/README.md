@@ -9,6 +9,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `tracker.md` | 30 | Chunks, status, owner. Only the owner sets Reviewed. |
 | `requirements.md` | 16 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 33 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
+| `plans/ui-convergence.md` | 14 | Coordinated TinkerBell / Vor-Freude UI plan, shared conventions, UX chunks and agent handoff. |
 | `ui-ux.md` | 30 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 21 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
