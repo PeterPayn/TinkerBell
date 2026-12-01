@@ -2041,7 +2041,7 @@ function applyTheme() {
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
 function renderSettings() {
-  for (const b of els.stTheme.children) b.classList.toggle("on", b.dataset.theme === state.settings.theme);
+  for (const b of els.stTheme.children) { const on = b.dataset.theme === state.settings.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   els.stCelebrate.checked = state.settings.celebrate;
   els.stVibrate.checked = state.settings.vibrate;
   els.stStart.value = state.settings.start;

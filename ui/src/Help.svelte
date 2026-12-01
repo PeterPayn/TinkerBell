@@ -33,7 +33,7 @@
         "Click Settings in the sidebar. Every change applies at once; there is no Save button.",
         "A Reset link appears next to a setting you changed. It puts the original value back.",
         `To change the hotkey (now ${hotkey}), click it and press the new keys. Hold Ctrl, Alt, Shift or Win with a letter, number or F-key. If Windows refuses the keys, the old hotkey stays.`,
-        "Choose Dark, Light or System under Look. System follows Windows; changes apply to TinkerBell and Spark at once.",
+        "Choose System, Light or Dark under Look. System follows Windows; changes apply to TinkerBell and Spark at once.",
         "Reminder times, screen-capture hiding, holidays and the database file (location, import, export) are here too.",
         "\"Done on the right\" swaps the row buttons: Done (or Reinstate) on the right, Delete on the left.",
       ],

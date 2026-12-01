@@ -108,7 +108,7 @@ Color represents tag identity, not whether a toggle is on.
 
 The concept's Spark chips communicate the palette; the state rules above clarify behavior the static image cannot show. Never use filled color alone to imply persistent selection.
 
-Visual chip height 22–24px; horizontal padding 8px; gap 6px; radius 7px. Interactive chips have at least a 32px hit height. Show a close icon only where removing the association is supported. Clicking that icon must not activate the parent row.
+Visual chip height 22–24px; horizontal padding 8px; gap 6px; radius `--radius-s` (6px). Interactive chips have at least a 32px hit height. Show a close icon only where removing the association is supported. Clicking that icon must not activate the parent row.
 
 Default maximum chip width 160px in main views and 120px in Spark. Ellipsize long labels and expose full text through tooltip and accessible name. Wrap attached tags in the inspector. Use +N overflow where a task card cannot fit its metadata. Keep chip order stable during editing.
 
@@ -128,9 +128,9 @@ Measurements are logical pixels at 100% application scale. Use the existing plat
 | App name | 20px / 28px, semibold |
 | Spacing scale | 4, 8, 12, 16, 24, 32px |
 | Main pane inset | 16–20px |
-| Task card radius | 9px |
-| Field / button radius | 7px |
-| Main / Spark outer radius | 10–12px where platform permits |
+| Container radius (`--radius`: cards, rows, inputs, popups, toasts) | 10px |
+| Small-thing radius (`--radius-s`: buttons, chips, tags, icon buttons, checkboxes) | 6px |
+| Main / Spark outer radius | `--radius` (10px) where the platform permits; circles only for real circles (dots, logos, the bell) |
 | Standard control height | 36px |
 | Compact button / icon target | Minimum 32 × 32px |
 | Normal border | 1px |
@@ -169,7 +169,7 @@ Below 760px, use an accessible sidebar drawer and full-width list/detail replace
 
 Single vertical navigation: Morning brief, Review, Review, Open, Waiting, Done, All, Deleted. Use existing names, ordering and counts if the product already differs.
 
-Each row: 36px minimum height, icon at left, label, right-aligned count. Active row: vermilionSoft fill, 7px radius, primary text and a visible selected state accessible to assistive technology. Hover on inactive rows: controlHover.
+Each row: 36px minimum height, icon at left, label, right-aligned count. Active row: vermilionSoft fill, `--radius-s` corners, primary text and a visible selected state accessible to assistive technology. Hover on inactive rows: controlHover.
 
 Below a separator, show the flat tag list (folders group tags) with category-colored glyphs and right-aligned counts. Keep long names ellipsized. Help/About stay near the bottom when space permits and remain reachable when the sidebar scrolls.
 
@@ -308,3 +308,9 @@ For visual review, provide one screenshot of the full main window with the inspe
 The approved light treatment uses warm paper (#FCFAF4), near-ivory cards and fields (#FFFDF7), dark ink (#302B25), and vermilion text/line indicators for active navigation. The title bar stays light; navigation is text rather than filled pills. Bright gold (#FFC94D) with dark ink marks primary actions and yellow category tags. Other category colours retain opaque fills with ivory text. Unselected chips use quiet tints and thin, stable borders.
 
 The existing fairy artwork is framed on ivory with a dark ring in Light, including title bars, Spark handover, About, Welcome and Unlock. The studio artwork stays intact. TinkerBell Pocket uses the same treatment: logo in the top-left corner, title centred, menu in the top-right corner (owner rule, 2026-11-23). Dark keeps its obsidian/gold palette and existing artwork, while sharing simpler text navigation and thin chip boundaries. All state indicators reserve their geometry.
+
+## Corner tokens and control hierarchy (UX4)
+
+- Two corner tokens, in the desktop skins and in `phone/style.css` (`:root`): `--radius` 10px for containers, `--radius-s` 6px for small things. The older 7/9/12 px values in this spec are replaced by them. No pills: Pocket's inline tag words (`.tok`) use `--radius-s` too.
+- Pocket buttons: primary = gold fill; neutral and navigation = `.secondary` (card fill); selected = `.on` plus `aria-pressed` (ring and a tick, the border width never changes, so nothing resizes); destructive = orange text with a 1px ring (not colour alone). One focus ring for all controls (`--focus`).
+- Theme selector, desktop and Pocket: three visible buttons in the order System, Light, Dark, with `aria-pressed` on the chosen one. The setting stays device-local.

@@ -4,7 +4,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Corners (owner rule, 2026-11-30)
 
-- Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills.
+- Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills. TinkerBell Pocket uses the same two tokens in `phone/style.css` (UX4); the theme choice is System, Light, Dark in that order on both (selected button has `aria-pressed`).
 - True circles only for real circles: status dots, logos, the bell icon.
 - The window buttons are one set in Spark and TinkerBell: eye, pin, ?, logo, minimize, maximize, close are all the same 28 px box with a 6px corner and the same resting panel and border, 4 px apart. The ? is the same box filled yellow, the logo sits in the same box, close turns red on hover.
 
