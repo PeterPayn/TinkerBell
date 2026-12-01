@@ -128,3 +128,16 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | N54 | Added today group, live brief and End of day counters | Implemented (awaiting review) | Claude | Branch `claude/added-today-counters`. New group "Added today" in Today and the brief (core `added_today`, phone `addedToday`, tests both sides); "Morning brief (N)" and "End of day (N)" in the sidebar; Spark prompt and popup count it. Windows-only parts not run here. |
 | P27 | Pocket entry sheet: two rows (what is on, one scroll row), no flicker on the first new tag | Implemented (awaiting review) | Claude | Branch `claude/pocket-compose-rows`. `phone-capture.md` (Entry sheet). Chips are keyed and only change on a toggle; the scroll row re-ranks after each Add. Phone test: new sheet checks, two stale checks fixed. |
 | P28 | Pocket scope row (tags and people with open counts) replaces the status tabs; usage-scenarios recipe and runner | Implemented (awaiting review) | Claude | Branch `claude/pocket-compose-rows`. `phone-capture.md` (Scope row), `recipes/usage-scenarios.md`, `make phone-scenarios`. |
+
+## Cross-app UI convergence
+
+Plan: [UI convergence](plans/ui-convergence.md). UX0 is documentation only; UX1–UX5 are Planned and unowned. Existing implementation evidence does not verify these new outcomes. Check active branches/PRs before claiming overlapping files.
+
+| Chunk | Title | Status | Owner | Note |
+|---|---|---|---|---|
+| UX0 | Coordinated UI convergence plan and agent discovery | Implemented (awaiting review) | Codex ui-convergence-plan | Documentation only: local plan, mirrored interaction contract, CLAUDE.md pointer and index. No app changes or runtime verification. |
+| UX1 | Consistent Pocket secondary pages | Planned | | Needs UX0 merged. Full-page Help/About/transfer, consistent headers and return state; preserve capture and QR confirmation. |
+| UX2 | Pocket dialog, sheet and focus discipline | Planned | | Needs UX1 merged. Reuse layer order; focus containment/restoration, safe confirmations and picker dismissal. |
+| UX3 | Saving, draft protection and descriptive feedback | Planned | | Needs UX2 merged. Audit explicit forms; preserve capture Escape, desktop autosave and existing Undo semantics. |
+| UX4 | Geometry tokens, theme controls and action hierarchy | Planned | | Needs UX1 merged; independent of UX2/UX3 when files are free. Apply existing 6/10 px geometry consistently and preserve both skins. |
+| UX5 | Integrated interaction and visual review | Planned | | Needs UX1–UX4 merged. Focused authorized checks; actual app evidence and named physical-phone/Windows limits. Owner alone sets Reviewed. |
