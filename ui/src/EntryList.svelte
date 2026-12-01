@@ -65,7 +65,7 @@
             vm.sortOpen = true;
             vm.sortPicked = false;
           }}>
-          <span class="sort-label">Sort by</span>{sortLabel}<span class="sort-caret" aria-hidden="true">▾</span>
+          <span class="sort-label">Sort by</span>{sortLabel}<span class="dd" aria-hidden="true">▾</span>
         </button>
         <div class="sort-pop" role="menu" aria-label="Sort by">
           {#each sorts as s (s.id)}
