@@ -251,4 +251,4 @@ Binding for every agent and every UI change, current and future. All are the own
 - Capture temporarily places new entries first. Leaving capture, returning to the list, or changing a view/filter/sort restores normal sorting. Every displayed row glides to its new position during a resort in every app.
 - The phone input, mirror and capture sheet stay below menus and modal pages.
 
-- (owner rule, 2026-12-01) "More choices behind a click" has one icon: a small "▾" (class `dd`) after the label, used on Spark's "Due ▾", "Sort by … ▾" and the detail panel's "More ▾" (turns up when open). New buttons that open a list or reveal more use it too.
+- (owner rule, 2026-12-01) "More choices behind a click" has one icon: a small "▾" (class `dd`) after the label, used on Spark's "Due ▾", "Sort by … ▾" and the detail panel's "More ▾" (turns up when open).  Pocket's Due chip in the entry sheet uses it as well. New buttons that open a list or reveal more use it too.
