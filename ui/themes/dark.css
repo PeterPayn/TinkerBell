@@ -801,7 +801,7 @@ label.set-label { cursor: pointer; }
 .d-quick-done:hover { background: var(--ok-soft); }
 .d-quick-del { color: var(--danger); border-color: var(--danger); }
 .d-quick-del:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); }
-.d-quick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.d-quick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .d-review:focus-visible { outline-offset: -3px; }
 
 /* Decide popup (P16): a task changed on both the laptop and the phone. */
