@@ -894,7 +894,8 @@ function recentOf(kind) {
 function poolOf(kind, withHidden = false) {
   const fromPc = (kind === "tags" ? state.laptop.tags : state.laptop.persons).map((n) => String(n.name ?? n)).filter(kind === "tags" ? isTopic : usable);
   const out = [];
-  for (const n of [...fromPc, ...state.mine[kind], ...recentOf(kind)]) if (!has(out, n) && (withHidden || !has(hiddenOf(kind), n))) out.push(n);
+  const hid = withHidden ? [] : hiddenOf(kind);
+  for (const n of [...fromPc, ...state.mine[kind], ...recentOf(kind)]) if (!has(out, n) && !has(hid, n)) out.push(n);
   return out;
 }
 function hiddenOf(kind) {
@@ -927,7 +928,7 @@ function refreshOrder() {
   for (const kind of ["tags", "persons"]) {
     const pool = poolOf(kind);
     const keep = order[kind].filter((n) => has(pool, n));
-    for (const n of [...recentOf(kind), ...pool]) if (!has(keep, n)) keep.push(n);
+    for (const n of [...recentOf(kind).filter((r) => has(pool, r)), ...pool]) if (!has(keep, n)) keep.push(n);
     order[kind] = keep;
   }
 }
@@ -1116,7 +1117,7 @@ function renderPop() {
   // Tags A-Z (as on the PC); people with the most recently used first.
   const order = kind === "tags"
     ? [...pool].sort((a, b) => lc(a).localeCompare(lc(b)))
-    : [...recentOf(kind), ...pool.filter((n) => !has(recentOf(kind), n))];
+    : [...recentOf(kind).filter((r) => has(pool, r)), ...pool.filter((n) => !has(recentOf(kind), n))];
   const rows = order.filter((n) => lc(n).includes(lc(q))).map((name) => {
     const b = chip(name, { on: has(selectedOf(kind), name), color: nameColor(markOf(kind), name) });
     b.dataset.name = lc(name);
