@@ -136,7 +136,7 @@ Plan: [UI convergence](plans/ui-convergence.md). UX0 is documentation only; UX1â
 | Chunk | Title | Status | Owner | Note |
 |---|---|---|---|---|
 | UX0 | Coordinated UI convergence plan and agent discovery | Implemented (awaiting review) | Codex ui-convergence-plan | Documentation only: local plan, mirrored interaction contract, CLAUDE.md pointer and index. No app changes or runtime verification. |
-| UX1 | Consistent Pocket secondary pages | Planned | | Needs UX0 merged. Full-page Help/About/transfer, consistent headers and return state; preserve capture and QR confirmation. |
+| UX1 | Consistent Pocket secondary pages | In progress | Claude | Branch `claude/ux1-pocket-secondary-pages`. Needs UX0 merged. Full-page Help/About/transfer, consistent headers and return state; preserve capture and QR confirmation. |
 | UX2 | Pocket dialog, sheet and focus discipline | Planned | | Needs UX1 merged. Reuse layer order; focus containment/restoration, safe confirmations and picker dismissal. |
 | UX3 | Saving, draft protection and descriptive feedback | Planned | | Needs UX2 merged. Audit explicit forms; preserve capture Escape, desktop autosave and existing Undo semantics. |
 | UX4 | Geometry tokens, theme controls and action hierarchy | Planned | | Needs UX1 merged; independent of UX2/UX3 when files are free. Apply existing 6/10 px geometry consistently and preserve both skins. |
