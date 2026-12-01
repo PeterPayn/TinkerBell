@@ -74,7 +74,7 @@ This is the index. A recipe not listed here does not exist for the next session.
 | a full check without `make check` (build order, commands, traps) | `docs/recipes/full-check.md` |
 | a blank or frozen window, odd behaviour to debug alone | `docs/recipes/self-debug.md` |
 | one pointer, hover or animation behaviour on a small page | `docs/recipes/test-ui-harness.md` |
-| a Windows EXE or Android APK | `docs/recipes/build-release.md` |
+| a Windows EXE or Android APK (GitHub workflow first) | `docs/recipes/build-release.md` |
 | Tauri build libraries on Linux | `docs/recipes/build-tauri-linux.md` |
 | the iPhone build | `docs/recipes/ios-sideload.md` |
 | a new logo | `docs/recipes/logo-update.md` |
@@ -97,7 +97,7 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - No subagents. Use tools sparingly; grep before reading large files; read line ranges.
 - If the owner can run a probe more cheaply, give him the command and wait.
 - Any bug or odd behaviour: offer to debug it yourself first (headless Chrome, pause the page, count calls, instrumented builds) with `docs/recipes/self-debug.md`, and ask him for the one OK to run. Do not send the owner through rebuild-and-paste rounds: his time costs more than yours (owner rule, 2026-11-25).
-- Ask before triggering GitHub Actions or uploading artifacts (metered).
+- GitHub Actions first (owner rule, 2026-12-01): the repo is public, so runs and artifacts are free. For a Windows EXE or Android APK, start the workflow without asking, as `docs/recipes/build-release.md` says. Build locally only when Actions cannot do it.
 - Do not run the app or take screenshots unless the owner asks; if a chunk seems to need it, ask him first (owner rule, 2026-11-18). Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
 - Screenshot and test runs keep hide-from-capture off (a protected window captures black).
 - `tinkerbell-core` stays UI-free and tested. Every schema change is a new migration.
