@@ -1,7 +1,7 @@
 export const FRAME_DATA_CHARS: number;
 export type PhoneLine = { id: string; text: string; created: number; done?: number | null; state?: string; at?: number; note?: string };
 export type PhoneTask = { id: number; base: number; at: number; state: string; important: boolean; snooze: number | null; note: string; text: string };
-export type OutName = { name: string; color: string | null };
+export type OutName = { name: string; color: string | null; hidden?: boolean };
 export type OutEntry = { id: number; text: string; due: number | null; waiting: boolean; important: boolean; snooze: number | null; modified?: number; note?: string };
 export type PhoneChange = { id: number; field: "status" | "important" | "snooze" | "text"; value: string };
 export type Outbox = { tags: OutName[]; persons: OutName[]; entries: OutEntry[]; stamp?: string | null; dbId?: string | null; pc?: string | null };

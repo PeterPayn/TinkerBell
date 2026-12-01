@@ -87,7 +87,8 @@ failed: number, };
 
 export type Celebrated = { id: number, text: string, private: boolean, closed_at: number, };
 
-export type OutName = { name: string, color: string | null, };
+export type OutName = { name: string, color: string | null,
+hidden: boolean, };
 
 export type OutEntry = { id: number, text: string, due: number | null, waiting: boolean, important: boolean, snooze: number | null,
 modified: number,

@@ -411,9 +411,9 @@ export function createSparkDraft() {
       const low = hint.toLowerCase();
       const found: (Tag | Person)[] =
         hintKind === "tag"
-          ? await api.findTags(hint)
+          ? (await api.findTags(hint)).filter((t) => !t.hidden) // hidden names are not offered; typing one in full still works
           : hintKind === "plus"
-            ? await api.findPersons(hint)
+            ? (await api.findPersons(hint)).filter((p) => !p.hidden)
             : pickedPersons.filter((x) => x.name.toLowerCase().includes(low)).sort((a, b) => Number(b.name.toLowerCase().startsWith(low)) - Number(a.name.toLowerCase().startsWith(low)));
       if (mine === lookup) {
         suggestions = found;

@@ -206,6 +206,20 @@ test("the list stamp and the held entries ride along in v6 and L3", async () => 
   assert.equal(o.outbox.tags.length, 1);
 });
 
+test("hidden tags and people reach the phone flagged", async () => {
+  const out = await encodeOutbox({
+    tags: [{ name: "Work", color: null }, { name: "Secret", color: "#112233", hidden: true }],
+    persons: [{ name: "Gina", color: null, hidden: false }, { name: "Frank", color: null, hidden: true }],
+    entries: [],
+  });
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
+  let o;
+  for (const f of out.frames) o = await phone.add(f);
+  assert.deepEqual(o.outbox.tags.map((t) => [t.name, !!t.hidden]), [["Work", false], ["Secret", true]]);
+  assert.deepEqual(o.outbox.persons.map((t) => [t.name, !!t.hidden]), [["Gina", false], ["Frank", true]]);
+  assert.equal(o.outbox.tags[1].color, "#112233");
+});
+
 test("sync carries the newest PC version the phone knows; without it the field is null", async () => {
   const lines = [{ id: "a1b2c3d4", text: "call Frank", created: 1_700_000_000_000, state: "open", at: 1_700_000_000_000, note: "" }];
   const r = await run((await encodeSync(lines, [], undefined, null, { exe: "0.2.15", app: "0.2.16" })).frames);

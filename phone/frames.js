@@ -22,6 +22,8 @@
 //           phone last agreed with the laptop, seconds base36).
 //   L1  laptop -> phone: rows "T TAB name TAB color" (tag), "P TAB name TAB color" (person),
 //       "E TAB id TAB due(seconds, base36, or empty) TAB text" (an entry tagged ToPhone).
+//       Since the hidden-names change a T or P row may carry a fourth column "h": the name is hidden on the laptop.
+//       Older decoders ignore the extra column.
 //   L2  laptop -> phone: like L1, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB text":
 //       flags = letters (w waiting, i important), snooze = seconds base36 or empty.
 //   L3  laptop -> phone: like L2, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB modified TAB note TAB text":
@@ -127,8 +129,8 @@ export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
     ...(outbox.pc ? [`V\t${outbox.pc}`] : []), // the PC's own version; older phones skip unknown rows
     ...(outbox.dbId ? [`B\t${outbox.dbId}`] : []),
     ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
-    ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}`),
-    ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}`),
+    ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}${t.hidden ? "\th" : ""}`),
+    ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}${p.hidden ? "\th" : ""}`),
     ...outbox.entries.map((e) => {
       const flags = (e.waiting ? "w" : "") + (e.important ? "i" : "");
       const snooze = e.snooze ? Math.floor(e.snooze).toString(36) : "";
@@ -288,8 +290,8 @@ function parseOutbox(rows, head) {
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
     else if (c[0] === "B" && DB_ID.test(c[1] || "")) out.dbId = c[1];
     else if (c[0] === "V" && /^\d+(\.\d+)*$/.test(c[1] || "")) out.pc = c[1];
-    else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null });
-    else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null });
+    else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null, ...(c[3] === "h" ? { hidden: true } : {}) });
+    else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null, ...(c[3] === "h" ? { hidden: true } : {}) });
     else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {
       const flags = c[3];
       out.entries.push({
