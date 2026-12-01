@@ -2340,10 +2340,10 @@ async function undoLastBatch() {
   toast(`Removed ${plural(last.ids.length, "entry", "entries")}.`);
 }
 els.stBatch.addEventListener("click", openBatch);
-// The pasted answer and the wishes are an explicit form: leaving with text in them asks first. Nothing is saved before Add.
+// The pasted answer is the form's work: leaving with it unadded asks first. (The wishes only feed the prompt that Copy prompt already took.)
 async function leaveBatch() {
   if (els.batch.hidden) return;
-  if ((els.bPaste.value.trim() || els.bWish.value.trim()) && !(await ask("What you pasted or wrote here has not been added.", "Leave without adding", "Keep editing", "Leave this page?", "danger"))) return;
+  if (els.bPaste.value.trim() && !(await ask("What you pasted here has not been added.", "Leave without adding", "Keep editing", "Leave this page?", "danger"))) return;
   els.batch.hidden = true;
 }
 els.bBack.addEventListener("click", leaveBatch);
