@@ -88,7 +88,7 @@
         {#each rows.slice(0, 8) as r, i (r.id)}
           {@const head = dayHead(rows, i, mode)}
           <li class="row" class:day-start={head !== ""} class:no-due={noDue(r, mode)} animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
-            {#if head}<span class="day-head" aria-hidden="true">{head}</span>{/if}
+            {#if head}<span class="day-head">{head}</span>{/if}
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="lead"><span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span></span>
               <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
