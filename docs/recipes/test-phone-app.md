@@ -3,7 +3,7 @@
 Goal: the agent checks its own phone-page work: real taps and swipes on a phone-sized touch screen, checks on the result, screenshots to look at. The owner only needs to try what cannot run here.
 Same rule as the laptop UI: run it only when the owner asks (`CLAUDE.md`, workflow 5).
 
-**Verified 2026-11-20 (chunk P15):** `make phone-test`, 36 checks, 14 screenshots, about 40 s.
+**Verified 2026-12-01 (chunks UX2 to UX5):** `make phone-test`, 260 checks, 51 screenshots, about 60 s. Since P15 it also covers focus and inert layers, confirms, draft protection, Undo wording, corner tokens, the theme selector and an integrated pass in dark, light and reduced motion.
 
 ## What runs where
 
@@ -44,3 +44,9 @@ Default is T1 + T2. Ask the owner only for T3 items.
 - Rows that left the list stay in the DOM with class `leaving` for a moment. The helpers ignore them; a raw `querySelectorAll("#list li")` does not.
 - Do not use `pkill -f` (it matches your own shell). The script starts no extra process, so there is nothing to kill.
 - Linux Chrome has no Android system font: judge layout and flow, not font metrics.
+- Layers fade in: for a frame or two a new overlay is `visibility:hidden` and cannot take focus. Wait about 300 ms after opening before checking `document.activeElement`.
+- A page opened from another page (the LLM batch from Settings) leaves the first one open when closed. Do not click the menu again before closing the parent.
+- To make a write fail, override `Storage.prototype.setItem` for the app's key only (`pocketspark.v1`). A blanket override also breaks Playwright's own calls.
+- The Help tour replay closes the Help page first; after Skip the list is showing, not Help.
+- `fresh(b, base, settings, reduced=True)` runs a scenario with reduced motion. Real 200% text cannot be emulated here; the 320 px run is the closest check.
+
