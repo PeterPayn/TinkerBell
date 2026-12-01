@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
 use crate::folder::FolderKind;
-use crate::review::{brief_rank, BriefWindow, Reason};
+use crate::review::{BriefWindow, Reason, brief_rank};
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
