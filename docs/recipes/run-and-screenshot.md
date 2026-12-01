@@ -3,7 +3,7 @@
 Goal: the agent checks its own UI work and sends the owner screenshots, so he does not have to start the app for feedback.
 Design: `docs/architecture.md` §7b. Build order and traps for a full pass: `docs/recipes/full-check.md`.
 
-**Verified 2026-11-18 (chunk H1):** all steps, end to end with `make shots` (dev server, seed, typing, screenshots of the bar page).
+**Verified 2026-12-01 (chunks UX2 to UX5):** `make shots`, 35 shots on the second try (the first run timed out on the first page load; see Traps). Earlier: 2026-11-18 (chunk H1), end to end.
 
 ## What runs where
 
@@ -39,3 +39,7 @@ Default is T1 + T2 for every chunk. Ask the owner only for T4 items.
 - Linux has no Segoe UI: the theme falls back, so text can differ by a few pixels. Judge layout and flow, not font metrics.
 - Kill stray servers with `pkill -x tinkerbell-deve`, never `pkill -f` (it matches your own shell). `-x` needs the name cut to 15 characters.
 - Keep scripts and shots in `/tmp`, not in the repo. Only `tools/shots/` is committed.
+- The first `make shots` run in a fresh workspace can time out on the first `page.goto`. Run it again; the second run passed. It builds the UI and the dev server first, which takes a few minutes cold.
+- A scenario that clicks a sidebar button by text depends on its class: the End of day button is `button.special`, not `button.list` (fixed in `tools/shots/scenarios.json`, 2026-12-01). If a scenario waits 30 s for a locator, check the selector against `ui/src/Main.svelte` first.
+- `npm ci --prefix ui` is also needed for the JS tests (`tools/js-test.sh`): without it `theme.test.mjs`, `motion-token.test.mjs` and `qr-roundtrip.test.mjs` fail to find their packages.
+
