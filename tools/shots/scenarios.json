@@ -313,7 +313,7 @@
       "steps": [
         [
           "click",
-          "button.list:has-text('End of day')"
+          "button.special:has-text('End of day')"
         ],
         [
           "wait",
