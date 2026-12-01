@@ -94,25 +94,25 @@
     </div>
   </div>
 
-  <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-label="Send to PC" hidden>
-    <div class="card">
-      <h2>Hold up to the PC camera</h2>
+  <div id="sheet" class="overlay full" role="dialog" aria-modal="true" aria-label="Send to PC" hidden>
+    <div class="card page">
+      <div class="page-head"><button id="close-sheet" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Send to PC</h2><span class="page-extra"></span></div>
+      <h3>Hold up to the PC camera</h3>
       <div id="qr" aria-hidden="true"></div>
       <p id="qr-count"></p>
       <p id="qr-info"></p>
       <button id="done" type="button" class="wide">Done, did it work?</button>
-      <button id="close-sheet" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
-  <div id="scan" class="overlay" role="dialog" aria-modal="true" aria-label="Get from PC" hidden>
-    <div class="card">
-      <h2>Point at the PC screen</h2>
+  <div id="scan" class="overlay full" role="dialog" aria-modal="true" aria-label="Get from PC" hidden>
+    <div class="card page">
+      <div class="page-head"><button id="scan-close" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Get from PC</h2><span class="page-extra"></span></div>
+      <h3>Point at the PC screen</h3>
       <video id="scan-video" muted playsinline aria-label="Camera"></video>
       <div id="scan-bar" role="progressbar" aria-label="Codes read"><span></span></div>
       <p id="scan-info"></p>
       <canvas id="scan-canvas" hidden></canvas>
-      <button id="scan-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
@@ -122,10 +122,7 @@
 
   <div id="focus" class="overlay full" role="dialog" aria-modal="true" aria-label="Task" hidden>
     <div class="card page">
-      <div class="focus-top">
-        <button id="fc-back" type="button" class="secondary">&larr; Back</button>
-        <span id="fc-source"></span>
-      </div>
+      <div class="page-head"><button id="fc-back" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Task</h2><span class="page-extra" id="fc-source"></span></div>
       <h2 id="fc-text"></h2>
       <p id="fc-meta"></p>
       <div class="fc-actions">
@@ -156,9 +153,9 @@
     </div>
   </div>
 
-  <div id="help" class="overlay" role="dialog" aria-modal="true" aria-label="Help" hidden>
+  <div id="help" class="overlay full" role="dialog" aria-modal="true" aria-label="Help" hidden>
     <div class="card page">
-      <h2>Help</h2>
+      <div class="page-head"><button id="help-close" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Help</h2><span class="page-extra"></span></div>
       <p><button id="help-tour" type="button" class="link">Show the welcome tour again</button></p>
       <h3>Add a line</h3>
       <p>Type in the box at the bottom and tap Add. A word with # is a tag, a word with + is a person. <b>#due:fri</b> sets a follow-up day. <b>#important</b> marks it important. Once you have scanned the PC, tags and people are suggested while you type.</p>
@@ -180,7 +177,7 @@
       <h3>Find things</h3>
       <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
-      <p>The phone's Back button or gesture closes what is open on top: a menu, a sheet, a task, Settings or Help. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing.</p>
+      <p>Settings, Help, About, a task, LLM batch, Send to PC and Get from PC open as full pages with the title and ← Back at the top; the title stays while you scroll. The list and the line box behind are locked until you go back, and a half-typed line stays. The phone's Back button or gesture closes what is open on top: a menu, a sheet, a page. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing.</p>
       <h3>Send to PC</h3>
       <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo send brings them back for 3 days.</p>
       <h3>Get from PC</h3>
@@ -189,13 +186,12 @@
       <p>The description of a task is the same text as on the PC. It travels with Send to PC and Get from PC.</p>
       <h3>Your data</h3>
       <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the PC.</p>
-      <button id="help-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
-  <div id="about" class="overlay" role="dialog" aria-modal="true" aria-label="About" hidden>
+  <div id="about" class="overlay full" role="dialog" aria-modal="true" aria-label="About" hidden>
     <div class="card page about">
-      <div class="ab-kicker">About</div>
+      <div class="page-head"><button id="about-close" type="button" class="secondary">&larr; Back</button><h2 class="page-title">About</h2><span class="page-extra"></span></div>
       <div class="ab-top">
         <img class="ab-logo badge" src="logo.png" width="64" height="64" alt="">
         <div><h2>TinkerBell Pocket</h2><div class="ab-sub">Faster than forgetting.</div></div>
@@ -224,14 +220,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
         Chip in for a coffee
       </a>
-      <button id="about-close" type="button" class="wide secondary">Close</button>
     </div>
   </div>
 
   <div id="settings" class="overlay full" role="dialog" aria-modal="true" aria-label="Settings" hidden>
     <div class="card page">
-      <div class="focus-top"><button id="st-back" type="button" class="secondary">&larr; Back</button></div>
-      <h2>Settings</h2>
+      <div class="page-head"><button id="st-back" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Settings</h2><span class="page-extra"></span></div>
       <h3>Look</h3>
       <div id="st-theme" class="seg" role="group" aria-label="Theme">
         <button type="button" data-theme="dark">Dark</button>
@@ -260,8 +254,7 @@
 
   <div id="batch" class="overlay full" role="dialog" aria-modal="true" aria-label="LLM batch" hidden>
     <div class="card page">
-      <div class="focus-top"><button id="b-back" type="button" class="secondary">&larr; Back</button></div>
-      <h2>LLM batch</h2>
+      <div class="page-head"><button id="b-back" type="button" class="secondary">&larr; Back</button><h2 class="page-title">LLM batch</h2><span class="page-extra"></span></div>
       <p class="muted">Copy the prompt, give it and your material to any LLM, then paste its whole answer below. Nothing from this app goes into the prompt.</p>
       <input id="b-wish" type="text" autocomplete="off" placeholder="What you want (optional), e.g. only my action items" aria-label="What you want">
       <button id="b-copy" type="button" class="wide secondary">Copy prompt</button>

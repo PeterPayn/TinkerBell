@@ -507,6 +507,62 @@ def main():
         check("Back on the question answers Not yet", not page.is_visible("#ask") and len(state(page)["sent"]) > 0)
         ctx.close()
 
+        # --- UX1: every full page has the same header, the page behind is inert, the draft and the list position survive
+        ctx, page = fresh(b, base)
+        page.fill("#field", "Half typed line")
+        behind = "['header','nav#filters','#searchbar','main','footer'].map(q => document.querySelector(q).inert)"
+        check("nothing is inert while only the list shows", not any(page.evaluate(behind)))
+        for label, pid, title in [("Settings", "settings", "Settings"), ("Help", "help", "Help"), ("About", "about", "About")]:
+            menu(page, label)
+            page.wait_for_timeout(250)
+            head_ok = page.evaluate(f"(() => {{ const h = document.querySelector('#{pid} .page-head'); return h && h.querySelector('button').textContent.includes('Back') && h.querySelector('.page-title').textContent === '{title}'; }})()")
+            check(f"{label} page: Back on the left and the title in one header", head_ok)
+            check(f"{label} page: list, filters and capture area are inert", all(page.evaluate(behind)))
+            check(f"{label} page: no control behind it can take focus", page.evaluate("(() => { document.querySelector('#field').focus(); return document.activeElement !== document.querySelector('#field'); })()"))
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(250)
+            check(f"{label} page: Escape closes it and frees the page behind", not page.is_visible(f"#{pid}") and not any(page.evaluate(behind)))
+            check(f"{label} page: the half-typed line is still there", page.input_value("#field") == "Half typed line")
+        # a long page opens at the top and its header stays while it scrolls
+        menu(page, "Help")
+        page.evaluate("document.querySelector('#help .card').scrollTop = 600")
+        page.wait_for_timeout(100)
+        check("Help header stays at the top while the page scrolls", page.evaluate("document.querySelector('#help .page-head').getBoundingClientRect().top") <= 1)
+        page.click("#help-close")
+        page.wait_for_timeout(250)
+        menu(page, "Help")
+        check("Help opens again at its top", page.evaluate("document.querySelector('#help .card').scrollTop") == 0)
+        page.click("#help-close")
+        page.wait_for_timeout(250)
+        # task page and its header
+        row(page, "Wait for Thor").locator(".text").click()
+        page.wait_for_timeout(300)
+        check("Task page: same header, Back, title Task and the source", page.evaluate("(() => { const h = document.querySelector('#focus .page-head'); return h.querySelector('.page-title').textContent === 'Task' && h.querySelector('#fc-source').textContent.length > 0; })()") and all(page.evaluate(behind)))
+        page.click("#fc-back")
+        page.wait_for_timeout(250)
+        check("Task page: Back frees the page behind", not any(page.evaluate(behind)) and page.input_value("#field") == "Half typed line")
+        # transfer pages
+        page.click("#get")
+        page.wait_for_timeout(300)
+        check("Get from PC page: header with Back and title, camera exit leaves no stream", page.evaluate("(() => { const h = document.querySelector('#scan .page-head'); return h.querySelector('.page-title').textContent === 'Get from PC'; })()") and all(page.evaluate(behind)))
+        page.click("#scan-close")
+        page.wait_for_timeout(250)
+        check("Get from PC page: Back closes it and frees the page behind", not page.is_visible("#scan") and not any(page.evaluate(behind)) and page.evaluate("document.querySelector('#scan-video').srcObject") is None)
+        shot(page, "15-page-return")
+        # narrow phone: no page header or page overflows sideways
+        page.set_viewport_size({"width": 320, "height": 640})
+        page.wait_for_timeout(200)
+        for label, pid in [("Settings", "settings"), ("Help", "help"), ("About", "about")]:
+            menu(page, label)
+            check(f"{label} page at 320 px: nothing overflows sideways", page.evaluate(f"(() => {{ const c = document.querySelector('#{pid} .card'); return c.scrollWidth <= c.clientWidth; }})()"))
+            page.click(f"#{'st' if pid == 'settings' else pid}-{'back' if pid == 'settings' else 'close'}")
+            page.wait_for_timeout(250)
+        row(page, "Wait for Thor").locator(".text").click()
+        page.wait_for_timeout(300)
+        check("Task page at 320 px: header and page do not overflow sideways", page.evaluate("(() => { const c = document.querySelector('#focus .card'); return c.scrollWidth <= c.clientWidth; })()"))
+        shot(page, "16-task-320")
+        ctx.close()
+
         b.close()
 
     srv.shutdown()

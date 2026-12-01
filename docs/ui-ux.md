@@ -242,6 +242,13 @@ Binding for every agent and every UI change, current and future. All are the own
 - The editing caption floats above the input line like the suggestions and the Sent chip and fades in and out; the footer never changes height. Suggestions cover the caption, the caption covers the Sent chip.
 
 
+## TinkerBell Pocket full pages (UX1, plan `docs/plans/ui-convergence.md`)
+
+- Settings, Help, About, the task view, LLM batch, Send to PC and Get from PC are full pages (`overlay full`, `card page`). Each has the same `.page-head`: ← Back at the left (it closes the page like the system Back), the page title in the middle, an optional note at the right (the task view shows where the task is from). The header stays at the top while the page scrolls; there are no Close buttons at the page end. Help and About no longer repeat the logo kicker; About keeps the app and studio identity, licences and support link.
+- While a full page is open, the header, filter row, search, list and capture footer behind it are `inert`: no focus, no taps. Opening or leaving a page never touches the half-typed line, the list filters or the list position. A page opens at its top. The code is `syncPages` in `phone/app.js`; it only watches the pages' `hidden` state, so every close path keeps working.
+- Send and Get keep their stages and the "did the PC take it" question; Back on Send asks it, Back on Get stops the camera. Back order (`phone/back.js`) is unchanged.
+- Narrow phones: the page header and the page must not scroll sideways at 320 px (the Open/Waiting/Done/Deleted row shrinks its buttons for that).
+
 ## Capture and selection motion (owner rule, 2026-11-22)
 
 - Completed typed tags immediately appear selected in the input menu in every app. Typed selections apply to the current entry; sticky choices remain remembered separately.

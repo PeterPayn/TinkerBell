@@ -2057,6 +2057,18 @@ els.stClearDropped.addEventListener("click", async () => {
 });
 els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 
+// ---- full pages: while one is open the list, filters and capture area behind it are inert (no focus, no taps),
+// and a page opens at its top. A page's own close path is unchanged; this only watches the pages' hidden state.
+const fullPages = [els.sheet, els.scan, els.focus, els.help, els.about, els.settings, els.batch];
+const pageBehind = ["header", "nav#filters", "#searchbar", "main", "footer"].map((q) => document.querySelector(q)).filter(Boolean);
+function syncPages(shown) {
+  const open = fullPages.some((p) => !p.hidden);
+  for (const el of pageBehind) el.inert = open;
+  for (const p of shown ?? []) if (fullPages.includes(p) && !p.hidden) p.querySelector(".card").scrollTop = 0;
+}
+new MutationObserver((muts) => syncPages(muts.map((m) => m.target)))
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: false });
+
 els.menuBtn.addEventListener("click", openDrawer);
 els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
 els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
