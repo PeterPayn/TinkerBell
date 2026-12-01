@@ -1,12 +1,12 @@
 # Recipe: build Windows EXE and Android APK
 
-Use the manual GitHub Actions workflows on `main`: `windows-build` and `android-app`.
-They build the current `main`, run their tests, and upload downloadable artifacts.
+GitHub Actions comes first (owner rule, 2026-12-01). Use the manual workflows on `main`: `windows-build` and `android-app`.
+They build the current `main`, run their tests, and upload downloadable artifacts. The repo is public, so runs and artifacts are free: start them without asking. Build locally only when Actions cannot do it (for example a workflow is broken and a fix is being tested); the local Windows commands below are that fallback.
 
 ## Before starting
 
 - Read `AGENTS.md` and `CLAUDE.md`. Check the tracker for work already owned.
-- The request must authorize the builds: Actions minutes and artifact storage are metered.
+- The request to build is enough: no extra question. The repo is public, so Actions minutes and artifact storage are free.
 - Explain that a successful release also commits its version bump to `main`.
 - Check that required fixes are merged to `main`. A workflow run from another branch still checks out `main`; it cannot validate an unmerged fix.
 - If the release raises the schema version (a new migration since the last release), add its fixture first: `cargo run -p tinkerbell-core --example make_fixture -- crates/tinkerbell-core/tests/fixtures/vN.db` (architecture §6b), commit it to `main`.
@@ -78,6 +78,6 @@ gh run download ANDROID_RUN_ID --repo PeterPayn/TinkerBell --name pocket-spark-d
 gh run download WINDOWS_RUN_ID --repo PeterPayn/TinkerBell --name tinkerbell-exe --dir build-downloads/windows
 ```
 
-GitHub artifact links download ZIP files and require an account with access to this private repo. Provide the exact artifact download URL from the upload step, the version and expiry date. Tell the user to extract the ZIP. With reruns, select the artifact created by the latest successful attempt; names can repeat.
+GitHub artifact links download ZIP files and need a signed-in GitHub account; repo access is not needed because the repo is public. Provide the exact artifact download URL from the upload step, the version and expiry date. Tell the user to extract the ZIP. With reruns, select the artifact created by the latest successful attempt; names can repeat.
 
 Verify the tests, build, version commit and artifact upload all succeeded. Report each platform separately if one fails, with its concrete error.

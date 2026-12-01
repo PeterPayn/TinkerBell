@@ -15,7 +15,8 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-18 | Tracker has an Owner column; an agent never takes an owned chunk; only the owner sets Reviewed | CLAUDE.md, AGENTS.md, tracker.md | Unconfirmed |
 | 2026-11-23 | Agents never run `make check` on their own; suggest it as a yes/no with no default; PR CI runs it | CLAUDE.md, AGENTS.md, README.md | Confirmed 2026-11-23 (his own request) |
 | 2026-11-18 | Test runs keep hide-from-capture off | CLAUDE.md, recipes/run-and-screenshot.md | Unconfirmed |
-| 2026-11-18 | Ask before triggering GitHub Actions or uploading artifacts | CLAUDE.md | Unconfirmed |
+| 2026-11-18 | Ask before triggering GitHub Actions or uploading artifacts | CLAUDE.md | Replaced 2026-12-01 by the row below |
+| 2026-12-01 | GitHub Actions first for EXE and APK builds; no asking, repo is public | CLAUDE.md, recipes/build-release.md | Confirmed 2026-12-01 (his own request) |
 | 2026-11-18 | Fixes are design-level, not number tweaks | CLAUDE.md (Role) | Unconfirmed |
 | undated | Reply format: Summary, then Appendix; no closing caveats; numbered questions with defaults | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
 | undated | No subagents; grep before reading; give him cheap probe commands | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |

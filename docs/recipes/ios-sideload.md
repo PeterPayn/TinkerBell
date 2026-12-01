@@ -5,7 +5,7 @@ No store, no paid Apple account. The workflow builds an unsigned `.ipa` (the iOS
 ## Build
 
 - Workflow `ios-app` (`.github/workflows/ios-app.yml`), manual only. Not part of `/wf tb all`; run it only when asked by name (owner rule, 2026-11-24).
-- macOS runner: minutes count ten times on this private repo. Ask before running.
+- macOS runner: free, because the repo is public. Run it when asked for the iPhone build.
 - `gh workflow run ios-app.yml --ref main -R PeterPayn/TinkerBell`, artifact `tinkerbell-pocket-ios-ipa` (7 days).
 - Version: the current `VERSION-ANDROID`, no bump; build number = run number.
 - The Xcode project lives in `android-app/ios/` (Capacitor, Swift Package Manager). Icons come from `tools/logo/build.py`.
