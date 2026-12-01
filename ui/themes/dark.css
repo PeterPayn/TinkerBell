@@ -81,15 +81,15 @@
   color-scheme: dark;
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; }
-/* Spark layout (N13): top row (grip left of the window buttons, which sit in the top-right corner like Windows controls), chips and flags line, field. One layout at every width. */
+/* Spark layout (N13): grip row, chips and flags line, field. The window buttons sit in the top-right corner, spanning the grip row and the top of the chip line like a superscript; grip, chips and flags stop left of them. One layout at every width. */
 .spark-root { position: relative; height: 100%; overflow: hidden; box-sizing: border-box; }
 /* The full tag or person list is its own small window (popup.html), drawn above Spark. */
 .list-box { display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 100vh; overflow-y: auto; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); opacity: 0; transition: opacity var(--fade) ease; }
 /* The list window fades its box in and out like the brief card; the window hides after the fade. */
 .list-box.shown { opacity: 1; }
 .list-box .chip { width: 100%; justify-content: center; flex: none; }
-.spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 4px; padding: 4px 12px 3px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "grip ctrl" "chips flags" "field field"; box-sizing: border-box; }
-.spark-root .grip { grid-area: grip; align-self: stretch; min-height: 28px; cursor: grab; display: flex; align-items: center; justify-content: center; --dot: var(--line); }
+.spark-root .grid { display: grid; align-items: center; column-gap: 8px; row-gap: 4px; padding: 3px 12px 3px; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "grip grip ctrl" "chips flags ctrl" "field field field"; box-sizing: border-box; }
+.spark-root .grip { grid-area: grip; height: 10px; cursor: grab; display: flex; align-items: center; justify-content: center; --dot: var(--line); }
 .grip::after { content: ""; width: 24px; height: 4px; background: radial-gradient(circle, var(--dot) 1.6px, transparent 2px) 0 0 / 8px 4px repeat-x; pointer-events: none; }
 .grip:hover { --dot: var(--muted); }
 .spark-root .winbtns { grid-area: ctrl; display: flex; gap: 4px; justify-self: end; align-self: start; margin-right: -8px; }
