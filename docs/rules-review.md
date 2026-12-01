@@ -114,7 +114,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-24 | Spark has a pin needle: on top or normal window, remembered | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-23 | Phone: "Sent: did it work?" chip comes out above the input line (where tag suggestions appear), not in the header | phone-capture.md | Unconfirmed |
 | 2026-11-24 | Marketing pack: only desktop, main, onboarding replay, phone and spark, Dark and Light; shown in the chat too | `docs/recipes/marketing.md` | Unconfirmed |
-| 2026-11-24 | iOS build workflow `ios-app` is not part of `/wf tb all`; run only when asked by name | `docs/recipes/ios-sideload.md` | Unconfirmed |
+| 2026-12-01 | iOS build workflow `ios-app` is part of `/wf tb all` (replaces the 2026-11-24 rule) | `docs/recipes/ios-sideload.md` | Unconfirmed |
 | 2026-11-24 | New entry in TinkerBell offers all tags and people to click, not only typing | ui-ux.md (Folders) | Unconfirmed |
 | 2026-11-24 | Typed system words switch system tags, never create personal tags | ui-ux.md (Tags) | Unconfirmed |
 | 2026-11-24 | Spark never changes height for messages: short ones fade over the line, standing problems are a warning chip that opens Settings | ui-ux.md (Spark) | Unconfirmed |
