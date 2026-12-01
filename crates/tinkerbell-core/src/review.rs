@@ -64,6 +64,8 @@ pub struct ReviewRow {
 pub struct Brief {
     /// Follow-up date today or earlier, most overdue first.
     pub due: Vec<Row>,
+    /// Added today, still in the Inbox, no date or snooze yet. Oldest first.
+    pub added: Vec<Row>,
     /// Follow-up date after today, up to the look-ahead end.
     pub soon: Vec<Row>,
     /// Open entries nobody touched for the open threshold.
@@ -96,10 +98,23 @@ pub struct BriefWindow {
     pub keep: Option<i64>,
 }
 
-/// Brief group: due today or overdue, due soon, sitting untouched.
+/// Brief group: due today or overdue, added today, due soon, sitting untouched.
 pub const BRIEF_DUE: u8 = 0;
 pub const BRIEF_SOON: u8 = 1;
 pub const BRIEF_UNTOUCHED: u8 = 2;
+/// Added today and not planned yet (owner decision 2026-12-01). The number is new, the list order is
+/// `brief_rank`: due, added, soon, untouched.
+pub const BRIEF_ADDED: u8 = 3;
+
+/// Where a brief group sits in the list.
+pub const fn brief_rank(group: u8) -> u8 {
+    match group {
+        BRIEF_DUE => 0,
+        BRIEF_ADDED => 1,
+        BRIEF_SOON => 2,
+        _ => 3,
+    }
+}
 
 impl Db {
     pub fn rules(&self) -> Rules {
@@ -239,6 +254,20 @@ impl Db {
         e.follow_up_at.is_some_and(|f| f <= today_end)
     }
 
+    /// "Added today" (owner decision 2026-12-01): a new entry that is still in the Inbox and has no
+    /// follow-up and no snooze. It shows in Today and the brief on the day it was made, so a task
+    /// captured after the brief is not lost until someone plans it. A date, a snooze, Next or Done
+    /// takes it out; editing the text does not. Tomorrow it is no longer "added today".
+    pub(crate) fn added_today(&self, e: &Entry, today_end: i64) -> bool {
+        e.inbox
+            && e.status == Status::Open
+            && e.follow_up_at.is_none()
+            && e.snooze_until.is_none()
+            && !e.snooze_never
+            && e.deleted_at.is_none()
+            && e.created_at > today_end - DAY
+    }
+
     /// The group of an entry in the Today panel (`seen` is `None`) or in the
     /// brief (`seen` holds the entries sent on with Next today). The brief is
     /// Today minus what was reviewed today: Next-ed, or snoozed (still asleep).
@@ -261,6 +290,9 @@ impl Db {
         }
         if self.in_today(e, w.today_end) {
             return Some(BRIEF_DUE);
+        }
+        if self.added_today(e, w.today_end) {
+            return Some(BRIEF_ADDED);
         }
         let when = if asleep {
             e.snooze_until
@@ -286,10 +318,12 @@ impl Db {
             soon_end,
             keep: None,
         };
-        let (mut due, mut soon, mut untouched) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut due, mut added, mut soon, mut untouched) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for e in self.list_entries(None)? {
             match self.day_group(&e, &w, None) {
                 Some(BRIEF_DUE) => due.push(e),
+                Some(BRIEF_ADDED) => added.push(e),
                 Some(BRIEF_SOON) => soon.push(e),
                 Some(_) => untouched.push(e),
                 None => {}
@@ -298,15 +332,33 @@ impl Db {
         // The time shown is the follow-up date, else the snooze time.
         let when = |e: &Entry| e.follow_up_at.or(e.snooze_until);
         due.sort_by_key(|e| (when(e), e.id));
+        added.sort_by_key(|e| (e.created_at, e.id));
         soon.sort_by_key(|e| (when(e), e.id));
         untouched.sort_by_key(|e| (e.modified_at, e.id));
         let rows =
             |v: Vec<Entry>| -> Result<Vec<Row>> { v.into_iter().map(|e| self.row_of(e)).collect() };
         Ok(Brief {
             due: rows(due)?,
+            added: rows(added)?,
             soon: rows(soon)?,
             untouched: rows(untouched)?,
         })
+    }
+
+    /// How many entries the brief holds right now: Today and the rest of the brief, minus what was
+    /// sent on with Next. The number beside the Morning brief button.
+    pub fn brief_count(&self, today_end: i64, soon_end: i64) -> Result<usize> {
+        let w = BriefWindow {
+            today_end,
+            soon_end,
+            keep: None,
+        };
+        let seen = self.brief_seen(today_end)?;
+        Ok(self
+            .list_entries(None)?
+            .iter()
+            .filter(|e| self.day_group(e, &w, Some(&seen)).is_some())
+            .count())
     }
 
     /// Whether to ask "Morning brief now?". `today` is the local date text,
@@ -618,6 +670,95 @@ mod tests {
         assert!(b.untouched.is_empty());
     }
 
+    /// Owner decision 2026-12-01: a task added today, still in the Inbox with no date or snooze, shows in
+    /// Today and the brief ("Added today") until it is planned, sent on or closed. It does not stay for tomorrow.
+    #[test]
+    fn added_today_shows_until_planned_and_counts_in_the_brief() {
+        use crate::browse::Sort;
+        let (db, clock) = db();
+        let today_end = T0 + 3600;
+        let soon_end = T0 + 7 * DAY;
+        // The brief was done this morning; the task comes later.
+        clock.store(T0 + 600, Ordering::SeqCst);
+        let fresh = db.create_entry("buy stamps", "t").unwrap();
+        assert!(db.get_entry(fresh).unwrap().inbox);
+        let b = db.brief(today_end, soon_end).unwrap();
+        assert_eq!(b.added.len(), 1);
+        assert!(b.due.is_empty() && b.soon.is_empty() && b.untouched.is_empty());
+        assert_eq!(db.brief_count(today_end, soon_end).unwrap(), 1);
+        // The brief list shows it, the group sits right after "due".
+        let overdue = mk(&db, "overdue", "t");
+        db.update_entry(
+            overdue,
+            &EntryPatch {
+                follow_up_at: Some(Some(T0 - DAY)),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let w = BriefWindow {
+            today_end,
+            soon_end,
+            keep: None,
+        };
+        let order: Vec<i64> = db
+            .browse_brief(&w, "", Sort::Created, &[], &[], &[], &[])
+            .unwrap()
+            .iter()
+            .map(|r| r.entry.id)
+            .collect();
+        assert_eq!(order, vec![overdue, fresh]);
+        // Editing the text keeps it there.
+        db.update_entry(
+            fresh,
+            &EntryPatch {
+                text: Some("buy stamps today".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 1);
+        // A snooze later today moves it to "due"; a date a day away moves it to "soon"; Next or Done removes it.
+        let moved = |patch: EntryPatch| {
+            db.update_entry(fresh, &patch).unwrap();
+            let b = db.brief(today_end, soon_end).unwrap();
+            (b.added.len(), b.due.len(), b.soon.len())
+        };
+        assert_eq!(
+            moved(EntryPatch {
+                snooze_until: Some(Some(T0 + 1200)),
+                ..Default::default()
+            }),
+            (0, 2, 0)
+        );
+        assert_eq!(
+            moved(EntryPatch {
+                snooze_until: Some(None),
+                follow_up_at: Some(Some(T0 + 2 * DAY)),
+                ..Default::default()
+            }),
+            (0, 1, 1)
+        );
+        db.update_entry(
+            fresh,
+            &EntryPatch {
+                follow_up_at: Some(None),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 1);
+        db.brief_next(fresh).unwrap();
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 0);
+        // Tomorrow it is no longer "added today", even in the Inbox.
+        let other = db.create_entry("older", "t").unwrap();
+        let tomorrow = today_end + DAY;
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 1);
+        assert!(db.brief(tomorrow, soon_end + DAY).unwrap().added.is_empty());
+        db.set_status(other, Status::Done).unwrap();
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 0);
+    }
+
     #[test]
     fn brief_list_leaves_on_snooze_and_next_and_keeps_the_edited_one() {
         use crate::browse::Sort;
@@ -675,6 +816,7 @@ mod tests {
             c,
             &EntryPatch {
                 follow_up_at: Some(None),
+                inbox: Some(false),
                 ..Default::default()
             },
         )

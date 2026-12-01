@@ -19,7 +19,7 @@
   let brief = $state<"out" | "in" | "gone">("gone"); // "out": sliding out of Spark, "in": sliding back in
   let briefBox: HTMLDivElement | undefined = $state();
   let shown = $state(false); // false until the window is placed, so the slide starts when it is visible
-  let counts = $state<{ due: number; soon: number; untouched: number } | null>(null);
+  let counts = $state<{ due: number; added: number; soon: number; untouched: number } | null>(null);
 
   onMount(() => {
     // The window is see-through so the brief can slide: only the box itself is drawn.
@@ -30,7 +30,7 @@
     try {
       const now = await api.now();
       const b = await api.brief(endOfDay(now), endOfDay(now, SOON_DAYS));
-      counts = { due: b.due.length, soon: b.soon.length, untouched: b.untouched.length };
+      counts = { due: b.due.length, added: b.added.length, soon: b.soon.length, untouched: b.untouched.length };
     } catch {
       // The line keeps its height without numbers.
     }
@@ -144,7 +144,7 @@
       <p class="bc-title">Morning brief now?</p>
       <p class="bc-sub">
         {#if counts}
-          <span><b>{counts.due}</b> due</span><span><b>{counts.soon}</b> soon</span><span><b>{counts.untouched}</b> untouched</span>
+          <span><b>{counts.due}</b> due</span><span><b>{counts.added}</b> added</span><span><b>{counts.soon}</b> soon</span><span><b>{counts.untouched}</b> untouched</span>
         {:else}&nbsp;{/if}
       </p>
     </div>

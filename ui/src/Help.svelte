@@ -165,7 +165,7 @@
       cat: "Reminders and dates",
       title: "End of day",
       steps: [
-        "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one.",
+        "Click End of day in the list on the left. Everything you finished since the last time is celebrated, one by one. The number beside it is how many finished entries are waiting to be celebrated.",
         "Each finished entry is celebrated once. Private entries show as Private item. Deleted entries are not celebrated.",
         "Click the list to show everything at once. Esc closes.",
       ],
@@ -176,7 +176,8 @@
       title: "Morning brief",
       steps: [
         "The first time you open Spark after 5:00, it asks: Morning brief now? The question slides out above Spark and slides back in when you answer. Nothing to show: no question.",
-        "Yes opens this window on the brief: due today, due soon, and sitting untouched.",
+        "Yes opens this window on the brief: due today, added today (new entries without a date yet), due soon, and sitting untouched. A task you add later in the day shows under Added today until you give it a date, snooze it, or send it on.",
+        "The number beside Morning brief in the list on the left is how many entries are waiting in the brief. Reviewing one with Next, or planning it, lowers the number. No number: nothing waits.",
         "Not today skips it. Snooze asks again later. Opening the brief in TinkerBell counts as doing it: Spark does not ask again that day.",
         "The brief is a list like any other: search, sort, tag and people filters all work on it. It opens clean, with all filters and the search removed and the first entry selected. A tag or person you click afterwards narrows the brief.",
         "Work through it: snooze, Done, Delete or \"Reviewed, next item\" takes the entry out of the brief and selects the next one. Editing text or tags keeps it there.",

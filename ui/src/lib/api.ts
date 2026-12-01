@@ -317,6 +317,11 @@ export const api = {
   /** Done entries not celebrated yet, newest first. Marks them celebrated. */
   endOfDay: () => call<{ items: Celebrated[] }>("end_of_day"),
   reviewCount: () => call<number>("review_count"),
+  /** The number beside Morning brief: entries in the brief now, minus what was sent on with Next. */
+  briefCount: (todayEnd: number, soonEnd: number) =>
+    call<number>("brief_count", { today_end: todayEnd, soon_end: soonEnd }),
+  /** The number beside End of day: done entries not celebrated yet. */
+  endOfDayCount: () => call<number>("end_of_day_count"),
   updateNudge: () => call<UpdateNudge>("update_nudge"),
   dismissUpdateNudge: () => call<null>("update_nudge_dismiss"),
   phoneExeHint: (exe: string, app: string) => call<{ tell: boolean; exe: string }>("phone_exe_hint", { exe, app }),

@@ -37,7 +37,7 @@ const root = lightCss.match(/:root\[data-theme="light"\]\s*\{([^}]+)\}/)?.[1] ??
 const light = colours(root);
 const darkRoot = css.match(/:root\s*\{([^}]+)\}/)?.[1] ?? "";
 for (const [, name] of darkRoot.matchAll(/--([a-z-]+):/g)) {
-  if (!["fade", "radius"].includes(name) && !name.startsWith("motion-") && !light[name]) { // timings are not colours
+  if (!["fade", "radius", "radius-s"].includes(name) && !name.startsWith("motion-") && !light[name]) { // timings are not colours
     console.log(`missing literal light colour token: ${name}`); bad++;
   }
 }

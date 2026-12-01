@@ -90,8 +90,8 @@
 <div class="main-body" class:has-detail={selected !== null} class:splitting={vm.panel.splitting} bind:this={vm.panel.mainBody} style:--detail-w={vm.panel.detailW === null ? undefined : `${vm.panel.detailW}px`}>
   <nav class="lists" class:open={drawer} aria-label="Sidebar">
     <div class="specials">
-      <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={() => void openBrief()}>Morning brief</button>
-      <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (vm.showEndOfDay = true)}>End of day</button>
+      <button type="button" class="special" class:on={!inView && list === "brief"} data-help="brief" onclick={() => void openBrief()}>Morning brief{vm.briefCount > 0 ? ` (${vm.briefCount})` : ""}</button>
+      <button type="button" class="special" data-help="eod" title="Celebrate everything you finished" onclick={() => (vm.showEndOfDay = true)}>End of day{vm.eodCount > 0 ? ` (${vm.eodCount})` : ""}</button>
     </div>
     <Section id="status" title="Status" help="sort">
       {#each lists as l (l.id)}

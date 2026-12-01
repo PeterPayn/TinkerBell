@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen, briefGroup, BRIEF_DUE, BRIEF_SOON, BRIEF_UNTOUCHED } from "../phone/snooze.js";
+import { snoozeUntil, workingDaysAhead, dueLabel, SNOOZE_CHOICES, closestChoice, inToday, shownWhen, briefGroup, briefRank, BRIEF_DUE, BRIEF_SOON, BRIEF_UNTOUCHED, BRIEF_ADDED } from "../phone/snooze.js";
 
 const at = (y, m, d, h = 12) => Math.floor(new Date(y, m - 1, d, h).getTime() / 1000);
 const parts = (secs) => {
@@ -110,4 +110,22 @@ test("the due column hides a settled snooze", () => {
   assert.equal(shownWhen({ due: null, snooze: now + 9 }, now), now + 9, "else the snooze");
   assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 200 }, now), now - 100, "ran out, timing unchanged: overdue");
   assert.equal(shownWhen({ due: null, snooze: now - 100, timing: now - 50 }, now), null, "settled: nothing");
+});
+
+test("brief group: added today, same rule as the core", () => {
+  const now = 1_800_000_000;
+  const end = now + 36_000;
+  const soon = now + 3 * 86400;
+  const fresh = { due: null, snooze: null, timing: 0, never: false, status: "open", modified: now, inbox: true, created: now - 600 };
+  assert.equal(briefGroup(fresh, now, end, soon), BRIEF_ADDED);
+  // Planned, sent on, closed to the brief or settled: out. Editing the text changes none of these fields.
+  assert.equal(briefGroup({ ...fresh, due: end + 86400 }, now, end, soon), BRIEF_SOON);
+  assert.equal(briefGroup({ ...fresh, snooze: now + 600, timing: now }, now, end, soon), null);
+  assert.equal(briefGroup(fresh, now, end, soon, true), null);
+  assert.equal(briefGroup({ ...fresh, inbox: false }, now, end, soon), null);
+  assert.equal(briefGroup({ ...fresh, status: "waiting" }, now, end, soon), null);
+  // Yesterday's capture is not "added today".
+  assert.equal(briefGroup({ ...fresh, created: end - 86400 }, now, end, soon), null);
+  // The group sits right after "due", before "soon" and "untouched".
+  assert.deepEqual([BRIEF_DUE, BRIEF_ADDED, BRIEF_SOON, BRIEF_UNTOUCHED].map(briefRank), [0, 1, 2, 3]);
 });

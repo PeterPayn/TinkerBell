@@ -624,6 +624,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.set_schedule_paused(a.schedule_id, a.paused)?)
         }
         "end_of_day" => out(db.end_of_day()?),
+        "end_of_day_count" => out(db.end_of_day_count()?),
         "reveal" => out(db.reveal(args::<Id>(name, value)?.id)?),
         "hand_off" => {
             let a: HandOff = args(name, value)?;
@@ -886,6 +887,10 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "brief" => {
             let a: BriefRange = args(name, value)?;
             out(db.brief(a.today_end, a.soon_end)?)
+        }
+        "brief_count" => {
+            let a: BriefRange = args(name, value)?;
+            out(db.brief_count(a.today_end, a.soon_end)?)
         }
         "update_nudge" => {
             let built = crate::update::build_day();

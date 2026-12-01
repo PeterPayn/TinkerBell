@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::db::{Db, Result};
 use crate::entry::{Entry, Status};
 use crate::folder::FolderKind;
-use crate::review::{BriefWindow, Reason};
+use crate::review::{BriefWindow, Reason, brief_rank};
 
 /// Shown in place of the text of a private entry until it is revealed (C8).
 pub const PRIVATE_PLACEHOLDER: &str = "Private entry";
@@ -412,7 +412,7 @@ impl Db {
             rows.sort_by_key(|r| !top.contains(&r.entry.id));
         }
         if brief.is_some() {
-            rows.sort_by_key(|r| groups.get(&r.entry.id).copied());
+            rows.sort_by_key(|r| groups.get(&r.entry.id).copied().map(brief_rank));
         }
         Ok(rows)
     }
@@ -619,7 +619,7 @@ mod load_test {
             tags.len(),
             people.len(),
             folders.len(),
-            brief.due.len() + brief.soon.len() + brief.untouched.len()
+            brief.due.len() + brief.added.len() + brief.soon.len() + brief.untouched.len()
         );
     }
 }

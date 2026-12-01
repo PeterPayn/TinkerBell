@@ -1,6 +1,6 @@
 import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
@@ -343,7 +343,7 @@ function allItems() {
     const when = dueWhen(l.text);
     const closed = !!l.done || !!l.drop;
     return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd,
-      brief: briefOf("own", l.id, { due: when, snooze: null, timing: 0, never: false, modified: now }, l.waiting ? "waiting" : "open", closed) };
+      brief: briefOf("own", l.id, { due: when, snooze: null, timing: 0, never: false, modified: now, inbox: true, created: Math.floor((l.created || 0) / 1000) }, l.waiting ? "waiting" : "open", closed) };
   });
   // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
   // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
@@ -458,7 +458,7 @@ function render() {
     return a >= 0 || b >= 0 ? (a < 0 ? Infinity : a) - (b < 0 ? Infinity : b) : rank(x) - rank(y);
   });
   // The brief lists what needs you today first, then what is coming up, then what has been sitting untouched.
-  if (filter.status === "brief") shown.sort((x, y) => (x.brief ?? 9) - (y.brief ?? 9));
+  if (filter.status === "brief") shown.sort((x, y) => (x.brief === null ? 9 : briefRank(x.brief)) - (y.brief === null ? 9 : briefRank(y.brief)));
   const rows = shown.map((it) => {
       const li = document.createElement("li");
       li.dataset.kind = it.kind;
@@ -487,7 +487,7 @@ function render() {
         }
       }
       // A small line under the text only when there is something to say: where a PC task comes from, sent, a note.
-      const briefLabel = filter.status === "brief" && it.brief !== null ? ["Needs you today", "Coming up", "Untouched"][it.brief] : "";
+      const briefLabel = filter.status === "brief" && it.brief !== null ? ["Needs you today", "Coming up", "Untouched", "Added today"][it.brief] : "";
       const info = [briefLabel, it.kind === "laptop" ? "PC" : sent.has(it.id) ? "sent" : "", state.notes[it.kind + ":" + it.id] ? "description" : ""].filter(Boolean).join(" · ");
       if (info) {
         const meta = document.createElement("span");
@@ -1872,7 +1872,7 @@ els.fcMore.addEventListener("click", () => {
 els.fcNext.addEventListener("click", () => {
   const key = focusKey;
   if (!key) return;
-  const order = allItems().filter((it) => it.brief !== null).sort((x, y) => x.brief - y.brief).map((it) => it.kind + ":" + it.id);
+  const order = allItems().filter((it) => it.brief !== null).sort((x, y) => briefRank(x.brief) - briefRank(y.brief)).map((it) => it.kind + ":" + it.id);
   const i = order.indexOf(key);
   const others = order.filter((k) => k !== key);
   const nextKey = others[i] ?? others[i - 1] ?? null;
