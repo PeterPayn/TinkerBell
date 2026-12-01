@@ -4,7 +4,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Corners (owner rule, 2026-11-30)
 
-- Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills.
+- Two corner sizes, both tokens in the skin files, never a hand-set number: `--radius-s` (6px) for small things (tags, chips, icon buttons, the ✕ box, Apply filter, Done and Delete, menu items, window buttons, the yellow ?) and `--radius` (10px) for containers (rows, cards, inputs, text areas, popups, menus, toasts). No pills. TinkerBell Pocket uses the same two tokens in `phone/style.css` (UX4); the theme choice is System, Light, Dark in that order on both (selected button has `aria-pressed`).
 - True circles only for real circles: status dots, logos, the bell icon.
 - The window buttons are one set in Spark and TinkerBell: eye, pin, ?, logo, minimize, maximize, close are all the same 28 px box with a 6px corner and the same resting panel and border, 4 px apart. The ? is the same box filled yellow, the logo sits in the same box, close turns red on hover.
 
@@ -238,14 +238,14 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## TinkerBell Pocket Back and footer
 
-- Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit (a changed one keeps its edit open and says "Tap Cancel"). On the plain list Back minimizes the app. Escape does the same in a browser.
+- Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit; a changed one asks "Discard your change?" with Keep editing (first) and Discard change (UX3). The Cancel button still discards at once. On the plain list Back minimizes the app. Escape does the same in a browser.
 - The editing caption floats above the input line like the suggestions and the Sent chip and fades in and out; the footer never changes height. Suggestions cover the caption, the caption covers the Sent chip.
 
 
 ## TinkerBell Pocket full pages (UX1, plan `docs/plans/ui-convergence.md`)
 
 - Settings, Help, About, the task view, LLM batch, Send to PC and Get from PC are full pages (`overlay full`, `card page`). Each has the same `.page-head`: ← Back at the left (it closes the page like the system Back), the page title in the middle, an optional note at the right (the task view shows where the task is from). The header stays at the top while the page scrolls; there are no Close buttons at the page end. Help and About no longer repeat the logo kicker; About keeps the app and studio identity, licences and support link.
-- While a full page is open, the header, filter row, search, list and capture footer behind it are `inert`: no focus, no taps. Opening or leaving a page never touches the half-typed line, the list filters or the list position. A page opens at its top. The code is `syncPages` in `phone/app.js`; it only watches the pages' `hidden` state, so every close path keeps working.
+- While a full page is open, the header, filter row, search, list and capture footer behind it are `inert`: no focus, no taps. Opening or leaving a page never touches the half-typed line, the list filters or the list position. A page opens at its top. The code is `syncLayers` in `phone/app.js` (UX2 grew it from `syncPages`); it only watches the layers' `hidden` state, so every close path keeps working.
 - Send and Get keep their stages and the "did the PC take it" question; Back on Send asks it, Back on Get stops the camera. Back order (`phone/back.js`) is unchanged.
 - Narrow phones: the page header and the page must not scroll sideways at 320 px (the Open/Waiting/Done/Deleted row shrinks its buttons for that).
 
@@ -259,3 +259,19 @@ Binding for every agent and every UI change, current and future. All are the own
 - The phone input, mirror and capture sheet stay below menus and modal pages.
 
 - (owner rule, 2026-12-01) "More choices behind a click" has one icon: a small "▾" (class `dd`) after the label, used on Spark's "Due ▾", "Sort by … ▾" and the detail panel's "More ▾" (turns up when open).  Pocket's Due chip in the entry sheet uses it as well. New buttons that open a list or reveal more use it too.
+
+## TinkerBell Pocket dialogs, sheets and focus (UX2, plan `docs/plans/ui-convergence.md`)
+
+- One stack: the layer order is `BACK_ORDER` in `phone/back.js`. Back, Escape, inert and focus all read it; there is no second stack. The pure rules are in `phone/overlay.js` (tested by `tools/overlay.test.mjs`); the wiring is `syncLayers` in `phone/app.js`.
+- Modal layers are the confirm, menu, action sheet, filter sheet, LLM batch, Settings, About, Help, task view, Get from PC and Send to PC. Only the top one is live. Everything under it (open layers below, and the header, filter row, search, list and capture footer) is `inert`. The tour, the capture pop-ups (All, Due) and the edit are not modal.
+- When a layer opens, focus moves into it unless it already did: the Back button of a page, the first control of a sheet, and Cancel on a confirm (the safe target). Tab and Shift+Tab wrap inside the top layer. When it closes, focus returns to the control that opened it, unless that control is gone or covered; then focus stays in the layer that is live now. A text field is not refocused on a touch screen (it would open the keyboard). Closing a layer drops its keyboard.
+- Cleanup follows the layer, not the button: the camera stops whenever Get from PC is hidden, by any path.
+- Confirmations: a title, one explanation, Cancel and a primary button that names the action and its count ("Delete 3 lines", "Remove 12 entries", "Add 12 entries"). A destructive confirm (Delete for good, Remove the last batch) has a "!" in its title and a heavy outline on its primary button, so it does not rely on colour. Escape or Back on a confirm is Cancel and closes only the confirm.
+- Pickers: the date input in the Due pop-up applies a date only when it returns one; a dismissed or cleared picker changes nothing. Closing the Due pop-up returns focus to the Due chip. Native pickers and the visible quick days stay.
+
+## TinkerBell Pocket saving, drafts and feedback (UX3, plan `docs/plans/ui-convergence.md`)
+
+- Audit result, form by form. Capture line (new or edit): Back/Escape with a changed edit asks Keep editing or Discard; the Cancel button discards at once; the new-line text survives Back-to-home as before. Task title: saves on Enter or tapping away (also when Back closes the page), Escape cancels; the save is named and has Undo. Task description: saves while typing. LLM batch: the pasted answer is the form (the wishes only feed the prompt that Copy prompt takes); Back with a paste not yet added asks "Leave this page?" (Keep editing first); nothing is added before Add. Settings: every switch applies at once, no Save button. Quick actions (done, delete, important, status, snooze) apply at once.
+- A failed write (storage full or blocked) never reports success. Adding or saving a line keeps the typed text in the box and the edit open, and the message says what happened ("Could not save on this phone... What you typed is still on screen."). `persist()` returns whether it saved.
+- Undo names the outcome and the task (`taskName` in `phone/compose.js`: tags and people left out, cut at 32 characters): "Marked done: ...", "Deleted: ...", "Set to Waiting: ...", "Marked important: ...", "Snoozed (Tomorrow morning): ...", "Title changed to ...". Undo puts the old value back (`change()` keeps it). With celebration on, the done toast keeps its friendly word and adds the task name. Changes without an inverse (Send, Get, Delete for good) offer no Undo.
+- Desktop is unchanged: text saves on blur, settings apply at once, the Undo bar and its history stay as they are.

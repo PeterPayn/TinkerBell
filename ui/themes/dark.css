@@ -117,7 +117,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .line-hint { position: absolute; left: 15px; right: 12px; top: 0; height: 36px; line-height: 36px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity var(--fade) ease; }
 .line-hint.multi { top: 4px; }
 .line-hint.gone { opacity: 0; }
-.line-hint kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 0 6px; margin: 0 1px; line-height: 18px; vertical-align: 1px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; }
+.line-hint kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 0 6px; margin: 0 1px; line-height: 18px; vertical-align: 1px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius-s); }
 .line-wrap { position: relative; }
 /* Save feedback: the saved text turns into a mono accent line and floats away. No sound, no pop-up. */
 .ghost { position: absolute; left: 15px; right: 15px; top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--accent); pointer-events: none; animation: ghost-out calc(var(--fade) * 2.25) ease-out forwards; }
@@ -577,7 +577,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .help-q::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--radius-s); background: #ffc94d; }
 .help-q:hover::before, .help-q.on::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
 body.help-mode, body.help-mode * { cursor: help !important; }
-body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px solid var(--gold); outline-offset: 1px; border-radius: 6px; animation: help-shine 1.4s ease-in-out infinite; }
+body.help-mode [data-help]:hover:not(:has([data-help]:hover)) { outline: 1px solid var(--gold); outline-offset: 1px; border-radius: var(--radius-s); animation: help-shine 1.4s ease-in-out infinite; }
 @keyframes help-shine { 0%, 100% { box-shadow: 0 0 4px color-mix(in srgb, var(--gold) 40%, transparent); } 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 75%, transparent); } }
 
 .help-note { position: fixed; z-index: 70; width: 280px; padding: 10px; background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); font-size: 12px; color: var(--muted); }
@@ -634,7 +634,7 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transpare
 .w-list p b { font-weight: 600; color: var(--fg); }
 .w-ico { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 34px; color: var(--muted); background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .w-ico i { font-style: normal; font-size: 11px; color: var(--muted); }
-.w-ico kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; }
+.w-ico kbd { font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; color: var(--fg); background: var(--bg-field); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius-s); }
 .w-ico .help-q.demo { margin: 0; cursor: default; }
 .w-protect { flex: 1; min-height: 0; overflow-y: auto; padding-top: 4px; }
 .lock-first { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
@@ -665,7 +665,7 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transpare
 /* Checkboxes (all of them): 18 px box, tick drawn in CSS, clear hover, focus ring, disabled. Labels are clickable. */
 /* Every checkbox is a real box: muted when off, the accent with a tick when on, a dash for "some". */
 input, textarea, select { color: var(--text-primary); } /* the browser default is pure white */
-input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: 4px; transition: background var(--fade) ease, border-color var(--fade) ease; }
+input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0; cursor: pointer; background: var(--bg-field, var(--panel)); border: 1.5px solid var(--border-control, var(--line)); border-radius: var(--radius-s); transition: background var(--fade) ease, border-color var(--fade) ease; }
 input[type="checkbox"]::before { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform var(--fade) ease; }
 input[type="checkbox"]:hover:not(:disabled) { border-color: var(--accent); }
 input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--accent); }
@@ -864,7 +864,7 @@ label.set-label { cursor: pointer; }
 /* The morning brief is the popup window above Spark: see-through window, card slides up out of Spark's top edge and back. */
 html.pop-page, html.pop-page body { background: transparent; overflow: hidden; }
 html.pop-page body { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; margin: 0; }
-.brief-pop { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 12px 14px 10px; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; animation: brief-out var(--slide, 200ms) ease-out both; }
+.brief-pop { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 12px 14px 10px; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; animation: brief-out var(--slide, 200ms) ease-out both; }
 .brief-pop.pre { animation: none; transform: translateY(100%); }
 .brief-pop.closing { animation: brief-in var(--slide, 200ms) ease-in both; }
 @keyframes brief-out { from { transform: translateY(100%); opacity: .6; } to { transform: none; opacity: 1; } }

@@ -10,6 +10,8 @@ node --experimental-strip-types --test tools/batch.test.mjs
 node --test tools/system-words.test.mjs
 node --test tools/motion.test.mjs
 node --test tools/back.test.mjs
+node --test tools/overlay.test.mjs
+node --test tools/css-radius.test.mjs
 node --experimental-strip-types --test tools/undo.test.mjs
 node --experimental-strip-types --test tools/entryline.test.mjs
 node --experimental-strip-types --test tools/motion-token.test.mjs

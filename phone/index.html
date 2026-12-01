@@ -177,7 +177,9 @@
       <h3>Find things</h3>
       <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
-      <p>Settings, Help, About, a task, LLM batch, Send to PC and Get from PC open as full pages with the title and ← Back at the top; the title stays while you scroll. The list and the line box behind are locked until you go back, and a half-typed line stays. The phone's Back button or gesture closes what is open on top: a menu, a sheet, a page. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing.</p>
+      <p>Settings, Help, About, a task, LLM batch, Send to PC and Get from PC open as full pages with the title and ← Back at the top; the title stays while you scroll. The list and the line box behind are locked until you go back, and a half-typed line stays. The phone's Back button or gesture closes what is open on top: a menu, a sheet, a page. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing. Only the top layer takes taps and Tab; when it closes, focus goes back to the control that opened it. A confirm starts on Cancel, and Back on a confirm means Cancel.</p>
+      <h3>Changes, drafts and Undo</h3>
+      <p>Quick changes (done, delete, important, waiting, snooze) apply at once and the message names the task and offers Undo. A task title saves when you press Enter or tap away. If you leave a changed line edit, or the LLM batch page with a pasted answer not yet added, the phone asks Keep editing or Discard. If the phone cannot save, it says so and keeps what you typed.</p>
       <h3>Send to PC</h3>
       <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo send brings them back for 3 days.</p>
       <h3>Get from PC</h3>
@@ -228,9 +230,9 @@
       <div class="page-head"><button id="st-back" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Settings</h2><span class="page-extra"></span></div>
       <h3>Look</h3>
       <div id="st-theme" class="seg" role="group" aria-label="Theme">
-        <button type="button" data-theme="dark">Dark</button>
-        <button type="button" data-theme="light">Light</button>
-        <button type="button" data-theme="system">System</button>
+        <button type="button" data-theme="system" aria-pressed="false">System</button>
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
       </div>
       <h3>Feel</h3>
       <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>

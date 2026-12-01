@@ -95,3 +95,10 @@ test('completed typed tags are selected immediately, deduplicated', () => {
   assert.deepEqual(completedNames('#important #due:fri +Eva ', '#'), []);
   assert.deepEqual(completedNames('#important #due:fri +Eva ', '+'), ['Eva']);
 });
+
+test("taskName: tags and people left out, long text cut, nothing but tags falls back to the text", async () => {
+  const { taskName } = await import("../phone/compose.js");
+  assert.equal(taskName("Call Nick Fury #shield +tony"), "“Call Nick Fury”");
+  assert.equal(taskName("x".repeat(40)), "“" + "x".repeat(31) + "…”");
+  assert.equal(taskName("#shield"), "“#shield”");
+});

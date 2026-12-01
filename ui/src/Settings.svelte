@@ -177,9 +177,9 @@
     <h2 class="brief-h">Look</h2>
     <div class="set-row">
       <span class="set-label">Theme</span>
-      <span class="set-field">
-        {#each ["dark", "light", "system"] as t (t)}
-          <button type="button" class="chip" class:on={v.theme === t} onclick={() => setTheme(t as SettingValues["theme"])}>{t.charAt(0).toUpperCase() + t.slice(1)}</button>
+      <span class="set-field" role="group" aria-label="Theme">
+        {#each ["system", "light", "dark"] as t (t)}
+          <button type="button" class="chip" class:on={v.theme === t} aria-pressed={v.theme === t} onclick={() => setTheme(t as SettingValues["theme"])}>{t.charAt(0).toUpperCase() + t.slice(1)}</button>
         {/each}
       </span>
       {@render resetLink("theme")}

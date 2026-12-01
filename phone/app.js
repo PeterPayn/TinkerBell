@@ -2,10 +2,11 @@ import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
-import { usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
+import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -153,14 +154,17 @@ function persist() {
     localStorage.setItem(KEY, json);
     navigator.storage?.persist?.();
     Prefs?.set({ key: KEY, value: json }).catch(() => {}); // web storage above already saved it
+    return true;
   } catch {
-    toast("Could not save on this phone. Storage may be full or blocked.");
+    toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
+    return false;
   }
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
 const clean = (t) => t.replace(/[\t\r\n]+/g, " ").trim();
 const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
+const brief = taskName; // a short name of a task for feedback toasts
 
 // ---- toast with optional action
 // The fade time lives in style.css (--fade); code that waits for a fade reads it from there.
@@ -233,14 +237,15 @@ function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
   return new Promise((resolve) => {
     els.askHead.textContent = head;
     els.askHead.hidden = !head;
-    els.askHead.className = tone;
+    els.askHead.className = tone || "title";
+    els.askYes.classList.toggle("danger-act", tone === "danger"); // a heavier outline and a "!" mark: not colour alone
     els.askText.textContent = text;
     els.askText.style.whiteSpace = "pre-line";
     els.askYes.textContent = yesLabel;
     els.askNo.textContent = noLabel;
     els.askNo.hidden = noLabel === ""; // a plain message has one button
     els.ask.hidden = false;
-    const end = (v) => { els.ask.hidden = true; els.askNo.hidden = false; els.askYes.onclick = els.askNo.onclick = null; resolve(v); };
+    const end = (v) => { els.ask.hidden = true; els.askNo.hidden = false; els.askYes.classList.remove("danger-act"); els.askYes.onclick = els.askNo.onclick = null; resolve(v); };
     els.askYes.onclick = () => end(true);
     els.askNo.onclick = () => end(false);
   });
@@ -542,7 +547,7 @@ function toggleOwn(id) {
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
-  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage());
+  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage(l.text));
   render();
   renderSuggest();
   if (l.done) cheer("own:" + id);
@@ -560,7 +565,7 @@ function toggleLaptop(id) {
   e.done = !e.done;
   e.at = Date.now();
   persist();
-  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage());
+  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage(e.text));
   render();
   if (e.done) cheer("laptop:" + id);
 }
@@ -568,12 +573,12 @@ function toggleLaptop(id) {
 // ---- a little joy: sparks from the box, a glow on the row, a friendly word, a short buzz. Settings can turn it off.
 const DONE_WORDS = ["Done. Nice one!", "Crossed off.", "One less to carry.", "Well done!", "Look at you go."];
 let lastWord = -1;
-function doneMessage() {
-  if (!state.settings.celebrate) return "Marked done.";
+function doneMessage(text) {
+  if (!state.settings.celebrate) return `Marked done: ${brief(text)}`;
   let i;
   do { i = Math.floor(Math.random() * DONE_WORDS.length); } while (i === lastWord);
   lastWord = i;
-  return DONE_WORDS[i];
+  return `${DONE_WORDS[i]} ${brief(text)}`;
 }
 
 function buzz(ms) {
@@ -625,7 +630,7 @@ function dropOwn(id) {
   buzz(10);
   render();
   renderSuggest();
-  toast("Line deleted.", { label: "Undo", run: () => reopenOwn(id) });
+  toast(`Deleted: ${brief(l.text)}`, { label: "Undo", run: () => reopenOwn(id) });
 }
 
 function reopenOwn(id) {
@@ -643,11 +648,13 @@ function dropLaptop(id) {
   const was = e.status;
   buzz(10);
   change(e, "status", "dropped");
-  toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
+  toast(`Deleted: ${brief(e.text)}`, { label: "Undo", run: () => change(e, "status", was) });
 }
 
 // ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
-function change(e, prop, value) {
+// `outcome` names what changed and offers Undo (the inverse is the old value); without it the caller gives its own feedback.
+function change(e, prop, value, outcome = "") {
+  const was = { value: e[prop], timing: e.timing };
   e[prop] = value;
   e.at = Date.now();
   // A snooze change settles a snooze that ran out (same rule as the laptop's timing_at).
@@ -655,6 +662,15 @@ function change(e, prop, value) {
   persist();
   render();
   els.actSheet.hidden = true;
+  if (outcome) {
+    toast(outcome, { label: "Undo", run: () => {
+      e[prop] = was.value;
+      if (prop === "snooze") e.timing = was.timing;
+      e.at = Date.now();
+      persist();
+      render();
+    } });
+  }
 }
 
 function openActions(id) {
@@ -684,18 +700,18 @@ function openActions(id) {
   els.actBody.replaceChildren(
     doneButton,
     button("Edit text", false, () => startEditLap(id)),
-    ...(dropped ? [button("Deleted (tap to bring back)", true, () => change(e, "status", "open"))] : [
-      button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting")),
+    ...(dropped ? [button("Deleted (tap to bring back)", true, () => change(e, "status", "open", `Brought back: ${brief(e.text)}`))] : [
+      button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting", `${e.status === "waiting" ? "Back to Open" : "Set to Waiting"}: ${brief(e.text)}`)),
     ]),
-    button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important)),
+    button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important, `${e.important ? "Importance removed" : "Marked important"}: ${brief(e.text)}`)),
     head,
-    ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
-    ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
+    ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs), `Snoozed (${label}): ${brief(e.text)}`))),
+    ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null, `Snooze cleared: ${brief(e.text)}`))] : []),
     ...(dropped ? [] : [button("Delete task", false, () => {
       const was = e.status;
       linger("laptop:" + id);
       change(e, "status", "dropped");
-      toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
+      toast(`Deleted: ${brief(e.text)}`, { label: "Undo", run: () => change(e, "status", was) });
     }, "danger")]),
   );
   els.actSheet.hidden = false;
@@ -972,7 +988,7 @@ function toggleDuePop() {
   inp.type = "date";
   inp.value = custom ? composeDue : "";
   inp.setAttribute("aria-label", "Pick a due date");
-  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
+  inp.addEventListener("change", () => { if (!inp.value) return; composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
   date.append(txt, inp);
   cels.duePop.replaceChildren(...items, date);
   const btn = cels.scroll.querySelector(".c-duebtn");
@@ -989,8 +1005,11 @@ function toggleDuePop() {
   cels.duePop.classList.add("open");
 }
 function closeDuePop() {
+  const inside = cels.duePop.contains(document.activeElement);
   cels.duePop.classList.remove("open");
-  cels.scroll.querySelector(".c-duebtn")?.removeAttribute("aria-expanded");
+  const btn = cels.scroll.querySelector(".c-duebtn");
+  btn?.removeAttribute("aria-expanded");
+  if (inside) btn?.focus({ preventScroll: true }); // keyboard focus goes back to the Due chip
 }
 
 function renderSheet() {
@@ -1330,23 +1349,26 @@ els.form.addEventListener("submit", (e) => {
   const text = editingLap ? typed : casing(typed);
   if (editingLap) {
     const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
+    const prev = e ? { text: e.text, at: e.at } : null;
     if (e && e.text !== text) {
       e.text = text;
       e.at = Date.now();
     }
+    if (!persist()) { if (e && prev) Object.assign(e, prev); return; } // the text stays in the box, the edit stays open
     editingLap = null;
-    persist();
     els.field.value = "";
     render();
     renderSuggest();
     return;
   }
+  let undoSave = null; // takes the change back when the write fails, so the text can stay in the box
   if (editingId) {
     const l = state.lines.find((x) => x.id === editingId);
     if (l) {
+      const prev = { text: l.text, at: l.at };
+      undoSave = () => Object.assign(l, prev);
       setOwnText(l, text);
     }
-    editingId = null;
   } else {
     // The sheet's tags, people and due day join the typed text; a typed tag counts once.
     const id = newId();
@@ -1355,8 +1377,10 @@ els.form.addEventListener("submit", (e) => {
     addedId = id;
     captureTop.unshift("own:" + id);
     if (filter.status === "done") filter.status = "open"; // the new line has to be visible
+    undoSave = () => { state.lines = state.lines.filter((x) => x.id !== id); captureTop.shift(); popId = null; };
   }
-  persist();
+  if (!persist()) { undoSave?.(); render(); return; } // a failed write keeps what was typed and says so
+  editingId = null;
   els.field.value = "";
   if (addedId) els.list.parentElement.scrollTop = 0;
   render();
@@ -1438,7 +1462,7 @@ function removeLine(id) {
   if (editingId === id) { editingId = null; els.field.value = ""; }
   persist();
   render();
-  toast("Line deleted.", {
+  toast(`Deleted: ${brief(gone.text)}`, {
     label: "Undo",
     run: () => { state.lines.splice(Math.min(i, state.lines.length), 0, gone); persist(); render(); },
   });
@@ -1798,7 +1822,7 @@ function setStatusOf(it, st) {
     return;
   }
   if (e.done) { e.done = false; e.at = Date.now(); }
-  change(e, "status", st);
+  change(e, "status", st, `${st === "waiting" ? "Set to Waiting" : "Set to Open"}: ${brief(e.text)}`);
 }
 
 els.fcStatus.addEventListener("click", (ev) => {
@@ -1825,15 +1849,15 @@ function editTitle() {
     finished = true;
     const text = clean(box.value);
     if (keep && text && text !== raw) {
-      if (it.kind === "own") {
-        const l = state.lines.find((x) => x.id === it.id);
-        if (l) setOwnText(l, text);
-      } else {
-        const e = state.laptop.entries.find((x) => String(x.id) === it.id);
-        if (e) { e.text = text; e.at = Date.now(); }
+      const target = it.kind === "own" ? state.lines.find((x) => x.id === it.id) : state.laptop.entries.find((x) => String(x.id) === it.id);
+      const setText = (t) => { if (!target) return; target.text = t; target.at = Date.now(); persist(); render(); renderFocus(); };
+      if (target) {
+        target.text = text;
+        target.at = Date.now();
+        // A failed write already said so; success is only reported after it was saved, and Undo puts the old title back.
+        if (persist()) toast(`Title changed to ${brief(text)}`, { label: "Undo", run: () => setText(raw) });
+        render();
       }
-      persist();
-      render();
     }
     renderFocus();
   };
@@ -1853,7 +1877,8 @@ els.fcImp.addEventListener("click", () => {
   const it = focusItem();
   if (!it) return;
   if (it.kind === "laptop") {
-    change(state.laptop.entries.find((x) => String(x.id) === it.id), "important", !it.important);
+    const le = state.laptop.entries.find((x) => String(x.id) === it.id);
+    change(le, "important", !it.important, `${it.important ? "Importance removed" : "Marked important"}: ${brief(le.text)}`);
     return;
   }
   const l = state.lines.find((x) => x.id === it.id);
@@ -2016,7 +2041,7 @@ function applyTheme() {
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
 function renderSettings() {
-  for (const b of els.stTheme.children) b.classList.toggle("on", b.dataset.theme === state.settings.theme);
+  for (const b of els.stTheme.children) { const on = b.dataset.theme === state.settings.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   els.stCelebrate.checked = state.settings.celebrate;
   els.stVibrate.checked = state.settings.vibrate;
   els.stStart.value = state.settings.start;
@@ -2047,7 +2072,7 @@ els.stVibrate.addEventListener("change", () => {
 els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
 els.stClearDropped.addEventListener("click", async () => {
   const n = state.lines.filter((l) => l.drop).length;
-  if (!n || !(await ask(`Delete ${plural(n, "deleted line")} for good?`, "Delete"))) return;
+  if (!n || !(await ask(`${plural(n, "deleted line")} will be gone for good. This cannot be undone.`, `Delete ${plural(n, "line")}`, "Cancel", "Delete for good?", "danger"))) return;
   for (const l of state.lines.filter((x) => x.drop)) delete state.notes["own:" + l.id];
   state.lines = state.lines.filter((l) => !l.drop);
   persist();
@@ -2057,17 +2082,75 @@ els.stClearDropped.addEventListener("click", async () => {
 });
 els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 
-// ---- full pages: while one is open the list, filters and capture area behind it are inert (no focus, no taps),
-// and a page opens at its top. A page's own close path is unchanged; this only watches the pages' hidden state.
+// ---- overlay lifecycle (UX2): one place for inert, first focus, Tab containment, focus restoration and cleanup.
+// It watches the layers' hidden state, so every open and close path (Back, Escape, buttons) behaves the same.
+// The order of layers is the Back stack in back.js; no second stack.
 const fullPages = [els.sheet, els.scan, els.focus, els.help, els.about, els.settings, els.batch];
+const layerEl = { ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
 const pageBehind = ["header", "nav#filters", "#searchbar", "main", "footer"].map((q) => document.querySelector(q)).filter(Boolean);
-function syncPages(shown) {
-  const open = fullPages.some((p) => !p.hidden);
-  for (const el of pageBehind) el.inert = open;
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const LAYER_CLOSED = { scan: stopScan }; // work a layer must always undo, whichever way it was closed
+const openers = new Map(); // layer -> the element that opened it
+let wasOpen = {};
+let focusNow = null, focusBefore = null; // the last two focused elements: the opener when a layer moves focus itself
+document.addEventListener("focusin", (e) => { if (e.target !== focusNow) { focusBefore = focusNow; focusNow = e.target; } });
+const isLive = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+const focusables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0); // not isLive: a layer fading in is still visibility:hidden for a frame
+function firstTarget(key) {
+  const el = layerEl[key];
+  if (key === "ask") return firstFocus([!els.askNo.hidden && els.askNo, els.askYes]); // Cancel is the safe first target
+  return firstFocus([el.querySelector(".page-head button"), focusables(el)[0]]);
+}
+// A layer that is fading in can still be visibility:hidden for a frame or two, and a hidden element cannot take focus: try now, then once per frame.
+function takeFocus(el, layer, tries = 12) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (document.activeElement === el || tries <= 0) return;
+  requestAnimationFrame(() => {
+    if (layerEl[layer].hidden || layerEl[layer].contains(document.activeElement) || el.closest("[inert]")) return;
+    takeFocus(el, layer, tries - 1);
+  });
+}
+function syncLayers(shown) {
+  const open = openLayers();
+  const plan = modalPlan(open, topLayer(open));
+  for (const k of MODAL_LAYERS) layerEl[k].inert = Boolean(open[k]) && k !== plan.top;
+  for (const el of pageBehind) el.inert = plan.pageInert;
+  for (const k of MODAL_LAYERS) {
+    const now = Boolean(open[k]);
+    if (now === Boolean(wasOpen[k])) continue;
+    const el = layerEl[k];
+    if (now) {
+      const a = document.activeElement;
+      openers.set(k, a && a !== document.body && !el.contains(a) ? a : focusBefore);
+      if (plan.top === k && !el.contains(document.activeElement)) takeFocus(firstTarget(k), k);
+    } else {
+      LAYER_CLOSED[k]?.();
+      const a = document.activeElement;
+      const held = !a || a === document.body || el.contains(a);
+      if (el.contains(a)) a.blur(); // drops the keyboard of a text field that was open in the layer
+      const op = openers.get(k);
+      openers.delete(k);
+      if (held && op && shouldRestore({
+        connected: op.isConnected, inert: Boolean(op.closest("[inert]")), visible: isLive(op),
+        textField: op.matches("input:not([type=date]), textarea"), touch: matchMedia("(pointer: coarse)").matches,
+      })) op.focus({ preventScroll: true });
+      else if (held && plan.top) takeFocus(firstTarget(plan.top), plan.top); // the opener is gone: stay inside the layer that is live now
+    }
+  }
+  wasOpen = open;
   for (const p of shown ?? []) if (fullPages.includes(p) && !p.hidden) p.querySelector(".card").scrollTop = 0;
 }
-new MutationObserver((muts) => syncPages(muts.map((m) => m.target)))
+new MutationObserver((muts) => syncLayers(muts.map((m) => m.target)))
   .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: false });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const open = openLayers();
+  const top = modalPlan(open, topLayer(open)).top;
+  if (!top) return;
+  const to = tabTarget(focusables(layerEl[top]), document.activeElement, e.shiftKey);
+  if (to) { e.preventDefault(); to.focus(); }
+});
 
 els.menuBtn.addEventListener("click", openDrawer);
 els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
@@ -2207,7 +2290,7 @@ async function addBatch() {
   const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday() };
   const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)), poolOf("tags"));
   if (!lines.length) { readBatch(); return; }
-  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;
+  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, `Add ${plural(lines.length, "entry", "entries")}`, "Cancel", "Add to this phone"))) return;
   const now = Date.now();
   const ids = [];
   lines.forEach((l, i) => {
@@ -2252,12 +2335,18 @@ function lastBatch() {
 async function undoLastBatch() {
   const last = lastBatch();
   if (!last) return;
-  if (!(await ask(`Remove the ${plural(last.ids.length, "entry", "entries")} of the batch from ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}? Lines you already deleted stay as they are.`, "Remove"))) return;
+  if (!(await ask(`Remove the ${plural(last.ids.length, "entry", "entries")} of the batch from ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}? Lines you already deleted stay as they are.`, `Remove ${plural(last.ids.length, "entry", "entries")}`, "Cancel", "Remove the last batch?", "danger"))) return;
   undoBatch(last.ids);
   toast(`Removed ${plural(last.ids.length, "entry", "entries")}.`);
 }
 els.stBatch.addEventListener("click", openBatch);
-els.bBack.addEventListener("click", () => { els.batch.hidden = true; });
+// The pasted answer is the form's work: leaving with it unadded asks first. (The wishes only feed the prompt that Copy prompt already took.)
+async function leaveBatch() {
+  if (els.batch.hidden) return;
+  if (els.bPaste.value.trim() && !(await ask("What you pasted here has not been added.", "Leave without adding", "Keep editing", "Leave this page?", "danger"))) return;
+  els.batch.hidden = true;
+}
+els.bBack.addEventListener("click", leaveBatch);
 els.bCopy.addEventListener("click", () => copyText(batchPrompt(els.bWish.value), "Prompt copied. Give it to the LLM with your material."));
 els.bPaste.addEventListener("input", () => { bKept = []; bDone = ""; readBatch(); });
 els.bAdd.addEventListener("click", addBatch);
@@ -2273,7 +2362,7 @@ const BACK_CLOSE = {
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
   filter: () => { els.fSheet.hidden = true; },
-  batch: () => { els.batch.hidden = true; },
+  batch: leaveBatch,
   settings: () => { els.settings.hidden = true; },
   about: () => { els.about.hidden = true; },
   help: () => { els.help.hidden = true; },
@@ -2283,9 +2372,10 @@ const BACK_CLOSE = {
   tour: endTour,
   pop: closePop,
   compose: closeCompose,
-  edit: () => {
-    if (clean(els.field.value) === clean(editFrom)) stopEdit();
-    else toast("Tap Cancel to discard your change.");
+  edit: async () => {
+    if (clean(els.field.value) === clean(editFrom)) { stopEdit(); return; }
+    if (await ask("Your change has not been saved.", "Discard change", "Keep editing", "Discard your change?", "danger")) stopEdit();
+    else els.field.focus(); // Keep editing: straight back into the line
   },
 };
 function openLayers() {

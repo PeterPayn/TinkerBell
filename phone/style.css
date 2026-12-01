@@ -5,6 +5,8 @@
   --gold: #ffc94d; --on-gold: #191b20; --vermilion: #de6855;
   --accent: var(--gold); --important: var(--accent); --ok: #80c896; --blue: #6aa9ff; --orange: #ff9b3c; --grey: #938f84;
   --ok-bg: #243329; --drop-bg: #35302a;
+  --radius: 10px; --radius-s: 6px; /* containers (rows, cards, inputs, popups, toasts) and small things (buttons, chips, tags, icon buttons); circles only for real circles. Same two sizes as the desktop skins. */
+  --focus: var(--text);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -43,7 +45,7 @@ main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; overscr
 ul { list-style: none; margin: 0; padding: 0; }
 li {
   position: relative; display: flex; align-items: center; gap: 6px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 10px; margin: 8px 0; touch-action: pan-y; user-select: none;
   transition: transform .15s, background-color var(--fade) ease, border-color var(--fade) ease, color var(--fade) ease;
 }
@@ -68,18 +70,18 @@ footer:has(.mode:not([hidden])) #sent-bar { opacity: 0; visibility: hidden; poin
 #form { display: flex; gap: 8px; }
 #field {
   width: 100%; min-width: 0; font: 16px system-ui, sans-serif; color: var(--text);
-  background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  background: transparent; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;
 }
 /* Finished #tags and +people show as pills behind the text. The pill is only a background, so the text
    keeps its exact place and the caret never drifts. */
-.fieldwrap { position: relative; flex: 1; min-width: 0; background: var(--field); border-radius: 10px; }
+.fieldwrap { position: relative; flex: 1; min-width: 0; background: var(--field); border-radius: var(--radius); }
 #field { position: relative; z-index: 1; }
 #mirror {
   position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   white-space: pre; color: transparent; font: 16px system-ui, sans-serif; padding: 12px; border: 1px solid transparent;
 }
 #mirror .mk {
-  border-radius: 6px; background: color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
+  border-radius: var(--radius-s); background: color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
 }
 #mirror .mk.person { background: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, var(--gold)) 70%, transparent); }
@@ -88,7 +90,7 @@ footer:has(.mode:not([hidden])) #sent-bar { opacity: 0; visibility: hidden; poin
 
 button {
   font: inherit; color: var(--on-gold); background: var(--gold);
-  border: 0; border-radius: 10px; padding: 12px 16px; min-height: 44px;
+  border: 0; border-radius: var(--radius-s); padding: 12px 16px; min-height: 44px;
 }
 button:disabled { background: var(--card); color: var(--muted); }
 button.secondary { background: var(--card); color: var(--text); }
@@ -98,7 +100,8 @@ button.link:disabled { visibility: hidden; }
 button.chip { flex: none; min-height: 36px; padding: 6px 10px; font-size: 13px; }
 button.chip:disabled { display: none; }
 button { transition: background-color var(--fade) ease, color var(--fade) ease, border-color var(--fade) ease; }
-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* One focus ring for every control (keyboard and switch access). Inputs keep their own gold ring below. */
+:is(button, a, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, .75);
@@ -106,20 +109,24 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 }
 .overlay { transition: opacity var(--fade) ease, visibility var(--fade); }
 .overlay[hidden] { display: flex; opacity: 0; visibility: hidden; pointer-events: none; }
-.card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .card.small p { margin-top: 0; }
 .card h2 { margin: 0 0 12px; font-size: 17px; }
-#qr { background: #f1ead8; border-radius: 8px; padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
+#qr { background: #f1ead8; border-radius: var(--radius); padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
 #qr svg { display: block; width: 100%; height: auto; }
 #qr-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
 #qr-count { text-align: center; color: var(--accent); font-size: 30px; font-weight: 700; line-height: 1.15; margin: 12px 0 0; }
 #ask-head { text-align: center; color: var(--accent); font-size: 34px; font-weight: 700; line-height: 1.15; margin: 4px 0 14px; }
-#ask-head.ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 14px 10px; }
+#ask-head.title { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; }
+#ask-head.danger { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; text-align: center; }
+#ask-head.danger::before { content: "! "; font-weight: 800; }
+#ask-yes.danger-act { box-shadow: inset 0 0 0 2px var(--orange); }
+#ask-head.ok { color: var(--ok); background: var(--ok-bg); border-radius: var(--radius); padding: 14px 10px; }
 
 #toast {
   z-index: 120; position: fixed; left: 12px; right: 12px; bottom: 200px; display: flex;
   align-items: center; justify-content: space-between; gap: 8px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 8px 8px 14px;
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
 #toast.on { opacity: 1; visibility: visible; pointer-events: auto; }
@@ -128,7 +135,7 @@ nav#filters { display: flex; align-items: center; gap: 4px; padding: 8px 8px 0 1
 label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 select {
   display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text);
-  background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;
 }
 .pair { display: flex; gap: 8px; }
 .pair .wide { flex: 1; width: auto; white-space: nowrap; }
@@ -145,13 +152,13 @@ footer { position: relative; }
 body:has(#clear-sent:not(:disabled)) main { padding-bottom: 64px; }
 #suggest button { flex: none; min-height: 36px; padding: 4px 12px; font-size: 14px; background: var(--card); color: var(--text); border-left: 6px solid var(--line); }
 li .box {
-  flex: none; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 8px;
+  flex: none; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: var(--radius-s);
   display: flex; align-items: center; justify-content: center; color: var(--on-gold); font-weight: 700;
 }
 li.done .box { background: var(--gold); border-color: var(--gold); }
 li.done .text { color: var(--muted); text-decoration: line-through; }
-#scan-video { width: 100%; max-height: 50vh; border-radius: 8px; background: #000; display: block; }
-#scan-bar { height: 8px; background: var(--card); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+#scan-video { width: 100%; max-height: 50vh; border-radius: var(--radius); background: #000; display: block; }
+#scan-bar { height: 8px; background: var(--card); border-radius: var(--radius-s); margin-top: 10px; overflow: hidden; }
 #scan-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width .15s; }
 #scan-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
 
@@ -176,7 +183,7 @@ li .more { flex: none; width: 32px; min-height: 32px; height: 32px; padding: 0; 
 #searchbar { padding: 8px 12px 0; }
 #search {
   width: 100%; font-size: 16px; color: var(--text);
-  background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
 }
 #search:focus { outline: 2px solid var(--gold); border-color: transparent; }
 #act-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -248,7 +255,7 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .page-extra { justify-self: end; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .overlay.full .card.page { padding-top: 0; }
 #fc-text { font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; cursor: text; }
-.fc-title-edit { width: 100%; box-sizing: border-box; font: inherit; line-height: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 6px 8px; resize: none; }
+.fc-title-edit { width: 100%; box-sizing: border-box; font: inherit; line-height: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: var(--radius-s); padding: 6px 8px; resize: none; }
 #fc-meta { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
 .fc-actions .pair { margin-top: 0; }
 .fc-actions .pair[hidden], .fc-actions button[hidden] { display: none; }
@@ -262,7 +269,7 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 #fc-tagform[hidden] { display: none; }
 #fc-tag, #fc-note {
   width: 100%; font: inherit; color: var(--text); background: var(--field);
-  border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;
 }
 #fc-tag { flex: 1; min-width: 0; width: auto; }
 #fc-note { resize: vertical; min-height: 8em; }
@@ -284,10 +291,10 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .ab-data p { font-size: 14px; }
 .ab-ai p, .ab-data p { margin: 0; color: var(--muted); }
 .ab-ai p { color: var(--text); }
-.ab-data { display: flex; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--gold) 8%, var(--panel)); border: 1px solid var(--line); border-radius: 10px; }
+.ab-data { display: flex; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--gold) 8%, var(--panel)); border: 1px solid var(--line); border-radius: var(--radius); }
 .ab-data svg, .ab-coffee svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ab-data svg { color: var(--gold); margin-top: 2px; }
-.ab-coffee { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--accent); border: 2px solid var(--gold); border-radius: 10px; }
+.ab-coffee { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--accent); border: 2px solid var(--gold); border-radius: var(--radius-s); }
 
 /* Swipe: right = done, left = drop. The row tints and a word shows in the gap that opens behind it. */
 li::after {
@@ -315,6 +322,7 @@ li.cheer { animation: glow .9s ease-out; }
 .seg { display: flex; gap: 8px; }
 .seg button { flex: 1; min-width: 0; padding-inline: 6px; background: var(--card); color: var(--text); border: 2px solid transparent; }
 .seg button.on { border-color: var(--gold); }
+.seg button.on::before { content: "✓ "; font-weight: 700; }
 label.setting { display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 16px; margin: 0; padding: 10px 0; }
 label.setting.col { flex-direction: column; align-items: stretch; gap: 4px; }
 label.setting input[type="checkbox"] { flex: none; width: 24px; height: 24px; accent-color: var(--gold); }
@@ -326,10 +334,12 @@ label.setting input[type="checkbox"] { flex: none; width: 24px; height: 24px; ac
 .drawer .grid button.item { margin-top: 0; }
 .drawer button.item { min-height: 42px; padding: 8px 14px; margin-top: 4px; }
 .drawer-foot button.item { margin-top: 4px; }
-button.danger:not(:disabled) { color: var(--orange); }
+/* Control hierarchy: primary = gold fill; neutral / navigation = .secondary (card fill); selected = .on / aria-pressed (ring and tick, same size);
+   destructive = orange text with a ring, so it does not rely on colour alone. */
+button.danger:not(:disabled) { color: var(--orange); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 60%, transparent); }
 
 /* #tag and +person words in lines: the PC's colour when known (tags filled, people outlined), else a plain pill. */
-.tok { display: inline; padding: 0 7px; border-radius: 999px; font-size: 0.8em; line-height: 1.2; font-weight: 600; white-space: nowrap; color: var(--text); background: var(--card); border: 1px solid var(--line); }
+.tok { display: inline; padding: 0 7px; border-radius: var(--radius-s); font-size: 0.8em; line-height: 1.2; font-weight: 600; white-space: nowrap; color: var(--text); background: var(--card); border: 1px solid var(--line); }
 .tok[style*="--c"] { color: #17181a; background: var(--c); border-color: transparent; }
 .tok.person { font-weight: 400; background: none; }
 .tok.person[style*="--c"] { color: var(--c); background: none; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line)); }
@@ -347,7 +357,7 @@ li .when:empty { display: none; }
 .crow { display: flex; gap: 6px; min-height: 36px; align-items: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .crow::-webkit-scrollbar { display: none; }
 /* Nothing on: an empty slot (dashed chip with # and +) shows that tags and people go here */
-#c-active:empty::before { content: "#  +"; display: flex; align-items: center; min-height: 34px; padding: 0 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-weight: 700; letter-spacing: 2px; }
+#c-active:empty::before { content: "#  +"; display: flex; align-items: center; min-height: 34px; padding: 0 16px; border: 1px dashed var(--line); border-radius: var(--radius-s); color: var(--muted); font-weight: 700; letter-spacing: 2px; }
 .srow { position: relative; }
 .sind { position: absolute; top: 0; bottom: 0; width: 28px; display: flex; align-items: center; font-size: 22px; font-weight: 700; color: var(--accent); pointer-events: none; opacity: 0; transition: opacity var(--fade) ease; }
 .sind.l { left: 0; justify-content: flex-start; padding-left: 3px; background: linear-gradient(to right, var(--panel) 40%, transparent); }
@@ -358,7 +368,7 @@ li .when:empty { display: none; }
 /* Off: dark and muted. On: the tag's own colour, full, lighter text (same rule as the PC). */
 .cchip {
   position: relative; display: flex; align-items: center; justify-content: center;
-  min-height: 34px; padding: 4px 8px; font-size: 14px; font-weight: 600; border-radius: 10px;
+  min-height: 34px; padding: 4px 8px; font-size: 14px; font-weight: 600; border-radius: var(--radius-s);
   background: var(--card); color: var(--muted); border: 1px solid var(--line);
   border-left: 5px solid color-mix(in srgb, var(--c, var(--line)) 70%, var(--line));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; cursor: pointer;
@@ -376,13 +386,13 @@ li .when:empty { display: none; }
 #c-pop {
   position: absolute; left: 8px; right: 8px; bottom: 100%; margin-bottom: 4px; z-index: 5;
   display: flex; flex-direction: column; gap: 6px; max-height: min(52vh, 380px); padding: 8px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--fade) ease, visibility var(--fade);
 }
 #c-due-pop {
   position: absolute; z-index: 5; left: 8px; bottom: 0; min-width: 150px;
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; pointer-events: none; transform-origin: var(--ox, 24px) 100%; transform: scale(.4) translateY(10px);
   transition: opacity var(--fade) ease, transform var(--fade) cubic-bezier(.2, .9, .3, 1.2), visibility var(--fade);
 }
@@ -395,7 +405,7 @@ li .when:empty { display: none; }
 #c-due-pop.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
 #c-due-pop .cchip { justify-content: flex-start; min-height: 40px; margin: 0; }
 #c-pop.open { opacity: 1; visibility: visible; pointer-events: auto; }
-#c-pop-q { width: 100%; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+#c-pop-q { width: 100%; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
 #c-pop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 #c-pop-list .cchip { justify-content: flex-start; min-height: 40px; flex: none; }
 #c-pop-list .cchip.add { color: var(--accent); border-left-color: var(--gold); }
@@ -498,7 +508,7 @@ footer { position: relative; z-index: 1; isolation: isolate; }
 .tour { position: fixed; inset: 0; z-index: 60; transition: opacity var(--fade) ease, visibility var(--fade); }
 .tour[hidden] { display: block; opacity: 0; visibility: hidden; pointer-events: none; }
 .tour-spot {
-  position: fixed; border-radius: 12px; border: 2px solid var(--gold);
+  position: fixed; border-radius: var(--radius); border: 2px solid var(--gold);
   box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .72);
   transition: top var(--fade) ease, left var(--fade) ease, width var(--fade) ease, height var(--fade) ease, border-color var(--fade) ease;
 }
@@ -533,6 +543,6 @@ nav#filters #scope-wrap { flex: 1; min-width: 0; }
 #scope .cchip.person { border-left: 1px solid var(--line); }
 #scope .cchip.all { color: var(--text); border-left-width: 1px; font-weight: 700; font-size: 14px; padding: 4px 12px; min-width: 0; }
 #scope .cchip.status { --c: var(--gold); }
-.fbtn { flex: none; width: 40px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: var(--muted); border: 1px solid transparent; border-radius: 10px; }
+.fbtn { flex: none; width: 40px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--radius-s); }
 .fbtn.active { color: var(--accent); border-color: var(--gold); }
 nav#filters .sind.l, nav#filters .sind.r { --panel: var(--bg); }
