@@ -238,7 +238,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## TinkerBell Pocket Back and footer
 
-- Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit (a changed one keeps its edit open and says "Tap Cancel"). On the plain list Back minimizes the app. Escape does the same in a browser.
+- Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit; a changed one asks "Discard your change?" with Keep editing (first) and Discard change (UX3). The Cancel button still discards at once. On the plain list Back minimizes the app. Escape does the same in a browser.
 - The editing caption floats above the input line like the suggestions and the Sent chip and fades in and out; the footer never changes height. Suggestions cover the caption, the caption covers the Sent chip.
 
 
@@ -268,3 +268,10 @@ Binding for every agent and every UI change, current and future. All are the own
 - Cleanup follows the layer, not the button: the camera stops whenever Get from PC is hidden, by any path.
 - Confirmations: a title, one explanation, Cancel and a primary button that names the action and its count ("Delete 3 lines", "Remove 12 entries", "Add 12 entries"). A destructive confirm (Delete for good, Remove the last batch) has a "!" in its title and a heavy outline on its primary button, so it does not rely on colour. Escape or Back on a confirm is Cancel and closes only the confirm.
 - Pickers: the date input in the Due pop-up applies a date only when it returns one; a dismissed or cleared picker changes nothing. Closing the Due pop-up returns focus to the Due chip. Native pickers and the visible quick days stay.
+
+## TinkerBell Pocket saving, drafts and feedback (UX3, plan `docs/plans/ui-convergence.md`)
+
+- Audit result, form by form. Capture line (new or edit): Back/Escape with a changed edit asks Keep editing or Discard; the Cancel button discards at once; the new-line text survives Back-to-home as before. Task title: saves on Enter or tapping away (also when Back closes the page), Escape cancels; the save is named and has Undo. Task description: saves while typing. LLM batch: the pasted answer and the wishes are a form; Back with text in them asks "Leave this page?" (Keep editing first); nothing is added before Add. Settings: every switch applies at once, no Save button. Quick actions (done, delete, important, status, snooze) apply at once.
+- A failed write (storage full or blocked) never reports success. Adding or saving a line keeps the typed text in the box and the edit open, and the message says what happened ("Could not save on this phone... What you typed is still on screen."). `persist()` returns whether it saved.
+- Undo names the outcome and the task (`taskName` in `phone/compose.js`: tags and people left out, cut at 32 characters): "Marked done: ...", "Deleted: ...", "Set to Waiting: ...", "Marked important: ...", "Snoozed (Tomorrow morning): ...", "Title changed to ...". Undo puts the old value back (`change()` keeps it). With celebration on, the done toast keeps its friendly word and adds the task name. Changes without an inverse (Send, Get, Delete for good) offer no Undo.
+- Desktop is unchanged: text saves on blur, settings apply at once, the Undo bar and its history stay as they are.

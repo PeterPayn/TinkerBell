@@ -164,3 +164,10 @@ export function selectedNames(sticky, typed) {
   for (const n of typed) if (!out.some((x) => low(x) === low(n))) out.push(n);
   return out;
 }
+
+/** A short name of a task for feedback toasts: tags and people left out, cut at 32 characters, in curly quotes. */
+export function taskName(text) {
+  const flat = (t) => String(t).replace(/[\t\r\n]+/g, " ").trim();
+  const t = flat(String(text).replace(/(^|\s)[#+][^\s#+]+/g, "$1")).replace(/\s+/g, " ") || flat(text);
+  return `“${t.length > 32 ? t.slice(0, 31) + "…" : t}”`;
+}

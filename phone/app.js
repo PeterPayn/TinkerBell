@@ -2,7 +2,7 @@ import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
-import { usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
@@ -154,14 +154,17 @@ function persist() {
     localStorage.setItem(KEY, json);
     navigator.storage?.persist?.();
     Prefs?.set({ key: KEY, value: json }).catch(() => {}); // web storage above already saved it
+    return true;
   } catch {
-    toast("Could not save on this phone. Storage may be full or blocked.");
+    toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
+    return false;
   }
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
 const clean = (t) => t.replace(/[\t\r\n]+/g, " ").trim();
 const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
+const brief = taskName; // a short name of a task for feedback toasts
 
 // ---- toast with optional action
 // The fade time lives in style.css (--fade); code that waits for a fade reads it from there.
@@ -544,7 +547,7 @@ function toggleOwn(id) {
   if (l.done && editingId === id) { editingId = null; els.field.value = ""; }
   state.sent = state.sent.filter((s) => s !== id);
   persist();
-  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage());
+  if (l.done) finish("own:" + id, () => toggleOwn(id), doneMessage(l.text));
   render();
   renderSuggest();
   if (l.done) cheer("own:" + id);
@@ -562,7 +565,7 @@ function toggleLaptop(id) {
   e.done = !e.done;
   e.at = Date.now();
   persist();
-  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage());
+  if (e.done) finish("laptop:" + id, () => toggleLaptop(id), doneMessage(e.text));
   render();
   if (e.done) cheer("laptop:" + id);
 }
@@ -570,12 +573,12 @@ function toggleLaptop(id) {
 // ---- a little joy: sparks from the box, a glow on the row, a friendly word, a short buzz. Settings can turn it off.
 const DONE_WORDS = ["Done. Nice one!", "Crossed off.", "One less to carry.", "Well done!", "Look at you go."];
 let lastWord = -1;
-function doneMessage() {
-  if (!state.settings.celebrate) return "Marked done.";
+function doneMessage(text) {
+  if (!state.settings.celebrate) return `Marked done: ${brief(text)}`;
   let i;
   do { i = Math.floor(Math.random() * DONE_WORDS.length); } while (i === lastWord);
   lastWord = i;
-  return DONE_WORDS[i];
+  return `${DONE_WORDS[i]} ${brief(text)}`;
 }
 
 function buzz(ms) {
@@ -627,7 +630,7 @@ function dropOwn(id) {
   buzz(10);
   render();
   renderSuggest();
-  toast("Line deleted.", { label: "Undo", run: () => reopenOwn(id) });
+  toast(`Deleted: ${brief(l.text)}`, { label: "Undo", run: () => reopenOwn(id) });
 }
 
 function reopenOwn(id) {
@@ -645,11 +648,13 @@ function dropLaptop(id) {
   const was = e.status;
   buzz(10);
   change(e, "status", "dropped");
-  toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
+  toast(`Deleted: ${brief(e.text)}`, { label: "Undo", run: () => change(e, "status", was) });
 }
 
 // ---- actions on a laptop entry: Done, Edit text, Waiting, Important, snooze, Drop (the row's ⋯ button)
-function change(e, prop, value) {
+// `outcome` names what changed and offers Undo (the inverse is the old value); without it the caller gives its own feedback.
+function change(e, prop, value, outcome = "") {
+  const was = { value: e[prop], timing: e.timing };
   e[prop] = value;
   e.at = Date.now();
   // A snooze change settles a snooze that ran out (same rule as the laptop's timing_at).
@@ -657,6 +662,15 @@ function change(e, prop, value) {
   persist();
   render();
   els.actSheet.hidden = true;
+  if (outcome) {
+    toast(outcome, { label: "Undo", run: () => {
+      e[prop] = was.value;
+      if (prop === "snooze") e.timing = was.timing;
+      e.at = Date.now();
+      persist();
+      render();
+    } });
+  }
 }
 
 function openActions(id) {
@@ -686,18 +700,18 @@ function openActions(id) {
   els.actBody.replaceChildren(
     doneButton,
     button("Edit text", false, () => startEditLap(id)),
-    ...(dropped ? [button("Deleted (tap to bring back)", true, () => change(e, "status", "open"))] : [
-      button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting")),
+    ...(dropped ? [button("Deleted (tap to bring back)", true, () => change(e, "status", "open", `Brought back: ${brief(e.text)}`))] : [
+      button(e.status === "waiting" ? "Waiting (tap to set back to Open)" : "Set to Waiting", e.status === "waiting", () => change(e, "status", e.status === "waiting" ? "open" : "waiting", `${e.status === "waiting" ? "Back to Open" : "Set to Waiting"}: ${brief(e.text)}`)),
     ]),
-    button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important)),
+    button(e.important ? "Important (tap to remove)" : "Mark important", e.important, () => change(e, "important", !e.important, `${e.important ? "Importance removed" : "Marked important"}: ${brief(e.text)}`)),
     head,
-    ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs)))),
-    ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null))] : []),
+    ...SNOOZE_CHOICES.map(([choice, label]) => button(label, false, () => change(e, "snooze", snoozeUntil(choice, nowSecs), `Snoozed (${label}): ${brief(e.text)}`))),
+    ...(e.snooze ? [button("Clear snooze", false, () => change(e, "snooze", null, `Snooze cleared: ${brief(e.text)}`))] : []),
     ...(dropped ? [] : [button("Delete task", false, () => {
       const was = e.status;
       linger("laptop:" + id);
       change(e, "status", "dropped");
-      toast("Task deleted.", { label: "Undo", run: () => change(e, "status", was) });
+      toast(`Deleted: ${brief(e.text)}`, { label: "Undo", run: () => change(e, "status", was) });
     }, "danger")]),
   );
   els.actSheet.hidden = false;
@@ -1335,23 +1349,26 @@ els.form.addEventListener("submit", (e) => {
   const text = editingLap ? typed : casing(typed);
   if (editingLap) {
     const e = state.laptop.entries.find((x) => String(x.id) === editingLap);
+    const prev = e ? { text: e.text, at: e.at } : null;
     if (e && e.text !== text) {
       e.text = text;
       e.at = Date.now();
     }
+    if (!persist()) { if (e && prev) Object.assign(e, prev); return; } // the text stays in the box, the edit stays open
     editingLap = null;
-    persist();
     els.field.value = "";
     render();
     renderSuggest();
     return;
   }
+  let undoSave = null; // takes the change back when the write fails, so the text can stay in the box
   if (editingId) {
     const l = state.lines.find((x) => x.id === editingId);
     if (l) {
+      const prev = { text: l.text, at: l.at };
+      undoSave = () => Object.assign(l, prev);
       setOwnText(l, text);
     }
-    editingId = null;
   } else {
     // The sheet's tags, people and due day join the typed text; a typed tag counts once.
     const id = newId();
@@ -1360,8 +1377,10 @@ els.form.addEventListener("submit", (e) => {
     addedId = id;
     captureTop.unshift("own:" + id);
     if (filter.status === "done") filter.status = "open"; // the new line has to be visible
+    undoSave = () => { state.lines = state.lines.filter((x) => x.id !== id); captureTop.shift(); popId = null; };
   }
-  persist();
+  if (!persist()) { undoSave?.(); render(); return; } // a failed write keeps what was typed and says so
+  editingId = null;
   els.field.value = "";
   if (addedId) els.list.parentElement.scrollTop = 0;
   render();
@@ -1443,7 +1462,7 @@ function removeLine(id) {
   if (editingId === id) { editingId = null; els.field.value = ""; }
   persist();
   render();
-  toast("Line deleted.", {
+  toast(`Deleted: ${brief(gone.text)}`, {
     label: "Undo",
     run: () => { state.lines.splice(Math.min(i, state.lines.length), 0, gone); persist(); render(); },
   });
@@ -1803,7 +1822,7 @@ function setStatusOf(it, st) {
     return;
   }
   if (e.done) { e.done = false; e.at = Date.now(); }
-  change(e, "status", st);
+  change(e, "status", st, `${st === "waiting" ? "Set to Waiting" : "Set to Open"}: ${brief(e.text)}`);
 }
 
 els.fcStatus.addEventListener("click", (ev) => {
@@ -1830,15 +1849,15 @@ function editTitle() {
     finished = true;
     const text = clean(box.value);
     if (keep && text && text !== raw) {
-      if (it.kind === "own") {
-        const l = state.lines.find((x) => x.id === it.id);
-        if (l) setOwnText(l, text);
-      } else {
-        const e = state.laptop.entries.find((x) => String(x.id) === it.id);
-        if (e) { e.text = text; e.at = Date.now(); }
+      const target = it.kind === "own" ? state.lines.find((x) => x.id === it.id) : state.laptop.entries.find((x) => String(x.id) === it.id);
+      const setText = (t) => { if (!target) return; target.text = t; target.at = Date.now(); persist(); render(); renderFocus(); };
+      if (target) {
+        target.text = text;
+        target.at = Date.now();
+        // A failed write already said so; success is only reported after it was saved, and Undo puts the old title back.
+        if (persist()) toast(`Title changed to ${brief(text)}`, { label: "Undo", run: () => setText(raw) });
+        render();
       }
-      persist();
-      render();
     }
     renderFocus();
   };
@@ -1858,7 +1877,8 @@ els.fcImp.addEventListener("click", () => {
   const it = focusItem();
   if (!it) return;
   if (it.kind === "laptop") {
-    change(state.laptop.entries.find((x) => String(x.id) === it.id), "important", !it.important);
+    const le = state.laptop.entries.find((x) => String(x.id) === it.id);
+    change(le, "important", !it.important, `${it.important ? "Importance removed" : "Marked important"}: ${brief(le.text)}`);
     return;
   }
   const l = state.lines.find((x) => x.id === it.id);
@@ -2320,7 +2340,13 @@ async function undoLastBatch() {
   toast(`Removed ${plural(last.ids.length, "entry", "entries")}.`);
 }
 els.stBatch.addEventListener("click", openBatch);
-els.bBack.addEventListener("click", () => { els.batch.hidden = true; });
+// The pasted answer and the wishes are an explicit form: leaving with text in them asks first. Nothing is saved before Add.
+async function leaveBatch() {
+  if (els.batch.hidden) return;
+  if ((els.bPaste.value.trim() || els.bWish.value.trim()) && !(await ask("What you pasted or wrote here has not been added.", "Leave without adding", "Keep editing", "Leave this page?", "danger"))) return;
+  els.batch.hidden = true;
+}
+els.bBack.addEventListener("click", leaveBatch);
 els.bCopy.addEventListener("click", () => copyText(batchPrompt(els.bWish.value), "Prompt copied. Give it to the LLM with your material."));
 els.bPaste.addEventListener("input", () => { bKept = []; bDone = ""; readBatch(); });
 els.bAdd.addEventListener("click", addBatch);
@@ -2336,7 +2362,7 @@ const BACK_CLOSE = {
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
   filter: () => { els.fSheet.hidden = true; },
-  batch: () => { els.batch.hidden = true; },
+  batch: leaveBatch,
   settings: () => { els.settings.hidden = true; },
   about: () => { els.about.hidden = true; },
   help: () => { els.help.hidden = true; },
@@ -2346,9 +2372,10 @@ const BACK_CLOSE = {
   tour: endTour,
   pop: closePop,
   compose: closeCompose,
-  edit: () => {
-    if (clean(els.field.value) === clean(editFrom)) stopEdit();
-    else toast("Tap Cancel to discard your change.");
+  edit: async () => {
+    if (clean(els.field.value) === clean(editFrom)) { stopEdit(); return; }
+    if (await ask("Your change has not been saved.", "Discard change", "Keep editing", "Discard your change?", "danger")) stopEdit();
+    else els.field.focus(); // Keep editing: straight back into the line
   },
 };
 function openLayers() {
