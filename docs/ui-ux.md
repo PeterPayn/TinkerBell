@@ -191,6 +191,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - A scrolling pane always reserves its scrollbar (`scrollbar-gutter: stable`), so a scrollbar that appears never shifts the layout. Every new scrolling pane gets it.
 - Scrollbars use the skin tokens `--scroll-thumb`, `--scroll-thumb-hover`, `--scroll-track` everywhere, never the OS look.
+- In the morning brief, a half-height row sits under "Reviewed, next item": "✓ Done" (green outline) and "🗑 Delete" (red outline), side by side. They act on the open entry like the panel buttons do (owner request, 2026-12-01).
 - Entry panel order: "Reviewed, next item" button, Snooze, Status, Private/Review/Important, Text, Description, Tags, People, Due (quick dates and date field), Handed to, Repeat, one row with Add to calendar and Delete, then More (metadata only: created, modified, closed, history).
 - The show-hidden eye in the Tags and People headers is the struck eye while hidden ones are hidden, and the open, lit eye while they are listed.
 - End of day shows no confetti when nothing was finished.

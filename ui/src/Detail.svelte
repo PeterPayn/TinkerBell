@@ -360,7 +360,13 @@
   {#if reviewNext}
     <div class="d-review-wrap" class:open={!!d?.inbox || nextAny}>
       <div class="d-review-inner">
-        <button type="button" class="d-review" disabled={!d?.inbox && !nextAny} tabindex={d?.inbox || nextAny ? 0 : -1} data-help="sort" onclick={reviewNext}>Reviewed, next item</button>
+        <button type="button" class="d-review" class:with-row={nextAny} disabled={!d?.inbox && !nextAny} tabindex={d?.inbox || nextAny ? 0 : -1} data-help="sort" onclick={reviewNext}>Reviewed, next item</button>
+        {#if nextAny}
+          <div class="d-review-row">
+            <button type="button" class="d-quick d-quick-done" aria-label="Done" onclick={setDone}>✓ Done</button>
+            <button type="button" class="d-quick d-quick-del" aria-label="Delete" onclick={remove}>🗑 Delete</button>
+          </div>
+        {/if}
       </div>
     </div>
   {/if}
