@@ -150,4 +150,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | Two corner sizes (6px small, 10px large) as tokens, no pills, circles only for real circles; window buttons share the look in Spark and TinkerBell | docs/ui-ux.md (Corners) | Unconfirmed |\n
 | 2026-12-01 | One "more choices behind a click" icon: small ▾ after the label (Due ▾, Sort by ▾, More ▾) | docs/ui-ux.md | Unconfirmed |
 | 2026-12-01 | Hidden tags and people: also off Spark type-ahead; on the phone behind a Show hidden button in the All lists | ui-ux.md, Help | Unconfirmed |
-| 2026-12-01 | Today: a gap before the first row of each new day in its date groups | docs/ui-ux.md | Unconfirmed |
+| 2026-12-01 | Today: day headers (Today, Tomorrow, In N days) replace the due text on rows; overdue rows keep it | docs/ui-ux.md | Unconfirmed |

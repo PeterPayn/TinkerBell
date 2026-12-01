@@ -3,7 +3,7 @@
   // The detail pane when no entry is open: its space is always reserved, so the list never
   // moves when an entry opens or closes. It shows what needs attention today.
   import { api, type Brief, type Row } from "./lib/api";
-  import { dayKey, dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
+  import { dueLabel, endOfDay, shownWhen, SOON_DAYS } from "../../phone/snooze.js";
   import { fitChips } from "./lib/fitchips";
   import { hoverSweep } from "./lib/hoversweep";
   import { fade, slide } from "svelte/transition";
@@ -39,9 +39,20 @@
       ? { text: "new", late: false }
       : { text: `${Math.max(0, Math.floor((nowSecs - r.modified_at) / 86400))} days`, late: false };
 
-  // A new day starts a visual gap (date groups only; "Added today" and "Sitting untouched" are one run).
-  const dayOf = (r: Row) => dayKey(shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs) ?? 0);
-  const newDay = (rows: Row[], i: number, mode: Mode) => mode === "date" && i > 0 && dayOf(rows[i]) !== dayOf(rows[i - 1]);
+  // Date groups: each day gets a small header ("Today", "Tomorrow", "In 2 days") in a gap above its first row,
+  // so the rows need no due text. Overdue rows have no day; they keep their red due text on the row.
+  const whenOf = (r: Row) => shownWhen({ due: r.follow_up_at, snooze: r.snooze_until, never: r.snooze_never, timing: r.timing_at }, nowSecs);
+  const dayNo = (secs: number) => { const d = new Date(secs * 1000); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); };
+  const isLate = (r: Row) => label(r, "date").late;
+  const dayHead = (rows: Row[], i: number, mode: Mode) => {
+    const r = rows[i], w = whenOf(r);
+    if (mode !== "date" || w === null || isLate(r)) return "";
+    const prev = i > 0 ? rows[i - 1] : null, pw = prev ? whenOf(prev) : null;
+    if (prev && pw !== null && !isLate(prev) && dayNo(pw) === dayNo(w)) return "";
+    const n = dayNo(w) - dayNo(nowSecs);
+    return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+  };
+  const noDue = (r: Row, mode: Mode) => mode === "date" && !isLate(r);
 
   const sections = $derived(
     (brief
@@ -75,7 +86,9 @@
       <h3 class="brief-h">{title}</h3>
       <ul class="rows brief-rows" data-layout="two" data-help="reminders" use:hoverSweep>
         {#each rows.slice(0, 8) as r, i (r.id)}
-          <li class="row" class:day-start={newDay(rows, i, mode)} animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
+          {@const head = dayHead(rows, i, mode)}
+          <li class="row" class:day-start={head !== ""} class:no-due={noDue(r, mode)} animate:glide={{ duration: ms() }} in:fade={{ duration: ms() }} out:rowOut={{ duration: ms() }}>
+            {#if head}<span class="day-head" aria-hidden="true">{head}</span>{/if}
             <button type="button" class="row-hit" onclick={() => onopen(r.id)}>
               <span class="lead"><span class="dot {r.status}" title={r.status === "open" ? undefined : r.status}></span></span>
               <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
@@ -85,7 +98,7 @@
                 {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
                 {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
                 <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span></span>
-              <span class="due" class:late={label(r, mode).late}>{label(r, mode).text}</span>
+              {#if !noDue(r, mode)}<span class="due" class:late={label(r, mode).late}>{label(r, mode).text}</span>{/if}
             </button>
           </li>
         {/each}
