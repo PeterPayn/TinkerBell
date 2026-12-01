@@ -557,7 +557,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .f-icon.danger:hover { color: var(--danger, #e5484d); }
 
 /* Sort control: a label, and an arrow slot on every chip (hidden when off) so the chips keep their width. */
-.sort-label { font-size: 12px; color: var(--muted); }
+.sort-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
 .sort-arrow { display: inline-block; width: 1em; visibility: hidden; }
 .sort-opt.on .sort-arrow { visibility: visible; }
 
