@@ -50,3 +50,9 @@ test("focus returns to a live opener, never to a gone, covered or hidden one, no
   assert.equal(shouldRestore({ ...ok, textField: true }), false);
   assert.equal(shouldRestore({ ...ok, textField: true, touch: false }), true);
 });
+
+test("when the Back stack names a non-modal layer, the topmost open modal layer stays live", () => {
+  const p = modalPlan({ settings: true, ask: true }, "tour");
+  assert.equal(p.top, "ask");
+  assert.deepEqual(p.covered, ["settings"]);
+});

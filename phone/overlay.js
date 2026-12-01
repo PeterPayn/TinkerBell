@@ -11,7 +11,7 @@ export const MODAL_LAYERS = ["ask", "drawer", "actions", "filter", "batch", "set
  */
 export function modalPlan(open, topLayer) {
   const shown = MODAL_LAYERS.filter((k) => open[k]);
-  const top = shown.includes(topLayer) ? topLayer : (shown.at(-1) ?? null);
+  const top = shown.includes(topLayer) ? topLayer : (shown[0] ?? null); // MODAL_LAYERS is in Back order: first = topmost
   return { top, covered: shown.filter((k) => k !== top), pageInert: shown.length > 0 };
 }
 
