@@ -114,6 +114,10 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #qr-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
 #qr-count { text-align: center; color: var(--accent); font-size: 30px; font-weight: 700; line-height: 1.15; margin: 12px 0 0; }
 #ask-head { text-align: center; color: var(--accent); font-size: 34px; font-weight: 700; line-height: 1.15; margin: 4px 0 14px; }
+#ask-head.title { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; }
+#ask-head.danger { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; text-align: center; }
+#ask-head.danger::before { content: "! "; font-weight: 800; }
+#ask-yes.danger-act { box-shadow: inset 0 0 0 2px var(--orange); }
 #ask-head.ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 14px 10px; }
 
 #toast {

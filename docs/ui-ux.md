@@ -245,7 +245,7 @@ Binding for every agent and every UI change, current and future. All are the own
 ## TinkerBell Pocket full pages (UX1, plan `docs/plans/ui-convergence.md`)
 
 - Settings, Help, About, the task view, LLM batch, Send to PC and Get from PC are full pages (`overlay full`, `card page`). Each has the same `.page-head`: ← Back at the left (it closes the page like the system Back), the page title in the middle, an optional note at the right (the task view shows where the task is from). The header stays at the top while the page scrolls; there are no Close buttons at the page end. Help and About no longer repeat the logo kicker; About keeps the app and studio identity, licences and support link.
-- While a full page is open, the header, filter row, search, list and capture footer behind it are `inert`: no focus, no taps. Opening or leaving a page never touches the half-typed line, the list filters or the list position. A page opens at its top. The code is `syncPages` in `phone/app.js`; it only watches the pages' `hidden` state, so every close path keeps working.
+- While a full page is open, the header, filter row, search, list and capture footer behind it are `inert`: no focus, no taps. Opening or leaving a page never touches the half-typed line, the list filters or the list position. A page opens at its top. The code is `syncLayers` in `phone/app.js` (UX2 grew it from `syncPages`); it only watches the layers' `hidden` state, so every close path keeps working.
 - Send and Get keep their stages and the "did the PC take it" question; Back on Send asks it, Back on Get stops the camera. Back order (`phone/back.js`) is unchanged.
 - Narrow phones: the page header and the page must not scroll sideways at 320 px (the Open/Waiting/Done/Deleted row shrinks its buttons for that).
 
@@ -259,3 +259,12 @@ Binding for every agent and every UI change, current and future. All are the own
 - The phone input, mirror and capture sheet stay below menus and modal pages.
 
 - (owner rule, 2026-12-01) "More choices behind a click" has one icon: a small "▾" (class `dd`) after the label, used on Spark's "Due ▾", "Sort by … ▾" and the detail panel's "More ▾" (turns up when open).  Pocket's Due chip in the entry sheet uses it as well. New buttons that open a list or reveal more use it too.
+
+## TinkerBell Pocket dialogs, sheets and focus (UX2, plan `docs/plans/ui-convergence.md`)
+
+- One stack: the layer order is `BACK_ORDER` in `phone/back.js`. Back, Escape, inert and focus all read it; there is no second stack. The pure rules are in `phone/overlay.js` (tested by `tools/overlay.test.mjs`); the wiring is `syncLayers` in `phone/app.js`.
+- Modal layers are the confirm, menu, action sheet, filter sheet, LLM batch, Settings, About, Help, task view, Get from PC and Send to PC. Only the top one is live. Everything under it (open layers below, and the header, filter row, search, list and capture footer) is `inert`. The tour, the capture pop-ups (All, Due) and the edit are not modal.
+- When a layer opens, focus moves into it unless it already did: the Back button of a page, the first control of a sheet, and Cancel on a confirm (the safe target). Tab and Shift+Tab wrap inside the top layer. When it closes, focus returns to the control that opened it, unless that control is gone or covered; then focus stays in the layer that is live now. A text field is not refocused on a touch screen (it would open the keyboard). Closing a layer drops its keyboard.
+- Cleanup follows the layer, not the button: the camera stops whenever Get from PC is hidden, by any path.
+- Confirmations: a title, one explanation, Cancel and a primary button that names the action and its count ("Delete 3 lines", "Remove 12 entries", "Add 12 entries"). A destructive confirm (Delete for good, Remove the last batch) has a "!" in its title and a heavy outline on its primary button, so it does not rely on colour. Escape or Back on a confirm is Cancel and closes only the confirm.
+- Pickers: the date input in the Due pop-up applies a date only when it returns one; a dismissed or cleared picker changes nothing. Closing the Due pop-up returns focus to the Due chip. Native pickers and the visible quick days stay.

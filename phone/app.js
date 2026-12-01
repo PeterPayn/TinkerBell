@@ -6,6 +6,7 @@ import { usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, l
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
+import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
 const $ = (id) => document.getElementById(id);
@@ -233,14 +234,15 @@ function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
   return new Promise((resolve) => {
     els.askHead.textContent = head;
     els.askHead.hidden = !head;
-    els.askHead.className = tone;
+    els.askHead.className = tone || "title";
+    els.askYes.classList.toggle("danger-act", tone === "danger"); // a heavier outline and a "!" mark: not colour alone
     els.askText.textContent = text;
     els.askText.style.whiteSpace = "pre-line";
     els.askYes.textContent = yesLabel;
     els.askNo.textContent = noLabel;
     els.askNo.hidden = noLabel === ""; // a plain message has one button
     els.ask.hidden = false;
-    const end = (v) => { els.ask.hidden = true; els.askNo.hidden = false; els.askYes.onclick = els.askNo.onclick = null; resolve(v); };
+    const end = (v) => { els.ask.hidden = true; els.askNo.hidden = false; els.askYes.classList.remove("danger-act"); els.askYes.onclick = els.askNo.onclick = null; resolve(v); };
     els.askYes.onclick = () => end(true);
     els.askNo.onclick = () => end(false);
   });
@@ -972,7 +974,7 @@ function toggleDuePop() {
   inp.type = "date";
   inp.value = custom ? composeDue : "";
   inp.setAttribute("aria-label", "Pick a due date");
-  inp.addEventListener("change", () => { composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
+  inp.addEventListener("change", () => { if (!inp.value) return; composeDue = dueWord(inp.value); closeDuePop(); renderCompose(); els.field.focus(); });
   date.append(txt, inp);
   cels.duePop.replaceChildren(...items, date);
   const btn = cels.scroll.querySelector(".c-duebtn");
@@ -989,8 +991,11 @@ function toggleDuePop() {
   cels.duePop.classList.add("open");
 }
 function closeDuePop() {
+  const inside = cels.duePop.contains(document.activeElement);
   cels.duePop.classList.remove("open");
-  cels.scroll.querySelector(".c-duebtn")?.removeAttribute("aria-expanded");
+  const btn = cels.scroll.querySelector(".c-duebtn");
+  btn?.removeAttribute("aria-expanded");
+  if (inside) btn?.focus({ preventScroll: true }); // keyboard focus goes back to the Due chip
 }
 
 function renderSheet() {
@@ -2047,7 +2052,7 @@ els.stVibrate.addEventListener("change", () => {
 els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
 els.stClearDropped.addEventListener("click", async () => {
   const n = state.lines.filter((l) => l.drop).length;
-  if (!n || !(await ask(`Delete ${plural(n, "deleted line")} for good?`, "Delete"))) return;
+  if (!n || !(await ask(`${plural(n, "deleted line")} will be gone for good. This cannot be undone.`, `Delete ${plural(n, "line")}`, "Cancel", "Delete for good?", "danger"))) return;
   for (const l of state.lines.filter((x) => x.drop)) delete state.notes["own:" + l.id];
   state.lines = state.lines.filter((l) => !l.drop);
   persist();
@@ -2057,17 +2062,75 @@ els.stClearDropped.addEventListener("click", async () => {
 });
 els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 
-// ---- full pages: while one is open the list, filters and capture area behind it are inert (no focus, no taps),
-// and a page opens at its top. A page's own close path is unchanged; this only watches the pages' hidden state.
+// ---- overlay lifecycle (UX2): one place for inert, first focus, Tab containment, focus restoration and cleanup.
+// It watches the layers' hidden state, so every open and close path (Back, Escape, buttons) behaves the same.
+// The order of layers is the Back stack in back.js; no second stack.
 const fullPages = [els.sheet, els.scan, els.focus, els.help, els.about, els.settings, els.batch];
+const layerEl = { ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
 const pageBehind = ["header", "nav#filters", "#searchbar", "main", "footer"].map((q) => document.querySelector(q)).filter(Boolean);
-function syncPages(shown) {
-  const open = fullPages.some((p) => !p.hidden);
-  for (const el of pageBehind) el.inert = open;
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const LAYER_CLOSED = { scan: stopScan }; // work a layer must always undo, whichever way it was closed
+const openers = new Map(); // layer -> the element that opened it
+let wasOpen = {};
+let focusNow = null, focusBefore = null; // the last two focused elements: the opener when a layer moves focus itself
+document.addEventListener("focusin", (e) => { if (e.target !== focusNow) { focusBefore = focusNow; focusNow = e.target; } });
+const isLive = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+const focusables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0); // not isLive: a layer fading in is still visibility:hidden for a frame
+function firstTarget(key) {
+  const el = layerEl[key];
+  if (key === "ask") return firstFocus([!els.askNo.hidden && els.askNo, els.askYes]); // Cancel is the safe first target
+  return firstFocus([el.querySelector(".page-head button"), focusables(el)[0]]);
+}
+// A layer that is fading in can still be visibility:hidden for a frame or two, and a hidden element cannot take focus: try now, then once per frame.
+function takeFocus(el, layer, tries = 12) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (document.activeElement === el || tries <= 0) return;
+  requestAnimationFrame(() => {
+    if (layerEl[layer].hidden || layerEl[layer].contains(document.activeElement) || el.closest("[inert]")) return;
+    takeFocus(el, layer, tries - 1);
+  });
+}
+function syncLayers(shown) {
+  const open = openLayers();
+  const plan = modalPlan(open, topLayer(open));
+  for (const k of MODAL_LAYERS) layerEl[k].inert = Boolean(open[k]) && k !== plan.top;
+  for (const el of pageBehind) el.inert = plan.pageInert;
+  for (const k of MODAL_LAYERS) {
+    const now = Boolean(open[k]);
+    if (now === Boolean(wasOpen[k])) continue;
+    const el = layerEl[k];
+    if (now) {
+      const a = document.activeElement;
+      openers.set(k, a && a !== document.body && !el.contains(a) ? a : focusBefore);
+      if (plan.top === k && !el.contains(document.activeElement)) takeFocus(firstTarget(k), k);
+    } else {
+      LAYER_CLOSED[k]?.();
+      const a = document.activeElement;
+      const held = !a || a === document.body || el.contains(a);
+      if (el.contains(a)) a.blur(); // drops the keyboard of a text field that was open in the layer
+      const op = openers.get(k);
+      openers.delete(k);
+      if (held && op && shouldRestore({
+        connected: op.isConnected, inert: Boolean(op.closest("[inert]")), visible: isLive(op),
+        textField: op.matches("input:not([type=date]), textarea"), touch: matchMedia("(pointer: coarse)").matches,
+      })) op.focus({ preventScroll: true });
+      else if (held && plan.top) takeFocus(firstTarget(plan.top), plan.top); // the opener is gone: stay inside the layer that is live now
+    }
+  }
+  wasOpen = open;
   for (const p of shown ?? []) if (fullPages.includes(p) && !p.hidden) p.querySelector(".card").scrollTop = 0;
 }
-new MutationObserver((muts) => syncPages(muts.map((m) => m.target)))
+new MutationObserver((muts) => syncLayers(muts.map((m) => m.target)))
   .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: false });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const open = openLayers();
+  const top = modalPlan(open, topLayer(open)).top;
+  if (!top) return;
+  const to = tabTarget(focusables(layerEl[top]), document.activeElement, e.shiftKey);
+  if (to) { e.preventDefault(); to.focus(); }
+});
 
 els.menuBtn.addEventListener("click", openDrawer);
 els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) closeDrawer(); });
@@ -2207,7 +2270,7 @@ async function addBatch() {
   const chips = { tags: bchips.tags, persons: bchips.persons, due: bchips.due, important: bchips.important, isPrivate: bchips.private, today: localToday() };
   const { lines, skipped } = batchLines(bRead.items, chips, new Set(Object.keys(state.batchKeys)), poolOf("tags"));
   if (!lines.length) { readBatch(); return; }
-  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, "Add"))) return;
+  if (!(await ask(`Add ${plural(lines.length, "entry", "entries")} to this phone?`, `Add ${plural(lines.length, "entry", "entries")}`, "Cancel", "Add to this phone"))) return;
   const now = Date.now();
   const ids = [];
   lines.forEach((l, i) => {
@@ -2252,7 +2315,7 @@ function lastBatch() {
 async function undoLastBatch() {
   const last = lastBatch();
   if (!last) return;
-  if (!(await ask(`Remove the ${plural(last.ids.length, "entry", "entries")} of the batch from ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}? Lines you already deleted stay as they are.`, "Remove"))) return;
+  if (!(await ask(`Remove the ${plural(last.ids.length, "entry", "entries")} of the batch from ${new Date(last.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}? Lines you already deleted stay as they are.`, `Remove ${plural(last.ids.length, "entry", "entries")}`, "Cancel", "Remove the last batch?", "danger"))) return;
   undoBatch(last.ids);
   toast(`Removed ${plural(last.ids.length, "entry", "entries")}.`);
 }
