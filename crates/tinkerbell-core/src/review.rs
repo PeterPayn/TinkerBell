@@ -547,7 +547,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(reasons(&db), [("s".into(), Reason::SnoozeEnded)]);
-        // A follow-up or snooze change after it ended settles it (inbox still counts).
+        // A follow-up or snooze change after it ended settles it, and planning takes it out of the Inbox.
         db.update_entry(
             id,
             &EntryPatch {
@@ -556,7 +556,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(reasons(&db), [("s".into(), Reason::Inbox)]);
+        assert!(reasons(&db).is_empty());
     }
 
     #[test]
@@ -747,7 +747,8 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 1);
+        // Planning it took it out of the Inbox; clearing the date does not bring it back.
+        assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 0);
         db.brief_next(fresh).unwrap();
         assert_eq!(db.brief(today_end, soon_end).unwrap().added.len(), 0);
         // Tomorrow it is no longer "added today", even in the Inbox.

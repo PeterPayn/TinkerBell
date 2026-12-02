@@ -303,7 +303,11 @@ impl Db {
         if let Some(v) = patch.private {
             set("private", opt(&Some(cur.private)), opt(&Some(v)), &v)?;
         }
-        if let Some(v) = patch.inbox {
+        // Planning an entry (a new follow-up or snooze) sorts it out of the Inbox, unless the patch says otherwise.
+        let planned = patch.follow_up_at.is_some_and(|v| v.is_some() && v != cur.follow_up_at)
+            || patch.snooze_until.is_some_and(|v| v.is_some() && v != cur.snooze_until)
+            || (patch.snooze_never == Some(true) && !cur.snooze_never);
+        if let Some(v) = patch.inbox.or(planned.then_some(false)) {
             set("inbox", opt(&Some(cur.inbox)), opt(&Some(v)), &v)?;
         }
         if let Some(v) = patch.important {
