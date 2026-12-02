@@ -153,3 +153,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-01 | Today: day headers (Today, Tomorrow, In N days) replace the due text on rows; overdue rows keep it | docs/ui-ux.md | Unconfirmed |
 | 2026-12-02 | Find bar: a word also matches a whole tag name, ignoring case; `#word` matches tags only; an empty result with filters on blinks the filter chips red | ui-ux.md | Unconfirmed |
 | 2026-12-03 | The typed search term shows as a removable chip with the filters; the chip, the search line and Clear stay in sync | ui-ux.md | Unconfirmed |
+| 2026-12-02 | Row chips shrink to 5 letters before folding into +N; hand-off chip is kept before people | ui-ux.md | Unconfirmed |
