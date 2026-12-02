@@ -20,10 +20,12 @@
     lastBlink = tick;
     const dur = ms();
     if (!filtersEl || dur === 0) return;
-    const red = getComputedStyle(filtersEl).getPropertyValue("--danger").trim() || "#d9534f";
+    const css = getComputedStyle(filtersEl);
+    const red = css.getPropertyValue("--danger").trim() || "#d9534f";
+    const ink = css.getPropertyValue("--on-accent").trim() || "#1a1a1a";
     for (const chip of filtersEl.querySelectorAll<HTMLElement>(".chip.on")) {
       chip.animate(
-        [{}, { backgroundColor: red, borderColor: red, color: "#fff", offset: 0.25 }, {}, { backgroundColor: red, borderColor: red, color: "#fff", offset: 0.75 }, {}],
+        [{}, { backgroundColor: red, borderColor: red, color: ink, offset: 0.25 }, {}, { backgroundColor: red, borderColor: red, color: ink, offset: 0.75 }, {}],
         { duration: dur * 4, easing: "ease-in-out" },
       );
     }
