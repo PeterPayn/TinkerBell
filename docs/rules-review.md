@@ -11,20 +11,20 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | Added | Rule | Where | Status |
 |---|---|---|---|
 | 2026-11-18 | Owner rules: confirm with the owner after two weeks | CLAUDE.md | Confirmed 2026-11-18 (his own request) |
-| 2026-11-18 | Branches: one session one branch, PR at first push, true end state in the reply | CLAUDE.md | Unconfirmed |
-| 2026-11-18 | Tracker has an Owner column; an agent never takes an owned chunk; only the owner sets Reviewed | CLAUDE.md, AGENTS.md, tracker.md | Unconfirmed |
+| 2026-11-18 | Branches: one session one branch, PR at first push, true end state in the reply | CLAUDE.md | Confirmed 2026-12-02 (generally) |
+| 2026-11-18 | Tracker has an Owner column; an agent never takes an owned chunk; only the owner sets Reviewed | CLAUDE.md, AGENTS.md, tracker.md | Confirmed 2026-12-02 (generally) |
 | 2026-11-23 | Agents never run `make check` on their own; suggest it as a yes/no with no default; PR CI runs it | CLAUDE.md, AGENTS.md, README.md | Confirmed 2026-11-23 (his own request) |
-| 2026-11-18 | Test runs keep hide-from-capture off | CLAUDE.md, recipes/run-and-screenshot.md | Unconfirmed |
+| 2026-11-18 | Test runs keep hide-from-capture off | CLAUDE.md, recipes/run-and-screenshot.md | Confirmed 2026-12-02 (generally) |
 | 2026-11-18 | Ask before triggering GitHub Actions or uploading artifacts | CLAUDE.md | Replaced 2026-12-01 by the row below |
 | 2026-12-01 | GitHub Actions first for EXE and APK builds; no asking, repo is public | CLAUDE.md, recipes/build-release.md | Confirmed 2026-12-01 (his own request) |
-| 2026-11-18 | Fixes are design-level, not number tweaks | CLAUDE.md (Role) | Unconfirmed |
+| 2026-11-18 | Fixes are design-level, not number tweaks | CLAUDE.md (Role) | Confirmed 2026-12-02 (generally) |
 | undated | Reply format: Summary, then Appendix; no closing caveats; numbered questions with defaults | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
 | undated | No subagents; grep before reading; give him cheap probe commands | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
 | undated | Proactive advisor role | CLAUDE.md | Confirmed 2026-11-18 (generally, forever) |
-| 2026-11-18 | Reply style: leave out what needs no action and what he did not ask for | CLAUDE.md (Reply style) | Unconfirmed |
-| 2026-11-18 | UI runs and screenshots only when he asks; if a chunk seems to need it, prompt him for a decision | CLAUDE.md (workflow 5, Rules) | Unconfirmed |
-| 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Unconfirmed |
-| 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Unconfirmed |
+| 2026-11-18 | Reply style: leave out what needs no action and what he did not ask for | CLAUDE.md (Reply style) | Confirmed 2026-12-02 (generally) |
+| 2026-11-18 | UI runs and screenshots only when he asks; if a chunk seems to need it, prompt him for a decision | CLAUDE.md (workflow 5, Rules) | Confirmed 2026-12-02 (generally) |
+| 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Confirmed 2026-12-02 (generally) |
+| 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Confirmed 2026-12-02 (generally) |
 | 2026-11-18 | Help view must be updated whenever a workflow or shortcut changes | CLAUDE.md (workflow 6), architecture.md | Unconfirmed |
 | 2026-11-19 | Layout stays put: interaction must not move other things | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
 | 2026-11-19 | Tags of every kind: unselected dark and muted, selected opaque and lighter | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
@@ -151,3 +151,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-01 | One "more choices behind a click" icon: small ▾ after the label (Due ▾, Sort by ▾, More ▾) | docs/ui-ux.md | Unconfirmed |
 | 2026-12-01 | Hidden tags and people: also off Spark type-ahead; on the phone behind a Show hidden button in the All lists | ui-ux.md, Help | Unconfirmed |
 | 2026-12-01 | Today: day headers (Today, Tomorrow, In N days) replace the due text on rows; overdue rows keep it | docs/ui-ux.md | Unconfirmed |
+| 2026-12-02 | Find bar: a word also matches tag names; `#word` matches tags only; an empty result with filters on blinks the filter chips red | ui-ux.md | Unconfirmed |
