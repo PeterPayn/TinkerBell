@@ -299,7 +299,7 @@
     ["Esc", "Clear the line, then hand focus back"],
   ]);
   const main = [
-    ["/ or Ctrl+F", "Search"],
+    ["/ or Ctrl+F", "Search. A word finds text and tag names; #word finds tags only"],
     ["Up / Down", "Select the previous or next entry"],
     ["Delete", "Delete the selected entry. Undo stays for 8 seconds"],
     ["Ctrl+Z", "Undo the last change, and again for the one before (up to 50): status, snooze, due date, flags, tags, people, delete, mass changes"],

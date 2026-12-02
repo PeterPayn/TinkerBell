@@ -60,6 +60,8 @@ export function createListState() {
   }
   let query = $state("");
   let rows = $state<Row[]>([]);
+  // Counts up when a list with active filters turns up empty; the filter chips answer with a short red blink.
+  let blinkTick = $state(0);
   let counts = $state<Partial<Record<List, number>>>({});
   // Beside the Morning brief and End of day buttons; shown only above 0.
   let briefCount = $state(0);
@@ -186,6 +188,8 @@ export function createListState() {
         });
         version++;
         error = "";
+        const filtered = list !== "all" || filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0;
+        if (rows.length === 0 && filtered) blinkTick++;
         if (pickFirst) {
           pickFirst = false;
           const first = rows.find((r) => !(r.private && !reveals.get(r.id))) ?? rows[0];
@@ -820,7 +824,7 @@ export function createListState() {
     get lists() { return lists; },
     get sorts() { return sorts; },
     get screen() { return screen; },
-    undoHover: undoState.hover, loadNudge, dismissNudge, onKey, view, openBrief, applyView, refresh, addTag, addFolder, addPerson, toggleFolderFilter, toggleFilter, togglePersonFilter, imported, say, showFromPhone, startNew, pickSort, ticked, checkAll, listLabel, newSaved, load, emptyLine, dragStart, rowClick, dueOf, reviewNext, show, saveNote, fadeMs, dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson, offerUndo, undoDelete, get undo() { return undoState.undo; }, panel
+    undoHover: undoState.hover, loadNudge, dismissNudge, onKey, view, openBrief, applyView, refresh, addTag, addFolder, addPerson, toggleFolderFilter, toggleFilter, togglePersonFilter, imported, say, showFromPhone, startNew, pickSort, ticked, checkAll, listLabel, newSaved, load, emptyLine, dragStart, rowClick, dueOf, reviewNext, show, saveNote, fadeMs, dropStatus, dropDelete, dropRestore, rowAct, panelDelete, panelDone, dropTag, dropPerson, offerUndo, undoDelete, get undo() { return undoState.undo; }, get blinkTick() { return blinkTick; }, panel
   };
 }
 export type ListState = ReturnType<typeof createListState>;

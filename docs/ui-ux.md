@@ -128,6 +128,13 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - An empty list shows a small outlined check mark and one friendly line for that list (Review, Open, Waiting, Done, Deleted, All open); search and filters say what found nothing. It fades in; it leaves at once so it never overlaps the rows that replace it.
 
+- (owner rule, 2026-12-02) The find bar matches text, description and tag names, each word as a prefix; every word must match. `#word` matches tag names only (a search operator). A lone `#` filters nothing.
+- (owner rule, 2026-12-02) When a list with active filters (status, tag, person, folder) comes up empty, the active filter chips blink red twice, briefly, so a forgotten filter gets noticed. Colour only: nothing changes size. Off under reduced motion.
+
+- (owner rule, 2026-12-02) Row chips (list rows and Today): free room is used. When the next chip does not fit whole, it shrinks with an ellipsis down to 5 letters, then "+N" follows. The "+N" chip is reserved at its real width. In a space conflict the hand-off chip is kept before people (tags first); the row keeps its own order on screen. Code: `ui/src/lib/fitchips.ts`.
+
+- (owner rule, 2026-12-02) Planning an entry takes it out of Review: setting a new follow-up date, a snooze or "never remind" clears its Inbox flag, so one action is enough (no extra "Reviewed"). Editing text alone does not. An entry made by an LLM batch keeps the Inbox flag it was asked for. Code: `update_entry` in `entry.rs`.
+
 ## Row actions: Done and Delete (owner rule, 2026-11-20)
 
 - Every row keeps an open zone left and right. On a selected or ticked row a small icon button glides in from outside: Done (green, check) on the left, Delete (red, trash can) on the right (owner rule, 2026-11-30: a Settings switch, "Done on the right", swaps the sides). They glide out when the selection moves on. Each button acts on its own row only. Animations live in `ui/src/lib/rowfx.ts`; styling in the theme. Animations stay small and quick, low-statement (soft tints, no opaque run-over).

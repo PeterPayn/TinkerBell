@@ -2,6 +2,8 @@
 //!
 //! Every change to an entry writes a `history` row. Deleting is soft.
 
+use std::collections::HashSet;
+
 use rusqlite::types::ToSql;
 use rusqlite::{Row, params};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -301,7 +303,11 @@ impl Db {
         if let Some(v) = patch.private {
             set("private", opt(&Some(cur.private)), opt(&Some(v)), &v)?;
         }
-        if let Some(v) = patch.inbox {
+        // Planning an entry (a new follow-up or snooze) sorts it out of the Inbox, unless the patch says otherwise.
+        let planned = patch.follow_up_at.is_some_and(|v| v.is_some() && v != cur.follow_up_at)
+            || patch.snooze_until.is_some_and(|v| v.is_some() && v != cur.snooze_until)
+            || (patch.snooze_never == Some(true) && !cur.snooze_never);
+        if let Some(v) = patch.inbox.or(planned.then_some(false)) {
             set("inbox", opt(&Some(cur.inbox)), opt(&Some(v)), &v)?;
         }
         if let Some(v) = patch.important {
@@ -427,6 +433,62 @@ impl Db {
              ORDER BY f.rank"
         ))?;
         let rows = stmt.query_map([q], map_entry)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Search for the find bar. Every word must match. A plain word matches the text, the
+    /// description or a tag name (each as a prefix); `#word` matches tag names only.
+    pub fn search_tagged(&self, query: &str) -> Result<Vec<Entry>> {
+        let mut sets: Vec<HashSet<i64>> = Vec::new();
+        let mut order: Vec<i64> = Vec::new();
+        for raw in query.split_whitespace() {
+            let (tag_only, word) = match raw.strip_prefix('#') {
+                Some(w) => (true, w.trim_start_matches('#')),
+                None => (false, raw),
+            };
+            if word.replace('"', "").is_empty() {
+                continue;
+            }
+            let mut ids = self.tag_prefix_entry_ids(word)?;
+            if !tag_only {
+                for e in self.search(word)? {
+                    if ids.insert(e.id) {
+                        order.push(e.id);
+                    }
+                }
+            }
+            sets.push(ids);
+        }
+        let Some((first, rest)) = sets.split_first() else {
+            return self.list_entries(None);
+        };
+        let mut hits: Vec<i64> = first
+            .iter()
+            .copied()
+            .filter(|id| rest.iter().all(|s| s.contains(id)))
+            .collect();
+        // Text matches keep their search order; tag-only matches follow, newest first.
+        hits.sort_by_key(|id| order.iter().position(|o| o == id).unwrap_or(usize::MAX));
+        let (mut ranked, mut tagged): (Vec<i64>, Vec<i64>) =
+            hits.into_iter().partition(|id| order.contains(id));
+        tagged.sort_by(|a, b| b.cmp(a));
+        ranked.extend(tagged);
+        ranked.into_iter().map(|id| self.get_entry(id)).collect()
+    }
+
+    /// Ids of live entries that carry a live tag whose name starts with `word`.
+    fn tag_prefix_entry_ids(&self, word: &str) -> Result<HashSet<i64>> {
+        let escaped = word
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        let mut stmt = self.conn.prepare(
+            "SELECT et.entry_id FROM entry_tag et
+             JOIN tag t ON t.id = et.tag_id
+             JOIN entry e ON e.id = et.entry_id
+             WHERE t.deleted_at IS NULL AND e.deleted_at IS NULL AND t.name LIKE ?1 ESCAPE '\\'",
+        )?;
+        let rows = stmt.query_map([format!("{escaped}%")], |r| r.get::<_, i64>(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
