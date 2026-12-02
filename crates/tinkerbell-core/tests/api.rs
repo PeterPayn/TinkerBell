@@ -1115,3 +1115,25 @@ fn find_bar_matches_tag_names_and_hash_means_tag_only() {
     // A lone "#" does not hide everything.
     assert_eq!(ids("#").len(), 3);
 }
+
+#[test]
+fn snoozing_a_review_entry_takes_it_out_of_review() {
+    let db = db();
+    let id = call(&db, "create_entry", json!({"text": "From the phone", "inbox": true}))["id"]
+        .as_i64()
+        .unwrap();
+    let in_inbox = |db: &Db| {
+        call(db, "browse", json!({"list": "inbox"}))
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"].as_i64() == Some(id))
+    };
+    assert!(in_inbox(&db));
+    // Editing the text alone keeps it in Review.
+    call(&db, "update_entry", json!({"id": id, "patch": {"text": "From the phone 2"}}));
+    assert!(in_inbox(&db));
+    // A snooze sorts it out.
+    call(&db, "update_entry", json!({"id": id, "patch": {"snooze_until": 5_000}}));
+    assert!(!in_inbox(&db));
+}
