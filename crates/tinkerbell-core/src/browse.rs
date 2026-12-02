@@ -342,7 +342,7 @@ impl Db {
         } else if query.trim().is_empty() {
             self.list_entries(None)?
         } else {
-            self.search(query)?
+            self.search_tagged(query)?
         };
         let cutoff = self.now() - self.rules.get().closed_hide_days * 24 * 3600;
         let searching = !query.trim().is_empty();

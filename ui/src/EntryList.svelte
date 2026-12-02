@@ -10,6 +10,24 @@
   import NewEntry from "./NewEntry.svelte";
   import PileUps from "./PileUps.svelte";
   import type { ListState } from "./lib/listState.svelte";
+
+  // An empty result with filters on: the active chips blink red, so a forgotten filter gets noticed.
+  let filtersEl: HTMLElement | undefined = $state();
+  let lastBlink = 0;
+  $effect(() => {
+    const tick = vm.blinkTick;
+    if (tick === lastBlink) return;
+    lastBlink = tick;
+    const dur = ms();
+    if (!filtersEl || dur === 0) return;
+    const red = getComputedStyle(filtersEl).getPropertyValue("--danger").trim() || "#d9534f";
+    for (const chip of filtersEl.querySelectorAll<HTMLElement>(".chip.on")) {
+      chip.animate(
+        [{}, { backgroundColor: red, borderColor: red, color: "#fff", offset: 0.25 }, {}, { backgroundColor: red, borderColor: red, color: "#fff", offset: 0.75 }, {}],
+        { duration: dur * 4, easing: "ease-in-out" },
+      );
+    }
+  });
   let { vm }: { vm: ListState } = $props();
   let alert = $derived(vm.alert);
   let sortOpen = $derived(vm.sortOpen);
@@ -92,7 +110,7 @@
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
         </button>
       {/if}
-    <div class="filters" role="group" aria-label="Filters" data-help="tags">
+    <div class="filters" role="group" aria-label="Filters" data-help="tags" bind:this={filtersEl}>
       <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} title="Status filter: click to show All" onclick={() => (vm.list = "all")}>{listLabel(list)} ✕</button>
