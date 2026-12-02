@@ -152,3 +152,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-01 | Hidden tags and people: also off Spark type-ahead; on the phone behind a Show hidden button in the All lists | ui-ux.md, Help | Unconfirmed |
 | 2026-12-01 | Today: day headers (Today, Tomorrow, In N days) replace the due text on rows; overdue rows keep it | docs/ui-ux.md | Unconfirmed |
 | 2026-12-02 | Find bar: a word also matches tag names; `#word` matches tags only; an empty result with filters on blinks the filter chips red | ui-ux.md | Unconfirmed |
+| 2026-12-02 | Row chips shrink to 5 letters before folding into +N; hand-off chip is kept before people | ui-ux.md | Unconfirmed |
