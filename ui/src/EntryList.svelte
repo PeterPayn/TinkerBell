@@ -10,6 +10,7 @@
   import NewEntry from "./NewEntry.svelte";
   import PileUps from "./PileUps.svelte";
   import type { ListState } from "./lib/listState.svelte";
+  import type { Row } from "./lib/api.gen";
 
   // An empty result with filters on: the active chips blink red, so a forgotten filter gets noticed.
   let filtersEl: HTMLElement | undefined = $state();
@@ -41,6 +42,19 @@
   let rows = $derived(vm.rows);
   let allChecked = $derived(vm.allChecked);
   let someChecked = $derived(vm.someChecked);
+  // The gutter beside a row counts as the row: hovering it summons the buttons (CSS), and a click there acts at once,
+  // even while the button is still gliding in. Returns true when the click was a gutter click.
+  function gutterAct(e: MouseEvent, r: Row): boolean {
+    const li = e.currentTarget as HTMLElement;
+    const b = li.getBoundingClientRect();
+    if (e.clientX >= b.left && e.clientX <= b.right) return false;
+    if ([...li.classList].some((c) => c.startsWith("fx-")) || li.classList.contains("leaving")) return true;
+    const onLeft = e.clientX < b.left;
+    const done = onLeft !== document.documentElement.hasAttribute("data-swap");
+    if (!done && list === "deleted") return true;
+    void rowAct(r, done ? leftFx : "delete");
+    return true;
+  }
   let filters = $derived(vm.filters);
   let tags = $derived(vm.tags);
   let tagFolderFilters = $derived(vm.tagFolderFilters);
@@ -175,7 +189,7 @@
         {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" data-id={r.id} animate:glide={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
-            onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
+            onclick={(e) => { if (!gutterAct(e, r)) rowClick(e, r, rows.indexOf(r)); }}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <span class="done-check" aria-hidden="true">✓</span>
             </button>
