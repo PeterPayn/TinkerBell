@@ -10,6 +10,27 @@
   import NewEntry from "./NewEntry.svelte";
   import PileUps from "./PileUps.svelte";
   import type { ListState } from "./lib/listState.svelte";
+  import type { Row } from "./lib/api.gen";
+
+  // An empty result with filters on: the active chips blink red, so a forgotten filter gets noticed.
+  let filtersEl: HTMLElement | undefined = $state();
+  let lastBlink = 0;
+  $effect(() => {
+    const tick = vm.blinkTick;
+    if (tick === lastBlink) return;
+    lastBlink = tick;
+    const dur = ms();
+    if (!filtersEl || dur === 0) return;
+    const css = getComputedStyle(filtersEl);
+    const red = css.getPropertyValue("--danger").trim() || "#d9534f";
+    const ink = css.getPropertyValue("--on-accent").trim() || "#1a1a1a";
+    for (const chip of filtersEl.querySelectorAll<HTMLElement>(".chip.on")) {
+      chip.animate(
+        [{}, { backgroundColor: red, borderColor: red, color: ink, offset: 0.25 }, {}, { backgroundColor: red, borderColor: red, color: ink, offset: 0.75 }, {}],
+        { duration: dur * 4, easing: "ease-in-out" },
+      );
+    }
+  });
   let { vm }: { vm: ListState } = $props();
   let alert = $derived(vm.alert);
   let sortOpen = $derived(vm.sortOpen);
@@ -21,6 +42,19 @@
   let rows = $derived(vm.rows);
   let allChecked = $derived(vm.allChecked);
   let someChecked = $derived(vm.someChecked);
+  // The gutter beside a row counts as the row: hovering it summons the buttons (CSS), and a click there acts at once,
+  // even while the button is still gliding in. Returns true when the click was a gutter click.
+  function gutterAct(e: MouseEvent, r: Row): boolean {
+    const li = e.currentTarget as HTMLElement;
+    const b = li.getBoundingClientRect();
+    if (e.clientX >= b.left && e.clientX <= b.right) return false;
+    if ([...li.classList].some((c) => c.startsWith("fx-")) || li.classList.contains("leaving")) return true;
+    const onLeft = e.clientX < b.left;
+    const done = onLeft !== document.documentElement.hasAttribute("data-swap");
+    if (!done && list === "deleted") return true;
+    void rowAct(r, done ? leftFx : "delete");
+    return true;
+  }
   let filters = $derived(vm.filters);
   let tags = $derived(vm.tags);
   let tagFolderFilters = $derived(vm.tagFolderFilters);
@@ -92,7 +126,7 @@
           <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>all</span>
         </button>
       {/if}
-    <div class="filters" role="group" aria-label="Filters" data-help="tags">
+    <div class="filters" role="group" aria-label="Filters" data-help="tags" bind:this={filtersEl}>
       <input type="checkbox" class="row-check" data-help="move" aria-label="Select all" disabled={rows.length === 0} checked={allChecked} indeterminate={someChecked} onclick={checkAll} />
       {#if list !== "all"}
         <button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} title="Status filter: click to show All" onclick={() => (vm.list = "all")}>{listLabel(list)} ✕</button>
@@ -117,8 +151,11 @@
         {@const f = personFolders.find((x) => x.id === id)}
         {#if f}<button type="button" class="chip on personchip" transition:fade={{ duration: ms() }} title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
-      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
-        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []))}>Clear</button>
+      {#if vm.query.trim()}
+        <button type="button" class="chip tagchip on termchip" transition:fade={{ duration: ms() }} title="Search term: click to remove it from the search line" onclick={() => (vm.query = "")}>“{vm.query.trim()}” ✕</button>
+      {/if}
+      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length || vm.query.trim()}
+        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []), (vm.query = ""))}>Clear</button>
       {/if}
     </div>
     </div>
@@ -152,7 +189,7 @@
         {#each g.rows as r (r.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (the inner button is the keyboard route) -->
           <li class="row" data-id={r.id} animate:glide={{ duration: ms() }} in:fade={{ duration: fadeMs() }} out:rowOut={{ duration: fadeMs() }} class:acts={selected === r.id || checked.has(r.id)} class:sel={selected === r.id} class:leaving={leavingId === r.id} class:checked={checked.has(r.id)} class:pinned={marked.includes(r.id)} draggable={list !== "deleted"} ondragstart={(e) => dragStart(e, r)}
-            onclick={(e) => rowClick(e, r, rows.indexOf(r))}>
+            onclick={(e) => { if (!gutterAct(e, r)) rowClick(e, r, rows.indexOf(r)); }}>
             <button type="button" class="act ok" tabindex={selected === r.id || checked.has(r.id) ? 0 : -1} aria-label="{leftLabel}: {r.text}" title={leftLabel} onclick={(e) => { e.stopPropagation(); void rowAct(r, leftFx); }}>
               <span class="done-check" aria-hidden="true">✓</span>
             </button>

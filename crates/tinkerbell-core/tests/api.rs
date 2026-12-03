@@ -1085,3 +1085,75 @@ fn failures_carry_codes() {
     assert_eq!(failure["code"], "not_found");
     assert!(failure["message"].is_string());
 }
+
+#[test]
+fn find_bar_matches_tag_names_and_hash_means_tag_only() {
+    let db = db();
+    let mk = |text: &str| {
+        call(&db, "create_entry", json!({"text": text}))["id"]
+            .as_i64()
+            .unwrap()
+    };
+    let a = mk("Water the plants");
+    let b = mk("Abcd lunch plan");
+    let c = mk("Plain note");
+    let t = call(&db, "find_or_create_tag", json!({"name": "ABCD"}))["id"]
+        .as_i64()
+        .unwrap();
+    call(&db, "attach_tag", json!({"entry_id": a, "tag_id": t}));
+    let ids = |q: &str| -> Vec<i64> {
+        call(&db, "browse", json!({"list": "all", "query": q}))
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["id"].as_i64().unwrap())
+            .collect()
+    };
+    // A plain word finds the tag carrier and the text match.
+    let plain = ids("abcd");
+    assert!(plain.contains(&a) && plain.contains(&b) && !plain.contains(&c));
+    // "#" means tag only.
+    assert_eq!(ids("#abcd"), vec![a]);
+    assert_eq!(ids("#AbCd"), vec![a]);
+    // A tag matches by its whole name, not a prefix.
+    assert!(ids("#ab").is_empty());
+    // Every word must match.
+    assert_eq!(ids("#abcd water"), vec![a]);
+    assert!(ids("#abcd lunch").is_empty());
+    // A lone "#" does not hide everything.
+    assert_eq!(ids("#").len(), 3);
+}
+
+#[test]
+fn snoozing_a_review_entry_takes_it_out_of_review() {
+    let db = db();
+    let id = call(
+        &db,
+        "create_entry",
+        json!({"text": "From the phone", "inbox": true}),
+    )["id"]
+        .as_i64()
+        .unwrap();
+    let in_inbox = |db: &Db| {
+        call(db, "browse", json!({"list": "inbox"}))
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"].as_i64() == Some(id))
+    };
+    assert!(in_inbox(&db));
+    // Editing the text alone keeps it in Review.
+    call(
+        &db,
+        "update_entry",
+        json!({"id": id, "patch": {"text": "From the phone 2"}}),
+    );
+    assert!(in_inbox(&db));
+    // A snooze sorts it out.
+    call(
+        &db,
+        "update_entry",
+        json!({"id": id, "patch": {"snooze_until": 5_000}}),
+    );
+    assert!(!in_inbox(&db));
+}

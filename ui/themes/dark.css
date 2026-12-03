@@ -283,6 +283,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .filters .selact { display: flex; gap: 6px; margin-left: auto; }
 .filters .selact .chip:disabled { opacity: .4; cursor: default; }
 .filters .selact .chip.danger:not(:disabled):hover { color: var(--ivory); background: var(--danger); }
+.filters .termchip { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 0 auto; } /* a long search term never pushes the other chips out */
 .newrow { flex: none; margin: 0 -16px 8px; padding-inline: var(--act-gutter) calc(var(--act-gutter) + 10px); } /* same left and right edges as the rows: gutter in, plus the 10px scrollbar the list reserves */
 .newrow > input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; }
 .newrow { position: relative; }
@@ -920,6 +921,8 @@ textarea#line::placeholder { color: var(--muted); }
 .act.del::before { right: 100%; }
 @media (hover: hover) { .row:hover > .act, .row.swept > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; } }
 .row.acts > .act { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--motion-glide) ease-out var(--wave), transform var(--motion-glide) cubic-bezier(0.2, 0.8, 0.25, 1) var(--wave), background var(--fade) ease; }
+/* The gutter beside a row is part of the row: hover there lights the row and brings the buttons; the click is read in EntryList (gutterAct), so it acts at once. */
+.rows .row::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--act-gutter)); right: calc(-1 * var(--act-gutter)); z-index: -1; }
 .row.fx-delete > .act.ok, .row.fx-pass > .act.del { opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
 .row.fx-delete > .act.del, .row.fx-pass > .act.ok { pointer-events: none; }
 .fx-veil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
