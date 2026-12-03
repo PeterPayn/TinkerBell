@@ -128,7 +128,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 - An empty list shows a small outlined check mark and one friendly line for that list (Review, Open, Waiting, Done, Deleted, All open); search and filters say what found nothing. It fades in; it leaves at once so it never overlaps the rows that replace it.
 
-- (owner rule, 2026-12-02) The find bar matches text, description and tag names, each word as a prefix; every word must match. `#word` matches tag names only (a search operator). A lone `#` filters nothing.
+- (owner rule, 2026-12-02) The find bar matches text and description (each word as a prefix) and whole tag names, ignoring case; every word must match. `#word` matches tag names only (a search operator). A lone `#` filters nothing.
 - (owner rule, 2026-12-02) When a list with active filters (status, tag, person, folder) comes up empty, the active filter chips blink red twice, briefly, so a forgotten filter gets noticed. Colour only: nothing changes size. Off under reduced motion.
 
 ## Row actions: Done and Delete (owner rule, 2026-11-20)

@@ -151,4 +151,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-01 | One "more choices behind a click" icon: small ▾ after the label (Due ▾, Sort by ▾, More ▾) | docs/ui-ux.md | Unconfirmed |
 | 2026-12-01 | Hidden tags and people: also off Spark type-ahead; on the phone behind a Show hidden button in the All lists | ui-ux.md, Help | Unconfirmed |
 | 2026-12-01 | Today: day headers (Today, Tomorrow, In N days) replace the due text on rows; overdue rows keep it | docs/ui-ux.md | Unconfirmed |
-| 2026-12-02 | Find bar: a word also matches tag names; `#word` matches tags only; an empty result with filters on blinks the filter chips red | ui-ux.md | Unconfirmed |
+| 2026-12-02 | Find bar: a word also matches a whole tag name, ignoring case; `#word` matches tags only; an empty result with filters on blinks the filter chips red | ui-ux.md | Unconfirmed |

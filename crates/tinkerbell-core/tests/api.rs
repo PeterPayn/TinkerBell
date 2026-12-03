@@ -1108,7 +1108,9 @@ fn find_bar_matches_tag_names_and_hash_means_tag_only() {
     assert!(plain.contains(&a) && plain.contains(&b) && !plain.contains(&c));
     // "#" means tag only.
     assert_eq!(ids("#abcd"), vec![a]);
-    assert_eq!(ids("#ab"), vec![a]);
+    assert_eq!(ids("#AbCd"), vec![a]);
+    // A tag matches by its whole name, not a prefix.
+    assert!(ids("#ab").is_empty());
     // Every word must match.
     assert_eq!(ids("#abcd water"), vec![a]);
     assert!(ids("#abcd lunch").is_empty());

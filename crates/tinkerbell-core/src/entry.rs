@@ -432,8 +432,8 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Search for the find bar. Every word must match. A plain word matches the text, the
-    /// description or a tag name (each as a prefix); `#word` matches tag names only.
+    /// Search for the find bar. Every word must match. A plain word matches the text or
+    /// description (as a prefix) or a whole tag name, ignoring case; `#word` matches tag names only.
     pub fn search_tagged(&self, query: &str) -> Result<Vec<Entry>> {
         let mut sets: Vec<HashSet<i64>> = Vec::new();
         let mut order: Vec<i64> = Vec::new();
@@ -445,7 +445,7 @@ impl Db {
             if word.replace('"', "").is_empty() {
                 continue;
             }
-            let mut ids = self.tag_prefix_entry_ids(word)?;
+            let mut ids = self.tag_name_entry_ids(word)?;
             if !tag_only {
                 for e in self.search(word)? {
                     if ids.insert(e.id) {
@@ -472,19 +472,15 @@ impl Db {
         ranked.into_iter().map(|id| self.get_entry(id)).collect()
     }
 
-    /// Ids of live entries that carry a live tag whose name starts with `word`.
-    fn tag_prefix_entry_ids(&self, word: &str) -> Result<HashSet<i64>> {
-        let escaped = word
-            .replace('\\', "\\\\")
-            .replace('%', "\\%")
-            .replace('_', "\\_");
+    /// Ids of live entries that carry a live tag named `word`, ignoring case.
+    fn tag_name_entry_ids(&self, word: &str) -> Result<HashSet<i64>> {
         let mut stmt = self.conn.prepare(
             "SELECT et.entry_id FROM entry_tag et
              JOIN tag t ON t.id = et.tag_id
              JOIN entry e ON e.id = et.entry_id
-             WHERE t.deleted_at IS NULL AND e.deleted_at IS NULL AND t.name LIKE ?1 ESCAPE '\\'",
+             WHERE t.deleted_at IS NULL AND e.deleted_at IS NULL AND t.name = ?1 COLLATE NOCASE",
         )?;
-        let rows = stmt.query_map([format!("{escaped}%")], |r| r.get::<_, i64>(0))?;
+        let rows = stmt.query_map([word], |r| r.get::<_, i64>(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
