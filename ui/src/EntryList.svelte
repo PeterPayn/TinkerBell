@@ -135,8 +135,11 @@
         {@const f = personFolders.find((x) => x.id === id)}
         {#if f}<button type="button" class="chip on personchip" transition:fade={{ duration: ms() }} title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
-      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length}
-        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []))}>Clear</button>
+      {#if vm.query.trim()}
+        <button type="button" class="chip tagchip on termchip" transition:fade={{ duration: ms() }} title="Search term: click to remove it from the search line" onclick={() => (vm.query = "")}>“{vm.query.trim()}” ✕</button>
+      {/if}
+      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length || vm.query.trim()}
+        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []), (vm.query = ""))}>Clear</button>
       {/if}
     </div>
     </div>
