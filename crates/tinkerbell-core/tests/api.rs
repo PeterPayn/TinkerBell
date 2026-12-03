@@ -1089,11 +1089,17 @@ fn failures_carry_codes() {
 #[test]
 fn find_bar_matches_tag_names_and_hash_means_tag_only() {
     let db = db();
-    let mk = |text: &str| call(&db, "create_entry", json!({"text": text}))["id"].as_i64().unwrap();
+    let mk = |text: &str| {
+        call(&db, "create_entry", json!({"text": text}))["id"]
+            .as_i64()
+            .unwrap()
+    };
     let a = mk("Water the plants");
     let b = mk("Abcd lunch plan");
     let c = mk("Plain note");
-    let t = call(&db, "find_or_create_tag", json!({"name": "ABCD"}))["id"].as_i64().unwrap();
+    let t = call(&db, "find_or_create_tag", json!({"name": "ABCD"}))["id"]
+        .as_i64()
+        .unwrap();
     call(&db, "attach_tag", json!({"entry_id": a, "tag_id": t}));
     let ids = |q: &str| -> Vec<i64> {
         call(&db, "browse", json!({"list": "all", "query": q}))
@@ -1121,7 +1127,11 @@ fn find_bar_matches_tag_names_and_hash_means_tag_only() {
 #[test]
 fn snoozing_a_review_entry_takes_it_out_of_review() {
     let db = db();
-    let id = call(&db, "create_entry", json!({"text": "From the phone", "inbox": true}))["id"]
+    let id = call(
+        &db,
+        "create_entry",
+        json!({"text": "From the phone", "inbox": true}),
+    )["id"]
         .as_i64()
         .unwrap();
     let in_inbox = |db: &Db| {
@@ -1133,9 +1143,17 @@ fn snoozing_a_review_entry_takes_it_out_of_review() {
     };
     assert!(in_inbox(&db));
     // Editing the text alone keeps it in Review.
-    call(&db, "update_entry", json!({"id": id, "patch": {"text": "From the phone 2"}}));
+    call(
+        &db,
+        "update_entry",
+        json!({"id": id, "patch": {"text": "From the phone 2"}}),
+    );
     assert!(in_inbox(&db));
     // A snooze sorts it out.
-    call(&db, "update_entry", json!({"id": id, "patch": {"snooze_until": 5_000}}));
+    call(
+        &db,
+        "update_entry",
+        json!({"id": id, "patch": {"snooze_until": 5_000}}),
+    );
     assert!(!in_inbox(&db));
 }

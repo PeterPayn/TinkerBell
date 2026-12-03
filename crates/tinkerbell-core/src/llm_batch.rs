@@ -161,7 +161,13 @@ impl Db {
                 self.set_recurrence(id, Some(rule), today)?;
                 // Setting the first date sorts an entry out of the Inbox; a batch entry keeps what was asked.
                 if e.inbox {
-                    self.update_entry(id, &EntryPatch { inbox: Some(true), ..EntryPatch::default() })?;
+                    self.update_entry(
+                        id,
+                        &EntryPatch {
+                            inbox: Some(true),
+                            ..EntryPatch::default()
+                        },
+                    )?;
                 }
             }
             self.conn.execute(

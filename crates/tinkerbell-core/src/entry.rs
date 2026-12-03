@@ -304,8 +304,12 @@ impl Db {
             set("private", opt(&Some(cur.private)), opt(&Some(v)), &v)?;
         }
         // Planning an entry (a new follow-up or snooze) sorts it out of the Inbox, unless the patch says otherwise.
-        let planned = patch.follow_up_at.is_some_and(|v| v.is_some() && v != cur.follow_up_at)
-            || patch.snooze_until.is_some_and(|v| v.is_some() && v != cur.snooze_until)
+        let planned = patch
+            .follow_up_at
+            .is_some_and(|v| v.is_some() && v != cur.follow_up_at)
+            || patch
+                .snooze_until
+                .is_some_and(|v| v.is_some() && v != cur.snooze_until)
             || (patch.snooze_never == Some(true) && !cur.snooze_never);
         if let Some(v) = patch.inbox.or(planned.then_some(false)) {
             set("inbox", opt(&Some(cur.inbox)), opt(&Some(v)), &v)?;
@@ -452,7 +456,8 @@ impl Db {
             let mut ids = self.tag_name_entry_ids(word)?;
             if !tag_only {
                 for e in self.search(word)? {
-                    if ids.insert(e.id) {
+                    ids.insert(e.id);
+                    if !order.contains(&e.id) {
                         order.push(e.id);
                     }
                 }
