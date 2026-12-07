@@ -68,6 +68,9 @@ const restoring = restoreFromPrefs();
 let restored = await Promise.race([restoring.then(() => true), new Promise((r) => setTimeout(r, 1500, false))]);
 let saveWaiting = false; // a save was asked for before the app copy was read
 let state = load();
+// What the last save wrote (without its time): the background save only writes real changes.
+const body = () => JSON.stringify({ ...state, savedAt: 0 });
+let lastBody = body();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 let editFrom = ""; // the text an edit started from: Back cancels only an unchanged edit
@@ -177,6 +180,7 @@ function persist() {
   try {
     const json = JSON.stringify({ ...state, savedAt: Date.now() });
     localStorage.setItem(KEY, json);
+    lastBody = body();
     navigator.storage?.persist?.();
     Prefs?.set({ key: KEY, value: json }).catch(() => {}); // web storage above already saved it
     return true;
@@ -2202,23 +2206,29 @@ render();
 checkNewExe();
 if (!restored) restoring.then(adoptLateRestore);
 // Safety net: a change whose own save was missed is still kept when the app goes to the background.
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") persist(); });
-addEventListener("pagehide", () => persist());
+const saveIfChanged = () => { if (body() !== lastBody) persist(); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveIfChanged(); });
+addEventListener("pagehide", saveIfChanged);
 // First start: the welcome tour. An install that already has lines skips it (Help replays it).
-const touring = !state.settings.toured && !allItems().length;
-if (!state.settings.toured) {
-  state.settings.toured = true;
-  persist();
+// Decided only once the app copy is read: a slow copy must not show the tour to a user with lines.
+function firstRun() {
+  const touring = !state.settings.toured && !allItems().length;
+  if (!state.settings.toured) {
+    state.settings.toured = true;
+    persist();
+  }
+  if (touring) setTimeout(startTour, 400);
+  else if (!state.settings.hinted) {
+    setTimeout(() => {
+      if (peekRow()) {
+        state.settings.hinted = true;
+        persist();
+      }
+    }, 900);
+  }
 }
-if (touring) setTimeout(startTour, 400);
-else if (!state.settings.hinted) {
-  setTimeout(() => {
-    if (peekRow()) {
-      state.settings.hinted = true;
-      persist();
-    }
-  }, 900);
-}
+if (restored) firstRun();
+else restoring.then(firstRun);
 // Old versions installed a service worker that served stale files. Remove it once.
 try {
   navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
