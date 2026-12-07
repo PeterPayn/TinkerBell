@@ -56,13 +56,13 @@ export function fitChips(meta: HTMLElement, _key?: string) {
     const hand = sized.filter((c) => c.dataset.help === "handoff");
     const people = sized.filter((c) => c.dataset.help !== "handoff" && c.classList.contains("person"));
     const order: { c: HTMLElement }[] = [];
+    let handIn = false;
     for (let t = 0, p = 0; t < tags.length || p < people.length; ) {
       for (let k = 0; k < 2 && t < tags.length; k++) order.push({ c: tags[t++] });
-      if (p === 0) hand.forEach((c) => order.push({ c }));
+      if (!handIn) { hand.forEach((c) => order.push({ c })); handIn = true; }
       if (p < people.length) order.push({ c: people[p++] });
-      else if (t >= tags.length) break;
     }
-    if (!order.some((o) => hand.includes(o.c))) hand.forEach((c) => order.push({ c }));
+    if (!handIn) hand.forEach((c) => order.push({ c }));
     const limit = new Map<HTMLElement, number>(); // visible chips and their max width
     let used = 0;
     for (let k = 0; k < order.length; k++) {
