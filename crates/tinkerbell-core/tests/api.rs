@@ -1195,3 +1195,69 @@ fn capture_is_one_write() {
         .len();
     assert_eq!(before, after, "a failed capture writes nothing");
 }
+
+/// AP10, `docs/ui-ux.md` "Filters" (confirmed 2026-12-07): tag and person filters add up (AND),
+/// the status is one more filter, and All open is open or waiting, never done or deleted.
+#[test]
+fn ui_rule_filters_add_up_and_all_open_is_open() {
+    let db = db();
+    let id = |v: Value| v["id"].as_i64().unwrap();
+    let tag = id(call(&db, "find_or_create_tag", json!({"name": "Garden"})));
+    let other = id(call(&db, "find_or_create_tag", json!({"name": "Kitchen"})));
+    let ann = id(call(&db, "find_or_create_person", json!({"name": "Ann"})));
+    let make = |text: &str, tags: &[i64], people: &[i64]| {
+        let e = id(call(&db, "create_entry", json!({"text": text})));
+        for t in tags {
+            call(&db, "attach_tag", json!({"entry_id": e, "tag_id": t}));
+        }
+        for p in people {
+            call(&db, "attach_person", json!({"entry_id": e, "person_id": p}));
+        }
+        e
+    };
+    let both = make("Plant the roses", &[tag], &[ann]);
+    let tag_only = make("Rake the leaves", &[tag], &[]);
+    let person_only = make("Call about the fence", &[], &[ann]);
+    let two_tags = make("Fix the tap by the herbs", &[tag, other], &[ann]);
+    let waiting = make("Wait for the seeds", &[tag], &[ann]);
+    call(
+        &db,
+        "set_status",
+        json!({"id": waiting, "status": "waiting"}),
+    );
+    let done = make("Water the lawn", &[tag], &[ann]);
+    call(&db, "set_status", json!({"id": done, "status": "done"}));
+    let gone = make("Paint the shed", &[tag], &[ann]);
+    call(&db, "delete_entry", json!({"id": gone}));
+
+    let ids = |args: Value| -> Vec<i64> {
+        let mut v: Vec<i64> = call(&db, "browse", args)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["id"].as_i64().unwrap())
+            .collect();
+        v.sort();
+        v
+    };
+    // Tag AND person: only entries that have both.
+    assert_eq!(
+        ids(json!({"list": "all", "tag_ids": [tag], "person_ids": [ann]})),
+        vec![both, two_tags, waiting]
+    );
+    // Two tags AND: only the entry with both.
+    assert_eq!(
+        ids(json!({"list": "all", "tag_ids": [tag, other]})),
+        vec![two_tags]
+    );
+    // The status narrows further.
+    assert_eq!(
+        ids(json!({"list": "waiting", "tag_ids": [tag], "person_ids": [ann]})),
+        vec![waiting]
+    );
+    // All open: open and waiting, never done or deleted.
+    assert_eq!(
+        ids(json!({"list": "all"})),
+        vec![both, tag_only, person_only, two_tags, waiting]
+    );
+}

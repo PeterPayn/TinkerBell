@@ -217,10 +217,6 @@ Review of `main` at `d078ba0` for app anti-patterns. The owner accepted all poin
 - [ ] AP7b Split `phone/app.js` (2,400 lines) into modules with one store that saves on change. Pure refactor; needs a full `make phone-test` run.
 - [x] AP8 Release tags `desktop-vX.Y.Z` / `android-vX.Y.Z` on the exact built commit.
 - [x] AP9 Minute job and daily backup survive a poisoned database lock (logged).
-- [ ] AP10 The confirmed UI rules of `docs/ui-ux.md` become checks in the nightly `make check`. Plan (waiting for the owner's OK):
-  - Core rules as Rust tests: filters add up (tag AND person AND status), the status counts as a filter, "All open" is open and not deleted.
-  - Page rules in one headless PC test on the dev server (`make ui-rules`, same tools as `make shots`): unselected tags dark and muted, selected opaque and lighter (computed colours); people shown without "+"; Clear filters goes to All open; every mass action shows a confirm with the count; the sidebar heading says Tags and tag rows can be dragged; layout stays put (selecting a tag, a person or a row adds no line, no button, no scrollbar: element boxes measured before and after; window resizing exempt).
-  - The phone test gets the same tag and people checks; `make check` runs `make phone-test` too.
-  - Rule "X closes, _ minimizes, hotkey reopens Spark" is Windows only: stays a manual check.
+- [x] AP10 The confirmed UI rules run in the nightly `make check`: filters in `tests/api.rs` (`ui_rule_filters_add_up_and_all_open_is_open`); tag states, people without +, Tags heading and drag, layout stays put, Clear to All open, mass-action confirm with the count in `tools/uirules/check.py` (`make ui-rules`); the same tag and people checks on the phone in `make phone-test`, now part of `make check`. "X closes, _ minimizes, hotkey" is Windows only and stays manual.
 
-Open for the owner (Windows only): the AP2 message box, and live refresh of TinkerBell on a second screen while typing in Spark.
+Open for the owner (Windows only): the AP2 message box, live refresh of TinkerBell on a second screen while typing in Spark, and the X / _ / hotkey rule.

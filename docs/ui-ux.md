@@ -1,5 +1,7 @@
 # UI and UX rules
 
+Confirmed rules are checked every night: `tools/uirules/check.py` (`make ui-rules`), the phone part in `make phone-test`, filters in `tests/api.rs`. A rule change updates its check in the same change.
+
 Binding for every agent and every UI change, current and future. All are the owner's rules (owner rule, 2026-11-19). Colours and looks live in `ui/themes/*.css`.
 
 ## Corners (owner rule, 2026-11-30)

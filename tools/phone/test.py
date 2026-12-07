@@ -835,6 +835,21 @@ def main():
             ok("Settings Back returns to the list with the draft intact", page.input_value("#field") == "half typed line")
             ctx.close()
 
+        # AP10: the confirmed tag and people rules of docs/ui-ux.md, the same check as the PC (tools/uirules/check.py).
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uirules"))
+        import check as uirules
+        ctx, page = fresh(b, base)
+        page.click("#field")
+        page.wait_for_timeout(500)
+        uirules.tag_states(page, "Pocket entry sheet", ".cchip", check)
+        page.locator(".crow .cchip:not(.on)").first.click()
+        page.wait_for_timeout(300)
+        uirules.tag_states(page, "Pocket entry sheet, one chip picked", ".cchip", check)
+        names = page.evaluate("() => [...document.querySelectorAll('.cchip, .tok.person')].filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim())")
+        plus = [n for n in names if n.startswith("+") and len(n) > 1]  # a bare "+" is the add-person key, not a name
+        check("Pocket: people are shown without +", not plus, str(plus[:8]))
+        ctx.close()
+
         # AP1 hydration race: web storage was cleared and the app copy answers after the 1.5 s cap.
         # The start shows an empty list, but nothing may overwrite the app copy; then its lines come back.
         ctx = b.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme="dark")

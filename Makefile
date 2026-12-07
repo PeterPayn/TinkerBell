@@ -1,5 +1,5 @@
 # Needs the Cargo workspace (chunks S0/C1). One gate for every agent.
-.PHONY: check shots shots-demo phone-test phone-scenarios ui-build
+.PHONY: check shots shots-demo phone-test phone-scenarios ui-build ui-rules
 
 # The Tauri build needs ui/dist, so build the UI first.
 check: ui-build
@@ -9,6 +9,8 @@ check: ui-build
 	npm run check --prefix ui
 	node tools/contrast.mjs
 	tools/js-test.sh
+	tools/uirules/run.sh
+	python3 -I tools/phone/test.py
 
 ui-build:
 	@test -d ui/node_modules || npm ci --prefix ui
@@ -17,6 +19,10 @@ ui-build:
 # Build the UI, start the dev server on a seeded temp folder, shoot, stop.
 shots:
 	tools/shots/run.sh $(NAMES)
+
+# The confirmed UI rules of docs/ui-ux.md on the real pages (AP10). Also part of check.
+ui-rules: ui-build
+	tools/uirules/run.sh
 
 phone-test:
 	python3 -I tools/phone/test.py $(OUT)

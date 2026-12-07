@@ -54,6 +54,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: ui/package-lock.json
+      - name: Playwright for the page checks (Chrome is on the runner)
+        run: python3 -m pip install --quiet --user --break-system-packages playwright
       - run: make check
       - name: RV8 10k benchmark
         run: cargo test -p tinkerbell-core bench_10k_refresh -- --ignored --nocapture

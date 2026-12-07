@@ -456,6 +456,52 @@ mod tests {
         assert_eq!(o.conflicts[0].key, "l:line0001");
     }
 
+    /// Owner bug 2026-12-07: a phone line, ticked off on the PC, came back open in Today. The phone
+    /// sends the unchanged line again (not confirmed on the phone): that must never reopen it.
+    #[test]
+    fn a_line_done_on_the_pc_is_not_reopened_by_the_same_line_sent_again() {
+        let mut db = db_at(10_000);
+        let id = db
+            .import_phone_line(&crate::phone::PhoneLineImport {
+                phone_id: "line0007".into(),
+                text: "Pay the plumber".into(),
+                tag_ids: vec![],
+                person_ids: vec![],
+                private: false,
+                inbox: true,
+                important: false,
+                follow_up_at: Some(10_000 - 7 * 86_400),
+                repeat: None,
+                today: None,
+                created: 9_000,
+                done_at: None,
+                deleted: false,
+                state: Some("open".into()),
+                note: None,
+            })
+            .unwrap();
+        db.set_clock(|| 20_000);
+        db.set_status(id, Status::Done).unwrap();
+        let again = SyncItem {
+            key: "l:line0007".into(),
+            entry_id: None,
+            phone_id: Some("line0007".into()),
+            base: 0,
+            at: 9_000,
+            phone: v("Pay the plumber", "open"),
+            pc_seen: None,
+        };
+        // Same second as the Done, a later one, and a decision by "latest" all keep it done.
+        for t in [20_000, 20_001, 30_000] {
+            db.set_clock(move || t);
+            let o = db
+                .phone_sync(std::slice::from_ref(&again), &none(), false)
+                .unwrap();
+            assert_eq!(o.applied, 0, "at {t}");
+            assert_eq!(db.get_entry(id).unwrap().status, Status::Done, "at {t}");
+        }
+    }
+
     #[test]
     fn unknown_and_deleted_tasks_are_counted_as_gone() {
         let db = db_at(1_000);
