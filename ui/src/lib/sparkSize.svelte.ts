@@ -130,15 +130,16 @@ export function createSparkSize(ctx: Context) {
     await tick();
     if (run !== foldRun) return;
     const over = () => !!chipsEl && chipsEl.scrollWidth > chipsEl.clientWidth && run === foldRun;
-    // Spare width shows more people; when short, people shrink to their minimum first, then tags fold.
-    while (over() && ctx.personCap > ctx.PERSON_ROW) {
-      ctx.personCap--;
-      await tick();
-    }
+    // Spare width shows more people. When short, tags and people give way together at about 2 tags to 1 person
+    // (in doubt, tags win): a person slot goes only while people outnumber half the tags; otherwise a tag folds.
     let n = ctx.row.filter((t) => !ctx.isSelected(t)).length;
-    while (over() && n > 0) {
-      n--;
-      shown = n;
+    const selCount = ctx.row.length - n;
+    while (over()) {
+      const tags = selCount + n;
+      if (ctx.personCap > ctx.PERSON_ROW && ctx.pItems.length > Math.max(1, Math.ceil(tags / 2))) ctx.personCap--;
+      else if (n > 0) { n--; shown = n; }
+      else if (ctx.personCap > ctx.PERSON_ROW) ctx.personCap--;
+      else break;
       await tick();
     }
     // No room even for the selected ones: the last of them fold into "+N", which lights up.

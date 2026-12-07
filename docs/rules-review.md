@@ -156,3 +156,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-03 | Row gutter beside a row: hover summons the Done/Delete buttons like the row, a click there acts at once | ui-ux.md | Unconfirmed |
 | 2026-12-02 | Row chips shrink to 5 letters before folding into +N; hand-off chip is kept before people | ui-ux.md | Unconfirmed |
 | 2026-12-02 | Setting a follow-up, snooze or never-remind takes the entry out of Review (Inbox flag cleared) | ui-ux.md | Unconfirmed |
+| 2026-12-07 | Wherever room is short (Spark, list rows, Today): tags and people share it at about 2:1, tags winning; a known #tag, +person or keyword is coloured in the line while typed | ui-ux.md | Unconfirmed |

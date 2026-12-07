@@ -50,9 +50,19 @@ export function fitChips(meta: HTMLElement, _key?: string) {
     const two = meta.closest<HTMLElement>(".rows")?.dataset.layout === "two";
     const avail = inner - others - metaOthers - (two ? 0 : MIN_TITLE);
     const sized = chips.filter((c) => widths.has(c));
-    // Who gets room first: tags, then the hand-off, then people. The row keeps its own order on screen.
-    const rank = (c: HTMLElement) => (c.dataset.help === "handoff" ? 1 : c.classList.contains("person") ? 2 : 0);
-    const order = sized.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i);
+    // Who gets room first: about 2 tags to 1 person, in doubt for the tags; the hand-off comes before the first
+    // person. The row keeps its own order on screen.
+    const tags = sized.filter((c) => c.dataset.help !== "handoff" && !c.classList.contains("person"));
+    const hand = sized.filter((c) => c.dataset.help === "handoff");
+    const people = sized.filter((c) => c.dataset.help !== "handoff" && c.classList.contains("person"));
+    const order: { c: HTMLElement }[] = [];
+    let handIn = false;
+    for (let t = 0, p = 0; t < tags.length || p < people.length; ) {
+      for (let k = 0; k < 2 && t < tags.length; k++) order.push({ c: tags[t++] });
+      if (!handIn) { hand.forEach((c) => order.push({ c })); handIn = true; }
+      if (p < people.length) order.push({ c: people[p++] });
+    }
+    if (!handIn) hand.forEach((c) => order.push({ c }));
     const limit = new Map<HTMLElement, number>(); // visible chips and their max width
     let used = 0;
     for (let k = 0; k < order.length; k++) {
