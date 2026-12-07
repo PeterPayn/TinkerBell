@@ -27,7 +27,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-18 | Parallel sessions: push the In progress tracker line to `main` right after his OK | CLAUDE.md (workflow 3) | Confirmed 2026-12-02 (generally) |
 | 2026-11-18 | Parallel sessions: check open branches for taken migration numbers before adding one | CLAUDE.md (Branches) | Confirmed 2026-12-02 (generally) |
 | 2026-11-18 | Every behaviour change updates the help in the same change (Help view, Pocket help, welcome tour) | CLAUDE.md (workflow 6), architecture.md | Confirmed 2026-12-07 (rewritten: generally, all help, any behaviour) |
-| 2026-11-19 | Layout stays put: interaction must not move other things | ui-ux.md, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-19 | Layout stays put: using something never adds a line, shows a button or a scrollbar, or moves anything else; window resizing (responsive layout) is exempt | ui-ux.md | Confirmed 2026-12-07 (with the resize exception) |
 | 2026-11-19 | Tags of every kind: unselected dark and muted, selected opaque and lighter | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
 | 2026-11-19 | People are named without + (+ and - are typing commands) | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
 | 2026-11-19 | X closes for real (app ends when both are closed), _ minimizes, hotkey reopens Spark from TinkerBell | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
@@ -47,7 +47,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-19 | Demo screenshot data: PM with Avengers as people and matching projects | `docs/recipes/run-and-screenshot.md` | Unconfirmed |
 | 2026-11-19 | Tag and person numbers follow the selected status; plain click clears all other tag and person selections, status stays | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Title bar menu order: Settings, Scan phone, Database, Help, About | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Lists of all tags or people open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Unconfirmed |
+| 2026-11-19 | Lists of all tags or people open as an upward popover on the "+N" button; never replace the line or switch the layout | ui-ux.md | Confirmed 2026-12-07 (part of "Layout stays put") |
 | 2026-11-19 | All show/hide and state transitions fade in and out, quick but smooth | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Entry panel: Private, Inbox, Important as smart tags on top; Inbox review button removes the flag, fades the row, opens the next entry | ui-ux.md | Unconfirmed |
 | 2026-11-19 | All checkboxes share one style (18 px, drawn tick, hover, focus ring, clickable label) | ui-ux.md | Unconfirmed |
@@ -141,7 +141,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | TinkerBell Pocket entry sheet is two rows: what is on, and one sideways-scrolling row of tags and people with scroll arrows; a Due button opening a list upward; empty top row keeps a # + slot; less text | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | TinkerBell Pocket scope row: tags and people with open counts replace the status tabs; one tap shows one tag or person; status views live in the menu | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | CLAUDE.md holds the index of recipes (when he asks for X, read Y); a new recipe gets its row there and in docs/README.md | CLAUDE.md (Recipes: where they live) | Unconfirmed |
-| 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Confirmed 2026-12-07 (part of "Layout stays put") |
 | 2026-11-30 | Keep every repo clean of private and work-related things; ask the owner when unsure | CLAUDE.md (Keep the repo clean) | Unconfirmed |
 | 2026-11-30 | Row buttons start leaving sooner after the mouse leaves: short hold (about 0.3 of the fade), hover-leave delay 50 ms, hold about 0.5 of the fade; a quick pass still shows move in, halt, move out | docs/ui-ux.md (row buttons) | Unconfirmed |
 | 2026-11-30 | Settings switch "Done on the right": Done/Reinstate and Delete trade sides | docs/ui-ux.md (row buttons) | Unconfirmed |

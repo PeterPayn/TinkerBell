@@ -15,6 +15,7 @@ Binding for every agent and every UI change, current and future. All are the own
 ## Layout stays put
 
 - Interacting with something must not move or resize anything else. Test: would he see something jump that he did not ask to move?
+- What it means: no extra line, no button showing up, no scrollbar appearing because of a click, a selection or typed text. Exception: responsive layout. Resizing the window may change the layout (owner rule, 2026-12-07).
 - Examples he hates: a tag gets a check mark and needs more space; "more" on people wraps to a second row and the layout jumps.
 - Allowed: a deliberate view change, such as a new pane or a dropdown opening.
 - A list of "all of them" (all tags, all people) never replaces the line or the row it came from. It opens as a popover: a vertical list on the "+N" button. In Spark it is its own small window (`popup.html`) above Spark's top edge, below Spark's bottom edge when there is no room above. Spark's window never changes size or moves for it, and the popup never takes focus, so typing stays in the line (owner rule, 2026-11-20).
