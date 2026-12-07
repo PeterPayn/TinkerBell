@@ -338,6 +338,9 @@ export const api = {
   /** `phone`: a line from TinkerBell Pocket (its id for the duplicate check, and the second it was typed). */
   createEntry: (text: string, tagIds: number[] = [], priv = false, inbox = false, followUpAt: number | null = null, personIds: number[] = [], important = false, phone: { id: string; created: number; doneAt?: number | null } | null = null) =>
     call<Entry>("create_entry", { text, source: phone ? "phone" : "spark", tag_ids: tagIds, person_ids: personIds, private: priv, inbox, important, follow_up_at: followUpAt, phone_id: phone?.id ?? null, phone_created: phone?.created ?? null, phone_done_at: phone?.doneAt ?? null }),
+  /** Spark and New entry: the entry with its repeat and description in one write; it lands whole or not at all. */
+  captureEntry: (o: { text: string; tagIds: number[]; personIds: number[]; private: boolean; inbox: boolean; important: boolean; followUpAt: number | null; repeat: Rule | null; today: string; description?: string }) =>
+    call<Entry>("create_entry", { text: o.text, source: "spark", tag_ids: o.tagIds, person_ids: o.personIds, private: o.private, inbox: o.inbox, important: o.important, follow_up_at: o.followUpAt, repeat: o.repeat, today: o.today, description: o.description ?? null }),
   /** ID of the open database (null for a read-only file). */
   databaseId: () => call<string | null>("database_id"),
   /** One phone line as one entry, all in one transaction (entry, tags, people, repeat, status, note, phone mapping). */
@@ -455,6 +458,12 @@ function listen<T>(name: string, cb: (payload: T) => void): () => void {
 }
 /** The list window: Spark sent the items to show. */
 export const onListItems = (cb: (p: { kind: ListKind; items: ListItem[] }) => void) => listen("tinkerbell-list-items", cb);
+/** Any window wrote to the database, or the minute job made copies or imported files (real shell only). */
+export const onEntriesChanged = (cb: () => void) => listen("tinkerbell-entries-changed", cb);
+/** Once a minute from the backend (real shell only). */
+export const onMinute = (cb: () => void) => listen("tinkerbell-minute", cb);
+/** True in the real app: the backend sends the events above. */
+export const hasShell = () => !!(window as unknown as { __TAURI__?: unknown }).__TAURI__;
 /** Spark: an item of the list window was clicked. */
 export const onListPick = (cb: (p: { kind: ListKind; id: number }) => void) => listen("tinkerbell-list-pick", cb);
 

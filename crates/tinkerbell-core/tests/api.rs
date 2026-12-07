@@ -1157,3 +1157,41 @@ fn snoozing_a_review_entry_takes_it_out_of_review() {
     );
     assert!(!in_inbox(&db));
 }
+
+/// AP4: Spark's capture lands whole or not at all, and nests in the steps that are atomic alone.
+#[test]
+fn capture_is_one_write() {
+    let db = db();
+    let rule = serde_json::to_value(crate_rule("daily").unwrap()).unwrap();
+    let e = call(
+        &db,
+        "create_entry",
+        json!({"text": "Water the plants", "repeat": rule, "today": "2026-11-24", "description": "the big ones"}),
+    );
+    let id = e["id"].as_i64().unwrap();
+    let got = db.get_entry(id).unwrap();
+    assert_eq!(got.description, "the big ones");
+    assert!(
+        db.schedule_of_entry(id).unwrap().is_some(),
+        "the repeat is part of the same write"
+    );
+
+    // A repeat without a date fails, and the entry is not left behind.
+    let before = call(&db, "list_entries", Value::Null)
+        .as_array()
+        .unwrap()
+        .len();
+    assert!(
+        dispatch(
+            &db,
+            "create_entry",
+            json!({"text": "Half a capture", "repeat": rule})
+        )
+        .is_err()
+    );
+    let after = call(&db, "list_entries", Value::Null)
+        .as_array()
+        .unwrap()
+        .len();
+    assert_eq!(before, after, "a failed capture writes nothing");
+}

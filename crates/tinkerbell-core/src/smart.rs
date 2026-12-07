@@ -147,6 +147,29 @@ mod tests {
         parse_due(spec, TODAY)
     }
 
+    /// AP6: the phone runs the same cases (`tools/compose.test.mjs`).
+    #[test]
+    fn shared_due_cases() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            spec: String,
+            today: String,
+            want: Option<String>,
+        }
+        let cases: Vec<Case> =
+            serde_json::from_str(include_str!("../../../tools/due-cases.json")).unwrap();
+        assert!(cases.len() > 20);
+        for c in cases {
+            assert_eq!(
+                parse_due(&c.spec, &c.today),
+                c.want,
+                "{} from {}",
+                c.spec,
+                c.today
+            );
+        }
+    }
+
     #[test]
     fn today_and_tomorrow() {
         assert_eq!(due("today").as_deref(), Some("2026-11-18"));

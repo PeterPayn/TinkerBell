@@ -40,7 +40,7 @@ impl Db {
     /// leaves the core.
     pub fn end_of_day(&self) -> Result<EndOfDay> {
         self.writable()?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let items = {
             let mut st = self.conn.prepare(
                 "SELECT id, text, private, ifnull(closed_at, modified_at) FROM entry

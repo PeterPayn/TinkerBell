@@ -111,7 +111,7 @@ impl Db {
         expected: &EntrySnapshot,
     ) -> Result<()> {
         self.writable()?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         if &self.entry_snapshot(id)? != expected {
             return Err(DbError::File(
                 "The entry has changed. Undo was not applied.".into(),

@@ -160,11 +160,25 @@ async fn api(app: AppHandle, name: String, args: Value) -> Result<Value, String>
         if state.generation.load(Ordering::SeqCst) != generation {
             return Err("The database changed. Try again.".into());
         }
-        tinkerbell_core::api::dispatch(&db, &name, args).map_err(|e| e.to_json().to_string())
+        let before = db.change_count();
+        let out = tinkerbell_core::api::dispatch(&db, &name, args)
+            .map_err(|e| e.to_json().to_string())?;
+        let changed = db.change_count() != before;
+        drop(db);
+        // Push, not pull: every window learns about a write right away, not only on focus (AP3).
+        if changed {
+            let _ = app.emit(ENTRIES_CHANGED, ());
+        }
+        Ok(out)
     })
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Sent after any call that wrote to the database, and after the minute job made copies or imported files.
+const ENTRIES_CHANGED: &str = "tinkerbell-entries-changed";
+/// Sent once a minute by the background thread: Spark rechecks its due counter and the brief.
+const MINUTE: &str = "tinkerbell-minute";
 
 /// Write all entries as CSV into the `export` folder next to the exe.
 /// Returns the file path, for the UI to show.
@@ -894,7 +908,10 @@ fn backup_today(state: &AppState) {
     let Ok(path) = state.db_path.lock().map(|p| p.clone()) else {
         return;
     };
-    let Ok(db) = state.db.lock() else { return };
+    let db = state
+        .db
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     sync_local_offset(&db);
     if db.stand_in_note().is_some() {
         return; // nothing real to back up
@@ -1135,25 +1152,84 @@ fn fatal(dir: &std::path::Path, message: &str) {
     eprintln!("{message}");
 }
 
-/// Checks the drop folder every minute and tells the windows what came in.
+/// A second start that is another copy of TinkerBell (another folder, for example a new
+/// version): its exe path. The same copy started twice gives `None` (AP2).
+fn other_copy(args: &[String], cwd: &str) -> Option<PathBuf> {
+    let first = PathBuf::from(args.first()?);
+    let theirs = if first.is_absolute() {
+        first
+    } else {
+        Path::new(cwd).join(first)
+    };
+    let theirs = std::fs::canonicalize(theirs).ok()?;
+    let mine = std::fs::canonicalize(std::env::current_exe().ok()?).ok()?;
+    (theirs != mine).then_some(theirs)
+}
+
+/// Only one TinkerBell runs at a time. Say so when another copy was started, instead of
+/// silently showing this one: otherwise a new version looks like it never started.
+fn tell_other_copy(other: &Path) {
+    let folder = |p: &Path| {
+        p.parent()
+            .map_or_else(|| p.display().to_string(), |d| d.display().to_string())
+    };
+    let mine = std::env::current_exe()
+        .map(|p| folder(&p))
+        .unwrap_or_default();
+    let text = format!(
+        "TinkerBell is already running from:\n{mine}\n\nYou started the copy in:\n{}\n\nTo use that copy, close TinkerBell (X on both windows) and start it again.",
+        folder(other)
+    );
+    #[cfg(windows)]
+    std::thread::spawn(move || {
+        use windows::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
+        use windows::core::HSTRING;
+        unsafe {
+            MessageBoxW(
+                None,
+                &HSTRING::from(text),
+                &HSTRING::from("TinkerBell"),
+                MB_OK | MB_ICONINFORMATION,
+            );
+        }
+    });
+    #[cfg(not(windows))]
+    eprintln!("{text}");
+}
+
+/// The minute job, in the backend so it never depends on a page being awake (AP5): daily backup,
+/// copies of repeating entries, the drop folder. Then it tells the windows.
 fn watch_drop_folder(app: AppHandle) {
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(DROP_EVERY);
             let state = app.state::<AppState>();
             backup_today(&state);
-            let report = match state.db.lock() {
-                Ok(db) => {
-                    sync_local_offset(&db);
-                    db.import_drop_folder(&state.dir.join(DROP_FOLDER))
-                }
-                Err(_) => return,
+            let (copies, report) = {
+                // A panic elsewhere must not stop backups and imports for good (AP9).
+                let db = state.db.lock().unwrap_or_else(|poisoned| {
+                    log(
+                        &state.dir,
+                        "database lock was poisoned; the minute job goes on",
+                    );
+                    poisoned.into_inner()
+                });
+                sync_local_offset(&db);
+                let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+                // A read-only or locked database just makes no copies.
+                let copies = db.run_recurrences(&today).unwrap_or(0);
+                (copies, db.import_drop_folder(&state.dir.join(DROP_FOLDER)))
             };
+            let imported = matches!(&report, Ok(r) if r.files > 0);
             if let Ok(r) = report
                 && r.files > 0
             {
                 let _ = app.emit("tinkerbell-imported", r);
             }
+            if copies > 0 || imported {
+                let _ = app.emit(ENTRIES_CHANGED, ());
+            }
+            let _ = app.emit(MINUTE, ());
         }
     });
 }
@@ -2065,7 +2141,10 @@ fn main() {
     tauri::Builder::default()
         .manage(Pending(Mutex::new(None)))
         // Must be first: a second start brings the running app to front.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            if let Some(other) = other_copy(&args, &cwd) {
+                tell_other_copy(&other);
+            }
             if app.try_state::<AppState>().is_some() {
                 show_main(app);
             } else if let Some(w) = app.get_webview_window(UNLOCK) {

@@ -265,7 +265,7 @@ impl Db {
         self.writable()?;
         self.get_entry(entry_id)?;
         let person = self.get_person(person_id)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let added = self.conn.execute(
             "INSERT OR IGNORE INTO entry_person (entry_id, person_id) VALUES (?1, ?2)",
             params![entry_id, person_id],
@@ -286,7 +286,7 @@ impl Db {
         self.writable()?;
         self.get_entry(entry_id)?;
         let person = self.get_person(person_id)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let removed = self.conn.execute(
             "DELETE FROM entry_person WHERE entry_id = ?1 AND person_id = ?2",
             params![entry_id, person_id],

@@ -312,7 +312,7 @@ impl Db {
         self.writable()?;
         self.get_entry(entry_id)?;
         let tag = self.get_tag(tag_id)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let added = self.conn.execute(
             "INSERT OR IGNORE INTO entry_tag (entry_id, tag_id) VALUES (?1, ?2)",
             params![entry_id, tag_id],
@@ -333,7 +333,7 @@ impl Db {
         self.writable()?;
         self.get_entry(entry_id)?;
         let tag = self.get_tag(tag_id)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let removed = self.conn.execute(
             "DELETE FROM entry_tag WHERE entry_id = ?1 AND tag_id = ?2",
             params![entry_id, tag_id],

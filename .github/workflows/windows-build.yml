@@ -69,9 +69,12 @@ jobs:
           git config user.email "actions@github.com"
           git add VERSION-DESKTOP Cargo.toml Cargo.lock ui/package.json ui/package-lock.json
           git commit -m "Desktop $NEW_VERSION"
+          # The tag marks the exact source of this build (the commit before the rebase onto main).
+          git tag "desktop-v$NEW_VERSION"
           ok=0
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
           [ "$ok" = 1 ]
+          git push origin "desktop-v$NEW_VERSION"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tinkerbell-exe

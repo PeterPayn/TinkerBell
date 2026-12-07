@@ -3,7 +3,7 @@ import { fallbackColor, systemWord } from "../../../phone/compose.js";
 import { onMount, tick } from "svelte";
 import { ms } from "./motion";
 import { helpMode, installHelpMode, setHelp, describeClick } from "./helpmode.svelte";
-import { api, onListPick, type Detail, type Entry, type Person, type Tag } from "./api";
+import { api, hasShell, onEntriesChanged, onListPick, onMinute, type Detail, type Entry, type Person, type Tag } from "./api";
 import { minusNames, plusNames, personHint, quoteName, TRAILING } from "./persons";
 import { listenForDrops } from "./drop";
 import { dayKey, endOfDay, fromInputDate, hourOf, SOON_DAYS, toInputDate } from "../../../phone/snooze.js";
@@ -125,11 +125,13 @@ export function createSparkDraft() {
   const BRIEF_DELAY_MS = 1000;
   let briefDelayed = false;
 
-  async function refreshDue() {
+  // `copies`: also make the copies of repeating entries. Only at start and on focus; the backend's
+  // minute job makes them otherwise. Never on a change event: that would answer a write with a write.
+  async function refreshDue(copies = false) {
     try {
       const now = await api.now();
-      // Copies of repeating entries; a read-only database must not stop the counter.
-      await api.runRecurrences(dayKey(now)).catch(() => 0);
+      // A read-only database must not stop the counter.
+      if (copies) await api.runRecurrences(dayKey(now)).catch(() => 0);
       dueCount = await api.reviewCount();
       const due = await api.briefDue(dayKey(now), hourOf(now));
       if (asking && !due) asking = false; // the brief was done in TinkerBell (or answered elsewhere)
@@ -151,8 +153,15 @@ export function createSparkDraft() {
       // The counter is a convenience: a failed refresh shows the old number.
     }
   }
-  refreshDue();
-  setInterval(refreshDue, 60_000);
+  refreshDue(true);
+  // The backend says when to look again (a write anywhere, the minute tick). The dev server has no
+  // backend events, so there the page keeps its own minute timer.
+  if (hasShell()) {
+    onEntriesChanged(() => void refreshDue());
+    onMinute(() => void refreshDue());
+  } else {
+    setInterval(() => void refreshDue(true), 60_000);
+  }
 
   // The morning brief is the popup window above Spark (it never changes Spark's size). It slides
   // out when `asking` turns on and slides back in when it turns off, whoever answered.
@@ -622,7 +631,6 @@ export function createSparkDraft() {
     line = "";
     clearPending();
     if (id !== null) stopWalking();
-    let created = false; // the entry exists: a later step failing must not make a second one on retry
     try {
       if (id !== null) {
         await api.updateEntryText(id, text);
@@ -632,10 +640,9 @@ export function createSparkDraft() {
           names, plus, off, tagIds: picked.map((t) => t.id), persons: pickedPersons,
           private: priv, inbox, important, due,
         });
-        const made = await api.createEntry(text, ids, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
-        created = true;
-        if (repeat) await api.setRecurrence(made.id, repeat, dayKey(await api.now()));
-        if (description) await api.updateEntry(made.id, { description });
+        // One write: the entry, its repeat and its description land together or not at all.
+        await api.captureEntry({ text, tagIds: ids, personIds, private: asPrivate, inbox: asInbox, important: asImportant,
+          followUpAt: dueDate ? fromInputDate(dueDate) : null, repeat: repeat ?? null, today: dayKey(await api.now()), description });
         due = null;
         important = false;
         refreshChips();
@@ -643,15 +650,6 @@ export function createSparkDraft() {
       show(text);
     } catch (e) {
       const why = errorText(e);
-      if (created) {
-        // The entry is saved; only its repeat or description failed. Keeping the draft would save it twice.
-        due = null;
-        important = false;
-        refreshChips();
-        show(text);
-        flash(`Saved, but not all of it: ${why}`);
-        return;
-      }
       if (line === "") {
         // Nothing is lost when a save fails: text, tags, people, flags, due date, repeat and the edit link stay as typed.
         line = raw;

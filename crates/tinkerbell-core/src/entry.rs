@@ -180,7 +180,7 @@ impl Db {
             return Err(DbError::EmptyText);
         }
         let now = self.now();
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         tx.execute(
             "INSERT INTO entry (text, source, created_at, modified_at, timing_at) VALUES (?1, ?2, ?3, ?3, ?3)",
             params![text, source, now],
@@ -260,7 +260,7 @@ impl Db {
         let timing = patch.follow_up_at.is_some_and(|v| v != cur.follow_up_at)
             || patch.snooze_until.is_some_and(|v| v != cur.snooze_until)
             || patch.snooze_never.is_some_and(|v| v != cur.snooze_never);
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let mut changed = false;
         // Field names are literals below, never user input.
         let mut set = |field: &str,
@@ -363,7 +363,7 @@ impl Db {
             return Ok(cur);
         }
         let closed = status.is_closed().then(|| self.now());
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         self.conn.execute(
             "UPDATE entry SET status = ?1, closed_at = ?2, celebrated_at = NULL WHERE id = ?3",
             params![status.as_str(), closed, id],
@@ -394,7 +394,7 @@ impl Db {
         if cur.deleted_at.is_some() == at.is_some() {
             return Ok(());
         }
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         self.conn.execute(
             "UPDATE entry SET deleted_at = ?1 WHERE id = ?2",
             params![at, id],

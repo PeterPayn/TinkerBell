@@ -140,7 +140,7 @@ impl Db {
     pub fn delete_folder(&self, id: i64) -> Result<()> {
         self.writable()?;
         self.get_folder(id)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         self.conn.execute(
             "UPDATE folder SET deleted_at = ?1 WHERE id = ?2",
             params![self.now(), id],

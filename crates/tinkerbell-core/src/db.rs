@@ -326,6 +326,12 @@ impl Db {
         self.read_only
     }
 
+    /// Rows written since the database was opened. The shell compares it around a call to tell
+    /// the other windows that something changed (AP3).
+    pub fn change_count(&self) -> u64 {
+        self.conn.total_changes()
+    }
+
     /// Consistent copy of the open database into `dest` (SQLite online backup,
     /// safe while the app runs). Written to a temp name first, then renamed.
     pub fn backup_to(&self, dest: &Path) -> Result<()> {
@@ -413,6 +419,48 @@ fn backup_before_upgrade(path: &Path, from: i64) -> Result<()> {
     std::fs::create_dir_all(&dir)?;
     std::fs::copy(path, dir.join(format!("pre-upgrade-v{from}.db")))?;
     Ok(())
+}
+
+/// One write that lands whole or not at all (AP4). A savepoint, so writes nest: a step that is
+/// atomic on its own (create an entry) can be part of a bigger one (capture with repeat and
+/// description). Dropped without `commit`, everything since it began is rolled back.
+pub(crate) struct Atomic<'a> {
+    conn: &'a Connection,
+    done: bool,
+}
+
+impl Db {
+    pub(crate) fn atomic(&self) -> rusqlite::Result<Atomic<'_>> {
+        self.conn.execute_batch("SAVEPOINT tb_atomic")?;
+        Ok(Atomic {
+            conn: &self.conn,
+            done: false,
+        })
+    }
+}
+
+impl Atomic<'_> {
+    pub(crate) fn commit(mut self) -> rusqlite::Result<()> {
+        self.done = true;
+        self.conn.execute_batch("RELEASE tb_atomic")
+    }
+}
+
+impl Drop for Atomic<'_> {
+    fn drop(&mut self) {
+        if !self.done {
+            let _ = self
+                .conn
+                .execute_batch("ROLLBACK TO tb_atomic; RELEASE tb_atomic");
+        }
+    }
+}
+
+impl std::ops::Deref for Atomic<'_> {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        self.conn
+    }
 }
 
 #[cfg(test)]

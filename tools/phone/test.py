@@ -835,6 +835,38 @@ def main():
             ok("Settings Back returns to the list with the draft intact", page.input_value("#field") == "half typed line")
             ctx.close()
 
+        # AP1 hydration race: web storage was cleared and the app copy answers after the 1.5 s cap.
+        # The start shows an empty list, but nothing may overwrite the app copy; then its lines come back.
+        ctx = b.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme="dark")
+        saved = json.dumps({**seed(), "savedAt": 1})
+        ctx.add_init_script("""
+          window.__prefsSets = [];
+          const stored = %s;
+          window.Capacitor = {
+            isNativePlatform: () => true,
+            Plugins: {},
+            PluginHeaders: [{ name: "Preferences", methods: [{ name: "get" }, { name: "set" }] }],
+            nativePromise: (plugin, method, o) => method === "get"
+              ? new Promise((r) => setTimeout(() => r({ value: stored }), 2500))
+              : (window.__prefsSets.push(o.value), Promise.resolve()),
+          };
+        """ % json.dumps(saved))
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.goto(base)
+        page.wait_for_timeout(900)
+        early = page.evaluate("window.__prefsSets.map((v) => JSON.parse(v).lines.length)")
+        ok("Slow app copy: nothing is written to it before it was read", early == [])
+        page.fill("#field", "typed while loading")
+        page.press("#field", "Enter")
+        page.wait_for_timeout(2600)
+        texts = page.evaluate("[...document.querySelectorAll('#list .text')].map((e) => e.textContent)")
+        ok("Slow app copy: its lines come back after the start", any("Thor" in t or "Hulk" in t or "Loki" in t for t in texts) or len(texts) >= 4, str(texts))
+        ok("Slow app copy: a line typed during the wait is kept", any("typed while loading" in t for t in texts), str(texts))
+        last = page.evaluate("window.__prefsSets.length ? JSON.parse(window.__prefsSets.at(-1)).lines.length : -1")
+        ok("Slow app copy: the saved copy holds the old lines plus the new one", last == len(seed()["lines"]) + 1, str(last))
+        ctx.close()
+
         b.close()
 
     srv.shutdown()

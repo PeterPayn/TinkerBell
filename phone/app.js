@@ -62,7 +62,11 @@ function native(name) {
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
 const StatusBar = native("StatusBar");
-await Promise.race([restoreFromPrefs(), new Promise((r) => setTimeout(r, 1500))]); // never block the start
+// Start-up never waits more than 1.5 s for the app copy. Until it has been read, nothing is saved:
+// an empty start (web storage cleared) must never overwrite the app copy (hydration race).
+const restoring = restoreFromPrefs();
+let restored = await Promise.race([restoring.then(() => true), new Promise((r) => setTimeout(r, 1500, false))]);
+let saveWaiting = false; // a save was asked for before the app copy was read
 let state = load();
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
@@ -137,18 +141,39 @@ function normEntry(e) {
 
 // The app copy (Preferences) is the safe one; web storage stays the fast, synchronous copy.
 // At start the newer of the two (by savedAt) wins; an old install moves its data over on the first save.
+// Returns true when the app copy replaced web storage.
 async function restoreFromPrefs() {
-  if (!Prefs) return;
+  if (!Prefs) return false;
   try {
     const { value } = await Prefs.get({ key: KEY });
     const web = localStorage.getItem(KEY);
     const at = (s) => { try { return JSON.parse(s)?.savedAt || 0; } catch { return -1; } };
-    if (value && (!web || at(value) > at(web))) localStorage.setItem(KEY, value);
-    else if (web && !value) await Prefs.set({ key: KEY, value: web });
+    if (value && (!web || at(value) > at(web))) {
+      localStorage.setItem(KEY, value);
+      return true;
+    }
+    if (web && !value) await Prefs.set({ key: KEY, value: web });
   } catch { /* keep web storage */ }
+  return false;
+}
+
+// The app copy came after the start: take it, keep lines typed meanwhile, then save what waited.
+function adoptLateRestore(adopted) {
+  restored = true;
+  if (adopted) {
+    const typed = state.lines;
+    state = load();
+    for (const l of typed) if (!state.lines.some((x) => x.id === l.id)) state.lines.push(l);
+    render();
+  }
+  if (adopted || saveWaiting) persist();
 }
 
 function persist() {
+  if (!restored) {
+    saveWaiting = true;
+    return true;
+  }
   try {
     const json = JSON.stringify({ ...state, savedAt: Date.now() });
     localStorage.setItem(KEY, json);
@@ -2171,10 +2196,14 @@ els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) close
 els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
 els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 
-persist(); // saves the 3-day purge
+persist(); // saves the 3-day purge (waits for the app copy when that was slow)
 applyTheme();
 render();
 checkNewExe();
+if (!restored) restoring.then(adoptLateRestore);
+// Safety net: a change whose own save was missed is still kept when the app goes to the background.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") persist(); });
+addEventListener("pagehide", () => persist());
 // First start: the welcome tour. An install that already has lines skips it (Help replays it).
 const touring = !state.settings.toured && !allItems().length;
 if (!state.settings.toured) {

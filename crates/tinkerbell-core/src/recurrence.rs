@@ -181,7 +181,7 @@ impl Db {
         self.writable()?;
         self.get_entry(entry_id)?;
         let today_days = parse_date(today).ok_or(DbError::BadSchedule)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let existing = self.schedule_of_entry(entry_id)?;
         match (existing, rule) {
             (Some(s), None) => {
@@ -317,7 +317,7 @@ impl Db {
                 .map(|p| p.id)
                 .collect();
             let now = self.now();
-            let tx = self.conn.unchecked_transaction()?;
+            let tx = self.atomic()?;
             tx.execute(
                 "INSERT INTO entry (text, description, status, handed_to, follow_up_at,
                  private, inbox, important, snooze_until, snooze_never, source,
