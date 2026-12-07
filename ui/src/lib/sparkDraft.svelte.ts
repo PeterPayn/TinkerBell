@@ -50,7 +50,7 @@ export function createSparkDraft() {
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
   // At least two slots after the tags (N13), up to as many as fit (fold() trims them first); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
-  const PERSON_ROW = 1; // people shrink to 1 slot before any tag folds into "+N" (owner, 2026-12-07; was 3)
+  const PERSON_ROW = 1; // fewest person slots; tags and people fold together at about 2:1, tags winning (owner, 2026-12-07; was 3 slots kept first)
   const PERSON_MAX = 8;
   let personCap = $state(PERSON_MAX); // person slots that fit in the top line right now
   let personChips = $state<Person[]>([]); // every live person, most recent first
