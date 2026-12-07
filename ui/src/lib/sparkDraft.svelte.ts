@@ -1,5 +1,5 @@
 /** Spark draft, typed tokens and entry walk. Owned by one Bar instance. */
-import { fallbackColor } from "../../../phone/compose.js";
+import { fallbackColor, systemWord } from "../../../phone/compose.js";
 import { onMount, tick } from "svelte";
 import { ms } from "./motion";
 import { helpMode, installHelpMode, setHelp, describeClick } from "./helpmode.svelte";
@@ -50,7 +50,7 @@ export function createSparkDraft() {
   // on. A typed `-Name` switches an active person off for this entry only.
   // The row shows the active ones, then the typed ones, then the most recent.
   // At least two slots after the tags (N13), up to as many as fit (fold() trims them first); the rest fold into "+N", which opens up to PERSON_MAX with the tags.
-  const PERSON_ROW = 3; // people keep at least 3 slots before tags fold (owner, 2026-11-23)
+  const PERSON_ROW = 1; // people shrink to 1 slot before any tag folds into "+N" (owner, 2026-12-07; was 3)
   const PERSON_MAX = 8;
   let personCap = $state(PERSON_MAX); // person slots that fit in the top line right now
   let personChips = $state<Person[]>([]); // every live person, most recent first
@@ -782,10 +782,25 @@ export function createSparkDraft() {
   type Seg = { text: string; kind?: "tag" | "smart" | "person"; color?: string; fresh?: boolean };
   let segments = $derived.by((): Seg[] => {
     if (editing) return [{ text: line }];
-    const re = /(?<=^|\s)(?:#([^\s#]+)|\+(?:"([^"]+)"|(\p{L}[\p{L}\p{N}_'’-]*)))(?=\s)/gu;
+    const re = /(?<=^|\s)(?:#([^\s#]+)|\+(?:"([^"]+)"|(\p{L}[\p{L}\p{N}_'’-]*)))(?=\s|$)/gu;
     const out: Seg[] = [];
     let last = 0;
     for (const m of line.matchAll(re)) {
+      // The word still being typed (nothing after it) is drawn only when it already names a known tag, person or
+      // keyword, so it takes its colour while typing. Unknown words stay plain until a space follows.
+      if (m.index + m[0].length === line.length) {
+        const typedName = (m[1] ?? m[2] ?? m[3]).toLowerCase();
+        const open: Seg | null = m[1] !== undefined
+          ? systemWord(m[1])
+            ? { text: m[0], kind: "smart" }
+            : (() => { const t = [...chips, ...allTags].find((x) => x.name.toLowerCase() === typedName); return t ? { text: m[0], kind: "tag" as const, color: t.color ?? fallbackColor(t.name) } : null; })()
+          : (() => { const p = personChips.find((x) => x.name.toLowerCase() === typedName); return p ? { text: m[0], kind: "person" as const, color: p.color ?? undefined } : null; })();
+        if (!open) continue;
+        if (m.index > last) out.push({ text: line.slice(last, m.index) });
+        out.push(open);
+        last = m.index + m[0].length;
+        continue;
+      }
       if (m.index > last) out.push({ text: line.slice(last, m.index) });
       if (m[1] !== undefined) {
         const found = pending.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
