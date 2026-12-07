@@ -19,7 +19,9 @@ The core uses `rusqlite` with bundled SQLCipher and vendored OpenSSL. OpenSSL's 
 GitHub's Windows image provides Strawberry Perl at `C:\Strawberry\perl\bin\perl.exe`.
 Git Bash can put its own incomplete MSYS Perl first on PATH. That caused the Windows build to fail with `Can't locate Locale/Maketext/Simple.pm` while compiling `openssl-sys`.
 
-The workflow's PowerShell preflight checks the native executable and loads `IPC::Cmd` and `Locale::Maketext::Simple`. It writes the full path to `OPENSSL_SRC_PERL` in `GITHUB_ENV`, so both the Bash test step and the PowerShell release step use the same native Perl. Do not rely on whichever `perl` Git Bash finds, disable SQLCipher, or remove the test gate.
+The workflow's PowerShell preflight checks the native executable and loads `IPC::Cmd` and `Locale::Maketext::Simple`. It writes the full path to `OPENSSL_SRC_PERL` in `GITHUB_ENV`, so the release step uses the native Perl. Do not rely on whichever `perl` Git Bash finds, or disable SQLCipher.
+
+Builds for download run no test suites: the UI build and the release compile are the smoke check (owner rule, 2026-12-07). Full checks run in the nightly `check` workflow.
 
 For a local Windows build, use PowerShell with Rust MSVC, Visual Studio C++ build tools/Windows SDK, Node 22 and native Strawberry Perl installed:
 
@@ -29,8 +31,6 @@ $env:OPENSSL_SRC_PERL = 'C:\Strawberry\perl\bin\perl.exe'
 # Stop if that command fails.
 npm ci --prefix ui
 npm run build --prefix ui
-cargo test --workspace
-# Run tools/js-test.sh in Git Bash too, as the workflow does.
 cargo build --release -p tinkerbell-app --features custom-protocol
 ```
 
