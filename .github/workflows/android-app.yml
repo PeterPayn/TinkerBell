@@ -30,10 +30,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: android-app/package-lock.json
-      - name: JS tests
-        run: |
-          npm ci --prefix ui
-          tools/js-test.sh
+      - name: UI dependencies
+        run: npm ci --prefix ui
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin

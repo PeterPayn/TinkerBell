@@ -10,7 +10,7 @@ For now, builds are GitHub Actions artifacts (`windows-build` for the PC, `andro
 
 ## Build
 
-- `make check` runs format, lint, tests and the UI checks. PR CI runs it on every pull request; agents run it locally only when the owner says yes.
+- `make check` runs format, lint, tests and the UI checks. CI runs it once a night when `main` changed, or on request; agents run it locally only when the owner says yes.
 - Linux build notes for Tauri: `docs/recipes/build-tauri-linux.md`.
 - Where to start reading: `docs/README.md`.
 
