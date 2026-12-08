@@ -106,7 +106,7 @@ impl Db {
     pub(crate) fn phone_mark(&self, phone_id: &str, entry_id: i64, typed_at: i64) -> Result<()> {
         self.writable()?;
         let now = self.now();
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         tx.execute(
             "INSERT INTO phone_import (phone_id, entry_id, imported_at) VALUES (?1, ?2, ?3)",
             params![phone_id, entry_id, now],
@@ -512,7 +512,7 @@ impl Db {
         // An open or waiting phone line arrives in the Inbox to be sorted on the PC (owner rule, 2026-11-27); a done or
         // deleted one has nothing left to sort. The phone adds no Inbox word.
         let inbox = !closed;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         tx.execute(
             "INSERT INTO entry (text, description, status, closed_at, deleted_at, follow_up_at, private, inbox,
              important, source, created_at, modified_at, timing_at)

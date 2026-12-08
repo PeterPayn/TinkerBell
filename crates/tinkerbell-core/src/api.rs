@@ -154,6 +154,13 @@ struct CreateEntry {
     /// The second the line was ticked off on the phone: it arrives done.
     #[serde(default)]
     phone_done_at: Option<i64>,
+    /// Spark's capture: repeat and description land in the same write as the entry (AP4).
+    #[serde(default)]
+    repeat: Option<crate::recurrence::Rule>,
+    #[serde(default)]
+    today: Option<String>,
+    #[serde(default)]
+    description: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -522,6 +529,8 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             for person_id in &a.person_ids {
                 db.get_person(*person_id)?;
             }
+            // Every step below lands, or none does.
+            let whole = db.atomic().map_err(DbError::from)?;
             let id = db.create_entry_tagged(
                 &a.text,
                 &a.source,
@@ -548,6 +557,20 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
                     },
                 )?;
             }
+            if let Some(rule) = a.repeat {
+                let today = a.today.ok_or(DbError::BadSchedule)?;
+                db.set_recurrence(id, Some(rule), &today)?;
+            }
+            if let Some(description) = a.description.filter(|d| !d.trim().is_empty()) {
+                db.update_entry(
+                    id,
+                    &EntryPatch {
+                        description: Some(description),
+                        ..EntryPatch::default()
+                    },
+                )?;
+            }
+            whole.commit().map_err(DbError::from)?;
             out(db.get_entry(id)?)
         }
         "import_phone_line" => {

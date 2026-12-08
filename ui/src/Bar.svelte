@@ -6,7 +6,7 @@
   const s = createSparkDraft();
 </script>
 <!-- Whenever Spark gets focus (hotkey or click), the cursor goes into the line. -->
-<svelte:window onfocus={() => { s.refreshChips(); s.refreshDue(); s.input?.focus(); }} onresize={() => { s.width = window.innerWidth; s.winH = window.innerHeight; s.measureSingle(); s.noteUserSize(); s.fit(false); }} onmousedown={(e) => { if (s.popup && !(e.target as HTMLElement).closest(".chip.more, .chip.plus")) s.closePopup(); }} onblur={s.onWindowBlur} />
+<svelte:window onfocus={() => { s.refreshChips(); s.refreshDue(true); s.input?.focus(); }} onresize={() => { s.width = window.innerWidth; s.winH = window.innerHeight; s.measureSingle(); s.noteUserSize(); s.fit(false); }} onmousedown={(e) => { if (s.popup && !(e.target as HTMLElement).closest(".chip.more, .chip.plus")) s.closePopup(); }} onblur={s.onWindowBlur} />
 
 <div class="spark-root" class:multi={s.multi}>
 <div class="grid" bind:this={s.grid}>

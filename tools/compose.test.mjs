@@ -102,3 +102,10 @@ test("taskName: tags and people left out, long text cut, nothing but tags falls 
   assert.equal(taskName("x".repeat(40)), "“" + "x".repeat(31) + "…”");
   assert.equal(taskName("#shield"), "“#shield”");
 });
+
+// AP6: the same cases run in core (`smart.rs`), so the PC and the phone read due words alike.
+test("shared due-word cases (tools/due-cases.json)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cases = JSON.parse(readFileSync(new URL("./due-cases.json", import.meta.url), "utf8"));
+  for (const c of cases) assert.equal(parseDue(c.spec, c.today), c.want, `${c.spec} from ${c.today} ${c.why ?? ""}`);
+});

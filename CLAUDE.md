@@ -47,7 +47,7 @@ The owner brings the ideas and tests; the agent helps turn them into a working t
    Right after his OK, push the one-line tracker change (In progress plus Owner) to `main` as its own commit, so parallel sessions see the claim (owner rule, 2026-11-18). This is the only direct push by an agent to `main`; the release workflows also commit the version bump there, after a successful build (owner rule, 2026-11-20).
 4. Never run `make check` on your own: it is the full check, about 30 min here because of the cold Tauri build. You may suggest it, as a plain yes/no question with no default, so it is never greenlit by accident (owner rule, 2026-11-23). CI runs it once a night when `main` changed (owner rule, 2026-12-07).
 5. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md` (laptop UI) or `docs/recipes/test-phone-app.md` (phone page, `make phone-test`).
-6. Update docs and tracker (Implemented), commit, push. If a workflow or shortcut changed, update the Help view (`ui/src/Help.svelte`) in the same change (owner rule, 2026-11-18).
+6. Update docs and tracker (Implemented), commit, push. Any change to behaviour updates the help in the same change: the Help view (`ui/src/Help.svelte`), the Pocket help (`phone/index.html`) and the welcome tours where they show it (owner rule, 2026-11-18; made general 2026-12-07).
 7. Report: what was done, how to test it, open points. The owner tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
 
 ## Branches (owner rule, 2026-11-18)

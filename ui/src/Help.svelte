@@ -230,6 +230,7 @@
       steps: [
         "About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences.",
         "A dot on About means a newer version is probably out. TinkerBell never goes online: ask the publisher for it. Got it hides the dot until the next expected release.",
+        "One TinkerBell runs at a time. Start a new version while the old one runs, and TinkerBell says where the running one is: close it (X on both windows), then start the new one again.",
       ],
     },
     {

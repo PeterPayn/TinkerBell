@@ -7,7 +7,7 @@ import { reveals } from "./reveal.svelte";
 import { helpMode, setHelp, installHelpMode, describeClick } from "./helpmode.svelte";
 import { MIME } from "./dnd";
 import { dayKey, dueLabel, endOfDay, inToday, shownWhen, SOON_DAYS } from "../../../phone/snooze.js";
-import { api, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec, type UpdateNudge } from "./api";
+import { api, onEntriesChanged, onFolderImport, type BriefWindow, type ShellStatus, type List, type Status, type PersonCount, type Row, type Sort, type TagNode, type FolderNode, type SavedView, type ViewSpec, type UpdateNudge } from "./api";
 import { describe, listenForDrops } from "./drop";
 import { createUndo } from "./undo.svelte";
 import { createMassActions } from "./massActions";
@@ -291,7 +291,15 @@ export function createListState() {
     // Open on the Inbox when it has something, else on Open.
     if ((counts.inbox ?? 0) > 0) list = "inbox";
     search?.focus();
-    // Entries come in from Spark while this window is hidden: refresh on focus.
+    // A write elsewhere (Spark, the minute job, an import): an unfocused window refreshes at once,
+    // so a list on a second screen is never stale. The focused window made the change itself.
+    let changeTimer: ReturnType<typeof setTimeout> | undefined;
+    onEntriesChanged(() => {
+      if (document.hasFocus()) return;
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(refresh, 150); // a burst of writes is one refresh
+    });
+    // Back in focus: refresh too (also covers the dev server, which sends no events).
     window.addEventListener("focus", () => {
       // The selected entry keeps its place; other pins go.
       captureTop = captureTop.filter((id) => id === selected);

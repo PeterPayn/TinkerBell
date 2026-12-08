@@ -64,9 +64,12 @@ jobs:
           git config user.email "actions@github.com"
           git add VERSION-ANDROID phone/version.json
           git commit -m "Android $ANDROID_VERSION_NAME"
+          # The tag marks the exact source of this build (the commit before the rebase onto main).
+          git tag "android-v$ANDROID_VERSION_NAME"
           ok=0
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
           [ "$ok" = 1 ]
+          git push origin "android-v$ANDROID_VERSION_NAME"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pocket-spark-debug-apk

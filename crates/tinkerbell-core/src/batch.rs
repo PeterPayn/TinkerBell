@@ -88,7 +88,7 @@ impl Db {
     pub fn apply_many(&self, operations: &[BatchOperation]) -> Result<Vec<BatchOperation>> {
         self.writable()?;
         let now = self.now();
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.atomic()?;
         let mut undo = Vec::new();
         for op in operations {
             let id = op.id();

@@ -202,3 +202,21 @@ Plan and rules (owner, 2026-11-27): Copy prompt, paste the answer without readin
 - [x] **LB5 Screenshots** (done 2026-11-27). PC Dark and Light and Pocket, with the failed-lines list open. Scenarios `batch-dark`, `batch-light` in `tools/shots/scenarios.json`.
 
 Done when: the same paste gives the same entries on PC and phone, `tools/js-test.sh` and `cargo test -p tinkerbell-core` pass, and Help, requirements §9 and architecture are current.
+
+## AP Anti-pattern review (2026-12-07)
+
+Review of `main` at `d078ba0` for app anti-patterns. The owner accepted all points and defaults. Branch `claude/ap-anti-patterns`.
+
+- [x] AP1 Pocket start-up (hydration race): saves wait until the app copy (Preferences) is read; a late copy is taken over and lines typed meanwhile are kept. Test: `tools/phone/test.py`, "Slow app copy" block.
+- [x] AP2 Second copy started (for example a new version): a message names both folders. Autostart already re-points to the running exe at every start, so that half of the finding was not a bug.
+- [x] AP3 Push, not pull: `tinkerbell-entries-changed` after any write; an unfocused main window refreshes at once.
+- [x] AP4 Atomic writes: `Db::atomic` (savepoints, nestable) in all core write steps; Spark's and New entry's capture is one `create_entry` call with repeat and description.
+- [x] AP5 Minute job in the backend thread: recurrences, then `tinkerbell-minute` for Spark's counter and brief.
+- [x] AP6 Due words: `tools/due-cases.json` runs in `smart.rs` and `tools/compose.test.mjs`.
+- [x] AP7a Pocket safety-net save when the app goes to the background.
+- [ ] AP7b Split `phone/app.js` (2,400 lines) into modules with one store that saves on change. Pure refactor; needs a full `make phone-test` run.
+- [x] AP8 Release tags `desktop-vX.Y.Z` / `android-vX.Y.Z` on the exact built commit.
+- [x] AP9 Minute job and daily backup survive a poisoned database lock (logged).
+- [x] AP10 The confirmed UI rules run in the nightly `make check`: filters in `tests/api.rs` (`ui_rule_filters_add_up_and_all_open_is_open`); tag states, people without +, Tags heading and drag, layout stays put, Clear to All open, mass-action confirm with the count in `tools/uirules/check.py` (`make ui-rules`); the same tag and people checks on the phone in `make phone-test`, now part of `make check`. "X closes, _ minimizes, hotkey" is Windows only and stays manual.
+
+Open for the owner (Windows only): the AP2 message box, live refresh of TinkerBell on a second screen while typing in Spark, and the X / _ / hotkey rule.

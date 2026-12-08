@@ -81,3 +81,5 @@ gh run download WINDOWS_RUN_ID --repo PeterPayn/TinkerBell --name tinkerbell-exe
 GitHub artifact links download ZIP files and need a signed-in GitHub account; repo access is not needed because the repo is public. Provide the exact artifact download URL from the upload step, the version and expiry date. Tell the user to extract the ZIP. With reruns, select the artifact created by the latest successful attempt; names can repeat.
 
 Verify the tests, build, version commit and artifact upload all succeeded. Report each platform separately if one fails, with its concrete error.
+
+Each successful build also pushes a tag with its exact source: `desktop-vX.Y.Z` or `android-vX.Y.Z`. To look at what a tester runs: `git fetch origin tag desktop-v0.3.9 --depth=1`, then check it out.

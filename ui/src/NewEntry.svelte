@@ -162,8 +162,8 @@
       });
       const origin = field.getBoundingClientRect();
       const chips = [...strip.querySelectorAll<HTMLElement>(".chip.on")];
-      const entry = await api.createEntry(line, tagIds, asPrivate, asInbox, dueDate ? fromInputDate(dueDate) : null, personIds, asImportant);
-      if (repeat) await api.setRecurrence(entry.id, repeat, dayKey(await api.now()));
+      const entry = await api.captureEntry({ text: line, tagIds, personIds, private: asPrivate, inbox: asInbox, important: asImportant,
+        followUpAt: dueDate ? fromInputDate(dueDate) : null, repeat: repeat ?? null, today: dayKey(await api.now()) });
       // Like Spark: the due date and Important go with one entry; tags, people and Private stay for the next.
       if (text.trim() === raw) text = "";
       due = "";

@@ -835,6 +835,55 @@ def main():
             ok("Settings Back returns to the list with the draft intact", page.input_value("#field") == "half typed line")
             ctx.close()
 
+        # AP10: the confirmed tag and people rules of docs/ui-ux.md, the same check as the PC (tools/uirules/check.py).
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uirules"))
+        import check as uirules
+        ctx, page = fresh(b, base)
+        page.click("#field")
+        page.wait_for_timeout(500)
+        uirules.tag_states(page, "Pocket entry sheet", ".cchip", check)
+        page.locator(".crow .cchip:not(.on)").first.click()
+        page.wait_for_timeout(300)
+        uirules.tag_states(page, "Pocket entry sheet, one chip picked", ".cchip", check)
+        names = page.evaluate("() => [...document.querySelectorAll('.cchip, .tok.person')].filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim())")
+        plus = [n for n in names if n.startswith("+") and len(n) > 1]  # a bare "+" is the add-person key, not a name
+        check("Pocket: people are shown without +", not plus, str(plus[:8]))
+        ctx.close()
+
+        # AP1 hydration race: web storage was cleared and the app copy answers after the 1.5 s cap.
+        # The start shows an empty list, but nothing may overwrite the app copy; then its lines come back.
+        ctx = b.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=2, has_touch=True, is_mobile=True, color_scheme="dark")
+        saved = json.dumps({**seed(), "savedAt": 1})
+        ctx.add_init_script("""
+          window.__prefsSets = [];
+          const stored = %s;
+          window.Capacitor = {
+            isNativePlatform: () => true,
+            Plugins: {},
+            PluginHeaders: [{ name: "Preferences", methods: [{ name: "get" }, { name: "set" }] }],
+            nativePromise: (plugin, method, o) => method === "get"
+              ? new Promise((r) => setTimeout(() => r({ value: stored }), 2500))
+              : (window.__prefsSets.push(o.value), Promise.resolve()),
+          };
+        """ % json.dumps(saved))
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.goto(base)
+        page.wait_for_timeout(900)
+        early = page.evaluate("window.__prefsSets.map((v) => JSON.parse(v).lines.length)")
+        check("Slow app copy: nothing is written to it before it was read", early == [])
+        page.wait_for_timeout(800)  # the start waits at most 1.5 s, then the page takes input
+        page.click("#field")
+        page.keyboard.type("typed while loading")
+        page.click("#save")
+        page.wait_for_timeout(1800)
+        shown = page.evaluate("[...document.querySelectorAll('#list .text')].map((e) => e.textContent)")
+        check("Slow app copy: its lines come back after the start", any("shawarma" in t for t in shown), str(shown))
+        check("Slow app copy: a line typed during the wait is kept", any("typed while loading" in t for t in shown), str(shown))
+        last = page.evaluate("window.__prefsSets.length ? JSON.parse(window.__prefsSets.at(-1)).lines.length : -1")
+        check("Slow app copy: the saved copy holds the old lines plus the new one", last == len(seed()["lines"]) + 1, str(last))
+        ctx.close()
+
         b.close()
 
     srv.shutdown()
