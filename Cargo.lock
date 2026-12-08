@@ -4236,7 +4236,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-app"
-version = "0.3.12"
+version = "0.3.13"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4255,7 +4255,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-core"
-version = "0.3.12"
+version = "0.3.13"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4272,7 +4272,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-devserver"
-version = "0.3.12"
+version = "0.3.13"
 dependencies = [
  "anyhow",
  "serde",
