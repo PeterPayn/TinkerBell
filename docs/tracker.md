@@ -129,6 +129,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 | N54 | Added today group, live brief and End of day counters | Implemented (awaiting review) | Claude | Branch `claude/added-today-counters`. New group "Added today" in Today and the brief (core `added_today`, phone `addedToday`, tests both sides); "Morning brief (N)" and "End of day (N)" in the sidebar; Spark prompt and popup count it. Windows-only parts not run here. |
 | P27 | Pocket entry sheet: two rows (what is on, one scroll row), no flicker on the first new tag | Implemented (awaiting review) | Claude | Branch `claude/pocket-compose-rows`. `phone-capture.md` (Entry sheet). Chips are keyed and only change on a toggle; the scroll row re-ranks after each Add. Phone test: new sheet checks, two stale checks fixed. |
 | P28 | Pocket scope row (tags and people with open counts) replaces the status tabs; usage-scenarios recipe and runner | Implemented (awaiting review) | Claude | Branch `claude/pocket-compose-rows`. `phone-capture.md` (Scope row), `recipes/usage-scenarios.md`, `make phone-scenarios`. |
+| P29 | Pocket: PC changes to FromPhone lines come back to the phone (one confirm sheet, newest wins) | In progress | Claude | Branch `claude/pocket-fromphone-update`. `phone-capture.md` (Two-way sync). |
 
 ## Cross-app UI convergence
 
