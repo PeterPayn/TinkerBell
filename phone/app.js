@@ -2,7 +2,7 @@ import qrcode from "./qr.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
-import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames } from "./compose.js";
+import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
@@ -113,6 +113,7 @@ function load() {
       hintedApp: typeof o?.hintedApp === "string" ? o.hintedApp : "",
       sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
       sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
+      wins: o?.wins && typeof o.wins === "object" ? o.wins : {},
       dropped,
       laptop,
       // Tags and people kept on for new lines (also after a restart), and names made on the phone.
@@ -126,7 +127,7 @@ function load() {
       briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {}, batchLog: [] };
+    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], wins: {}, dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {}, batchLog: [] };
   }
 }
 
@@ -1523,7 +1524,7 @@ async function openSheet() {
     lines.map((l) => ({ id: l.id, text: l.text, created: l.created, state: lineState(l), at: lineAt(l), note: lineNote(l) })),
     tasks,
     undefined,
-    { stamp: state.laptop.stamp, dbId: state.laptop.dbId || null, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })) },
+    { stamp: state.laptop.stamp, dbId: state.laptop.dbId || null, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })), wins: Object.entries(state.wins).filter(([id]) => lines.some((l) => l.id === id)).map(([id, seen]) => ({ id, seen })) },
     { exe: state.knownExe, app: appVersion },
   );
   const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
@@ -1566,7 +1567,7 @@ async function dropSent() {
   const what = [gone.length ? plural(gone.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
   if (!(await ask("Did the PC say Received with these counts?\nIf it said Incomplete or asked you to decide, answer Not yet.", "Yes, it did", "Not yet", `Sent: ${state.sentWhat || what}`))) return;
   // The laptop has them now. A line stays on the phone: a later change on either side syncs again.
-  for (const l of gone) l.synced = state.sentAt[l.id] ?? lineAt(l);
+  for (const l of gone) { l.synced = state.sentAt[l.id] ?? lineAt(l); delete state.wins[l.id]; }
   const stamp = Math.floor(Date.now() / 1000);
   for (const t of tasks) {
     const e = state.laptop.entries.find((x) => x.id === t.id);
@@ -1715,7 +1716,40 @@ function applyOutbox(o) {
     "",
     `Received: ${plural(o.entries.length, "entry", "entries")}`,
     "ok",
-  );
+  ).then(() => offerBack(o.lines || []));
+}
+
+// Phone lines the PC changed since the last agreement (tagged FromPhone there): one sheet, the newer change wins.
+// Both sides changed: the newer stamp is pre-selected; a phone win is sent back marked, so the PC does not ask again.
+async function offerBack(pcLines) {
+  const plan = planBack(pcLines, state.lines, lineNote, lineState);
+  if (!plan.length) return;
+  const lineOf = (x) => state.lines.find((l) => l.id === x.id);
+  const rows = plan.slice(0, 5).map((x) => `• ${brief(lineOf(x).text)}${x.conflict ? (x.newest === "pc" ? " (PC is newer)" : " (phone is newer)") : ""}`);
+  const more = plan.length > 5 ? [`… and ${plan.length - 5} more`] : [];
+  const text = ["Update these lines from the PC? Where both changed, the newer change wins.", ...rows, ...more].join("\n");
+  if (!(await ask(text, "Update", "Not now", `${plural(plan.length, "line")} changed on the PC`))) return;
+  let n = 0;
+  for (const x of plan) {
+    const l = lineOf(x);
+    if (x.newest === "phone") { state.wins[l.id] = x.pc.modified; continue; }
+    const p = x.pc;
+    const at = p.modified * 1000;
+    if (bareText(l.text) !== p.text) l.text = retext(l.text, p.text);
+    l.drop = p.state === "dropped" ? at : null;
+    l.done = p.state === "done" ? at : null;
+    l.waiting = p.state === "waiting";
+    if (p.note) state.notes["own:" + l.id] = p.note;
+    else delete state.notes["own:" + l.id];
+    l.at = Date.now(); // sent back with the next Send to PC, so the PC knows the phone agrees
+    state.sent = state.sent.filter((id) => id !== l.id);
+    delete state.wins[l.id];
+    n += 1;
+  }
+  persist();
+  render();
+  renderSuggest();
+  toast(n ? `${plural(n, "line")} updated from the PC.` : "Kept your phone version.");
 }
 
 els.get.addEventListener("click", openScan);

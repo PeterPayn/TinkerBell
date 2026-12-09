@@ -14,7 +14,7 @@ use tinkerbell_core::folder::{Folder, FolderNode};
 use tinkerbell_core::import::ImportReport;
 use tinkerbell_core::llm_batch::{BatchEntry, BatchReport, LastBatch};
 use tinkerbell_core::person::{Person, PersonCount};
-use tinkerbell_core::phone::{OutEntry, OutName, Outbox, PhoneLineImport};
+use tinkerbell_core::phone::{OutEntry, OutLine, OutName, Outbox, PhoneLineImport};
 use tinkerbell_core::recurrence::{Kind, PileUp, Rule, Schedule};
 use tinkerbell_core::review::{Brief, BriefAnswer, BriefWindow, Reason, ReviewRow};
 use tinkerbell_core::tag::{Tag, TagNode};
@@ -53,6 +53,7 @@ fn generated() -> String {
         Celebrated::decl(),
         OutName::decl(),
         OutEntry::decl(),
+        OutLine::decl(),
         Outbox::decl(),
         PhoneLineImport::decl(),
         BatchEntry::decl(),

@@ -128,7 +128,7 @@
         stop();
         status = "Checking…";
         // stamp and held: what the phone last got from the laptop, so the import can say when the phone is out of date.
-        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, dbId: r.dbId ?? null, held: r.held ?? [], exe: r.exe ?? null, app: r.app ?? "" };
+        const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, dbId: r.dbId ?? null, held: r.held ?? [], wins: r.wins ?? [], exe: r.exe ?? null, app: r.app ?? "" };
         const found = await planPhoneBatch(batch);
         seenAt = Object.fromEntries(found.map((c) => [c.key, c.pc_at]));
         if (found.length > 0) pending = { batch, found };

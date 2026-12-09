@@ -95,7 +95,14 @@ modified: number,
 timing: number,
 note: string, };
 
+export type OutLine = {
+phone_id: string,
+text: string,
+state: string,
+modified: number, note: string, };
+
 export type Outbox = { tags: Array<OutName>, persons: Array<OutName>, entries: Array<OutEntry>,
+lines: Array<OutLine>,
 private_skipped: number,
 stamp: string,
 db_id: string | null, };

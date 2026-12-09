@@ -24,7 +24,7 @@ export type PhoneTask = { id: number; base: number; at: number; state: string; i
 export type ImportResult = { titles: string[]; imported: number; importedDone: number; already: number; failed: number; done: number; changed: number; kept: number; skipped: number; stale: boolean; foreign?: boolean };
 export type PhoneChange = { id: number; field: string; value: string };
 /** `stamp` and `held` (payload v6): what the phone last received from the laptop. No stamp: an older phone page. */
-export type PhoneCopy = { stamp?: string | null; dbId?: string | null; held?: [number, number][] };
+export type PhoneCopy = { stamp?: string | null; dbId?: string | null; held?: [number, number][]; wins?: [string, number][] };
 export type PhoneBatch = { lines: PhoneLine[]; done?: number[]; changes?: PhoneChange[]; tasks?: PhoneTask[]; exe?: string | null; app?: string } & PhoneCopy;
 
 export function importMessage(r: ImportResult): string {
@@ -134,14 +134,23 @@ function syncItems(batch: PhoneBatch, seen: Set<string>, pcSeen: Record<string, 
   return items;
 }
 
+/** Lines where the phone saw the PC version and chose its own as the newer one: decided for the phone, while the task is still that version. */
+function phoneWins(wins: [string, number][] = [], decisions: Record<string, string> = {}, pcSeen: Record<string, number> = {}) {
+  return {
+    decisions: { ...Object.fromEntries(wins.map(([id]) => [`l:${id}`, "phone"])), ...decisions },
+    pcSeen: { ...Object.fromEntries(wins.map(([id, at]) => [`l:${id}`, at])), ...pcSeen },
+  };
+}
+
 const uniqueLines = (lines: PhoneLine[]) => lines.filter((l, i) => lines.findIndex((x) => x.id === l.id) === i);
 
 /** Step 1: nothing is written. Returns the tasks that changed on both sides and differ: the user decides these first. */
 export async function planPhoneBatch(batch: PhoneBatch): Promise<PhoneConflict[]> {
   const seen = new Set(await api.phoneSeen(uniqueLines(batch.lines).map((l) => l.id)));
-  const items = syncItems((await isForeign(batch)) ? { ...batch, tasks: [] } : batch, seen);
+  const w = phoneWins(batch.wins);
+  const items = syncItems((await isForeign(batch)) ? { ...batch, tasks: [] } : batch, seen, w.pcSeen);
   if (items.length === 0) return [];
-  return (await api.phoneSync(items, {}, true)).conflicts;
+  return (await api.phoneSync(items, w.decisions, true)).conflicts;
 }
 
 /**
@@ -193,9 +202,10 @@ export async function importPhoneLines(
       result.failed += 1;
     }
   }
-  const items = syncItems({ lines: unique, tasks }, seen, pcSeen);
+  const w = phoneWins(copy.wins, decisions, pcSeen);
+  const items = syncItems({ lines: unique, tasks }, seen, w.pcSeen);
   if (items.length > 0) {
-    const o = await api.phoneSync(items, decisions, false);
+    const o = await api.phoneSync(items, w.decisions, false);
     result.already += o.same;
     result.changed += o.applied;
     result.kept += o.kept_pc;
