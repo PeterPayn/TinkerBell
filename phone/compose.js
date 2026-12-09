@@ -171,3 +171,31 @@ export function taskName(text) {
   const t = flat(String(text).replace(/(^|\s)[#+][^\s#+]+/g, "$1")).replace(/\s+/g, " ") || flat(text);
   return `“${t.length > 32 ? t.slice(0, 31) + "…" : t}”`;
 }
+
+/** A task line without its #tag and +person words, as the PC stores it. */
+export const bareText = (t) => String(t).replace(/(^|\s)[#+][^\s#+]+/g, "$1").replace(/\s+/g, " ").trim();
+
+/** The PC's new task text, with the phone line's own tag and person words kept. */
+export function retext(oldText, pcText) {
+  const words = [...String(oldText).matchAll(/(^|\s)([#+][^\s#+]+)/g)].map((m) => m[2]);
+  return [pcText, ...words].join(" ").trim();
+}
+
+/**
+ * Phone-made lines the PC changed since the last agreement, against what the phone holds (last-write-wins).
+ * pcLines: [{ id, text, state, note, modified (epoch s) }]. lines: the phone's lines. noteOf(l), stateOf(l): its note and state.
+ * Returns the ones that really differ: { id, pc, conflict, newest }. conflict = the phone changed the line too
+ * (or the PC never confirmed it); newest = "pc" or "phone", by change time, a tie goes to the PC.
+ */
+export function planBack(pcLines, lines, noteOf, stateOf) {
+  const out = [];
+  for (const p of pcLines) {
+    const l = lines.find((x) => x.id === p.id);
+    if (!l) continue;
+    if (bareText(l.text) === p.text && stateOf(l) === p.state && noteOf(l) === p.note) continue;
+    const at = l.at || l.created || 0;
+    const conflict = l.synced === undefined || at > l.synced;
+    out.push({ id: p.id, pc: p, conflict, newest: !conflict || p.modified * 1000 >= at ? "pc" : "phone" });
+  }
+  return out;
+}

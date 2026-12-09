@@ -39,6 +39,20 @@ pub struct OutEntry {
     pub note: String,
 }
 
+/// A phone-made line the laptop changed after the last agreement (tagged FromPhone). The phone offers to take it over.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+pub struct OutLine {
+    /// The phone's own line id (the key in `phone_import`).
+    pub phone_id: String,
+    /// The task line without tags and people (the phone keeps its own tag words).
+    pub text: String,
+    /// `open`, `waiting`, `done` or `dropped` (deleted here).
+    pub state: String,
+    /// The entry's `modified_at` (epoch seconds): the phone settles a clash by the newer time.
+    pub modified: i64,
+    pub note: String,
+}
+
 /// One change made on the phone to a laptop entry. `field` is `status`
 /// (`waiting`, `open`, or `dropped`, which deletes the entry), `important` (`1` or `0`), `snooze` (unix
 /// seconds, empty clears it) or `text` (the new task line).
@@ -55,6 +69,8 @@ pub struct Outbox {
     pub tags: Vec<OutName>,
     pub persons: Vec<OutName>,
     pub entries: Vec<OutEntry>,
+    /// Phone-made lines changed here since the last agreement (FromPhone tag), so the phone can update its copy.
+    pub lines: Vec<OutLine>,
     /// Private entries left out because the setting is off.
     pub private_skipped: usize,
     /// Fingerprint of the tag and person lists as sent. The phone sends it back, so the laptop can tell
@@ -229,15 +245,52 @@ impl Db {
                 }
             }
         }
+        let lines = self.phone_changed_lines(with_private)?;
         let stamp = list_stamp(&tags, &persons);
         Ok(Outbox {
             tags,
             persons,
             entries,
+            lines,
             private_skipped,
             stamp,
             db_id: self.database_id()?,
         })
+    }
+
+    /// Phone-made lines (tagged FromPhone) whose entry changed here after the phone and the laptop last agreed.
+    /// Done and deleted ones count, so the phone can close or drop its copy. Private ones follow the same setting.
+    fn phone_changed_lines(&self, with_private: bool) -> Result<Vec<OutLine>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT pi.phone_id, e.text, e.description, e.status, e.deleted_at IS NOT NULL, e.modified_at
+             FROM phone_import pi
+             JOIN entry e ON e.id = pi.entry_id
+             WHERE e.modified_at > COALESCE(pi.synced_at, pi.imported_at)
+               AND (?1 OR e.private = 0)
+               AND EXISTS (SELECT 1 FROM entry_tag et JOIN tag t ON t.id = et.tag_id
+                           WHERE et.entry_id = e.id AND t.name = ?2 COLLATE NOCASE)
+             ORDER BY e.modified_at, e.id",
+        )?;
+        let rows = stmt.query_map(params![with_private, PHONE_DROP_TAG], |r| {
+            let status: String = r.get(3)?;
+            let deleted: bool = r.get(4)?;
+            Ok(OutLine {
+                phone_id: r.get(0)?,
+                text: r.get::<_, String>(1)?.trim().to_string(),
+                note: r.get::<_, Option<String>>(2)?.unwrap_or_default().trim().to_string(),
+                state: if deleted {
+                    "dropped".into()
+                } else if status == "done" || status == "dropped" {
+                    "done".into()
+                } else if status == "waiting" {
+                    "waiting".into()
+                } else {
+                    "open".into()
+                },
+                modified: r.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Is the phone's copy of the laptop data out of date? `stamp` is the list stamp the phone last
@@ -620,6 +673,37 @@ mod tests {
         let c = db.create_entry("y", "phone").unwrap();
         db.phone_close(c, 9_999_999).unwrap();
         assert_eq!(db.get_entry(c).unwrap().closed_at, Some(5_000));
+    }
+
+    #[test]
+    fn pc_changes_to_a_fromphone_line_go_back_to_the_phone_until_agreed() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicI64, Ordering};
+        let now = Arc::new(AtomicI64::new(5_000));
+        let mut db = Db::open_in_memory().unwrap();
+        let n = now.clone();
+        db.set_clock(move || n.load(Ordering::SeqCst));
+        let tag = db.find_or_create_tag(PHONE_DROP_TAG).unwrap();
+        let line = |id: &str, tags: Vec<i64>| -> PhoneLineImport {
+            serde_json::from_value(serde_json::json!({"phone_id": id, "text": "buy milk", "tag_ids": tags})).unwrap()
+        };
+        let a = db.import_phone_line(&line("p1", vec![tag.id])).unwrap();
+        let other = db.import_phone_line(&line("p2", vec![])).unwrap();
+        assert!(db.phone_outbox().unwrap().lines.is_empty());
+        // Changed on the PC after the agreement: the tagged line comes back, the untagged one does not.
+        now.store(6_000, Ordering::SeqCst);
+        db.set_status(a, Status::Done).unwrap();
+        db.set_status(other, Status::Done).unwrap();
+        let lines = db.phone_outbox().unwrap().lines;
+        assert_eq!(lines.len(), 1);
+        assert_eq!((lines[0].phone_id.as_str(), lines[0].state.as_str(), lines[0].modified), ("p1", "done", 6_000));
+        // Deleted on the PC: the phone is told to drop it.
+        now.store(7_000, Ordering::SeqCst);
+        db.delete_entry(a).unwrap();
+        assert_eq!(db.phone_outbox().unwrap().lines[0].state, "dropped");
+        // Once the phone sends the same values back, the laptop agrees and stops listing it.
+        db.phone_baseline_entry(a).unwrap();
+        assert!(db.phone_outbox().unwrap().lines.is_empty());
     }
 
     #[test]

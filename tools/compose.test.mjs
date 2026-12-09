@@ -109,3 +109,25 @@ test("shared due-word cases (tools/due-cases.json)", async () => {
   const cases = JSON.parse(readFileSync(new URL("./due-cases.json", import.meta.url), "utf8"));
   for (const c of cases) assert.equal(parseDue(c.spec, c.today), c.want, `${c.spec} from ${c.today} ${c.why ?? ""}`);
 });
+
+test("planBack: only real differences, newest wins on a clash, a tie goes to the PC", async () => {
+  const { planBack, bareText, retext } = await import("../phone/compose.js");
+  const stateOf = (l) => (l.drop ? "dropped" : l.done ? "done" : "open");
+  const noteOf = () => "";
+  const lines = [
+    { id: "a", text: "buy milk #shop", created: 1000, at: 1000, synced: 1000 },
+    { id: "b", text: "call Sam +Sam", created: 1000, at: 9000, synced: 1000 },
+    { id: "c", text: "same one", created: 1000, at: 1000, synced: 1000 },
+  ];
+  const pc = [
+    { id: "a", text: "buy oat milk", state: "done", note: "", modified: 5 },
+    { id: "b", text: "call Sam today", state: "open", note: "", modified: 5 },
+    { id: "c", text: "same one", state: "open", note: "", modified: 5 },
+    { id: "gone", text: "x", state: "done", note: "", modified: 5 },
+  ];
+  const plan = planBack(pc, lines, noteOf, stateOf);
+  assert.deepEqual(plan.map((x) => [x.id, x.conflict, x.newest]), [["a", false, "pc"], ["b", true, "phone"]]);
+  assert.equal(planBack([{ ...pc[1], modified: 9 }], lines, noteOf, stateOf)[0].newest, "pc"); // 9000 ms: a tie goes to the PC
+  assert.equal(bareText("buy milk #shop +Sam"), "buy milk");
+  assert.equal(retext("buy milk #shop +Sam", "buy oat milk"), "buy oat milk #shop +Sam");
+});

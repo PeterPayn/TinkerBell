@@ -268,3 +268,21 @@ test("a code in an unknown format reports the reason version", async () => {
   assert.equal(r.status, "error");
   assert.equal(r.reason, "version");
 });
+
+test("L3 carries changed phone lines (F rows); v6 carries phone wins (W rows)", async () => {
+  const out = await encodeOutbox({
+    tags: [],
+    persons: [],
+    entries: [],
+    lines: [{ phone_id: "ab12cd34", text: "buy oat milk", state: "done", modified: 1700000000, note: "two\nlitres" }],
+  });
+  const phone = new FrameCollector(["L1", "L2", "L3"]);
+  let o;
+  for (const f of out.frames) o = await phone.add(f);
+  assert.deepEqual(o.outbox.lines, [{ id: "ab12cd34", modified: 1700000000, state: "done", note: "two\nlitres", text: "buy oat milk" }]);
+  const sent = await encodeSync([{ id: "ab12cd34", text: "x", created: 1, state: "open", at: 2000, note: "" }], [], undefined, { wins: [{ id: "ab12cd34", seen: 1700000000 }] });
+  const laptop = new FrameCollector(["v6"]);
+  let r;
+  for (const f of sent.frames) r = await laptop.add(f);
+  assert.deepEqual(r.wins, [["ab12cd34", 1700000000]]);
+});

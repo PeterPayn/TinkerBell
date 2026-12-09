@@ -28,6 +28,12 @@
 //       flags = letters (w waiting, i important), snooze = seconds base36 or empty.
 //   L3  laptop -> phone: like L2, but an entry row is "E TAB id TAB due TAB flags TAB snooze TAB modified TAB note TAB text":
 //       modified = the entry's change time (seconds base36), note = its description (escaped like v6).
+//       L3 may also carry rows "F TAB phone line id TAB modified TAB state TAB note TAB text": a phone-made line the laptop
+//       changed since the last agreement (state open | waiting | done | dropped, modified = seconds base36, text without
+//       tags). Older phones skip the row.
+//   Row "W TAB phone line id TAB modified" (phone -> laptop in v6): the phone saw the laptop's version of that line (change
+//       time, seconds base36) and kept its own, as the newer one. The laptop applies it without asking while the task
+//       is still that version. Older laptops skip the row.
 //   Row "B TAB database id" (phone -> laptop in v6, laptop -> phone in L1..L3): the laptop database the held tasks
 //       belong to. The laptop applies task rows only when it matches its own. Older decoders skip unknown rows.
 //   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
@@ -114,6 +120,7 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, cop
     // "S TAB stamp" (the list stamp from the last Get from PC) and "K TAB id TAB modified" per laptop entry held.
     // "B TAB database id": which laptop database the held tasks came from. Old decoders skip unknown rows.
     ...(copy?.dbId ? [`B\t${copy.dbId}`] : []),
+    ...(copy?.wins || []).map((w) => `W\t${w.id}\t${Math.floor(w.seen || 0).toString(36)}`),
     ...(copy?.stamp ? [`S\t${copy.stamp}`, ...(copy.held || []).map((h) => `K\t${h.id}\t${Math.floor(h.mod || 0).toString(36)}`)] : []),
     ...lines.map((l) => `N\t${l.id}\t${b36(l.created)}\t${l.state}\t${b36(l.at)}\t${esc(l.note)}\t${clean(l.text)}`),
     ...tasks.map(
@@ -131,6 +138,7 @@ export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
     ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
     ...outbox.tags.map((t) => `T\t${clean(t.name)}\t${t.color ?? ""}${t.hidden ? "\th" : ""}`),
     ...outbox.persons.map((p) => `P\t${clean(p.name)}\t${p.color ?? ""}${p.hidden ? "\th" : ""}`),
+    ...(outbox.lines || []).map((l) => `F\t${l.phone_id}\t${Math.floor(l.modified || 0).toString(36)}\t${l.state}\t${esc(l.note)}\t${clean(l.text)}`),
     ...outbox.entries.map((e) => {
       const flags = (e.waiting ? "w" : "") + (e.important ? "i" : "");
       const snooze = e.snooze ? Math.floor(e.snooze).toString(36) : "";
@@ -247,6 +255,7 @@ function parseSync(rows) {
   let stamp = null;
   let dbId = null;
   const held = [];
+  const wins = [];
   let exe = null;
   let app = "";
   const states = ["open", "waiting", "done", "dropped"];
@@ -254,6 +263,7 @@ function parseSync(rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
     else if (c[0] === "B" && DB_ID.test(c[1] || "")) dbId = c[1];
+    else if (c[0] === "W" && /^[\w-]+$/.test(c[1] || "") && c[2]) wins.push([c[1], fromB36(c[2])]);
     else if (c[0] === "K" && Number(c[1]) > 0) held.push([Number(c[1]), fromB36(c[2])]);
     else if (c[0] === "X" && /^\d+(\.\d+)*$/.test(c[1] || "")) { exe = c[1]; app = c[2] || ""; }
     else if (c[0] === "N" && c.length >= 7 && c[1] && states.includes(c[3])) {
@@ -280,11 +290,11 @@ function parseSync(rows) {
       });
     }
   }
-  return { lines, tasks, done: [], changes: [], stamp, dbId, held, exe, app };
+  return { lines, tasks, done: [], changes: [], stamp, dbId, held, wins, exe, app };
 }
 
 function parseOutbox(rows, head) {
-  const out = { tags: [], persons: [], entries: [], stamp: null, dbId: null, pc: null };
+  const out = { tags: [], persons: [], entries: [], lines: [], stamp: null, dbId: null, pc: null };
   for (const row of rows) {
     const c = row.split("\t");
     if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
@@ -292,7 +302,9 @@ function parseOutbox(rows, head) {
     else if (c[0] === "V" && /^\d+(\.\d+)*$/.test(c[1] || "")) out.pc = c[1];
     else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null, ...(c[3] === "h" ? { hidden: true } : {}) });
     else if (c[0] === "P" && c[1]) out.persons.push({ name: c[1], color: c[2] || null, ...(c[3] === "h" ? { hidden: true } : {}) });
-    else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {
+    else if (c[0] === "F" && head === "L3" && /^[\w-]+$/.test(c[1] || "") && ["open", "waiting", "done", "dropped"].includes(c[3]) && c.length >= 6) {
+      out.lines.push({ id: c[1], modified: fromB36(c[2]), state: c[3], note: unesc(c[4]), text: c.slice(5).join(" ") });
+    } else if (c[0] === "E" && c[1] && head === "L3" && c.length >= 8) {
       const flags = c[3];
       out.entries.push({
         id: Number(c[1]),
