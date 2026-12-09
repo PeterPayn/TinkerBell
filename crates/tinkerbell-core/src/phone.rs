@@ -277,7 +277,11 @@ impl Db {
             Ok(OutLine {
                 phone_id: r.get(0)?,
                 text: r.get::<_, String>(1)?.trim().to_string(),
-                note: r.get::<_, Option<String>>(2)?.unwrap_or_default().trim().to_string(),
+                note: r
+                    .get::<_, Option<String>>(2)?
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string(),
                 state: if deleted {
                     "dropped".into()
                 } else if status == "done" || status == "dropped" {
@@ -685,7 +689,10 @@ mod tests {
         db.set_clock(move || n.load(Ordering::SeqCst));
         let tag = db.find_or_create_tag(PHONE_DROP_TAG).unwrap();
         let line = |id: &str, tags: Vec<i64>| -> PhoneLineImport {
-            serde_json::from_value(serde_json::json!({"phone_id": id, "text": "buy milk", "tag_ids": tags})).unwrap()
+            serde_json::from_value(
+                serde_json::json!({"phone_id": id, "text": "buy milk", "tag_ids": tags}),
+            )
+            .unwrap()
         };
         let a = db.import_phone_line(&line("p1", vec![tag.id])).unwrap();
         let other = db.import_phone_line(&line("p2", vec![])).unwrap();
@@ -696,7 +703,14 @@ mod tests {
         db.set_status(other, Status::Done).unwrap();
         let lines = db.phone_outbox().unwrap().lines;
         assert_eq!(lines.len(), 1);
-        assert_eq!((lines[0].phone_id.as_str(), lines[0].state.as_str(), lines[0].modified), ("p1", "done", 6_000));
+        assert_eq!(
+            (
+                lines[0].phone_id.as_str(),
+                lines[0].state.as_str(),
+                lines[0].modified
+            ),
+            ("p1", "done", 6_000)
+        );
         // Deleted on the PC: the phone is told to drop it.
         now.store(7_000, Ordering::SeqCst);
         db.delete_entry(a).unwrap();
