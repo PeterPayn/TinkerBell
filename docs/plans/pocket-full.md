@@ -23,7 +23,7 @@ Agreed with the owner on 2026-12-14. Chunks are in `docs/tracker.md` (section "P
 4. Each device remembers, per partner device, the last time it sent and the last time it received, and the agreed state of every linked task.
 5. **Every transfer is one-way and complete on its own.** One **Send** button on each side (phone to PC, PC to phone). No round trip, no receipt, no "did it arrive?" question: real users stop after one scan, and that must be fine. Every transfer screen has Close.
 6. The sender never removes or changes anything because it sent. It sends every linked change the partner has not yet shown it has (the partner says so in its own next transfer, whenever that comes). Sending the same thing twice changes nothing on the receiver. Common name: "idempotent".
-7. The receiver may show one optional, dismissable hint, "A transfer back would help", only when it finds significant contradictions (for example the sender's copies of many tasks are older than its own changes, or several conflicts). Otherwise it says nothing.
+7. The receiver may show one optional, dismissable hint, "A transfer back would help", only when it finds significant contradictions (for example the sender's copies of many tasks are older than its own changes, or several conflicts). The hint gives the reason in one plain line, for example "The PC has newer changes to 6 of these tasks. Send from the PC to bring the phone up to date." Otherwise it says nothing.
 8. Tag, person and folder lists sync both ways by ID. A tag made on the phone arrives on the PC.
 9. Deleting a linked task deletes it on the other side too (soft on the PC, restorable; Undo on the phone).
 10. The PC shows a small phone mark on linked tasks and has an "On phone" filter. A status line on both sides: "<device>: last sent 09:12, last received yesterday".
@@ -68,7 +68,7 @@ Agreed with the owner on 2026-12-14. Chunks are in `docs/tracker.md` (section "P
 4. Quick Settings tile "New task" (the pull-down panel).
 5. iPhone widgets come with the iPhone work (see question 9).
 
-## Open questions (defaults in brackets)
+## Decided points (owner, 2026-12-14: all defaults taken)
 
 1. Brief deck: waiting cards left, handled right; swipe right = next (comes in from the left), swipe left = back. [Yes]
 2. Done and Delete leave the deck; swiping back skips them; Undo brings them back. [Yes]
