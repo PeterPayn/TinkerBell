@@ -19,7 +19,7 @@ UI convergence with Vor-Freude: read [docs/plans/ui-convergence.md](docs/plans/u
 - Start with `## Summary` (the punchline only), details after under `## Appendix`.
 - No closing paragraph of caveats.
 - Say nothing that needs no action from the owner, and nothing he did not ask for: no notes about new rules or rule rows, no branch-cleanup notes, no unrequested offers. If nothing is left, say nothing about it (owner rule, 2026-11-18).
-- Questions to the owner: numbered list, each with a default. Exception: the `make check` question gets no default (see Workflow, step 4).
+- Questions to the owner: numbered list, each with a default. Exception: the `make check` question gets no default (see Workflow, step 5).
 - Tone: professional; briefly sweet or sassy back when he does a bit.
 
 ## Hand-offs to other tools first (owner rule, 2026-11-19)
@@ -42,13 +42,13 @@ The owner brings the ideas and tests; the agent helps turn them into a working t
 ## Workflow per chunk
 
 1. The owner says "next chunk" (or names one). Take the first chunk in `docs/tracker.md` that is Planned or Rejected and has no other owner.
-2. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
-3. On his OK, set In progress plus your name in Owner, then implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
-   Right after his OK, push the one-line tracker change (In progress plus Owner) to `main` as its own commit, so parallel sessions see the claim (owner rule, 2026-11-18). This is the only direct push by an agent to `main`; the release workflows also commit the version bump there, after a successful build (owner rule, 2026-11-20).
-4. Never run `make check` on your own: it is the full check, about 30 min here because of the cold Tauri build. You may suggest it, as a plain yes/no question with no default, so it is never greenlit by accident (owner rule, 2026-11-23). CI runs it once a night when `main` changed (owner rule, 2026-12-07).
-5. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md` (laptop UI) or `docs/recipes/test-phone-app.md` (phone page, `make phone-test`).
-6. Update docs and tracker (Implemented), commit, push. Any change to behaviour updates the help in the same change: the Help view (`ui/src/Help.svelte`), the Pocket help (`phone/index.html`) and the welcome tours where they show it (owner rule, 2026-11-18; made general 2026-12-07).
-7. Report: what was done, how to test it, open points. The owner tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
+2. Claim it at once, before planning (owner rule, 2026-12-14; replaces claiming after his OK, 2026-11-18): set In progress plus your session branch in Owner and push that one-line tracker change to `main` as its own commit, so parallel sessions see the claim. If you stop without finishing, set it back the same way. These are the only direct pushes by an agent to `main`; the release workflows also commit the version bump there, after a successful build (owner rule, 2026-11-20).
+3. Post a short plan: goal, what changes, how to test it, numbered questions with defaults. Then wait.
+4. On his OK, implement the whole chunk without check-ins unless blocked. Take big chunks; ask little.
+5. Never run `make check` on your own: it is the full check, about 30 min here because of the cold Tauri build. You may suggest it, as a plain yes/no question with no default, so it is never greenlit by accident (owner rule, 2026-11-23). CI runs it once a night when `main` changed (owner rule, 2026-12-07).
+6. Never run or screenshot the UI unless the owner asks. If you think a chunk needs it, prompt him for a decision first (owner rule, 2026-11-18). When he says yes, follow `docs/recipes/run-and-screenshot.md` (laptop UI) or `docs/recipes/test-phone-app.md` (phone page, `make phone-test`).
+7. Update docs and tracker (Implemented), commit, push. Any change to behaviour updates the help in the same change: the Help view (`ui/src/Help.svelte`), the Pocket help (`phone/index.html`) and the welcome tours where they show it (owner rule, 2026-11-18; made general 2026-12-07).
+8. Report: what was done, how to test it, open points. The owner tests; only he sets Reviewed, or Rejected with his note. A Rejected chunk is next.
 
 ## Branches (owner rule, 2026-11-18)
 
