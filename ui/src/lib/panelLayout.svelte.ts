@@ -22,6 +22,13 @@ export function createPanelLayout(ctx: { selected: number | null; rows: Row[]; i
     const clip = `inset(${Math.max(0, d.top - (y - POINTER_HALF))}px 0 ${Math.max(0, y + POINTER_HALF - d.bottom)}px 0)`;
     pointer = { x: d.left, y, edge: y !== mid, clip };
   }
+  // After a resize (maximize, restore, snap) the panel width and row positions settle a moment later than the event:
+  // place now, after the DOM update, and after the next two frames, so the pointer never stays at the old spot.
+  function placeSettled() {
+    placePointer();
+    void tick().then(placePointer);
+    requestAnimationFrame(() => { placePointer(); requestAnimationFrame(placePointer); });
+  }
   function scrolled() {
     pointerScroll = true;
     placePointer();
@@ -30,10 +37,10 @@ export function createPanelLayout(ctx: { selected: number | null; rows: Row[]; i
   }
   onMount(() => {
     document.addEventListener("scroll", scrolled, true);
-    window.addEventListener("resize", placePointer);
+    window.addEventListener("resize", placeSettled);
     return () => {
       document.removeEventListener("scroll", scrolled, true);
-      window.removeEventListener("resize", placePointer);
+      window.removeEventListener("resize", placeSettled);
     };
   });
   $effect(() => {
@@ -63,8 +70,10 @@ export function createPanelLayout(ctx: { selected: number | null; rows: Row[]; i
   }
   onMount(() => {
     api.detailWidth().then((w) => (savedDetailW = w)).catch(() => {});
-    const ro = new ResizeObserver(() => { measureSplit(); placePointer(); });
+    const ro = new ResizeObserver(() => { measureSplit(); placeSettled(); });
     if (mainBody) ro.observe(mainBody);
+    const det = mainBody?.querySelector<HTMLElement>(".panel-stack .detail");
+    if (det) ro.observe(det);
     measureSplit();
     return () => ro.disconnect();
   });
