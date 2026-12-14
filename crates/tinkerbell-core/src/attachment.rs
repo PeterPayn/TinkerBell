@@ -239,10 +239,16 @@ impl Db {
         let result = (|| {
             let file = private_file(&staging)?;
             let (hash, size) = seal(input, file, &key)?;
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&staging)?
+                .sync_all()?;
             let target = root.join(&hash);
             // Publish without ever overwriting another complete copy.
             if !target.exists() {
                 std::fs::hard_link(&staging, &target)?;
+                #[cfg(unix)]
+                std::fs::File::open(&root)?.sync_all()?;
             }
             let a = Attachment {
                 uid: new_token(),

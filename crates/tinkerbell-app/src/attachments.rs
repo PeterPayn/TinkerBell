@@ -164,10 +164,9 @@ pub fn attachment_upload_cancel(files: State<Files>, token: String) -> Result<()
         .lock()
         .map_err(|_| "File lock failed.")?
         .remove(&token)
+        && let Some(dir) = u.path.parent()
     {
-        if let Some(dir) = u.path.parent() {
-            let _ = std::fs::remove_dir_all(dir);
-        }
+        let _ = std::fs::remove_dir_all(dir);
     }
     Ok(())
 }
