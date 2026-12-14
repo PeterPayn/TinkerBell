@@ -53,7 +53,19 @@ def check(name, ok, extra=""):
 
 
 def state(page):
-    return json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
+    # Existing interaction assertions use the old screen/QR view; persistence
+    # itself is schema 2 and is checked independently by tools/tasks.test.mjs.
+    return page.evaluate("""async () => {
+      const saved = JSON.parse(localStorage.getItem('pocketspark.v1'));
+      if (saved.schemaVersion !== 2) return saved;
+      const { taskViews } = await import('./task-views.js');
+      const view = taskViews(saved);
+      return { ...saved, lines: view.lines.map((l) => ({ ...l })),
+        dropped: view.dropped.map((l) => ({ ...l })),
+        laptop: { ...view.laptop, entries: view.laptop.entries.map((e) => ({ ...e })) },
+        notes: Object.fromEntries(saved.tasks.filter((t) => t.description).map((t) =>
+          [(t.origin === 'phone' ? 'own:' : 'laptop:') + t.id, t.description])) };
+    }""")
 
 
 def shot(page, name):

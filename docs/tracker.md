@@ -150,7 +150,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 
 | Chunk | Title | Status | Owner | Note |
 |---|---|---|---|---|
-| PF1 | Phone: one structured task model with all PC fields, data migration | Planned | | |
+| PF1 | Phone: one structured task model with all PC fields, data migration | Implemented | Codex | Schema 2, recovery copy, compatibility views; migration/capture/QR regression tests. Draft PR #184. |
 | PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | Planned | | |
 | PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | Planned | | |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | Planned | | |
@@ -165,6 +165,6 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
 | SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
 | SY2 | Sync file (opt-in) | Planned | | |
-| PL1 | Linux AppImage | Planned | | |
+| PL1 | Linux AppImage | Implemented (awaiting review) | Codex codex/pl1-linux-appimage | Draft PR #185. Manual AppImage workflow, portable root, --spark, Linux capture/camera handling, help and recipe. Launcher and UI checks passed; native build blocked by missing development headers; desktop/camera review pending. |
 | PL2 | macOS app | Planned | | |
 | PL3 | iPhone: new plugins, widgets if possible | Planned | | |

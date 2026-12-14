@@ -27,6 +27,10 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tinkerbell-core = { path = "../tinkerbell-core" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Enable the camera stream used by QR scanning in WebKitGTK.
+webkit2gtk = { version = "2", features = ["v2_4"] }
+
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }

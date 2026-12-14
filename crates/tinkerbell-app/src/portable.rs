@@ -1,0 +1,121 @@
+//! Portable launch paths, independent of GTK so they can be checked without a desktop.
+use std::io;
+use std::path::{Path, PathBuf};
+
+fn launch_path(exe: PathBuf, image: Option<&Path>) -> io::Result<PathBuf> {
+    match image {
+        Some(path) if path.is_absolute() && path.file_name().is_some() => Ok(path.to_path_buf()),
+        Some(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "APPIMAGE must name an absolute file path; refusing temporary storage",
+        )),
+        None => Ok(exe),
+    }
+}
+
+/// The AppImage launcher mounts the executable in a temporary, read-only directory.
+/// Its APPIMAGE value points to the durable file instead. Never fall back on error.
+pub fn executable() -> io::Result<PathBuf> {
+    #[cfg(target_os = "linux")]
+    let image = std::env::var_os("APPIMAGE").map(PathBuf::from);
+    #[cfg(not(target_os = "linux"))]
+    let image: Option<PathBuf> = None;
+    launch_path(std::env::current_exe()?, image.as_deref())
+}
+
+pub fn wants_spark(args: &[String]) -> bool {
+    args.iter().skip(1).any(|arg| arg == "--spark")
+}
+
+/// Give the single-instance plugin a stable argv[0]. Separate AppImage launches
+/// get different mount paths, which otherwise look like two different copies.
+#[cfg(target_os = "linux")]
+pub fn normalize_appimage_launch() -> io::Result<()> {
+    use std::os::unix::process::CommandExt;
+    let Some(image) = std::env::var_os("APPIMAGE") else {
+        return Ok(());
+    };
+    let image = launch_path(std::env::current_exe()?, Some(Path::new(&image)))?;
+    if std::env::args_os().next().as_deref() != Some(image.as_os_str()) {
+        let error = std::process::Command::new(std::env::current_exe()?)
+            .arg0(image)
+            .args(std::env::args_os().skip(1))
+            .exec();
+        return Err(error);
+    }
+    Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn appimage_reexec_probe() {
+        if std::env::var_os("TB_PL1_REEXEC_PROBE").is_none() {
+            return;
+        }
+        normalize_appimage_launch().unwrap();
+        let image = std::env::var_os("APPIMAGE").unwrap();
+        assert_eq!(std::env::args_os().next().unwrap(), image);
+        assert_eq!(executable().unwrap(), PathBuf::from(image));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn appimage_reexec_preserves_arguments_and_stable_identity() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::appimage_reexec_probe", "--nocapture"])
+            .env("APPIMAGE", "/portable/My Tasks/TinkerBell.AppImage")
+            .env("TB_PL1_REEXEC_PROBE", "1")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    }
+
+    #[test]
+    fn image_data_survives_mount_and_working_directory_changes() {
+        for mounted in [
+            "/tmp/.mount_one/usr/bin/tinkerbell",
+            "/tmp/.mount_two/usr/bin/tinkerbell",
+        ] {
+            let path = launch_path(
+                mounted.into(),
+                Some(Path::new("/portable/My Tasks/TinkerBell.AppImage")),
+            )
+            .unwrap();
+            assert_eq!(path.parent().unwrap(), Path::new("/portable/My Tasks"));
+        }
+    }
+
+    #[test]
+    fn plain_binary_uses_its_own_folder() {
+        let path = launch_path("/portable/tinkerbell".into(), None).unwrap();
+        assert_eq!(path.parent().unwrap(), Path::new("/portable"));
+    }
+
+    #[test]
+    fn bad_image_never_falls_back_to_the_mount() {
+        for invalid in ["", "relative.AppImage", "/"] {
+            assert!(launch_path("/tmp/mount/tinkerbell".into(), Some(Path::new(invalid))).is_err());
+        }
+    }
+
+    #[test]
+    fn spark_flag_is_exact_and_is_not_the_executable_name() {
+        let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(wants_spark(&args(&[
+            "/portable/My Tasks/TinkerBell.AppImage",
+            "--spark"
+        ])));
+        assert!(!wants_spark(&args(&["--spark"])));
+        assert!(!wants_spark(&args(&["tinkerbell", "--spark-other"])));
+        assert!(!wants_spark(&args(&["tinkerbell"])));
+    }
+}
