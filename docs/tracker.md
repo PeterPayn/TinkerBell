@@ -165,6 +165,6 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
 | SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
 | SY2 | Sync file (opt-in) | Planned | | |
-| PL1 | Linux AppImage | In progress | Codex codex/pl1-linux-appimage | |
+| PL1 | Linux AppImage | Implemented (awaiting review) | Codex codex/pl1-linux-appimage | Draft PR #185. Manual AppImage workflow, portable root, --spark, Linux capture/camera handling, help and recipe. Launcher and UI checks passed; native build blocked by missing development headers; desktop/camera review pending. |
 | PL2 | macOS app | Planned | | |
 | PL3 | iPhone: new plugins, widgets if possible | Planned | | |

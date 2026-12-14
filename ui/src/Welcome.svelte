@@ -115,11 +115,14 @@
       <span class="w-ico">
         <svg viewBox="0 0 12 12" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
       </span>
-      <p><b>Spy mode.</b> The eye in each window hides it from screenshots and screen sharing.</p>
+      <p><b>Spy mode.</b> The eye in each window hides it from screenshots and screen sharing on supported systems. Linux cannot hide windows from capture.</p>
     </li>
     <li>
       <span class="w-ico"><img src={bell} width="24" height="24" alt="" draggable="false" /><img src={spark} width="24" height="24" alt="" draggable="false" /></span>
       <p><b>Two windows.</b> These buttons switch between <b>TinkerBell</b>, your to-do manager, and <b>Spark</b>, the capture window.</p>
+    </li>
+    <li>
+      <p><b>Linux shortcut.</b> On Wayland, bind the AppImage command with <b>--spark</b> in your desktop shortcut settings. Keep its data folder beside the AppImage.</p>
     </li>
     <li>
       <span class="w-ico"><span class="help-q demo" aria-hidden="true">?</span></span>

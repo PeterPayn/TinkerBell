@@ -15,6 +15,16 @@
 
   const workflows = $derived([
     {
+      id: "linux",
+      cat: "App and data",
+      title: "Run the Linux AppImage",
+      steps: [
+        "Make the AppImage executable and start it from a writable folder. Keep data, backups, calendar and inbox-drop beside it when moving or upgrading. Each build name contains its version and source commit.",
+        "On Wayland, bind the command \"/path/to/TinkerBell.AppImage\" --spark in your desktop shortcut settings. It opens Spark or brings the running Spark forward. GNOME needs an AppIndicator extension for the tray. Linux has no screen-capture hiding or Windows-login protection; use password protection instead.",
+        "Camera QR scanning needs working GStreamer camera plugins and permission. It still needs a real-device check on Linux. FUSE may be required; APPIMAGE_EXTRACT_AND_RUN=1 is an alternative. The build targets x86_64 Ubuntu 22.04 and compatible newer systems.",
+      ],
+    },
+    {
       id: "move",
       cat: "Entries and lists",
       title: "Move entries together",

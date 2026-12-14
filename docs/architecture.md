@@ -36,9 +36,11 @@ TinkerBell\
   inbox-drop\failed\
 ```
 
-The exe finds its own folder at start and creates missing folders.
+The exe finds its own folder at start and creates missing folders. On Linux, an AppImage uses the absolute `APPIMAGE` path instead of its temporary mount; invalid paths fail rather than risk temporary storage. The WebKit profile stays in `data/webview`. AppImage launches normalize argv[0] to the image path so the single-instance plugin recognizes the same portable copy across mounts. A second launch with `--spark` summons Spark; an ordinary second launch opens TinkerBell.
 
 **Database file (N6).** The `database` setting can point somewhere else, for example a second local disk or a USB stick (not a synced folder: `synced_folder` flags OneDrive, Dropbox, Google Drive and iCloud paths and the Database screen shows a quiet warning). Core `dbfile` does the work: `inspect` (missing, empty, TinkerBell, foreign), `open_existing` (refuses foreign files), `create_new` (never overwrites), `move_to` (SQLite online backup, then integrity check, schema version and row counts compared, then switch; the old file stays). A path inside the exe's folder is stored relative, so a copied portable folder keeps working. Switching swaps the `Db` inside the shared lock, writes the setting, and emits `tinkerbell-database-changed`; both windows reload. If the configured file is missing or unusable at start, a message box asks: choose a file, create a new one, or quit. The default file failing is a startup error as before. Daily backups stay in `data\backups\`; a pre-upgrade backup goes next to the opened file. Nothing is written to the registry except the optional autostart entry (HKCU, no admin).
+
+Linux packaging: manual workflow `linux-build` builds the selected ref on Ubuntu 22.04 with the locked dependencies and AppImage-only config. It packages the current desktop version without advancing it or writing to main. Artifact names include version, x86_64, release mode and source commit; SHA256SUMS accompanies the image. GStreamer is bundled and the main WebKit view enables media streams for QR scanning. Linux capture protection is reported unavailable. See `recipes/linux-appimage.md` for limits and review steps.
 
 ## 3. Crate layout (one Cargo workspace)
 

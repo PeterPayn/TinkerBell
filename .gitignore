@@ -7,3 +7,4 @@ crates/tinkerbell-app/gen/
 !crates/tinkerbell-core/tests/fixtures/*.db
 __pycache__/
 ui/src/lib/about.generated.json
+dist-linux/

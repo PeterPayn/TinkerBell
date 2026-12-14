@@ -30,6 +30,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/ios-sideload.md` | 2 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID limits, install steps for the iPhone owner. |
 | `recipes/restore-backup.md` | 1 | Restore a backup: per-database folder, plain and protected (the two files that belong together). |
 | `recipes/self-debug.md` | 4 | A window stays blank or frozen: reproduce in headless Chrome, pause the page, count calls, fix it alone. Known causes. |
+| `recipes/linux-appimage.md` | 4 | Build, download and run the portable Linux AppImage; Wayland, tray, camera and storage limits. |
 | `recipes/build-tauri-linux.md` | 1 | Install GTK/WebKit libs so the app crate compiles and clippy runs here. |
 | `recipes/test-ui-harness.md` | 2 | Test one pointer/hover/animation behaviour on a small page in headless Chrome (real theme CSS, real TS), no app build. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |

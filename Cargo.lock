@@ -4249,6 +4249,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tinkerbell-core",
  "toml 0.9.12+spec-1.1.0",
+ "webkit2gtk",
  "windows 0.61.3",
  "winreg 0.55.0",
 ]
