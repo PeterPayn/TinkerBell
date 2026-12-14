@@ -3,6 +3,7 @@
 //! TinkerBell app shell. Spark (the capture bar) and the generic `api` command.
 
 mod focus;
+mod portable;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -1065,7 +1066,12 @@ fn capture_supported() -> bool {
         .is_none_or(|b| b >= 19041)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn capture_supported() -> bool {
+    false
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn capture_supported() -> bool {
     true
 }
@@ -1085,7 +1091,7 @@ fn set_hide_from_capture(
         _ => return Err("unknown window".into()),
     };
     if hidden && !capture_supported() {
-        return Err("This Windows version cannot hide windows from capture (needs Windows 10 2004 or newer).".into());
+        return Err("Screen-capture hiding is unavailable on this system (requires Windows 10 2004 or newer).".into());
     }
     let window = app.get_webview_window(label).ok_or("window not found")?;
     window
@@ -1162,7 +1168,7 @@ fn other_copy(args: &[String], cwd: &str) -> Option<PathBuf> {
         Path::new(cwd).join(first)
     };
     let theirs = std::fs::canonicalize(theirs).ok()?;
-    let mine = std::fs::canonicalize(std::env::current_exe().ok()?).ok()?;
+    let mine = std::fs::canonicalize(portable::executable().ok()?).ok()?;
     (theirs != mine).then_some(theirs)
 }
 
@@ -1173,7 +1179,7 @@ fn tell_other_copy(other: &Path) {
         p.parent()
             .map_or_else(|| p.display().to_string(), |d| d.display().to_string())
     };
-    let mine = std::env::current_exe()
+    let mine = portable::executable()
         .map(|p| folder(&p))
         .unwrap_or_default();
     let text = format!(
@@ -1721,7 +1727,7 @@ fn unblock_self() {}
 
 /// The folder of the exe. All user data lives below it.
 fn exe_dir() -> anyhow::Result<PathBuf> {
-    let exe = std::env::current_exe()?;
+    let exe = portable::executable()?;
     let dir = exe
         .parent()
         .ok_or_else(|| anyhow::anyhow!("the exe has no folder"))?;
@@ -2104,6 +2110,13 @@ fn finish_setup(
         .data_directory(dir.join("data").join("webview"))
         .disable_drag_drop_handler()
         .build()?;
+    #[cfg(target_os = "linux")]
+    main_window.with_webview(|webview| {
+        use webkit2gtk::prelude::{SettingsExt, WebViewExt};
+        if let Some(settings) = webview.inner().settings() {
+            settings.set_enable_media_stream(true);
+        }
+    })?;
     restore_main(&main_window, &saved);
     let hide_target = main_window.clone();
     let main_shared = shared.clone();
@@ -2130,6 +2143,11 @@ fn finish_setup(
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    if let Err(error) = portable::normalize_appimage_launch() {
+        eprintln!("TinkerBell could not start: {error}");
+        std::process::exit(1);
+    }
     if let Ok(day) = env!("TB_BUILD_DAY").parse::<i64>()
         && day > 0
     {
@@ -2146,7 +2164,11 @@ fn main() {
                 tell_other_copy(&other);
             }
             if app.try_state::<AppState>().is_some() {
-                show_main(app);
+                if portable::wants_spark(&args) {
+                    summon(app);
+                } else {
+                    show_main(app);
+                }
             } else if let Some(w) = app.get_webview_window(UNLOCK) {
                 // V2: still locked.
                 let _ = w.set_focus();

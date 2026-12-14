@@ -125,6 +125,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **v1.1**: Skins: Dark and Light (V1, built). (Phone capture, TinkerBell Pocket, is already built: `phone-capture.md`.)
 - **v2**: encrypted database with password or Windows login and a recovery key (V2, built).
 
+Linux desktop packaging (PL1): portable x86_64 AppImage, manually built from a selected ref; data stays next to the image. Wayland uses a user-defined shortcut running `--spark`; GNOME tray integration needs AppIndicator. Linux has no capture hiding or Windows-login protection. Camera compatibility awaits a real-device review.
+
 ## 12. Non-goals
 
 - No multi-user, no shared data, no server. Automatic sync only as an opt-in switch on every device (Wi-Fi direct or a sync file; `plans/pocket-full.md`, R3), off by default. Coworkers may run their own copy; each copy is private with its own local database.

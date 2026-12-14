@@ -1,0 +1,57 @@
+name: linux-build
+
+# Manual packaging of the selected ref; no tests, release publication or version writes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Oldest supported baseline with WebKitGTK 4.1; do not silently raise it.
+    runs-on: ubuntu-22.04
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Native build and camera dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config patchelf libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libfuse2 libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good gstreamer1.0-libav
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build embedded UI
+        run: |
+          npm ci --prefix ui
+          npm run build --prefix ui
+      - name: Compile and package AppImage
+        working-directory: crates/tinkerbell-app
+        run: npx --yes @tauri-apps/cli@2.9.6 build --bundles appimage --config tauri.linux.conf.json -- --locked
+      - name: Verify package and name artifact
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/linux-package.py
+          echo "name=$(cat dist-linux/artifact-name.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            dist-linux/*.AppImage
+            dist-linux/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
