@@ -159,7 +159,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |
 | PF8 | Phone notifications: due, snooze, brief, workdays only | Planned | | |
-| AT1 | Attachments: core and PC | Planned | | |
+| AT1 | Attachments: core and PC | In progress | Codex codex/at1-attachments | |
 | AT2 | Attachments: phone, share target | Planned | | |
 | WG1 | Android Quick Settings tile | Planned | | |
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
