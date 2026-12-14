@@ -46,6 +46,7 @@ Errors never end the run; retry at the next check-in. No questions, no subagents
 
 - A check-in that arrives while a turn is running waits until that turn ends, so a long chunk simply delays it. Do not stack extra check-ins.
 - A fresh scheduled session has no GitHub connection and cannot add one. That is why the worker is the live session.
+- `gh pr create` fails here (GraphQL blocked). Open PRs with `gh api repos/<owner>/<repo>/pulls -f title=... -f head=<branch> -f base=main`, merge with `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`. The `merge` skill may already cover this.
 
 ## This repo (TinkerBell)
 
