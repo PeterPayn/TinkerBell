@@ -152,7 +152,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 |---|---|---|---|---|
 | PF1 | Phone: one structured task model with all PC fields, data migration | Planned | | |
 | PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | Planned | | |
-| PF3 | One Sync button round trip, no receipt questions, Close everywhere, status line, On phone mark and filter | Planned | | |
+| PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | Planned | | |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | Planned | | |
 | PF4 | Full task editing on the phone | Planned | | |
 | PF5 | Standalone / PC companion style | Planned | | |
