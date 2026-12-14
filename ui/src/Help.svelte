@@ -15,6 +15,18 @@
 
   const workflows = $derived([
     {
+      id: "attachments",
+      cat: "Entries and lists",
+      title: "Attach and open files",
+      steps: [
+        "Open a task and choose Add files under Description. Drop files into its Attachments area, or paste a screenshot anywhere in the task panel. Files are copied; the originals stay unchanged. There is no file-size limit; files above 25 MB get a size note.",
+        "Lists show only a paperclip count. Preview loads a small image on demand. A private task must be revealed before its file names, previews or Open controls are available.",
+        "Open uses the system default app. Open with opens its app chooser (on other systems, choose Open with in the file manager). Share opens the file manager with the file selected: right-click it and choose Share or your preferred sending app. These actions use a temporary copy. Finish in the other app, close the file, then choose Done in TinkerBell to clear the copy. Edits to that copy do not replace the attachment. Remaining copies are cleared when TinkerBell quits or next starts.",
+        "Remove detaches the file from this task and offers Undo. Shared copies on other tasks stay. Detached files are retained for 14 days after the last task releases them; deleted tasks keep their files for Restore.",
+        "Files and previews are sealed in data/attachments and data/thumbs. Database protection also protects their content key. Daily backups copy the database and keys, while retained attachment files stay in the data folder. Copy the whole data folder when moving TinkerBell or saving an independent backup; a database file alone does not include attachment bytes. Phone attachments are a later chunk; QR does not send files.",
+      ],
+    },
+    {
       id: "move",
       cat: "Entries and lists",
       title: "Move entries together",

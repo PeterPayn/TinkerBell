@@ -183,9 +183,12 @@ pub fn move_to(current: &Db, dest: &Path) -> Result<Db> {
     Db::open(dest)
 }
 
-fn counts(conn: &Connection) -> Result<[i64; 4]> {
-    let mut out = [0; 4];
-    for (slot, table) in out.iter_mut().zip(["entry", "tag", "entry_tag", "history"]) {
+fn counts(conn: &Connection) -> Result<[i64; 5]> {
+    let mut out = [0; 5];
+    for (slot, table) in out
+        .iter_mut()
+        .zip(["entry", "tag", "entry_tag", "history", "attachment"])
+    {
         *slot = conn.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))?;
     }
     Ok(out)

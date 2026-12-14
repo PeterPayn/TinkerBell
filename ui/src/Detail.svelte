@@ -7,6 +7,7 @@
   import { fold } from "./lib/fold";
   import { findLinks } from "./lib/links";
   import { snap, snapshotChanged, forEntry } from "./lib/undo";
+  import Attachments from "./Attachments.svelte";
   import ChipPick from "./ChipPick.svelte";
   import Suggest from "./lib/Suggest.svelte";
   import { similar } from "./lib/similar";
@@ -329,6 +330,7 @@
     deleted_at: "Deleted",
     tag: "Tag",
     person: "Person",
+    attachment: "Attachment",
   };
   function shown(field: string, v: string | null): string {
     if (v === null) return "–";
@@ -431,6 +433,8 @@
           {#if links.some((l) => !l.opens)}<span class="d-note">Only https links open.</span>{/if}
         </div>
       {/if}
+
+      <Attachments {id} {locked} {onchange} {onundo} />
 
       <div class="d-sep" role="separator"></div>
       <span class="d-label" data-help="tags">Tags</span>

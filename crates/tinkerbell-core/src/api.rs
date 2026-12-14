@@ -635,6 +635,20 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let a: MoveTags = args(name, value)?;
             out(db.move_tags_many(&a.ids, a.target, &a.viewing)?)
         }
+        "attachments" => out(db.attachments(args::<Id>(name, value)?.id)?),
+        "remove_attachment" | "restore_attachment" => {
+            #[derive(Deserialize)]
+            struct A {
+                uid: String,
+            }
+            let a = args::<A>(name, value)?;
+            if name == "remove_attachment" {
+                db.remove_attachment(&a.uid)?;
+            } else {
+                db.restore_attachment(&a.uid)?;
+            }
+            out(())
+        }
         "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
         "set_recurrence" => {
             let a: SetRecurrence = args(name, value)?;

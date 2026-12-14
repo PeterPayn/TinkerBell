@@ -33,6 +33,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/017_saved_view.sql"),
     include_str!("../migrations/018_timing_at.sql"),
     include_str!("../migrations/019_drop_removed_system_words.sql"),
+    include_str!("../migrations/020_attachment.sql"),
 ];
 
 /// Schema version this exe writes.
@@ -397,7 +398,7 @@ impl Db {
 }
 
 /// 36-character UUID v4 from the OS random source.
-fn new_uuid_v4() -> String {
+pub(crate) fn new_uuid_v4() -> String {
     use chacha20poly1305::aead::{OsRng, rand_core::RngCore};
     let mut b = [0u8; 16];
     OsRng.fill_bytes(&mut b);

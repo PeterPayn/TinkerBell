@@ -123,6 +123,8 @@ struct Status {
     note: Option<String>,
 }
 
+mod attachments;
+
 struct AppState {
     status: Mutex<Status>,
     db: Mutex<Db>,
@@ -918,6 +920,9 @@ fn backup_today(state: &AppState) {
     }
     let dir = backup_dir_of(state, &db);
     let keys = db.is_encrypted().then(|| crypt::keys_path(&path));
+    if let Err(e) = db.prune_attachments(&state.dir.join("data")) {
+        log(&state.dir, &format!("attachment retention failed: {e}"));
+    }
     if let Err(e) = tinkerbell_core::safety::daily_backup(&db, &dir, keys.as_deref()) {
         log(&state.dir, &format!("daily backup failed: {e}"));
     }
@@ -1249,6 +1254,9 @@ fn release_focus(app: AppHandle) {
 /// Close both windows for real (the webviews shut down), then end the process,
 /// so no file in the exe's folder stays in use and the folder can be moved.
 fn shutdown(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        let _ = tinkerbell_core::attachment::clear_temporary(&state.dir.join("data"));
+    }
     for label in [SPARK, LIST, MAIN, WELCOME] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.destroy();
@@ -1856,6 +1864,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     unblock_self();
     let dir = exe_dir()?;
     let mut notes = Vec::new();
+    if tinkerbell_core::attachment::clear_temporary(&dir.join("data")).is_err() {
+        notes.push("Some temporary attachment copies are still open in another app. Close those files and restart TinkerBell to clear them.".into());
+    }
 
     // The old toml file is only read once, to seed the database.
     let (old_settings, settings_note) = Settings::load_or_recover(&dir);
@@ -2140,6 +2151,7 @@ fn main() {
     }
     tauri::Builder::default()
         .manage(Pending(Mutex::new(None)))
+        .manage(attachments::Files::default())
         // Must be first: a second start brings the running app to front.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             if let Some(other) = other_copy(&args, &cwd) {
@@ -2162,6 +2174,14 @@ fn main() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            attachments::attachment_files,
+            attachments::attachment_upload_start,
+            attachments::attachment_upload_chunk,
+            attachments::attachment_upload_finish,
+            attachments::attachment_upload_cancel,
+            attachments::attachment_preview,
+            attachments::attachment_open,
+            attachments::attachment_close,
             status,
             release_focus,
             open_url,

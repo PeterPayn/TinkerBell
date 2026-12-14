@@ -65,6 +65,7 @@ pub struct Row {
     pub entry: Entry,
     pub tags: Vec<String>,
     pub persons: Vec<String>,
+    pub attachment_count: i64,
 }
 
 #[derive(Debug, Serialize)]
@@ -210,6 +211,7 @@ impl Db {
         };
         mask_private(&mut entry);
         Ok(Row {
+            attachment_count: self.attachment_count(id)?,
             entry,
             tags,
             persons,
@@ -349,6 +351,7 @@ impl Db {
         let mut rows = Vec::new();
         // Important entries that are due go to the top, whatever the sort.
         let mut top: HashSet<i64> = HashSet::new();
+        let attachment_counts = self.attachment_counts()?;
         for entry in found {
             let keep = match brief {
                 Some(w) => match self.day_group(&entry, w, Some(&seen)) {
@@ -401,6 +404,7 @@ impl Db {
             let mut entry = entry;
             mask_private(&mut entry);
             rows.push(Row {
+                attachment_count: *attachment_counts.get(&entry.id).unwrap_or(&0),
                 entry,
                 tags,
                 persons,
