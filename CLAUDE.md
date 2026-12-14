@@ -19,7 +19,7 @@ UI convergence with Vor-Freude: read [docs/plans/ui-convergence.md](docs/plans/u
 - Start with `## Summary` (the punchline only), details after under `## Appendix`.
 - No closing paragraph of caveats.
 - Say nothing that needs no action from the owner, and nothing he did not ask for: no notes about new rules or rule rows, no branch-cleanup notes, no unrequested offers. If nothing is left, say nothing about it (owner rule, 2026-11-18).
-- Questions to the owner: numbered list, each with a default. Exception: the `make check` question gets no default (see Workflow, step 4).
+- Questions to the owner: numbered list, each with a default. Exception: the `make check` question gets no default (see Workflow, step 5).
 - Tone: professional; briefly sweet or sassy back when he does a bit.
 
 ## Hand-offs to other tools first (owner rule, 2026-11-19)
