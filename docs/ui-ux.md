@@ -24,6 +24,7 @@ Binding for every agent and every UI change, current and future. All are the own
 - (owner rule, 2026-11-24) The morning brief prompt is the same kind of popup: it slides out of Spark's top edge, as wide as Spark, and slides back in when answered (also when it is answered in TinkerBell). Spark itself never changes size for it. With reduced motion it appears and goes at once.
 - (owner rule, 2026-11-25) The morning brief is a child extension of Spark. At start Spark always comes to the front first, whatever the pin or hide-from-screenshot settings say; the brief slides out about 1 second later. The brief never shows without Spark on screen: with Spark hidden in the tray or minimized it is hidden too, comes back with Spark while still unanswered, follows Spark when it moves or is resized, and uses Spark's pin state. Technically Spark owns the list window (Windows owner window), plus a visibility check in `list_place`.
 - Every current and future feature is checked against this. Reserve the space instead of letting it appear and disappear.
+- Scope (owner rule, 2026-11-30): list rows and the phone entry sheet keep a fixed size whatever is in them. Other parts stay adaptive (TinkerBell and Vor-Freude). Dungeon Draft's strict "a row's size never depends on what is in it" is not copied here. Revisit if something visibly jumps.
 
 ## Transitions are always smooth (owner rule, 2026-11-19)
 
