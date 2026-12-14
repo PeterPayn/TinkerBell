@@ -85,6 +85,7 @@ This is the index. A recipe not listed here does not exist for the next session.
 | pitch or demo pictures and texts | `docs/recipes/marketing.md` |
 | a backup restore | `docs/recipes/restore-backup.md` |
 | a standing rule added or changed; session start (rules due for his confirmation) | `docs/rules-review.md` |
+| a whole plan handed off, chunk after chunk ("chunk implementation recipe") | `docs/recipes/chunk-implementation.md` |
 
 - A new recipe gets its row here and its line in `docs/README.md` in the same change.
 - Nothing matches? Grep `docs/` for a keyword before improvising.
