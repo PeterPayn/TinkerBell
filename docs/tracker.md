@@ -154,7 +154,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | In progress | Codex codex/pf2-sync-engine | Claimed; awaiting owner plan approval. |
 | PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | Planned | | |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | In progress | Codex codex/pf9-card-brief | Claimed; awaiting owner plan approval. |
-| PF4 | Full task editing on the phone | Planned | | |
+| PF4 | Full task editing on the phone | In progress | Codex codex/pf4-task-editing | Claimed; awaiting owner plan approval. |
 | PF5 | Standalone / PC companion style | Planned | | |
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |
