@@ -97,6 +97,10 @@ Agreed with the owner on 2026-12-14. Chunks are in `docs/tracker.md` (section "P
 - `/wf` gets `linux` and `mac` targets once the workflows exist (skill change proposed then).
 - Every chunk updates the Help view, the Pocket help and the tours where they show it.
 
+## PF1 implementation
+
+Schema 2 is implemented in `phone/tasks.js`; the only saved task collection is `tasks`. Existing screen/QR access goes through `phone/task-views.js`. Migration keeps all entries, descriptions, sync baselines, brief history and pending-transfer metadata. The exact pre-migration document remains in web storage and Preferences under `pocketspark.v1.pre-pf1` throughout this schema version. No SQLite or PC schema change is needed for PF1. See architecture §6d for field units, recovery and the compatibility views; PF2 owns global IDs and the next sync format.
+
 ## Chunks
 
 | Chunk | What | Needs |

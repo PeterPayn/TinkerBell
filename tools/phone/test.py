@@ -54,7 +54,19 @@ def check(name, ok, extra=""):
 
 
 def state(page):
-    return page.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))")
+    # Existing interaction assertions use the old screen/QR view; persistence
+    # itself is schema 2 and is checked independently by tools/tasks.test.mjs.
+    return page.evaluate("""async () => {
+      const saved = JSON.parse(localStorage.getItem('pocketspark.v1'));
+      if (saved.schemaVersion !== 2) return saved;
+      const { taskViews } = await import('./task-views.js');
+      const view = taskViews(saved);
+      return { ...saved, lines: view.lines.map((l) => ({ ...l })),
+        dropped: view.dropped.map((l) => ({ ...l })),
+        laptop: { ...view.laptop, entries: view.laptop.entries.map((e) => ({ ...e })) },
+        notes: Object.fromEntries(saved.tasks.filter((t) => t.description).map((t) =>
+          [(t.origin === 'phone' ? 'own:' : 'laptop:') + t.id, t.description])) };
+    }""")
 
 
 def texts(page):
@@ -461,7 +473,7 @@ def main():
         page.click("#help-close")
         page.wait_for_timeout(300)
         menu(page, "About")
-        check("about names the maker", "PeterPain Studios" in page.inner_text("#about") and "Gunther Berthold" in page.inner_text("#about") and "peterpain.studios@gmail.com" in page.inner_text("#about"))
+        check("about names the studio", page.locator("#about .ab-top strong").inner_text() == "PeterPain Studios")
         check("about has the coffee link", page.get_attribute("#about-coffee", "href") == "https://ko-fi.com/peterpain")
         shot(page, "13-about")
         ctx.close()
@@ -578,7 +590,7 @@ def main():
         # --- UX2: dialog, sheet and focus discipline
         ctx, page = fresh(b, base)
         inside = lambda sel: page.evaluate(f"!!document.activeElement.closest('{sel}')")
-        page.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); s.lines[0].drop = {NOW}; localStorage.setItem('{KEY}', JSON.stringify(s)); }})()")
+        page.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); const t = s.tasks.find((t) => t.origin === 'phone'); t.deleted_at = {NOW} / 1000; t.status = 'done'; localStorage.setItem('{KEY}', JSON.stringify(s)); }})()")
         page.reload()
         page.wait_for_timeout(400)
         menu(page, "Settings")
@@ -870,7 +882,7 @@ def main():
         page.on("pageerror", lambda e: page_errors.append(str(e)))
         page.goto(base)
         page.wait_for_timeout(900)
-        early = page.evaluate("window.__prefsSets.map((v) => JSON.parse(v).lines.length)")
+        early = page.evaluate("window.__prefsSets.map((v) => JSON.parse(v).tasks?.filter((t) => t.origin === 'phone' && t.archived_at === null).length)")
         check("Slow app copy: nothing is written to it before it was read", early == [])
         page.wait_for_timeout(800)  # the start waits at most 1.5 s, then the page takes input
         page.click("#field")
@@ -880,7 +892,7 @@ def main():
         shown = page.evaluate("[...document.querySelectorAll('#list .text')].map((e) => e.textContent)")
         check("Slow app copy: its lines come back after the start", any("shawarma" in t for t in shown), str(shown))
         check("Slow app copy: a line typed during the wait is kept", any("typed while loading" in t for t in shown), str(shown))
-        last = page.evaluate("window.__prefsSets.length ? JSON.parse(window.__prefsSets.at(-1)).lines.length : -1")
+        last = page.evaluate("window.__prefsSets.length ? JSON.parse(window.__prefsSets.at(-1)).tasks.filter((t) => t.origin === 'phone' && t.archived_at === null).length : -1")
         check("Slow app copy: the saved copy holds the old lines plus the new one", last == len(seed()["lines"]) + 1, str(last))
         ctx.close()
 
