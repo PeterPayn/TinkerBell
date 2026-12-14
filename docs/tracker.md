@@ -165,6 +165,6 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
 | SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
 | SY2 | Sync file (opt-in) | Planned | | |
-| PL1 | Linux AppImage | Planned | | |
+| PL1 | Linux AppImage | In progress | Codex codex/pl1-linux-appimage | |
 | PL2 | macOS app | Planned | | |
 | PL3 | iPhone: new plugins, widgets if possible | Planned | | |
