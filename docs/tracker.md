@@ -150,7 +150,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 
 | Chunk | Title | Status | Owner | Note |
 |---|---|---|---|---|
-| PF1 | Phone: one structured task model with all PC fields, data migration | In progress | Codex | |
+| PF1 | Phone: one structured task model with all PC fields, data migration | Implemented | Codex | Schema 2, recovery copy, compatibility views; migration/capture/QR regression tests. Draft PR #184. |
 | PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | Planned | | |
 | PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | Planned | | |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | Planned | | |
@@ -159,7 +159,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |
 | PF8 | Phone notifications: due, snooze, brief, workdays only | Planned | | |
-| AT1 | Attachments: core and PC | Planned | | |
+| AT1 | Attachments: core and PC | In progress | Codex codex/at1-attachments | |
 | AT2 | Attachments: phone, share target | Planned | | |
 | WG1 | Android Quick Settings tile | Planned | | |
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |

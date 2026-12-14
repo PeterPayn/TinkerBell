@@ -253,6 +253,7 @@
       title: "Capture on the phone (TinkerBell Pocket)",
       steps: [
         "Open TinkerBell Pocket on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
+        "Pocket updates keep existing tasks, descriptions and PC sync state. If saved tasks cannot be read, Pocket keeps the saved data and reports the problem instead of clearing the list.",
         "At the laptop, tap Send to PC on the phone. It shows a QR code, or several in a row.",
         "Open the Phone tab, click Scan phone entries and hold the phone up to the webcam. The camera shows on the Phone screen. When it is done, a big green Received box shows how many lines and tasks arrived, with the new tasks listed below. A red Incomplete box means something was left out. On the phone, answer Yes only after green; after red, answer Not yet. Show in Tasks lists them by the tag FromPhone. The bar fills, then the lines land in your Review, tagged FromPhone, with the time you typed them. Review them, then remove the tag.",
         "TinkerBell says how many lines were imported. The phone asks whether it worked. Say yes. The lines stay on the phone, so a later change on either side syncs again. Scanning the same lines again adds nothing twice. If a task changed on both the laptop and the phone, a Decide window opens: click the version to keep, or use Keep all PC, Keep all latest or Keep all phone. Abort offers to stop the whole transfer or only the tasks you did not decide. On the phone answer Not yet if you aborted.",

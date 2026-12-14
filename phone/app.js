@@ -1,4 +1,6 @@
 import qrcode from "./qr.js";
+import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from "./tasks.js";
+import { taskViews } from "./task-views.js";
 import { encodeSync, FrameCollector } from "./frames.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
@@ -34,19 +36,8 @@ const els = {
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
-// state: lines = lines made on the phone (raw Spark text; done = epoch ms when ticked off, else null), sent = ids shown in the last QR batch,
-// dropped = lines the laptop confirmed: hidden, restorable with "Undo send", gone for good after 3 days
-// laptop = what the laptop sent: tag and person names (for type-ahead) and entries tagged ToPhone
-// ({id, text, due, snooze, status, important, done, base}); base = the values as the laptop last sent them, so what
-// the phone changed since (status, Important, snooze, text) is the difference;
-// Two-way sync: every line and changed PC task carries the time of its last change (`at`, epoch ms).
-// line.synced = the `at` the laptop last confirmed (a line is sent again when it changed after that);
-// entry.mod = the laptop's change time (epoch s) the phone last agreed with; entry.at = the phone's last change;
-// sentAt = line id -> `at` shown in the last QR batch; sentTasks = [{id, snap}] shown in the last QR batch;
-// notes = the task descriptions written in the focus view (the stored name is old), keyed "own:<id>" or "laptop:<id>"; a description syncs both ways (payload field `note`);
-// a phone line has `drop` (epoch ms) while it is deleted (shown as Deleted; the key keeps its old name): grey, never sent, brought back or deleted for good in the task view;
-// settings = theme (system|dark|light), celebrate, vibrate, start (the list the app opens on), hinted (swipe peek seen), toured (welcome tour seen)
-const DROP_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
+// Tasks are structured records in state.tasks (PF1). The old screen and QR
+// collections below are views onto those records, never separate saved copies.
 const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 // Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
@@ -64,116 +55,101 @@ const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
 const StatusBar = native("StatusBar");
 // Start-up never waits more than 1.5 s for the app copy. Until it has been read, nothing is saved:
 // an empty start (web storage cleared) must never overwrite the app copy (hydration race).
+let nativeRestoreError = null;
 const restoring = restoreFromPrefs();
 let restored = await Promise.race([restoring.then(() => true), new Promise((r) => setTimeout(r, 1500, false))]);
+let storageBlocked = false;
 let saveWaiting = false; // a save was asked for before the app copy was read
-let state = load();
+let state;
+try { if (nativeRestoreError) throw nativeRestoreError; state = load(); }
+catch (error) {
+  els.empty.textContent = "Could not open saved tasks. Your saved data has been kept. " + error.message;
+  els.empty.hidden = false;
+  els.field.disabled = true;
+  els.save.disabled = true;
+  throw error; // Never replace an unreadable saved document with an empty list.
+}
 // What the last save wrote (without its time): the background save only writes real changes.
 const body = () => JSON.stringify({ ...state, savedAt: 0 });
 let lastBody = body();
+const initialDocument = JSON.parse(JSON.stringify(state));
 let editingId = null;
 let editingLap = null; // id (as text) of the laptop entry whose task line is being rewritten
 let editFrom = ""; // the text an edit started from: Back cancels only an unchanged edit
 // The list filter lives only in memory: every start shows the open entries again.
 const filter = { status: state.settings.start, source: "all", tag: "", person: "", due: false, imp: false, q: "" };
 
-function load() {
-  try {
-    const o = JSON.parse(localStorage.getItem(KEY));
-    const now = Date.now();
-    const dropped = (Array.isArray(o?.dropped) ? o.dropped : []).filter((l) => now - l.droppedAt < DROP_KEEP_MS);
-    const l = o?.laptop;
-    const laptop = {
-      tags: Array.isArray(l?.tags) ? l.tags : [],
-      persons: Array.isArray(l?.persons) ? l.persons : [],
-      entries: Array.isArray(l?.entries) ? l.entries.map(normEntry) : [],
-      dbId: typeof l?.dbId === "string" ? l.dbId : null,
-    };
-    // A closed line the laptop has confirmed is tidied away after 3 days.
-    const lines = (Array.isArray(o?.lines) ? o.lines : []).filter((l) => !((l.done || l.drop) && l.synced !== undefined && (l.at || l.created) <= l.synced && now - (l.at || l.created) > DROP_KEEP_MS));
-    // A note lives as long as its row: lines, confirmed (dropped) lines and laptop entries.
-    const live = new Set([...lines.map((x) => "own:" + x.id), ...dropped.map((x) => "own:" + x.id), ...laptop.entries.map((x) => "laptop:" + x.id)]);
-    const notes = Object.fromEntries(Object.entries(o?.notes ?? {}).filter(([k, v]) => live.has(k) && typeof v === "string" && v.trim()));
-    const st = o?.settings ?? {};
-    const settings = {
-      theme: ["system", "dark", "light"].includes(st.theme) ? st.theme : DEFAULT_SETTINGS.theme,
-      celebrate: st.celebrate !== false,
-      vibrate: st.vibrate !== false,
-      start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
-      hinted: st.hinted === true,
-      toured: st.toured === true,
-    };
-    return {
-      settings,
-      notes,
-      lines,
-      sent: Array.isArray(o?.sent) ? o.sent : [],
-      sentWhat: typeof o?.sentWhat === "string" ? o.sentWhat : "",
-      knownExe: typeof o?.knownExe === "string" ? o.knownExe : "",
-      hintedApp: typeof o?.hintedApp === "string" ? o.hintedApp : "",
-      sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
-      sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
-      wins: o?.wins && typeof o.wins === "object" ? o.wins : {},
-      dropped,
-      laptop,
-      // Tags and people kept on for new lines (also after a restart), and names made on the phone.
-      compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
-      mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
-      // LLM batch duplicate keys (key -> line id): a second paste of the same answer adds nothing. The newest 2000 are kept.
-      batchKeys: Object.fromEntries(Object.entries(o?.batchKeys ?? {}).filter(([, id]) => typeof id === "string").slice(-2000)),
-      // The last few batches (newest last), for "Undo last batch" once the toast is gone: [{ at: epoch ms, ids: line ids }].
-      batchLog: (Array.isArray(o?.batchLog) ? o.batchLog : []).filter((b) => b && typeof b.at === "number" && Array.isArray(b.ids)).map((b) => ({ at: b.at, ids: b.ids.filter((id) => typeof id === "string") })).slice(-5),
-      // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs). Two days are kept.
-      briefSeen: Object.fromEntries(Object.entries(o?.briefSeen ?? {}).filter(([, at]) => typeof at === "number" && at > Date.now() / 1000 - 2 * 86400)),
-    };
-  } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, notes: {}, lines: [], sent: [], sentAt: {}, sentTasks: [], wins: {}, dropped: [], laptop: { tags: [], persons: [], entries: [] }, compose: { tags: [], persons: [], private: false }, mine: { tags: [], persons: [] }, batchKeys: {}, batchLog: [] };
-  }
-}
-
-// A laptop entry as kept on the phone. Older saves lack the new fields.
-// status: open | waiting | dropped (done is the tick, kept apart); text: the task line.
-function normEntry(e) {
-  const cur = { status: e.status ?? (e.waiting ? "waiting" : "open"), important: !!e.important, snooze: e.snooze || null, text: e.text };
-  const b = e.base;
-  const base = b
-    ? { status: b.status ?? (b.waiting ? "waiting" : "open"), important: !!b.important, snooze: b.snooze || null, text: b.text ?? e.text, note: b.note ?? "" }
-    : { ...cur, note: "" };
-  // timing: when the follow-up or snooze last changed (older saves: the change time).
-  return { id: e.id, due: e.due ?? null, done: e.done === true, ...cur, base, mod: e.mod || 0, at: e.at || 0, timing: e.timing ?? e.mod ?? 0 };
+function load(o = readDocument(localStorage)) {
+  const l = o.laptop;
+  const laptop = { ...l, tags: Array.isArray(l?.tags) ? l.tags : [],
+    persons: Array.isArray(l?.persons) ? l.persons : [],
+    dbId: typeof l?.dbId === "string" ? l.dbId : null };
+  const st = o?.settings ?? {};
+  const settings = {
+    ...st,
+    theme: ["system", "dark", "light"].includes(st.theme) ? st.theme : DEFAULT_SETTINGS.theme,
+    celebrate: st.celebrate !== false,
+    vibrate: st.vibrate !== false,
+    start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
+    hinted: st.hinted === true,
+    toured: st.toured === true,
+  };
+  return taskViews({
+    ...o,
+    settings,
+    sent: Array.isArray(o?.sent) ? o.sent : [],
+    sentWhat: typeof o?.sentWhat === "string" ? o.sentWhat : "",
+    knownExe: typeof o?.knownExe === "string" ? o.knownExe : "",
+    hintedApp: typeof o?.hintedApp === "string" ? o.hintedApp : "",
+    sentAt: o?.sentAt && typeof o.sentAt === "object" ? o.sentAt : {},
+    sentTasks: Array.isArray(o?.sentTasks) ? o.sentTasks : [],
+    wins: o?.wins && typeof o.wins === "object" ? o.wins : {},
+    laptop,
+    // Tags and people kept on for new lines (also after a restart), and names made on the phone.
+    compose: { tags: cleanNames(o?.compose?.tags), persons: cleanNames(o?.compose?.persons), private: o?.compose?.private === true },
+    mine: { tags: cleanNames(o?.mine?.tags), persons: cleanNames(o?.mine?.persons) },
+    // LLM batch duplicate keys (key -> line id): a second paste of the same answer adds nothing.
+    batchKeys: Object.fromEntries(Object.entries(o?.batchKeys ?? {}).filter(([, id]) => typeof id === "string")),
+    // The last few batches (newest last), for "Undo last batch" once the toast is gone: [{ at: epoch ms, ids: line ids }].
+    batchLog: (Array.isArray(o?.batchLog) ? o.batchLog : []).filter((b) => b && typeof b.at === "number" && Array.isArray(b.ids)).map((b) => ({ at: b.at, ids: b.ids.filter((id) => typeof id === "string") })),
+    // Entries sent on with "Reviewed, next" in the brief: "kind:id" -> when (secs).
+    briefSeen: o.briefSeen ?? {},
+  });
 }
 
 // The app copy (Preferences) is the safe one; web storage stays the fast, synchronous copy.
 // At start the newer of the two (by savedAt) wins; an old install moves its data over on the first save.
 // Returns true when the app copy replaced web storage.
 async function restoreFromPrefs() {
-  if (!Prefs) return false;
-  try {
-    const { value } = await Prefs.get({ key: KEY });
-    const web = localStorage.getItem(KEY);
-    const at = (s) => { try { return JSON.parse(s)?.savedAt || 0; } catch { return -1; } };
-    if (value && (!web || at(value) > at(web))) {
-      localStorage.setItem(KEY, value);
-      return true;
-    }
-    if (web && !value) await Prefs.set({ key: KEY, value: web });
-  } catch { /* keep web storage */ }
-  return false;
+  try { return await restoreNativeCopy(Prefs, localStorage); }
+  catch (error) { nativeRestoreError = error; return false; }
 }
 
 // The app copy came after the start: take it, keep lines typed meanwhile, then save what waited.
 function adoptLateRestore(adopted) {
   restored = true;
-  if (adopted) {
-    const typed = state.lines;
-    state = load();
-    for (const l of typed) if (!state.lines.some((x) => x.id === l.id)) state.lines.push(l);
+  if (adopted || nativeRestoreError) {
+    try {
+      if (nativeRestoreError) throw nativeRestoreError;
+      state = load(mergeLateTasks(initialDocument, JSON.parse(JSON.stringify(state)), readDocument(localStorage)));
+    }
+    catch (error) {
+      storageBlocked = true;
+      els.empty.textContent = "Could not open saved tasks. Your saved data has been kept. " + error.message;
+      els.empty.hidden = false;
+      els.field.disabled = true;
+      els.save.disabled = true;
+      return;
+    }
     render();
   }
   if (adopted || saveWaiting) persist();
 }
 
+const writeNative = nativeWriter(Prefs, localStorage);
+
 function persist() {
+  if (storageBlocked) return false;
   if (!restored) {
     saveWaiting = true;
     return true;
@@ -183,7 +159,7 @@ function persist() {
     localStorage.setItem(KEY, json);
     lastBody = body();
     navigator.storage?.persist?.();
-    Prefs?.set({ key: KEY, value: json }).catch(() => {}); // web storage above already saved it
+    void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
@@ -358,8 +334,8 @@ function endOfToday() {
 }
 
 // The due day of a phone line: the end of that day, so it only turns overdue after the day is over.
-function dueWhen(text) {
-  const iso = dueOfText(text, localToday());
+function dueWhen(line) {
+  const iso = state.tasks.find((t) => t.origin === "phone" && t.id === line.id)?.due_date;
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
   return Math.floor(new Date(y, m - 1, d, 23, 59, 0).getTime() / 1000);
@@ -375,7 +351,7 @@ function allItems() {
     return closed ? null : briefGroup({ ...parts, status }, now, todayEnd, soonEnd, (state.briefSeen?.[key] ?? 0) > seenSince, focusKey === key);
   };
   const own = [...state.lines].reverse().map((l) => {
-    const when = dueWhen(l.text);
+    const when = dueWhen(l);
     const closed = !!l.done || !!l.drop;
     return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd,
       brief: briefOf("own", l.id, { due: when, snooze: null, timing: 0, never: false, modified: now, inbox: true, created: Math.floor((l.created || 0) / 1000) }, l.waiting ? "waiting" : "open", closed) };
@@ -1291,7 +1267,7 @@ const TOUR = [
   { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe a row right when it is done, left to delete it. Tap a row to open it.", peek: true },
-  { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell." },
+  { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell. Updating keeps your tasks and descriptions." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
 ];
 let tourStep = 0;
@@ -1595,8 +1571,9 @@ async function dropSent() {
 function undoDrop() {
   if (!state.dropped.length) return;
   const at = Math.max(...state.dropped.map((l) => l.droppedAt));
-  const back = state.dropped.filter((l) => l.droppedAt === at).map(({ droppedAt, ...l }) => l);
+  const back = state.dropped.filter((l) => l.droppedAt === at);
   state.dropped = state.dropped.filter((l) => l.droppedAt !== at);
+  for (const l of back) l.droppedAt = null;
   state.lines.push(...back);
   state.lines.sort((a, b) => a.created - b.created);
   persist();
@@ -1692,7 +1669,13 @@ function applyOutbox(o) {
       else delete state.notes["laptop:" + e.id];
     }
     const timing = Math.max(e.timing ?? e.modified ?? 0, was?.timing || 0);
-    return { id: e.id, due: e.due, done: was?.done === true, ...cur, base, mod: e.modified || 0, at: was?.at || 0, timing };
+    if (was) {
+      const done = was.done;
+      Object.assign(was, { due: e.due, ...cur, base, mod: e.modified || 0, timing });
+      if (done) was.done = true;
+      return was;
+    }
+    return { id: e.id, due: e.due, done: false, ...cur, base, mod: e.modified || 0, at: 0, timing };
   });
   const fresh = incoming.filter((e) => !old.has(e.id)).length;
   const ids = new Set(incoming.map((e) => e.id));
@@ -2234,7 +2217,7 @@ els.drawer.addEventListener("click", (e) => { if (e.target === els.drawer) close
 els.helpClose.addEventListener("click", () => { els.help.hidden = true; });
 els.aboutClose.addEventListener("click", () => { els.about.hidden = true; });
 
-persist(); // saves the 3-day purge (waits for the app copy when that was slow)
+persist(); // saves migration only after the recovery copy; waits for a slow native copy
 applyTheme();
 render();
 checkNewExe();
@@ -2246,6 +2229,7 @@ addEventListener("pagehide", saveIfChanged);
 // First start: the welcome tour. An install that already has lines skips it (Help replays it).
 // Decided only once the app copy is read: a slow copy must not show the tour to a user with lines.
 function firstRun() {
+  if (storageBlocked) return;
   const touring = !state.settings.toured && !allItems().length;
   if (!state.settings.toured) {
     state.settings.toured = true;
