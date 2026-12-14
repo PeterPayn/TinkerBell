@@ -34,14 +34,14 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-19 | Filters are additive; status counts as a filter and Clear jumps to All | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
 | 2026-11-19 | Every change to more than one entry asks first in a confirm popup with the count | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
 | 2026-11-19 | Sidebar says "Tags" (never folders); tags and people reorder by drag | ui-ux.md (product spec, not CLAUDE.md) | Confirmed 2026-12-07 |
-| 2026-11-19 | With entries ticked, a click anywhere on a row ticks it; actions as buttons in the select bar | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Spark: selected tags always visible, "+N" lights up when one is hidden; selected vs unselected clearly different; top line on one middle line | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Spark: Up shows the earlier entry's tags, people and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Unconfirmed |
+| 2026-11-19 | With entries ticked, a click anywhere on a row ticks it; actions as buttons in the select bar | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
+| 2026-11-19 | Spark: selected tags always visible, "+N" lights up when one is hidden; selected vs unselected clearly different; top line on one middle line | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
+| 2026-11-19 | Spark: Up shows the earlier entry's tags, people and flags as on or off, and clicking a chip changes that entry | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
 | 2026-11-19 | Hand-offs for other tools (ChatGPT prompt etc.) are delivered first, unless the dev work blocks them | CLAUDE.md | Confirmed 2026-12-09 |
-| 2026-11-19 | List rows: due label instead of created date in a fixed column; snooze option closest to the saved time is lit; tag text centered | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Spark: a finished #tag, smart tag, +person or -person takes the stored casing after the space | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Sidebar filters: plain click selects only that one, Ctrl+click adds or removes | ui-ux.md | Unconfirmed |
-| 2026-11-19 | Sidebar tags and people: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Unconfirmed |
+| 2026-11-19 | List rows: due label instead of created date in a fixed column; snooze option closest to the saved time is lit; tag text centered | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
+| 2026-11-19 | Spark: a finished #tag, smart tag, +person or -person takes the stored casing after the space | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
+| 2026-11-19 | Sidebar filters: plain click selects only that one, Ctrl+click adds or removes | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
+| 2026-11-19 | Sidebar tags and people: no nesting UI; "+" in the header opens a name popover; pencil makes an inline edit row (delete, close in the line; click outside saves) | ui-ux.md | Confirmed 2026-12-14 (generally; UI/UX rule, lives in ui-ux.md) |
 | 2026-11-19 | Sort control labelled with an arrow on the active chip; Import/Export CSV in Database, Autostart in Settings; Spark field has space above it | ui-ux.md | Unconfirmed |
 | 2026-11-19 | Database and About are full screens; Help in closed groups with a filter box; yellow ? help mode (cursor, glow, click opens filtered help); Spark icon on TinkerBell's hand-over button | ui-ux.md | Confirmed 2026-12-09 |
 | 2026-11-19 | Demo screenshot data: PM with Avengers as people and matching projects | `docs/recipes/run-and-screenshot.md` | Confirmed 2026-12-09 |
@@ -131,8 +131,8 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-25 | Handed to: Tomorrow and Next Monday quick dates; action buttons look different from unset tags | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Spark: a typed whole tag/person/system word lights its chip at once and moves forward; Esc restores; fly-outs start with New tag / New person | `docs/ui-ux.md` (Spark) | Unconfirmed |
 | 2026-11-25 | Enter finishes a typed word like a space (existing: lights then saves; new: finishes only, second Enter saves) in Spark, New entry and Pocket | `docs/ui-ux.md` | Unconfirmed |
-| 2026-11-25 | One panel, one row height and layout (one row or two rows for the whole panel; no-tag rows keep the title low; Today always two rows, the list switches when narrow) | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
-| 2026-11-25 | Nothing in a list changes size by animation; rows and groups use `glide` (position only), never `flip` | `docs/ui-ux.md`, CLAUDE.md (Rules) | Unconfirmed |
+| 2026-11-25 | One panel, one row height and layout (one row or two rows for the whole panel; no-tag rows keep the title low; Today always two rows, the list switches when narrow) | `docs/ui-ux.md` | Unconfirmed |
+| 2026-11-25 | Nothing in a list changes size by animation; rows and groups use `glide` (position only), never `flip` | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Hover wave: row buttons and tint leave slowly (about 0.7 s, eased out); the tint is an opacity overlay | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Title bar tab line: one element slides to the next tab and stretches on the way (leading edge fast, trailing edge slow); tab colours fade | `docs/ui-ux.md` | Unconfirmed |
 | 2026-11-25 | Marketing text output: default Signal/WhatsApp plain text; markdown, email or others only when asked; the pictures always go with the text | `docs/recipes/marketing.md` | Unconfirmed |
@@ -141,7 +141,7 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-30 | TinkerBell Pocket entry sheet is two rows: what is on, and one sideways-scrolling row of tags and people with scroll arrows; a Due button opening a list upward; empty top row keeps a # + slot; less text | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | TinkerBell Pocket scope row: tags and people with open counts replace the status tabs; one tap shows one tag or person; status views live in the menu | ui-ux.md, phone-capture.md | Unconfirmed |
 | 2026-11-30 | CLAUDE.md holds the index of recipes (when he asks for X, read Y); a new recipe gets its row there and in docs/README.md | CLAUDE.md (Recipes: where they live) | Unconfirmed |
-| 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | CLAUDE.md (Rules) | Confirmed 2026-12-07 (part of "Layout stays put") |
+| 2026-11-30 | Layout stability is scoped: list rows and the phone entry sheet keep a fixed size; Dungeon Draft's strict row rule is not copied (TinkerBell and Vor-Freude stay adaptive) | `docs/ui-ux.md` (Layout stays put) | Confirmed 2026-12-07 (part of "Layout stays put") |
 | 2026-11-30 | Keep every repo clean of private and work-related things; ask the owner when unsure | CLAUDE.md (Keep the repo clean) | Unconfirmed |
 | 2026-11-30 | Row buttons start leaving sooner after the mouse leaves: short hold (about 0.3 of the fade), hover-leave delay 50 ms, hold about 0.5 of the fade; a quick pass still shows move in, halt, move out | docs/ui-ux.md (row buttons) | Unconfirmed |
 | 2026-11-30 | Settings switch "Done on the right": Done/Reinstate and Delete trade sides | docs/ui-ux.md (row buttons) | Unconfirmed |
@@ -158,3 +158,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-02 | Row chips shrink to 5 letters before folding into +N; hand-off chip is kept before people | ui-ux.md | Unconfirmed |
 | 2026-12-02 | Setting a follow-up, snooze or never-remind takes the entry out of Review (Inbox flag cleared) | ui-ux.md | Unconfirmed |
 | 2026-12-07 | Wherever room is short (Spark, list rows, Today): tags and people share it at about 2:1, tags winning; a known #tag, +person or keyword is coloured in the line while typed | ui-ux.md | Unconfirmed |
+| 2026-12-14 | UI and UX rules live in `docs/ui-ux.md`, not in CLAUDE.md; CLAUDE.md only points there | CLAUDE.md, docs/ui-ux.md | Confirmed 2026-12-14 (his own request) |

@@ -13,7 +13,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - **Portable**: one exe, no installer, no admin rights. Runs from a user folder.
 - **Local-first**: all data in one database file next to the exe. No cloud database.
 - **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. Each window closes only itself (X closes for real, _ minimizes), and the app ends when both are closed (`docs/ui-ux.md`); a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark and warm-paper Light skins, with System following Windows; the look is set in `ui/themes/*.css`.
-- **Windows 11, 64-bit.** Unsigned exe is fine (one SmartScreen click).
+- **Windows 11, 64-bit** first. Unsigned exe is fine (one SmartScreen click). Linux (AppImage) and macOS (unsigned app) builds follow, with known limits (`plans/pocket-full.md`, R5).
 - **English UI.**
 - **Same feature, same result** (owner rule, 2026-11-23): similar features give similar results everywhere. The briefing, snooze and Today rules are exactly the same on the laptop and the phone: one rule, written once (`phone/snooze.js`, mirrored in the core with tests), never a phone copy that drifts.
 
@@ -106,14 +106,14 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 - Import plain text (one line = one entry) and CSV.
 - **Drop file**: drag a file onto either window, or put it in the `inbox-drop` folder next to the exe. The app imports it into Review.
 - Imports never create duplicates when run twice.
-- Phone side: the Android app **TinkerBell Pocket** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy.
+- Phone side: the Android app **TinkerBell Pocket** (`phone-capture.md`, `android-app.md`). Lines typed on the phone reach TinkerBell as QR codes the laptop camera reads. TinkerBell hands tags, people and **ToPhone** entries back the same way. No server, no cloud, no file copy. Next: linked tasks, one-tap round-trip sync, full editing and a card brief on the phone, attachments, widgets (`plans/pocket-full.md`).
 - **LLM batch** (TinkerBell and TinkerBell Pocket, not Spark): Copy prompt puts the instructions and the format on the clipboard, never anything from the app (no tags, people, entries or dates: we defend against data leaks). The person adds their material in any LLM and pastes the whole answer back without reading it. One confirmation with the count, then all entries at once, Undo for the whole batch. The answer's own tags, people, due dates and flags apply, plus chips picked at paste time (tags, people, Inbox on by default, Private, Important, due). The phone has the same chips except Inbox (the PC puts every imported open phone line in its Inbox) and reads a paste the PC's way. An unreadable `#due:` or `#every:` word does not cost the entry: the entry is made without that word, and the word is a note in the failed-lines list ("not understood: #due:eow"), one note per word (LB4b). It makes ordinary phone lines, the answer's detail lines become the line's description, and they sync to the PC like typed lines. A second paste of the same answer adds nothing. Failed lines (lines that make no entry, and the notes for left-out words) are listed on demand with a Copy fix prompt for the LLM; the list stays after leaving the screen until the next paste or Clear list. After the toast is gone, "Undo last batch" (time and count, asks first) takes back the newest batch that still has entries. A `#word` in the answer takes the spelling of an existing tag: case, spaces, dashes and underscores do not count (`#rfi`, `#RFI`, `#Project-X`, `#project_x`); a word that matches two tags, a tag with spaces and system words are left as typed. The same new tag typed two ways in one paste is one tag. Curly quotes from a chatbot read as plain quotes. On the phone it stays off the main screen: Settings, then LLM batch.
 - Export to CSV: all entries, into the `export` folder next to the exe (never elsewhere). Private text is included. An export can be imported again.
 
 ## 10. Data safety
 
 - Rotating automatic backups of the database (daily, keep last 14).
-- Database stays on local disk, never in a synced folder.
+- Database stays on local disk, never in a synced folder. The optional sync file (off by default) is a separate encrypted file and may live in one (`plans/pocket-full.md`, R3).
 - **Protection** (optional, off by default, Settings, Database): the database file is encrypted (SQLCipher). It opens with the Windows login (no typing) or a password asked at start. A recovery key, shown once at setup, opens it if the password is lost. Nobody can open the file without one of the three; there is no back door.
 - First start on a new database asks once whether to protect it ("Not now" is the default). Switching later works both ways in Settings.
 - Turning protection on deletes old unprotected backups on request; new backups of a protected database are encrypted too. Moving a protected database is not offered: turn protection off first.
@@ -126,7 +126,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 ## 12. Non-goals
 
-- No multi-user, no shared data, no server, no live sync. Coworkers may run their own copy; each copy is private with its own local database.
+- No multi-user, no shared data, no server. Automatic sync only as an opt-in switch on every device (Wi-Fi direct or a sync file; `plans/pocket-full.md`, R3), off by default. Coworkers may run their own copy; each copy is private with its own local database.
 - No Outlook or Teams integration in v1.
 
 ## 13. Success criteria

@@ -143,3 +143,28 @@ Plan: [UI convergence](plans/ui-convergence.md). UX0 is documentation only; UX1â
 | UX3 | Saving, draft protection and descriptive feedback | Implemented (awaiting review) | Claude | Branch `claude/ux2-ux5-pocket-convergence`. Back on a changed capture edit or on the LLM batch page with an unadded paste asks Keep editing / Discard; a failed write keeps the typed line and says so (`persist()` returns whether it saved); Undo toasts name the change and task (done, delete, important, status, snooze, title) and restore the old value. Desktop unchanged. Checked by `tools/compose.test.mjs` (`taskName`) and `make phone-test`. Not checked: real storage-full on a phone, Android Back, 200% text. |
 | UX4 | Geometry tokens, theme controls and action hierarchy | Implemented (awaiting review) | Claude | Branch `claude/ux2-ux5-pocket-convergence`. Pocket now uses only `--radius` (10) and `--radius-s` (6) plus real circles (no pills); desktop leftovers (keycaps, checkbox, help outline, brief popup) moved to the tokens; old 7/9/12 px spec values replaced. Theme choice is System / Light / Dark with `aria-pressed` on both, no resize on selection; one focus ring, destructive actions ringed as well as orange, selected tick. Checked by `tools/css-radius.test.mjs` and `make phone-test` (computed radii, no resize, 320 px). Not checked: 200% text, WebView2 look, physical phone. |
 | UX5 | Integrated interaction and visual review | Implemented (awaiting review) | Claude | Branch `claude/ux2-ux5-pocket-convergence`. Real captures only: `make phone-test` (headless Chrome as a phone, 260 checks, 51 shots) now walks home, Help, tour replay, About, filters, task page, done and Undo, Send (with its Back question), Get, Settings in dark, light and dark with reduced motion; `make shots` (35 desktop shots) shows the same System / Light / Dark Settings on the PC. Draft, filters and list are intact after every page. Stale `End of day` selector in `tools/shots/scenarios.json` fixed. Not checked (device or Windows only): real camera, Android Back and gesture, vibration, 200% text, keyboard-open on a phone, Windows tray and hotkey, WebView2 look, physical phone. |
+
+## Pocket full app
+
+Plan: [Pocket full app](plans/pocket-full.md) (requirements R1â€“R7, order, dependencies).
+
+| Chunk | Title | Status | Owner | Note |
+|---|---|---|---|---|
+| PF1 | Phone: one structured task model with all PC fields, data migration | Planned | | |
+| PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | Planned | | |
+| PF3 | One Sync button round trip, no receipt questions, Close everywhere, status line, On phone mark and filter | Planned | | |
+| PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | Planned | | |
+| PF4 | Full task editing on the phone | Planned | | |
+| PF5 | Standalone / PC companion style | Planned | | |
+| PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
+| PF7 | Phone backup export and restore | Planned | | |
+| PF8 | Phone notifications: due, snooze, brief, workdays only | Planned | | |
+| AT1 | Attachments: core and PC | Planned | | |
+| AT2 | Attachments: phone, share target | Planned | | |
+| WG1 | Android Quick Settings tile | Planned | | |
+| WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
+| SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
+| SY2 | Sync file (opt-in) | Planned | | |
+| PL1 | Linux AppImage | Planned | | |
+| PL2 | macOS app | Planned | | |
+| PL3 | iPhone: new plugins, widgets if possible | Planned | | |
