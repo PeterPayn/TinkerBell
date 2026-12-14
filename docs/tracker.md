@@ -159,7 +159,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |
 | PF8 | Phone notifications: due, snooze, brief, workdays only | Planned | | |
-| AT1 | Attachments: core and PC | In progress | Codex codex/at1-attachments | |
+| AT1 | Attachments: core and PC | Implemented (awaiting review) | Codex codex/at1-attachments | Draft PR #186. Migration 020; sealed, streamed, deduplicated files; Add/drop/paste, system Open/Open with/Share, lazy previews, private-task gating, removal Undo, counts and 14-day retention. Stable content key preserves retained backups across protection changes. Core suite (266 passed, 1 ignored), 3 upload tests, UI check/build, contrast and Linux shell compile passed. No UI run; native Windows dialogs and file-lock cleanup await owner testing. |
 | AT2 | Attachments: phone, share target | Planned | | |
 | WG1 | Android Quick Settings tile | Planned | | |
 | WG2 | Android widgets: quick capture, Today, brief count | Planned | | |

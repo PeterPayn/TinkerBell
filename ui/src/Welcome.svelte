@@ -128,6 +128,10 @@
       <span class="w-ico"><span class="help-q demo" aria-hidden="true">?</span></span>
       <p><b>Help for anything.</b> Click the yellow <b>?</b> at the top of Spark or TinkerBell, then the thing you need. Help opens right on it. Help also replays this tour.</p>
     </li>
+    <li>
+      <span class="w-ico" aria-hidden="true">📎</span>
+      <p><b>Files with your tasks.</b> Use Add files, drop a file, or paste a screenshot in the task panel. Preview loads only when you ask; private tasks keep their files hidden until revealed.</p>
+    </li>
     {#if lock}
       <li>
         <span class="w-ico">

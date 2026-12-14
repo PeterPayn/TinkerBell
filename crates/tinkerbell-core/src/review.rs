@@ -417,6 +417,7 @@ impl Db {
         };
         mask_private(&mut entry);
         Ok(Row {
+            attachment_count: self.attachment_count(entry.id)?,
             entry,
             tags,
             persons,

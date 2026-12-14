@@ -3,6 +3,7 @@
 //! `ui/src/lib/api.gen.ts` is the output. This test fails when the file is stale.
 //! Regenerate with `UPDATE_BINDINGS=1 cargo test -p tinkerbell-core --test bindings`.
 
+use tinkerbell_core::attachment::Attachment;
 use ts_rs::TS;
 
 use tinkerbell_core::batch::BatchOperation;
@@ -22,6 +23,7 @@ use tinkerbell_core::view::{SavedView, ViewSpec};
 
 fn generated() -> String {
     let decls = [
+        Attachment::decl(),
         Status::decl(),
         Entry::decl(),
         EntryPatch::decl(),

@@ -1,6 +1,8 @@
 // Generated from the Rust structs by `cargo test -p tinkerbell-core --test bindings`.
 // Do not edit. Regenerate: UPDATE_BINDINGS=1 cargo test -p tinkerbell-core --test bindings
 
+export type Attachment = { uid: string, entry_id: number, name: string, media_type: string, size: number, sha256: string, origin_device: string, added_at: number, deleted_at: number | null, };
+
 export type Status = "open" | "waiting" | "done" | "dropped";
 
 export type Entry = { id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
@@ -16,14 +18,14 @@ export type List = "inbox" | "open" | "waiting" | "done" | "all" | "deleted" | "
 
 export type Sort = "created" | "modified" | "status" | "tag" | "due";
 
-export type Row = { tags: Array<string>, persons: Array<string>, id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
+export type Row = { tags: Array<string>, persons: Array<string>, attachment_count: number, id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
 timing_at: number, };
 
 export type BriefWindow = { today_end: number, soon_end: number, keep: number | null, };
 
 export type Reason = "follow_up" | "snooze_ended" | "stale" | "inbox";
 
-export type ReviewRow = { reason: Reason, tags: Array<string>, persons: Array<string>, id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
+export type ReviewRow = { reason: Reason, tags: Array<string>, persons: Array<string>, attachment_count: number, id: number, text: string, description: string, status: Status, handed_to: string | null, follow_up_at: number | null, private: boolean, inbox: boolean, important: boolean, snooze_until: number | null, snooze_never: boolean, source: string, created_at: number, modified_at: number, closed_at: number | null, deleted_at: number | null,
 timing_at: number, };
 
 export type Brief = {

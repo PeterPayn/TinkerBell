@@ -1,3 +1,4 @@
+import { uploadAttachment } from "./attachmentUpload";
 // One way for the UI to call the core, over two transports (ports and adapters):
 //  - inside the Tauri exe: the generic `api` command, plus the shell commands
 //  - in a browser (tests, screenshots): POST /api/<name> to tinkerbell-devserver
@@ -210,7 +211,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
+const SHELL_COMMANDS = new Set(["attachment_files", "attachment_upload_start", "attachment_upload_chunk", "attachment_upload_finish", "attachment_upload_cancel", "attachment_preview", "attachment_open", "attachment_close", "status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -490,3 +491,15 @@ export async function openUrl(url: string): Promise<void> {
   if (tauri()) await call("open_url", { url });
   else window.open(url, "_blank", "noopener,noreferrer");
 }
+
+export type Attachment = import("./api.gen").Attachment;
+export const attachments = {
+  list: (id: number) => call<Attachment[]>("attachments", { id }),
+  pick: (id: number) => call<Attachment[]>("attachment_files", { id }),
+  add: (id: number, file: File) => uploadAttachment<Attachment>(call, id, file),
+  preview: (uid: string) => call<number[]>("attachment_preview", { uid }),
+  open: (uid: string, action: "open" | "open_with" | "share") => call<string>("attachment_open", { uid, action }),
+  close: (token: string) => call<void>("attachment_close", { token }),
+  remove: (uid: string) => call<void>("remove_attachment", { uid }),
+  restore: (uid: string) => call<void>("restore_attachment", { uid }),
+};

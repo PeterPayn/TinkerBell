@@ -6,9 +6,9 @@ Finished plans and records are deleted, not archived. Git keeps them.
 
 | File | KB | What it is |
 |---|---|---|
-| `tracker.md` | 30 | Chunks, status, owner. Only the owner sets Reviewed. |
-| `requirements.md` | 16 | What and why: goal, constraints, behaviour, scope by version. |
-| `architecture.md` | 33 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
+| `tracker.md` | 39 | Chunks, status, owner. Only the owner sets Reviewed. |
+| `requirements.md` | 20 | What and why: goal, constraints, behaviour, scope by version. |
+| `architecture.md` | 40 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
 | `plans/ui-convergence.md` | 14 | Coordinated TinkerBell / Vor-Freude UI plan, shared conventions, UX chunks and agent handoff. |
 | `plans/pocket-full.md` | 16 | Pocket as a full app: card brief, linked-task sync, opt-in Wi-Fi/file sync, attachments, widgets, Linux and macOS. Requirements, notes, chunks. |
 | `ui-ux.md` | 30 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
