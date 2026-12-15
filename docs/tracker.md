@@ -163,9 +163,9 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | AT2 | Attachments: phone | Implemented (awaiting review) | Claude claude/at2-phone-attachments-fh93 | Add file, Take photo, preview (blurred when private), open through the share sheet, Remove with Undo, 14-day sweep. `phone/attach.js`, `phone-capture.md` (Phone attachments), Pocket help. `tools/attach.test.mjs` (5) and the other JS suites pass. Not run on a phone. Open: 1. Split the share target into AT2b? Default: yes (done). 2. Should the backup file carry the attached files? Default: no, too big. |
 | AT2b | Android share target: Share to Pocket from another app (new task or onto a task) | Planned | | Native Java and manifest; needs an Android build to test. |
 | WG1 | Android Quick Settings tile | Planned | | |
-| WG2 | Android widgets: quick capture, Today, brief count | Planned | | |
+| WG2 | Android widgets: quick capture, Today, brief count | In progress | Claude claude/wg2-widgets-q7xk | |
 | SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
-| SY2 | Sync file (opt-in) | Planned | | |
+| SY2 | Sync file (opt-in) | In progress | Claude claude/sy2-sync-file-f0d5 | |
 | PL1 | Linux AppImage | Implemented (awaiting review) | Codex codex/pl1-linux-appimage | Merged PR #185. Manual AppImage workflow, portable root, --spark, Linux capture/camera handling, help and recipe. Launcher and UI checks passed; native build blocked by missing development headers; desktop/camera review pending. |
 | PL2 | macOS app | Planned | | |
 | PL3 | iPhone: new plugins, widgets if possible | Planned | | |
