@@ -22,6 +22,9 @@ export function createBriefView({ state, persist, refresh, toast, buzz, idle }) 
         <article class="brief-card" id="brief-card" aria-label="Brief task" tabindex="-1"></article></div>
       <nav class="brief-navigation" aria-label="Brief cards"><button type="button" id="brief-prev" class="secondary">← Previous</button><span>Swipe right for next</span><button type="button" id="brief-next" class="secondary">Next →</button></nav>
     </div></div>`);
+  // Undo can reopen the deck over an editor or another full page. Its DOM
+  // position and Back priority must agree, so the reopened deck remains live.
+  document.body.append(page);
   const $ = (id) => page.querySelector('#' + id);
   const card = $('brief-card');
   const now = () => Math.floor(Date.now() / 1000);
