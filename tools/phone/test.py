@@ -8,7 +8,7 @@ What it does: serves phone/ on a free local port, seeds the page's local storage
 DOM and in the saved state, and saves screenshots. Exit code 1 if a check fails or the page raised an error.
 The camera (Send and Get by QR) cannot run here; see docs/recipes/test-phone-app.md.
 """
-import functools, http.server, json, os, re, shutil, sys, threading
+import datetime, functools, http.server, json, os, re, shutil, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "phone")
@@ -26,6 +26,7 @@ def seed():
         cur = {"status": status, "important": imp, "snooze": None, "text": text}
         return {"id": i, "due": None, "done": False, **cur, "base": dict(cur)}
     return {
+        "briefPrompt": {"day": datetime.date.today().isoformat()},
         "settings": SETTINGS, "notes": {}, "sent": [], "sentDone": [], "sentMarks": [], "dropped": [],
         "lines": [
             own(1, "Call Nick Fury about the briefing #shield"),
@@ -115,6 +116,115 @@ def fresh(browser, base, settings=None, reduced=False):
     return ctx, page
 
 
+
+def brief_scenarios(browser, base):
+    """PF9: real cards, prompt answers, gestures, save/Undo and narrow layouts."""
+    fixed = datetime.datetime(2026, 12, 14, 10, 0, tzinfo=datetime.timezone.utc)
+    stamp = int(fixed.timestamp() * 1000)
+
+    def start(width=360, theme="dark", reduced=False, prompt=False):
+        ctx = browser.new_context(viewport={"width": width, "height": 800}, device_scale_factor=2,
+                                  has_touch=True, is_mobile=True, color_scheme=theme,
+                                  reduced_motion="reduce" if reduced else "no-preference")
+        data = {"settings": {**SETTINGS, "theme": theme}, "briefPrompt": {} if prompt else {"day": "2026-12-14"},
+                "lines": [{"id": "brief1", "text": "Plan a picnic #home +Robin #important", "created": stamp},
+                          {"id": "brief2", "text": "Read a chapter", "created": stamp},
+                          {"id": "brief3", "text": "Sketch a garden plan", "created": stamp}],
+                "notes": {"own:brief1": "Pack a blanket and a reusable bottle.\nChoose a quiet spot."},
+                "laptop": {"entries": [], "tags": [], "persons": []}}
+        ctx.add_init_script(f"if (!localStorage.getItem('{KEY}')) localStorage.setItem('{KEY}', {json.dumps(json.dumps(data))});")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.clock.install(time=fixed)
+        page.goto(base)
+        page.wait_for_timeout(1000)
+        return ctx, page
+
+    def saved_task(page, id):
+        return next(t for t in state(page)["tasks"] if t["id"] == id)
+
+    def answer(page, label):
+        page.get_by_role("button", name=label, exact=True).click()
+        page.wait_for_timeout(850)
+
+    def swipe_card(page, dx):
+        box = page.locator("#brief-title").bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + dx, y, steps=12); page.mouse.up()
+        page.wait_for_timeout(850)
+
+    ctx, page = start(prompt=True)
+    check("PF9: first open after 5 asks Brief now", page.is_visible("#brief-prompt"))
+    check("PF9: prompt contains focus and makes the list inert", page.evaluate("document.querySelector('main').inert && document.querySelector('#brief-prompt').contains(document.activeElement)"))
+    shot(page, "pf9-prompt")
+    answer(page, "In 1 hour")
+    page.reload(); page.wait_for_timeout(850)
+    check("PF9: one-hour snooze survives reopening", not page.is_visible("#brief-prompt"))
+    page.clock.fast_forward(3600000); page.wait_for_timeout(400)
+    check("PF9: deferred prompt returns after an hour", page.is_visible("#brief-prompt"))
+    answer(page, "Not today")
+    page.reload(); page.wait_for_timeout(850)
+    check("PF9: Not today survives reopening", not page.is_visible("#brief-prompt"))
+    menu(page, "Brief")
+    check("PF9: menu opens the deck even after Not today", page.is_visible("#brief-deck") and page.inner_text("#brief-count") == "1 of 3")
+    check("PF9: card shows tags, people, importance and description", all(word in page.inner_text("#brief-card") for word in ["#home", "+Robin", "!", "Pack a blanket"]))
+    shot(page, "pf9-deck-dark")
+    swipe_card(page, -110)
+    check("PF9: first-card edge rubber-bands without navigating", page.inner_text("#brief-count") == "1 of 3")
+    swipe_card(page, 25)
+    check("PF9: short swipe snaps back", page.inner_text("#brief-count") == "1 of 3")
+    answer(page, "Tomorrow morning")
+    check("PF9: snooze on a phone task saves structured fields and advances", saved_task(page, "brief1")["snooze_until"] is not None and page.inner_text("#brief-count") == "2 of 3")
+    swipe_card(page, -110)
+    check("PF9: swipe left revisits the handled card", "Plan a picnic" in page.inner_text("#brief-title") and "Reviewed" in page.inner_text("#brief-card"))
+    swipe_card(page, 110)
+    answer(page, "Keep")
+    check("PF9: Keep records review and advances", "own:brief2" in state(page)["briefSeen"] and "Sketch a garden" in page.inner_text("#brief-title"))
+    swipe_card(page, 110)
+    check("PF9: swiping unanswered to the end offers a skipped round", "1 skipped" in page.inner_text("#brief-card"))
+    shot(page, "pf9-skipped")
+    answer(page, "Go through skipped tasks")
+    check("PF9: retry contains only unanswered tasks", page.inner_text("#brief-count") == "1 of 1")
+    answer(page, "Pick a date")
+    answer(page, "Apply date")
+    check("PF9: an empty date picker changes nothing", saved_task(page, "brief3")["snooze_until"] is None and page.inner_text("#brief-count") == "1 of 1")
+    page.fill("#brief-date", "2026-12-18"); answer(page, "Apply date")
+    check("PF9: picked date saves and finishes", saved_task(page, "brief3")["snooze_until"] is not None and "All clear" in page.inner_text("#brief-card"))
+    page.locator("#toast button").click(); page.wait_for_timeout(450)
+    check("PF9: Undo returns the snoozed card and clears snooze", saved_task(page, "brief3")["snooze_until"] is None and "Sketch a garden" in page.inner_text("#brief-title"))
+    answer(page, "✓ Done")
+    check("PF9: Done closes the task and skips it when navigating back", saved_task(page, "brief3")["status"] == "done" and page.is_disabled("#brief-prev"))
+    shot(page, "pf9-all-clear")
+    page.locator("#toast button").click(); page.wait_for_timeout(450)
+    check("PF9: Undo Done restores the task and the card", saved_task(page, "brief3")["status"] == "open" and page.inner_text("#brief-count") == "1 of 1")
+    answer(page, "Delete")
+    check("PF9: Delete is soft and reaches All clear", saved_task(page, "brief3")["deleted_at"] is not None and "All clear" in page.inner_text("#brief-card"))
+    page.locator("#toast button").click(); page.wait_for_timeout(450)
+    check("PF9: Undo Delete restores the task and the card", saved_task(page, "brief3")["deleted_at"] is None and "Sketch a garden" in page.inner_text("#brief-title"))
+    page.keyboard.press("Escape"); page.wait_for_timeout(300)
+    check("PF9: Escape closes deck and restores the list", not page.is_visible("#brief-deck") and not page.evaluate("document.querySelector('main').inert"))
+    menu(page, "Brief")
+    check("PF9: reopening excludes reviewed and snoozed tasks", page.inner_text("#brief-count") == "1 of 1")
+    # A failed write must not dismiss a task or claim it was reviewed.
+    page.evaluate("""() => { const write = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v) { if (k === 'pocketspark.v1') throw Error('full'); return write.call(this, k, v); }; }""")
+    answer(page, "Keep")
+    check("PF9: failed save keeps the card, offers no success and leaves saved review unchanged", "Sketch a garden" in page.inner_text("#brief-title") and "own:brief3" not in state(page)["briefSeen"] and "Could not save" in page.inner_text("#toast"))
+    ctx.close()
+
+    for theme, reduced in [("light", False), ("dark", True)]:
+        ctx, page = start(width=320, theme=theme, reduced=reduced)
+        # Worst-case content: long title, many chips, description and metadata.
+        page.evaluate("""async () => { const saved = JSON.parse(localStorage.getItem('pocketspark.v1')); const t = saved.tasks[0]; t.text = 'Plan a very long weekend adventure with reusable supplies and a carefully prepared picnic'; t.raw_text = t.text; t.tags = ['home', 'weekend', 'outdoors', 'planning']; t.persons = ['Robin', 'Casey']; t.attachments = [{uid:'file-one', name:'map.pdf'}]; localStorage.setItem('pocketspark.v1', JSON.stringify(saved)); }""")
+        page.reload(); page.wait_for_timeout(750); menu(page, "Brief")
+        check(f"PF9: {theme} 320px card fits horizontally", page.evaluate("document.querySelector('#brief-card').scrollWidth <= document.querySelector('#brief-card').clientWidth && document.documentElement.scrollWidth <= 320"))
+        check(f"PF9: {theme} card has attachment count", "1 attachment" in page.inner_text("#brief-card"))
+        shot(page, f"pf9-deck-{theme}-320")
+        if reduced:
+            answer(page, "Keep"); answer(page, "Keep"); answer(page, "Keep")
+            check("PF9: reduced motion uses no confetti", "All clear" in page.inner_text("#brief-card") and page.locator(".brief-confetti").count() == 0)
+        ctx.close()
+
+
 def main():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -127,6 +237,8 @@ def main():
 
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+
+        brief_scenarios(b, base)
 
         # --- LLM batch (LB3): the shared example pastes (tools/batch-cases.json) read the same way as on the PC
         cases = json.load(open(os.path.join(ROOT, "..", "tools", "batch-cases.json"), encoding="utf-8"))["cases"]
@@ -374,7 +486,7 @@ def main():
         page.goto(base)
         page.wait_for_timeout(900)
         check("empty install shows the welcome tour", page.is_visible("#tour"))
-        for _ in range(5):
+        for _ in range(6):
             page.click("#tour-next")
             page.wait_for_timeout(250)
         check("last tour step says Let's go", page.inner_text("#tour-next") == "Let's go")
@@ -445,7 +557,7 @@ def main():
         check("scope: a second tap on it shows all again", len(texts(page)) == 5, str(texts(page)))
         page.locator("#scope .cchip", has_text="tony").click()
         page.wait_for_timeout(400)
-        check("scope: one tap on a person shows that person's tasks", texts(page) == ["Plan the Q1 review #due:fri"], str(texts(page)))
+        check("scope: one tap on a person shows that person's tasks", [norm(t) for t in texts(page)] == ["Plan the Q1 review"], str(texts(page)))
         shot(page, "43-scope-person")
         swipe(page, "Plan the Q1 review", 140)
         page.wait_for_timeout(2300)
@@ -473,7 +585,7 @@ def main():
         page.click("#help-close")
         page.wait_for_timeout(300)
         menu(page, "About")
-        check("about names the studio", page.locator("#about .ab-top strong").inner_text() == "PeterPain Studios")
+        check("about names the studio", page.locator("#about .ab-maker strong").inner_text() == "PeterPain Studios")
         check("about has the coffee link", page.get_attribute("#about-coffee", "href") == "https://ko-fi.com/peterpain")
         shot(page, "13-about")
         ctx.close()

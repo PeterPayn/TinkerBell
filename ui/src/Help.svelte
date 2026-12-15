@@ -203,6 +203,7 @@
         "Not today skips it. Snooze asks again later. Opening the brief in TinkerBell counts as doing it: Spark does not ask again that day.",
         "The brief is a list like any other: search, sort, tag and people filters all work on it. It opens clean, with all filters and the search removed and the first entry selected. A tag or person you click afterwards narrows the brief.",
         "Work through it: snooze, Done, Delete or \"Reviewed, next item\" takes the entry out of the brief and selects the next one. Editing text or tags keeps it there.",
+        "On TinkerBell Pocket, Brief is a card deck: swipe right for next, left for previous. Snooze, Pick a date or Keep answers once and moves on. Done and Delete offer Undo. Skipped tasks get another round; All clear celebrates. After 5:00 the phone asks Brief now?, with Not today and In 1 hour choices.",
         "Next asks no reason. The entry comes back tomorrow if it still needs you; an overdue one stays marked late in the other lists.",
       ],
     },

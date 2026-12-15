@@ -1,8 +1,10 @@
+import { createBriefView } from "./brief-view.js";
+import { taskBrief, taskKey } from "./brief.js";
 import qrcode from "./qr.js";
 import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from "./tasks.js";
 import { taskViews } from "./task-views.js";
 import { encodeSync, FrameCollector } from "./frames.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
 
@@ -61,6 +63,7 @@ let restored = await Promise.race([restoring.then(() => true), new Promise((r) =
 let storageBlocked = false;
 let saveWaiting = false; // a save was asked for before the app copy was read
 let state;
+let briefView;
 try { if (nativeRestoreError) throw nativeRestoreError; state = load(); }
 catch (error) {
   els.empty.textContent = "Could not open saved tasks. Your saved data has been kept. " + error.message;
@@ -344,17 +347,17 @@ function dueWhen(line) {
 function allItems() {
   const now = Math.floor(Date.now() / 1000);
   const todayEnd = Math.floor(endOfToday() / 1000);
-  const soonEnd = endOfDay(now, SOON_DAYS);
-  const seenSince = todayEnd - 86400;
-  const briefOf = (kind, id, parts, status, closed) => {
+  const tasks = new Map(state.tasks.map((t) => [taskKey(t), t]));
+  const briefOf = (kind, id, closed) => {
     const key = kind + ":" + id;
-    return closed ? null : briefGroup({ ...parts, status }, now, todayEnd, soonEnd, (state.briefSeen?.[key] ?? 0) > seenSince, focusKey === key);
+    const task = tasks.get(key);
+    return closed || !task ? null : taskBrief(task, state.briefSeen, now, focusKey === key);
   };
   const own = [...state.lines].reverse().map((l) => {
     const when = dueWhen(l);
     const closed = !!l.done || !!l.drop;
     return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd,
-      brief: briefOf("own", l.id, { due: when, snooze: null, timing: 0, never: false, modified: now, inbox: true, created: Math.floor((l.created || 0) / 1000) }, l.waiting ? "waiting" : "open", closed) };
+      brief: briefOf("own", l.id, closed) };
   });
   // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
   // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
@@ -362,7 +365,7 @@ function allItems() {
     const parts = { due: e.due || null, snooze: e.snooze || null, timing: e.timing || 0 };
     const closed = !!e.done || e.status === "dropped";
     return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important,
-      brief: briefOf("laptop", e.id, { ...parts, never: false, modified: e.mod || undefined }, e.status === "waiting" ? "waiting" : "open", closed) };
+      brief: briefOf("laptop", e.id, closed) };
   });
   return [...own, ...lap];
 }
@@ -1267,6 +1270,7 @@ const TOUR = [
   { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe a row right when it is done, left to delete it. Tap a row to open it.", peek: true },
+  { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
   { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell. Updating keeps your tasks and descriptions." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
 ];
@@ -1993,6 +1997,7 @@ function openDrawer() {
 function closeDrawer() { els.drawer.hidden = true; }
 
 function showView(next) {
+  if (next.status === "brief") { closeDrawer(); closeCompose(); els.field.blur(); briefView.open(); return; }
   captureTop = [];
   Object.assign(filter, { status: "open", source: "all", tag: "", person: "", due: false, imp: false, q: "" }, next);
   els.search.value = "";
@@ -2147,8 +2152,10 @@ els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 // ---- overlay lifecycle (UX2): one place for inert, first focus, Tab containment, focus restoration and cleanup.
 // It watches the layers' hidden state, so every open and close path (Back, Escape, buttons) behaves the same.
 // The order of layers is the Back stack in back.js; no second stack.
+briefView = createBriefView({ state: () => state, persist, refresh: render, toast, buzz,
+  idle: () => restored && !storageBlocked && !Object.values(openLayers()).some(Boolean) && !els.field.value.trim() });
 const fullPages = [els.sheet, els.scan, els.focus, els.help, els.about, els.settings, els.batch];
-const layerEl = { ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
+const layerEl = { briefPrompt: briefView.prompt, briefDeck: briefView.page, ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
 const pageBehind = ["header", "nav#filters", "#searchbar", "main", "footer"].map((q) => document.querySelector(q)).filter(Boolean);
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 const LAYER_CLOSED = { scan: stopScan }; // work a layer must always undo, whichever way it was closed
@@ -2431,6 +2438,8 @@ els.bFix.addEventListener("click", () => copyText(fixPrompt(bRead.problems), "Fi
 // ---- Back: the phone's Back button or gesture closes the topmost layer; on the plain list it puts the app away
 // (minimize, as Android does since 12: a half-typed line survives). In a plain browser Escape does the same, for tests.
 const BACK_CLOSE = {
+  briefPrompt: () => briefView.dismiss(),
+  briefDeck: () => briefView.close(),
   ask: () => (els.askNo.hidden ? els.askYes : els.askNo).click(),
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
@@ -2453,6 +2462,7 @@ const BACK_CLOSE = {
 };
 function openLayers() {
   return {
+    briefPrompt: Boolean(briefView && !briefView.prompt.hidden), briefDeck: Boolean(briefView && !briefView.page.hidden),
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
     batch: !els.batch.hidden, settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
@@ -2480,3 +2490,9 @@ if (AppPlugin && cap.nativeCallback) {
     if (closeTop()) e.preventDefault();
   });
 }
+
+// The daily brief prompt waits until storage is hydrated and other work is closed.
+restoring.then(() => setTimeout(() => briefView.maybePrompt(), 600));
+setInterval(() => briefView.maybePrompt(), 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) briefView.maybePrompt(); });
+window.addEventListener("focus", () => briefView.maybePrompt());

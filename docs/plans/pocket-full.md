@@ -101,6 +101,10 @@ Agreed with the owner on 2026-12-14. Chunks are in `docs/tracker.md` (section "P
 
 Schema 2 is implemented in `phone/tasks.js`; the only saved task collection is `tasks`. Existing screen/QR access goes through `phone/task-views.js`. Migration keeps all entries, descriptions, sync baselines, brief history and pending-transfer metadata. The exact pre-migration document remains in web storage and Preferences under `pocketspark.v1.pre-pf1` throughout this schema version. No SQLite or PC schema change is needed for PF1. See architecture §6d for field units, recovery and the compatibility views; PF2 owns global IDs and the next sync format.
 
+## PF9 implementation
+
+`phone/brief.js` owns structured-task selection, the daily prompt and round state; `phone/brief-view.js` owns the card surface. Shared `snooze.js` keeps the PC/phone time rules aligned. Prompt answers and reviews survive reloads; answers save before animation, with rollback on failed writes and field-level Undo. The deck integrates with the existing modal/Back stack. Unit tests cover selection, prompt timing and round/Undo behavior; `make phone-test` includes gestures, restart/deferred prompts, picked dates, storage failure, dark/light 320px layouts and reduced motion. Native vibration and finger feel still need a device. Brief notification scheduling stays in PF8.
+
 ## Chunks
 
 | Chunk | What | Needs |
