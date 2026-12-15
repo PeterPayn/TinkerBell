@@ -58,14 +58,14 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-11-20 | Folders group tags and people; entry panel chip rows like Spark | ui-ux.md (Folders) | Confirmed 2026-12-14 (generally; newer decisions take precedence) |
 | 2026-11-20 | Tags never nest; folders group them (parent_id dropped by migration 013) | ui-ux.md, requirements.md | Confirmed 2026-12-14 (generally; newer decisions take precedence) |
 | 2026-11-20 | Scrolling panes reserve their scrollbar; scrollbars use skin tokens everywhere | ui-ux.md | Confirmed 2026-12-14 (generally; newer decisions take precedence) |
-| 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, people, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Unconfirmed |
-| 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Unconfirmed |
-| 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Unconfirmed |
-| 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Unconfirmed |
-| 2026-11-20 | Checkboxes are switches (muted off, accent on) | ui-ux.md (List rows) | Unconfirmed |
-| 2026-11-20 | Opening the morning brief in TinkerBell counts as done; Spark stops asking | requirements.md §7, Help | Unconfirmed |
-| 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Unconfirmed |
-| 2026-11-20 | Spark: tall window gives a multi-line field; extra lines are the description (grey, upright) | ui-ux.md (Spark) | Unconfirmed |
+| 2026-11-20 | Title bar: Phone menu (Scan, Send) replaces the sidebar Phone block; Database lives in Settings; entry panel order (snooze, status, flags, text, description, tags, people, due, handed to, repeat, calendar/delete row, More for metadata only) | ui-ux.md | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | Inbox review button shows for every Inbox entry in any list and fades/folds in and out | ui-ux.md | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | No status buttons above the list; status in the entry panel or by drag; All box aligned with row boxes | ui-ux.md (Mass actions) | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | The phone side is only the Android app: no hosted web page, no PWA, no iPhone | phone-capture.md, requirements.md | Superseded by Pocket full-app R5 (iPhone), 2026-12-15 |
+| 2026-11-20 | Checkboxes are switches (muted off, accent on) | ui-ux.md (List rows) | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | Opening the morning brief in TinkerBell counts as done; Spark stops asking | requirements.md §7, Help | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | Spark remembers only the size the user dragged; no automatic tall chin | ui-ux.md (Spark) | Confirmed 2026-12-15 (generally) |
+| 2026-11-20 | Spark: tall window gives a multi-line field; extra lines are the description (grey, upright) | ui-ux.md (Spark) | Confirmed 2026-12-15 (generally) |
 | 2026-11-20 | Spark: the full tag and person list opens in its own window outside Spark; Spark never resizes for it | ui-ux.md (Spark) | Unconfirmed |
 | 2026-11-20 | Folder names normal weight; section headlines bold, bigger, further left | ui-ux.md (Folders) | Unconfirmed |
 | 2026-11-20 | Folders can be hidden with the eye; they take their members with them | ui-ux.md (Folders) | Unconfirmed |

@@ -1,0 +1,62 @@
+name: macos-build
+
+# Manual packaging of the selected ref, without tests, publication or version writes.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            arch: arm64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build embedded UI
+        run: |
+          npm ci --prefix ui
+          npm run build --prefix ui
+      - name: Make macOS icon
+        working-directory: crates/tinkerbell-app
+        run: npx --yes @tauri-apps/cli@2.9.6 icon icons/icon.png --output icons-macos
+      - name: Compile and package app and disk image
+        working-directory: crates/tinkerbell-app
+        run: npx --yes @tauri-apps/cli@2.9.6 build --target ${{ matrix.target }} --bundles app,dmg --config tauri.macos.conf.json -- --locked
+      - name: Verify packages and name artifact
+        id: artifact
+        run: |
+          python3 tools/macos-package.py ${{ matrix.target }} ${{ matrix.arch }}
+          echo "name=$(cat dist-macos/artifact-name.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            dist-macos/*.dmg
+            dist-macos/*.zip
+            dist-macos/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

@@ -8,3 +8,5 @@ crates/tinkerbell-app/gen/
 __pycache__/
 ui/src/lib/about.generated.json
 dist-linux/
+dist-macos/
+crates/tinkerbell-app/icons-macos/

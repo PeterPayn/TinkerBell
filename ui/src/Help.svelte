@@ -15,6 +15,14 @@
 
   const workflows = $derived([
     {
+      id: "macos", cat: "App and data", title: "macOS desktop",
+      steps: [
+        "Download the unsigned macOS app artifact. Move TinkerBell.app out of the disk image into a writable folder before opening it. If macOS blocks it, use System Settings, Privacy & Security, Open Anyway.",
+        "Tasks and backups live in TinkerBell Data beside the app. Close TinkerBell and move that folder together with the app. The default shortcut is Cmd+Shift+Y; the tray appears in the menu bar. Camera scanning asks for camera permission.",
+        "Windows login protection and Start with Windows are unavailable. Capture hiding may be ignored by newer macOS recording tools; test your recorder before relying on it. The unsigned app is not notarized.",
+      ],
+    },
+    {
       id: "attachments",
       cat: "Entries and lists",
       title: "Attach and open files",

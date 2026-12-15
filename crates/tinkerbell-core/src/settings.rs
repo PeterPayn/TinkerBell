@@ -57,7 +57,12 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            hotkey: "Super+Y".to_string(),
+            hotkey: if cfg!(target_os = "macos") {
+                "Super+Shift+Y"
+            } else {
+                "Super+Y"
+            }
+            .to_string(),
             hide_spark: false,
             hide_main: false,
             spark_pinned: true,
@@ -156,7 +161,14 @@ mod tests {
     #[test]
     fn defaults() {
         let s = Settings::default();
-        assert_eq!(s.hotkey, "Super+Y");
+        assert_eq!(
+            s.hotkey,
+            if cfg!(target_os = "macos") {
+                "Super+Shift+Y"
+            } else {
+                "Super+Y"
+            }
+        );
         assert!(!s.hide_spark && !s.hide_main);
     }
 
@@ -181,7 +193,14 @@ mod tests {
     fn partial_file_overrides_only_what_it_names() {
         let s = Settings::parse("hide_from_capture = false").unwrap();
         assert_eq!(s.hide_from_capture, Some(false));
-        assert_eq!(s.hotkey, "Super+Y");
+        assert_eq!(
+            s.hotkey,
+            if cfg!(target_os = "macos") {
+                "Super+Shift+Y"
+            } else {
+                "Super+Y"
+            }
+        );
     }
 
     #[test]

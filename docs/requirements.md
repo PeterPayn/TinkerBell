@@ -139,6 +139,8 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 Linux desktop packaging (PL1): portable x86_64 AppImage, manually built from a selected ref; data stays next to the image. Wayland uses a user-defined shortcut running `--spark`; GNOME tray integration needs AppIndicator. Linux has no capture hiding or Windows-login protection. Camera compatibility awaits a real-device review.
 
+macOS desktop packaging (PL2): manually built Apple Silicon and Intel app/DMG downloads, ad-hoc signed without notarization. Data lives in TinkerBell Data beside the app. Translocated launches and unwritable destinations stop before database creation. Default shortcut: Cmd+Shift+Y; tray actions live in the menu bar. Windows login protection and autostart are unavailable. Newer capture APIs may ignore window protection. See `recipes/macos-app.md`.
+
 ## 12. Non-goals
 
 - No multi-user, no shared data, no server. Automatic sync only as an opt-in switch on every device (Wi-Fi direct or a sync file; `plans/pocket-full.md`, R3), off by default. Coworkers may run their own copy; each copy is private with its own local database.

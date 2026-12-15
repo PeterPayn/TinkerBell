@@ -44,7 +44,10 @@ jobs:
           npx cap sync android
       - name: Debug APK
         working-directory: android-app/android
-        run: ./gradlew assembleDebug
+        # Maven Central sometimes answers 429 (too many requests). Retry with a pause; a real build error fails all three tries.
+        run: |
+          for i in 1 2 3; do ./gradlew assembleDebug && exit 0; echo "Attempt $i failed"; sleep $((i * 45)); done
+          exit 1
       - name: Signed bundle (only with the upload key)
         if: env.HAS_KEY == 'true'
         working-directory: android-app/android
@@ -56,8 +59,10 @@ jobs:
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
-          ./gradlew bundleRelease
+          ok=0
+          for i in 1 2 3; do ./gradlew bundleRelease && ok=1 && break; echo "Attempt $i failed"; sleep $((i * 45)); done
           rm -f "$RUNNER_TEMP/upload.keystore"
+          [ "$ok" = 1 ] || exit 1
       - name: Commit the version to main (only after the build worked)
         run: |
           git config user.name "github-actions"

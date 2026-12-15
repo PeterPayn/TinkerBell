@@ -23,6 +23,63 @@ pub fn executable() -> io::Result<PathBuf> {
     launch_path(std::env::current_exe()?, image.as_deref())
 }
 
+/// Resolve an installed macOS bundle before any user data is written.
+/// Translocated downloads are temporary; the startup write probe rejects read-only roots.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn mac_data_root(exe: &Path) -> io::Result<PathBuf> {
+    if exe
+        .components()
+        .any(|c| c.as_os_str() == "AppTranslocation")
+    {
+        return Err(io::Error::other(
+            "Move TinkerBell.app into a writable folder (for example Applications), eject the disk image, then open the moved app. Data must stay beside the app.",
+        ));
+    }
+    let binary_dir = exe
+        .parent()
+        .ok_or_else(|| io::Error::other("Missing executable folder"))?;
+    if binary_dir.file_name().is_some_and(|s| s == "MacOS") {
+        if let Some(contents) = binary_dir
+            .parent()
+            .filter(|p| p.file_name().is_some_and(|s| s == "Contents"))
+        {
+            if let Some(bundle) = contents
+                .parent()
+                .filter(|p| p.extension().is_some_and(|s| s == "app"))
+            {
+                return Ok(bundle
+                    .parent()
+                    .ok_or_else(|| io::Error::other("Missing app folder"))?
+                    .join("TinkerBell Data"));
+            }
+        }
+    }
+    // Unbundled development executable.
+    Ok(binary_dir.to_path_buf())
+}
+
+pub fn data_root() -> io::Result<PathBuf> {
+    let exe = executable()?;
+    #[cfg(target_os = "macos")]
+    return mac_data_root(&exe);
+    #[cfg(not(target_os = "macos"))]
+    Ok(exe
+        .parent()
+        .ok_or_else(|| io::Error::other("Missing executable folder"))?
+        .to_path_buf())
+}
+
+pub fn display_hotkey(hotkey: &str) -> String {
+    hotkey.replace(
+        "Super",
+        if cfg!(target_os = "macos") {
+            "Cmd"
+        } else {
+            "Win"
+        },
+    )
+}
+
 pub fn wants_spark(args: &[String]) -> bool {
     args.iter().skip(1).any(|arg| arg == "--spark")
 }
@@ -77,6 +134,34 @@ mod tests {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    }
+
+    #[test]
+    fn mac_bundle_data_is_outside_the_app_and_independent_of_cwd() {
+        for base in [
+            "/Applications",
+            "/Users/demo/My Apps",
+            "/Volumes/External/My Apps",
+        ] {
+            let exe = PathBuf::from(base).join("TinkerBell.app/Contents/MacOS/tinkerbell");
+            assert_eq!(
+                mac_data_root(&exe).unwrap(),
+                PathBuf::from(base).join("TinkerBell Data")
+            );
+        }
+        assert_eq!(
+            mac_data_root(Path::new("/build/release/tinkerbell")).unwrap(),
+            Path::new("/build/release")
+        );
+    }
+
+    #[test]
+    fn translocation_never_creates_a_temporary_database() {
+        assert!(mac_data_root(Path::new("/private/var/folders/abc/AppTranslocation/UUID/d/TinkerBell.app/Contents/MacOS/tinkerbell")).is_err());
+        assert_eq!(
+            mac_data_root(Path::new("/Apps/Other.app/nested/tinkerbell")).unwrap(),
+            Path::new("/Apps/Other.app/nested")
+        );
     }
 
     #[test]

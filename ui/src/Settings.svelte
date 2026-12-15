@@ -16,6 +16,8 @@
   let failed = $state(false);
   let listening = $state(false);
 
+  const isMac = /Mac/.test(navigator.platform);
+  const isWindows = /Win/.test(navigator.platform);
   const v = $derived(view?.values);
   const d = $derived(view?.defaults);
 
@@ -126,7 +128,7 @@
   }
 
   const changed = (key: keyof SettingValues) => !!v && !!d && v[key] !== d[key];
-  const pretty = (keys: string) => keys.replace("Super", "Win");
+  const pretty = (keys: string) => keys.replace("Super", isMac ? "Cmd" : "Win");
   /** The default as the reset link shows it: on/off for switches, the Windows name for the hotkey. */
   function defaultText(key: keyof SettingValues): string {
     const x = d?.[key];
@@ -155,7 +157,7 @@
     const key = keyName(e.code);
     const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
     if (!key) return note("That key cannot be used. Try a letter, a number or an F-key.", true);
-    if (mods.length === 0) return note("Hold Ctrl, Alt, Shift or Win together with the key.", true);
+    if (mods.length === 0) return note("Hold a modifier (Ctrl, Alt, Shift, Cmd or Win) together with the key.", true);
     listening = false;
     void setHotkey([...mods, key].join("+"));
   }
@@ -198,8 +200,8 @@
       {@render resetLink("hotkey")}
     </div>
     <div class="set-row">
-      <label class="set-label" for="set-autostart">Start with Windows</label>
-      <span class="set-field" data-help="autostart"><input id="set-autostart" type="checkbox" checked={v.autostart} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
+      <label class="set-label" for="set-autostart">Start with Windows<small>{!isWindows ? "Available on Windows only." : ""}</small></label>
+      <span class="set-field" data-help="autostart"><input id="set-autostart" type="checkbox" checked={v.autostart} disabled={!isWindows} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
       {@render resetLink("autostart")}
     </div>
 
