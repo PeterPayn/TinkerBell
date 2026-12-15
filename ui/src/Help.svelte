@@ -289,6 +289,7 @@
       title: "Capture on the phone (TinkerBell Pocket)",
       steps: [
         "Open TinkerBell Pocket on your phone and type lines the same way as in Spark: #tag, +person, #due:fri. Enter saves a line.",
+        "On Android, pull down Quick Settings, open its Edit control and add New task from TinkerBell Pocket. Tap the tile to open capture with the keyboard ready. A half-typed line is kept. If the phone is locked, unlock it first.",
         "Pocket updates keep existing tasks, descriptions and PC sync state. If saved tasks cannot be read, Pocket keeps the saved data and reports the problem instead of clearing the list.",
         "Both sides send one way, whenever you like. Send to phone and Send to PC each carry what is new and tell the other side what they hold. After the first exchange there is no \"did it work?\" question: just click Close. The Phone screen shows the last sent and last received time. If a task changed on both sides, a Decide window lets you keep yours or take the other. If the phone is far behind, a hint says A transfer back would help; dismiss it or tap Get from PC. Entries on the phone show a small phone mark, the On phone chip filters to them, and Remove from phone in a task's detail takes it off. The steps below describe an older phone or exe, which still use the confirm question.",
         "At the laptop, tap Send to PC on the phone. It shows a QR code, or several in a row.",

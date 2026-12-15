@@ -19,6 +19,7 @@ import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, k
 import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
+import { captureFocus } from "./shortcuts.js";
 import { widgetSnapshot, snapshotBody, taskOfLink, parseQueue, queueToApply } from "./widgets.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
@@ -1316,7 +1317,7 @@ function peekRow() {
 els.tour = $("tour");
 const TOUR = [
   { title: "Welcome to TinkerBell Pocket", text: "Faster than forgetting. Catch a to-do in seconds, here or on the PC." },
-  { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
+  { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC. On Android, add New task in Quick Settings Edit for faster capture." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe right for Done, left for Delete. Tap any task to edit all its fields, snooze, repeat, hand off or send to a calendar.", peek: true },
   { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
@@ -2863,7 +2864,8 @@ function closeTop() {
   BACK_CLOSE[top]();
   return true;
 }
-// Android long-press shortcuts open tinkerbell-pocket://new, /brief or /today (also on a cold start).
+// App-icon shortcuts, Quick capture widget and the Quick Settings tile share these links.
+const focusCapture = captureFocus(els.field, native("Keyboard"));
 function runShortcut(url) {
   const taskKeyOfLink = taskOfLink(url); // a row of the Today widget
   if (taskKeyOfLink) {
@@ -2878,7 +2880,7 @@ function runShortcut(url) {
   const action = shortcutOf(url);
   if (!action) return;
   for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
-  if (action === "new") { showView({ status: "open" }); els.field.focus(); }
+  if (action === "new") { showView({ status: "open" }); focusCapture(); }
   else showView({ status: action });
 }
 // AT2: files on a task. The file sits in the app's data folder; the task keeps a small record (attach.js).

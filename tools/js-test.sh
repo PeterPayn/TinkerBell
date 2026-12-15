@@ -12,6 +12,7 @@ node --test tools/sync.test.mjs
 node --test tools/syncfile.test.mjs
 node --test tools/lists.test.mjs
 node --test tools/views.test.mjs
+node --test tools/shortcuts.test.mjs
 node --test tools/backup.test.mjs
 node --test tools/reminders.test.mjs
 node --test tools/attach.test.mjs

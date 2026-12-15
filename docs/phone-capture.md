@@ -262,7 +262,15 @@ Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; 
 - **Widgets (Android, WG2):** three home-screen widgets. *Quick capture* (one row): a tap opens Pocket with the keyboard up. *Today* (resizable list): tasks due today; the box on a row marks it Done, a tap on the text opens the task, a tap on the title opens Today. *Brief* (small): "Brief: 4 today", a tap opens the deck. Private tasks read "Private item".
   - **How it works:** `phone/widgets.js` (pure; `tools/widgets.test.mjs`) builds a snapshot (today rows, today count, brief count) and `persist()` writes it through the `WidgetBridge` plugin into the widgets' own SharedPreferences, only when it changed. A tick in the widget takes the row out of the snapshot at once and adds `{ key, op: "done", at }` to a queue; the page takes the queue (`takeQueue`) at start and when it comes back to the front, and marks those tasks Done (open tasks only). Row taps open `tinkerbell-pocket://task/own:<id>`.
   - **Code:** `android-app/android/app/src/main/java/app/tinkerbell/pocketspark` (`WidgetStore`, `WidgetBridgePlugin`, `QuickCaptureWidget`, `BriefWidget`, `TodayWidget`, `TodayWidgetService`, `WidgetActionActivity`), layouts `widget_*.xml`, provider files `res/xml/widget_*_info.xml`, manifest entries.
-  - **Not built or run on a phone.** The Android build cannot run here. Widget colours are fixed dark, not tied to the app theme. The Quick Settings tile is WG1. iPhone widgets come with the iPhone work.
+  - **Not built or run on a phone.** The Android build cannot run here. Widget colours are fixed dark, not tied to the app theme. The Quick Settings tile is described below (WG1). iPhone widgets come with the iPhone work.
+
+## Quick Settings tile (WG1)
+
+- **Use:** on Android 7 or later, pull down Quick Settings, open Edit (often a pencil), and add **New task** from TinkerBell Pocket. Tap it to collapse the panel and open capture, with the keyboard ready. The current line and selected tags stay intact. The tile is an action, never an on/off switch. Remove it through the same system Edit control.
+- **Locked phone:** Android asks for unlock before Pocket opens. Cancelling unlock does not open the app.
+- **Code:** `NewTaskTileService.java`, its permission-protected manifest service, `res/drawable/ic_new_task_tile.xml`; the existing `tinkerbell-pocket://new` link uses `getLaunchUrl` on a cold start and `appUrlOpen` when running. `phone/shortcuts.js` waits for the foreground/frame before focusing and requesting the keyboard. It never writes the draft.
+- **Validation:** `python3 tools/test-new-task-tile.py` checks manifest resources and runs the service against Android API doubles for API 24, 33, 34 and 36, locked/unlocked. `node --test tools/shortcuts.test.mjs tools/views.test.mjs tools/widgets.test.mjs` covers focus timing, draft preservation and the shared shortcut/widget routes. These are contract checks, not an Android SDK build.
+- **Device review:** add the tile; tap with Pocket closed, running and on a secondary page; check capture/keyboard and a half-typed line; lock the phone and check unlock/cancel; remove and re-add the tile. Native shade/keyboard behavior still needs a phone.
 
 ## Phone backup (PF7)
 
