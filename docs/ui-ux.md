@@ -250,6 +250,13 @@ Binding for every agent and every UI change, current and future. All are the own
 - Waiting, Done, Deleted and Brief are in the menu. While one of them is on, a chip with its name leads back to the open tasks.
 - The row never changes size; chips glide into new places.
 
+## TinkerBell Pocket card brief (PF9; approved plan `plans/pocket-full.md`)
+
+- Waiting cards live to the left; handled cards to the right. Swipe right advances, swipe left revisits. A card enters from its spatial side; Done lifts/fades green and Delete drops/fades red. Closed cards are skipped on back-navigation; Undo brings them back from their exit direction.
+- Almost-full-screen cards have neighbour edges, a counter, large snooze/Keep answers, Done at the top and Delete at the bottom. Previous/Next buttons provide a gesture alternative. Short drags spring back; the ends rubber-band. Respect vibration and reduced motion (crossfades, no confetti).
+- Skipping without answering keeps a task in today's brief. The final card offers a skipped round; an answered round shows All clear. Content scrolls within the card when text or screen height requires it; navigation stays reachable.
+- The 5:00 prompt waits for idle foreground use and no draft. Not today and In 1 hour persist; the menu remains available. Prompt and deck follow the shared focus/Back/inert discipline.
+
 ## TinkerBell Pocket Back and footer
 
 - Back closes the topmost layer first: confirm, drawer, action sheet, filter, settings, about, help, task card, scan, send sheet, tour, All popover, entry sheet. Then an unchanged edit; a changed one asks "Discard your change?" with Keep editing (first) and Discard change (UX3). The Cancel button still discards at once. On the plain list Back minimizes the app. Escape does the same in a browser.

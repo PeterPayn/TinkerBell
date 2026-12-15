@@ -2,7 +2,7 @@
 // The layer order itself lives in back.js (one stack for Back, Escape, inert and focus).
 
 /** Layers that block everything behind them. The tour, the capture footer's own pop-ups and the edit are not modal. */
-export const MODAL_LAYERS = ["ask", "drawer", "actions", "filter", "batch", "settings", "about", "help", "focus", "scan", "sheet"];
+export const MODAL_LAYERS = ["ask", "briefPrompt", "drawer", "actions", "filter", "batch", "settings", "about", "help", "focus", "briefDeck", "scan", "sheet"];
 
 /**
  * What the page should look like for the layers that are open.

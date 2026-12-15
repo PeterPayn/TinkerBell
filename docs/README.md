@@ -6,12 +6,12 @@ Finished plans and records are deleted, not archived. Git keeps them.
 
 | File | KB | What it is |
 |---|---|---|
-| `tracker.md` | 39 | Chunks, status, owner. Only the owner sets Reviewed. |
-| `requirements.md` | 20 | What and why: goal, constraints, behaviour, scope by version. |
-| `architecture.md` | 40 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
+| `tracker.md` | 40 | Chunks, status, owner. Only the owner sets Reviewed. |
+| `requirements.md` | 21 | What and why: goal, constraints, behaviour, scope by version. |
+| `architecture.md` | 45 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
 | `plans/ui-convergence.md` | 14 | Coordinated TinkerBell / Vor-Freude UI plan, shared conventions, UX chunks and agent handoff. |
-| `plans/pocket-full.md` | 17 | Pocket as a full app: card brief, linked-task sync, opt-in Wi-Fi/file sync, attachments, widgets, Linux and macOS. Requirements, notes, chunks. |
-| `ui-ux.md` | 30 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
+| `plans/pocket-full.md` | 19 | Pocket as a full app: card brief, linked-task sync, opt-in Wi-Fi/file sync, attachments, widgets, Linux and macOS. Requirements, notes, chunks. |
+| `ui-ux.md` | 55 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 21 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
 | `phone-capture.md` | 33 | Plan for phone capture and laptop-to-phone hand-off by QR (TinkerBell Pocket), chunks P1–P24. |
