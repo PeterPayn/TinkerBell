@@ -10,7 +10,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         restored = savedInstanceState != null; // a restored activity gets its old intent again: not a new share
-        registerPlugin(ShareTargetPlugin.class); // AT2b, must come before super.onCreate
+        registerPlugin(WidgetBridgePlugin.class); // WG2: must come before super.onCreate
+        registerPlugin(ShareTargetPlugin.class); // AT2b: same
         super.onCreate(savedInstanceState);
     }
 

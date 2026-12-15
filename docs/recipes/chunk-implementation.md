@@ -4,6 +4,8 @@ Written 2026-12-14, not yet run in this repo. Proven in Snaking Around on 2026-1
 
 Hands-off run of a whole implementation plan, chunk after chunk, in one session.
 
+**Goal (owner rule, 2026-12-15):** the live session governs and keeps its context small: it reads the tracker, hands each chunk to a small worker, and merges and reports. A worker holds only its own chunk. Do not hold every chunk's details in the live session.
+
 **Recall:** "with the chunk implementation recipe, implement <the plan or chunks X to Y>". That sentence is the owner's go for everything below, merges included. For this run it replaces "wait for the go", "merge only when asked" and "one session is one branch".
 
 ## Why this shape
@@ -27,7 +29,9 @@ Hands-off run of a whole implementation plan, chunk after chunk, in one session.
 7. **Errors never end the run.** Retry at the next check-in. If you stop unfinished, set the chunk back to Planned on `main` the same way.
 8. **Finish.** All chunks merged: do the final step only if the request named one (for example screenshots through the repo's screenshot recipe, sent with `SendUserFile`). Then report: chunks merged with evidence, numbered open questions with defaults. Do not schedule another check-in.
 
-Always on: no subagents, no CI runs on PR, push or merge, no deep checks beyond what the repo rules allow, nothing private in commits or PRs, English.
+**Subagents (owner rule, 2026-12-15):** only when the request itself asks for chunk work, the live session may launch one subagent per chunk (background, independent chunks in parallel). Model: no heavier than Sonnet 5.5 at medium effort; ask the owner before using anything heavier. A worker attaches the repo itself, claims its chunk on `main`, branches, merges `main` in before its PR, opens and merges the PR with `gh api`, and reports PR number, evidence and numbered questions with defaults. Workers never launch further agents. Not for any other work.
+
+Always on: no subagents outside the rule above, no CI runs on PR, push or merge, no deep checks beyond what the repo rules allow, nothing private in commits or PRs, English.
 
 ## Check-in text (send this to yourself, unchanged)
 
@@ -39,7 +43,7 @@ Chunk run check-in (docs/recipes/chunk-implementation.md, step 4). Do now:
 4. No chunk of mine In progress: claim the next eligible Planned chunk and implement it.
 5. Send one short plain status with SendUserMessage.
 6. Chunks left: send_later again in 10 minutes with this same text. None left: do the final step and stop.
-Errors never end the run; retry at the next check-in. No questions, no subagents, no CI runs.
+Errors never end the run; retry at the next check-in. No questions, no CI runs, no subagents beyond the rule above.
 ```
 
 ## Snags seen
