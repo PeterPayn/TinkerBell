@@ -59,6 +59,21 @@ with sync_playwright() as pw:
             page.locator('#toast',has_text='Could not save').wait_for()
             t.check(f'{theme}/{origin}: failed save retains draft',page.input_value('#fc-text textarea')=='Keep this unsaved draft' and 'Could not save' in page.inner_text('#toast'), page.inner_text('#toast') + ' / ' + page.input_value('#fc-text textarea'))
             ctx.close()
+    # PF4/PF9 integration: the editor and deck must read/write the same task.
+    ctx, page = t.fresh(browser, base)
+    t.row(page,'Call Nick Fury').locator('.text').click();page.wait_for_timeout(250)
+    change(page,'#fc-due','2000-01-01');page.click('#fc-back');t.menu(page,'Brief')
+    page.wait_for_timeout(400)
+    t.check('editor due change selects the same structured task in Brief',page.get_attribute('#brief-card','data-key')=='own:line0001')
+    page.locator('#brief-card button',has_text='Later today').click();page.wait_for_timeout(800)
+    page.click('#brief-close');t.row(page,'Call Nick Fury').locator('.text').click();page.wait_for_timeout(250)
+    t.check('brief snooze is immediately shown in the full editor',bool(page.input_value('#fc-snooze')))
+    page.fill('#fc-note','Description added after snooze')
+    page.locator('#toast button',has_text='Undo').click();page.wait_for_timeout(400)
+    t.check('brief Undo preserves a later description edit',saved(page,'phone')['snooze_until'] is None and saved(page,'phone')['description']=='Description added after snooze')
+    page.click('#brief-close');page.wait_for_timeout(200)
+    t.check('closing restored brief returns to the editor',page.is_visible('#focus') and page.input_value('#fc-snooze')=='')
+    ctx.close()
     # Native calendar path: exercise the real page with the Capacitor bridge mocked.
     ctx, page = t.fresh(browser, base)
     page.add_init_script("""window.nativeCalls=[]; window.Capacitor={isNativePlatform:()=>true,PluginHeaders:[

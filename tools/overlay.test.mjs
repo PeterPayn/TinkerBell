@@ -56,3 +56,9 @@ test("when the Back stack names a non-modal layer, the topmost open modal layer 
   assert.equal(p.top, "ask");
   assert.deepEqual(p.covered, ["settings"]);
 });
+
+test('a restored brief deck takes priority over an open task editor', () => {
+  const open = { briefDeck: true, focus: true };
+  assert.equal(topLayer(open), 'briefDeck');
+  assert.equal(modalPlan(open, topLayer(open)).top, 'briefDeck');
+});
