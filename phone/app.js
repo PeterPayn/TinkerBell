@@ -1,15 +1,22 @@
+import { createBriefView } from "./brief-view.js";
+import { taskBrief } from "./brief.js";
 import { findTask, taskKey, editTask, titlePatch, dateSeconds, nextDate, advanceRepeats, calendarFile } from "./task-edit.js";
 import qrcode from "./qr.js";
 import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from "./tasks.js";
 import { taskViews } from "./task-views.js";
 import { encodeSync, encodeMessage, FrameCollector } from "./frames.js";
 import * as sync from "./sync.js";
-import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefGroup, briefRank, endOfDay, SOON_DAYS, BRIEF_DUE, BRIEF_SOON } from "./snooze.js";
+import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
+import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, kindOf, canPreview, noteOf, isLarge, humanSize, sweepPlan, DIR as ATT_DIR } from "./attach.js";
+import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
+import { makeBackup, readBackup, backupName } from "./backup.js";
+import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -30,17 +37,18 @@ const els = {
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
+  fcRestore: $("fc-restore"), fcAtts: $("fc-atts"), fcAttAdd: $("fc-att-add"), fcAttPhoto: $("fc-att-photo"), fcAttFile: $("fc-att-file"), fcAttCam: $("fc-att-cam"), fcAttNote: $("fc-att-note"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
   bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
-  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRemind: $("st-remind"), stWorkdays: $("st-workdays"), stDueAt: $("st-dueat"), stBriefAt: $("st-briefat"), stRemindNote: $("st-remind-note"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
 // Tasks are structured records in state.tasks (PF1). The old screen and QR
 // collections below are views onto those records, never separate saved copies.
-const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
+const DEFAULT_SETTINGS = { sort: "default", theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 // Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
 const cap = window.Capacitor;
@@ -53,6 +61,9 @@ function native(name) {
   return Object.fromEntries(h.methods.map((m) => [m.name, (o = {}) => cap.nativePromise(name, m.name, o)]));
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
+const Files = native("Filesystem"), ShareSheet = native("Share");
+const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
+let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
 const StatusBar = native("StatusBar");
 // Start-up never waits more than 1.5 s for the app copy. Until it has been read, nothing is saved:
@@ -63,6 +74,7 @@ let restored = await Promise.race([restoring.then(() => true), new Promise((r) =
 let storageBlocked = false;
 let saveWaiting = false; // a save was asked for before the app copy was read
 let state;
+let briefView;
 try { if (nativeRestoreError) throw nativeRestoreError; state = load(); }
 catch (error) {
   els.empty.textContent = "Could not open saved tasks. Your saved data has been kept. " + error.message;
@@ -95,6 +107,13 @@ function load(o = readDocument(localStorage)) {
     start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
     hinted: st.hinted === true,
     toured: st.toured === true,
+    sort: sortKnown(st.sort) ? st.sort : "default",
+    reminders: st.reminders !== false,
+    workdaysOnly: st.workdaysOnly === true,
+    dueAt: clockKnown(st.dueAt) && st.dueAt ? st.dueAt : REMINDER_DEFAULTS.dueAt,
+    briefAt: clockKnown(st.briefAt) ? (st.briefAt ?? "") : "",
+    remindersAsked: st.remindersAsked === true,
+    style: STYLES.includes(st.style) ? st.style : null,
   };
   return taskViews({
     ...o,
@@ -162,6 +181,7 @@ function persist() {
     lastBody = body();
     navigator.storage?.persist?.();
     void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
+    queueReminders();
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
@@ -262,6 +282,8 @@ function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
 // ---- #tag and +person words shown as coloured pills, in the colour the PC sent (same look as TinkerBell: tags filled, people outlined)
 function nameColor(mark, name) {
   const key = name.toLowerCase();
+  const mine = infoOf(state, mark === "#" ? "tags" : "persons", name).color;
+  if (mine) return mine;
   const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
   return hit?.color || fallbackColor(name);
 }
@@ -346,19 +368,19 @@ function dueWhen(line) {
 function allItems() {
   const now = Math.floor(Date.now() / 1000);
   const todayEnd = Math.floor(endOfToday() / 1000);
-  const soonEnd = endOfDay(now, SOON_DAYS);
-  const seenSince = todayEnd - 86400;
-  const briefOf = (kind, id, parts, status, closed) => {
+  const tasks = new Map(state.tasks.map((t) => [taskKey(t), t]));
+  const briefOf = (kind, id, closed) => {
     const key = kind + ":" + id;
-    return closed ? null : briefGroup({ ...parts, status }, now, todayEnd, soonEnd, (state.briefSeen?.[key] ?? 0) > seenSince, focusKey === key);
+    const task = tasks.get(key);
+    return closed || !task ? null : taskBrief(task, state.briefSeen, now, focusKey === key);
   };
   return state.tasks.filter((t) => t.archived_at === null).map((t) => {
     const kind = t.origin === 'phone' ? 'own' : 'laptop';
     const parts = {due:t.follow_up_at ?? (t.due_date ? dateSeconds(t.due_date) : null), snooze:t.snooze_until, never:t.snooze_never, timing:t.timing_at};
     const done = t.status === 'done', dropped = t.deleted_at !== null;
-    return {kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
+    return {created:t.created_at,kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
       when:shownWhen(parts,now),today:inToday(parts,now,todayEnd),
-      brief:briefOf(kind,t.id,{...parts,modified:t.modified_at,inbox:t.inbox,created:t.created_at},t.status,done || dropped)};
+      brief:briefOf(kind,t.id,done || dropped)};
   });
 }
 
@@ -368,6 +390,7 @@ function passes(it) {
   const finished = it.done || it.dropped;
   const stay = lingering.has(it.kind + ":" + it.id);
   if (filter.status === "brief" && !(it.brief !== null || (finished && stay))) return false;
+  if (filter.status === "today" && !((it.today && !finished) || (finished && stay))) return false;
   if (filter.status === "open" && finished && !stay) return false;
   if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
   if (filter.status === "done" && !(it.done && !it.dropped)) return false;
@@ -456,7 +479,7 @@ function render() {
   const sent = new Set(state.sent);
   const now = Math.floor(Date.now() / 1000);
   const items = allItems();
-  const shown = items.filter((it) => captureTop.includes(it.kind + ":" + it.id) || passes(it));
+  const shown = sortItems(items.filter((it) => captureTop.includes(it.kind + ":" + it.id) || passes(it)), filter.status === "brief" ? "default" : state.settings.sort);
   // Open entries first, ticked ones below (only matters for "All").
   const rank = (x) => Number((x.done || x.dropped) && !lingering.has(x.kind + ":" + x.id)); // a row that just finished keeps its place
   shown.sort((x, y) => {
@@ -736,7 +759,7 @@ els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 els.search.addEventListener("input", () => { captureTop = []; filter.q = els.search.value.trim().toLowerCase(); render(); });
 
 // ---- scope row: tap a tag or person to see only its open tasks; tap it again for all. The status views are in the menu.
-const STATUS_NAME = { brief: "Brief", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
+const STATUS_NAME = { brief: "Brief", today: "Today", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
 const scopeNodes = new Map();
 let scopeSig = "";
 function renderScope(items) {
@@ -901,7 +924,8 @@ function poolOf(kind, withHidden = false) {
   return out;
 }
 function hiddenOf(kind) {
-  return (kind === "tags" ? state.laptop.tags : state.laptop.persons).filter((n) => n.hidden === true).map((n) => String(n.name));
+  const here = Object.entries(infoStore(state)[kind]).filter(([, v]) => v.hidden).map(([k]) => k);
+  return [...(kind === "tags" ? state.laptop.tags : state.laptop.persons).filter((n) => n.hidden === true).map((n) => String(n.name)), ...here];
 }
 const canonName = (kind, name) => poolOf(kind, true).find((n) => lc(n) === lc(name)) ?? name;
 const typedOf = (kind) => canCompose() ? completedNames(els.field.value, markOf(kind)) : [];
@@ -1263,6 +1287,7 @@ const TOUR = [
   { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe right for Done, left for Delete. Tap any task to edit all its fields, snooze, repeat, hand off or send to a calendar.", peek: true },
+  { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
   { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell. Updating keeps your tasks and descriptions." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
 ];
@@ -1887,6 +1912,7 @@ function renderFocus() {
   els.fcMeta.textContent = [it.dropped ? "Deleted" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
   for (const b of els.fcStatus.querySelectorAll("button")) b.classList.toggle("on", b.dataset.st === cur);
+  els.fcRestore.hidden = !(it.done || it.dropped);
   els.fcRow1.hidden = closed;
   els.fcRow2.hidden = own || closed;
   els.fcDelete.hidden = !own;
@@ -1898,6 +1924,7 @@ function renderFocus() {
   if (!task) return;
   els.fcTags.replaceChildren(...task.tags.map((name) => editChip(name, () => saveTaskPatch({ tags: task.tags.filter((n) => n !== name) }, 'Tag removed'))));
   if (document.activeElement !== els.fcNote) els.fcNote.value = task.description;
+  renderAttachments(task, it);
   renderTaskFields(task);
 }
 
@@ -2019,6 +2046,7 @@ function setStatusOf(it, st) {
 
 }
 
+els.fcRestore.addEventListener("click", () => { const it = focusItem(); if (it) setStatusOf(it, "open"); });
 els.fcStatus.addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-st]");
   const it = focusItem();
@@ -2104,11 +2132,26 @@ function openDrawer() {
 function closeDrawer() { els.drawer.hidden = true; }
 
 function showView(next) {
+  if (next.status === "brief") { closeDrawer(); closeCompose(); els.field.blur(); briefView.open(); return; }
   captureTop = [];
   Object.assign(filter, { status: "open", source: "all", tag: "", person: "", due: false, imp: false, q: "" }, next);
   els.search.value = "";
   render();
   closeDrawer();
+}
+
+// End of day: every Done task not celebrated since it was closed, grouped by the day it was done (same rule as the PC).
+async function endOfDay() {
+  const plan = endOfDayPlan(state.tasks);
+  const today = localToday();
+  if (!plan.length) { await ask("Nothing finished since the last End of day.", "Close", "", "End of day"); return; }
+  const n = plan.reduce((k, d) => k + d.items.length, 0);
+  const text = plan.map((d) => dayName(d.day, today) + "\n" + d.items.map((i) => "• " + brief(i.label)).join("\n")).join("\n\n");
+  if (!(await ask(text, "Celebrate", "Close", `End of day: ${plural(n, "task")} finished`))) return;
+  markCelebrated(state.tasks, plan, Date.now() / 1000);
+  persist();
+  showView({ status: "done" });
+  plan.flatMap((d) => d.items).slice(0, 12).forEach((i, k) => setTimeout(() => cheer(i.key.startsWith("phone:") ? "own:" + i.key.slice(6) : "laptop:" + i.key.slice(3)), 120 * k));
 }
 
 function renderDrawer() {
@@ -2149,6 +2192,7 @@ function renderDrawer() {
 
   const views = [
     ["brief", "Brief", items.filter((it) => it.brief !== null).length],
+    ["today", "Today", items.filter((it) => it.today && !it.done && !it.dropped).length],
     ["open", "Open", items.filter(open).length],
     ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
     ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
@@ -2172,6 +2216,10 @@ function renderDrawer() {
   scroll.append(
     head("Task list"),
     grid,
+    head("Sort"),
+    ...SORTS.map(([key, label]) => item(label, null, state.settings.sort === key, () => { state.settings.sort = key; persist(); render(); renderDrawer(); })),
+    head("Done"),
+    item("End of day", endOfDayPlan(state.tasks).reduce((n, d) => n + d.items.length, 0) || null, false, () => { closeDrawer(); endOfDay(); }),
     head("Tags"),
     ...(tags.length
       ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
@@ -2217,11 +2265,134 @@ function renderSettings() {
   for (const b of els.stTheme.children) { const on = b.dataset.theme === state.settings.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   els.stCelebrate.checked = state.settings.celebrate;
   els.stVibrate.checked = state.settings.vibrate;
+  els.stRemind.checked = state.settings.reminders;
+  els.stWorkdays.checked = state.settings.workdaysOnly;
+  els.stDueAt.value = state.settings.dueAt;
+  els.stBriefAt.value = state.settings.briefAt;
+  els.stRemindNote.textContent = LocalNotes ? "Reminders are raised by this phone, a few minutes late at most." : "Reminders ring only in the Android and iPhone app.";
   els.stStart.value = state.settings.start;
   const n = state.lines.filter((l) => l.drop).length;
   els.stDroppedInfo.textContent = n ? `${plural(n, "deleted phone line")} in Deleted. Deleted PC tasks are not counted here.` : "No deleted phone lines.";
   els.stClearDropped.disabled = n === 0;
+  for (const b of els.stStyle.children) { const on = b.dataset.style === styleOf(state); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  els.stStyleNote.textContent = canManage(state)
+    ? "Standalone: you manage tags, people and folders on this phone. Switch any time; it only changes which controls you see, never your data."
+    : "PC companion: tags, people and folders are managed in TinkerBell on the PC. You can still type a new tag or person here. Switch any time; it only changes which controls you see, never your data.";
+  renderLists();
 }
+
+// ---- tags, people and folders (PF5): the controls show only in Standalone style
+let renaming = null; // { kind, name } or { folder: id }
+function renderLists() {
+  const show = canManage(state);
+  els.stListsWrap.hidden = !show;
+  if (!show) { els.stLists.replaceChildren(); renaming = null; return; }
+  const frag = document.createDocumentFragment();
+  const el = (tag, { ariaLabel, ...props } = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); if (ariaLabel) e.setAttribute("aria-label", ariaLabel); e.append(...kids); return e; };
+  const btn = (label, _unused, aria) => el("button", { type: "button", className: "secondary", textContent: label, ariaLabel: aria }, []);
+  const withData = (b, data) => { Object.assign(b.dataset, data); return b; };
+  for (const kind of ["tags", "persons"]) {
+    frag.append(el("h4", { textContent: kind === "tags" ? "Tags" : "People" }));
+    const groups = managedRows(state, kind);
+    if (groups.every((g) => !g.rows.length) && groups.length === 1) { frag.append(el("p", { textContent: kind === "tags" ? "No tags yet. Type #word in a task to make one." : "No people yet. Type +name in a task to make one." })); continue; }
+    for (const g of groups) {
+      if (g.folder) {
+        const head = el("div", { className: "ml-folder" });
+        if (renaming?.folder === g.folder.id) {
+          head.append(el("input", { type: "text", value: g.folder.name, ariaLabel: "Folder name", id: "ml-edit" }),
+            withData(btn("Save"), { act: "folder-save", id: g.folder.id }), withData(btn("Cancel"), { act: "cancel" }));
+        } else {
+          head.append(el("span", { textContent: g.folder.name }), withData(btn("Rename", 0, "Rename folder " + g.folder.name), { act: "folder-rename", id: g.folder.id }),
+            withData(btn("Delete", 0, "Delete folder " + g.folder.name), { act: "folder-delete", id: g.folder.id }));
+        }
+        frag.append(head);
+      } else if (groups.length > 1 && g.rows.length) frag.append(el("div", { className: "ml-folder" }, [el("span", { textContent: "No folder" })]));
+      for (const r of g.rows) {
+        const row = el("div", { className: "ml-row" });
+        const d = { kind, name: r.name };
+        if (renaming && renaming.kind === kind && renaming.name === r.name) {
+          row.append(el("input", { type: "text", value: r.name, ariaLabel: "New name for " + r.name, id: "ml-edit" }),
+            withData(btn("Save"), { ...d, act: "save" }), withData(btn("Cancel"), { act: "cancel" }));
+        } else {
+          row.append(el("span", { className: "ml-name" + (r.hidden ? " hid" : ""), textContent: (kind === "tags" ? "#" : "+") + r.name + (r.uses ? ` (${r.uses})` : "") }));
+          if (kind === "tags") row.append(withData(el("input", { type: "color", value: nameColor("#", r.name).startsWith("#") && nameColor("#", r.name).length === 7 ? nameColor("#", r.name) : "#62b8e8", ariaLabel: "Colour of " + r.name }), { ...d, act: "color" }));
+          row.append(withData(btn("Rename", 0, "Rename " + r.name), { ...d, act: "rename" }),
+            withData(btn(r.hidden ? "Show" : "Hide", 0, (r.hidden ? "Show " : "Hide ") + r.name), { ...d, act: "hide" }),
+            withData(btn("Delete", 0, "Delete " + r.name), { ...d, act: "delete" }));
+          const folders = infoStore(state).folders;
+          if (folders.length) {
+            const sel = withData(el("select", { ariaLabel: "Folder of " + r.name }, [el("option", { value: "", textContent: "No folder" }), ...folders.map((f) => el("option", { value: f.id, textContent: f.name }))]), { ...d, act: "folder" });
+            sel.value = r.folder;
+            row.append(sel);
+          }
+        }
+        frag.append(row);
+      }
+    }
+  }
+  els.stLists.replaceChildren(frag);
+  $("ml-edit")?.focus();
+}
+
+function listsChanged(message) {
+  persist();
+  render();
+  renderSettings();
+  if (message) toast(message);
+}
+const nowSecs = () => Date.now() / 1000;
+els.stStyle.addEventListener("click", (e) => {
+  const s = e.target.closest("button")?.dataset.style;
+  if (!s) return;
+  setStyle(state, s);
+  persist();
+  renderSettings();
+});
+els.stFolderForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const r = addFolder(state, els.stFolder.value, newId());
+  if (r.error) { toast(r.error); return; }
+  els.stFolder.value = "";
+  listsChanged("Folder added.");
+});
+els.stLists.addEventListener("change", (e) => {
+  const t = e.target, { act, kind, name } = t.dataset;
+  if (act === "color") { setColor(state, name, t.value); listsChanged(); }
+  else if (act === "folder") { setFolder(state, kind, name, t.value); listsChanged(); }
+});
+els.stLists.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { act, kind, name, id } = b.dataset;
+  if (act === "rename") { renaming = { kind, name }; renderLists(); }
+  else if (act === "folder-rename") { renaming = { folder: id }; renderLists(); }
+  else if (act === "cancel") { renaming = null; renderLists(); }
+  else if (act === "save") {
+    const r = renameName(state, kind, name, $("ml-edit").value, nowSecs());
+    if (r.error) { toast(r.error); return; }
+    renaming = null;
+    listsChanged(r.changed ? `Renamed on ${plural(r.changed, "task")}.` : "Renamed.");
+  } else if (act === "folder-save") {
+    const r = renameFolder(state, id, $("ml-edit").value);
+    if (r.error) { toast(r.error); return; }
+    renaming = null;
+    listsChanged("Folder renamed.");
+  } else if (act === "hide") {
+    setHidden(state, kind, name, !infoOf(state, kind, name).hidden);
+    listsChanged();
+  } else if (act === "delete") {
+    const n = managedRows(state, kind).flatMap((g) => g.rows).find((r) => r.name === name)?.uses ?? 0;
+    const label = (kind === "tags" ? "#" : "+") + name;
+    if (!(await ask(n ? `${label} will be taken off ${plural(n, "task")} on this phone. The tasks stay.` : `${label} will be removed from this phone.`, `Delete ${label}`, "Cancel", `Delete ${label}?`, "danger"))) return;
+    const changed = deleteName(state, kind, name, nowSecs());
+    listsChanged(`${label} deleted${changed ? ` from ${plural(changed, "task")}` : ""}.`);
+  } else if (act === "folder-delete") {
+    const f = infoStore(state).folders.find((x) => x.id === id);
+    if (!f || !(await ask(`The folder ${f.name} is removed. Its tags and people stay.`, "Delete folder", "Cancel", `Delete folder ${f.name}?`, "danger"))) return;
+    deleteFolder(state, id);
+    listsChanged("Folder deleted.");
+  }
+});
 
 function openSettings() {
   renderSettings();
@@ -2237,12 +2408,48 @@ els.stTheme.addEventListener("click", (e) => {
   renderSettings();
 });
 els.stCelebrate.addEventListener("change", () => { state.settings.celebrate = els.stCelebrate.checked; persist(); });
+els.stRemind.addEventListener("change", () => { state.settings.reminders = els.stRemind.checked; persist(); });
+els.stWorkdays.addEventListener("change", () => { state.settings.workdaysOnly = els.stWorkdays.checked; persist(); });
+els.stDueAt.addEventListener("change", () => { if (els.stDueAt.value) { state.settings.dueAt = els.stDueAt.value; persist(); } else els.stDueAt.value = state.settings.dueAt; });
+els.stBriefAt.addEventListener("change", () => { state.settings.briefAt = els.stBriefAt.value; persist(); });
 els.stVibrate.addEventListener("change", () => {
   state.settings.vibrate = els.stVibrate.checked;
   persist();
   buzz(20); // a sample, so the switch can be felt
 });
 els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
+els.stBackup.addEventListener("click", async () => {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const data = makeBackup(state, now), name = backupName(now);
+    const fs = native("Filesystem"), share = native("Share");
+    if (cap?.isNativePlatform?.()) {
+      if (!fs || !share) throw Error("Sharing is unavailable in this app build.");
+      const file = await fs.writeFile({ path: "backup/" + name, data, directory: "CACHE", encoding: "utf8", recursive: true });
+      await share.share({ title: "TinkerBell Pocket backup", files: [file.uri], dialogTitle: "Save the backup file" });
+    } else {
+      const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (e) { toast("Could not save the backup: " + e.message); }
+});
+els.stRestore.addEventListener("click", () => { els.stRestoreFile.value = ""; els.stRestoreFile.click(); });
+els.stRestoreFile.addEventListener("change", async () => {
+  const f = els.stRestoreFile.files?.[0];
+  if (!f) return;
+  let r;
+  try { r = readBackup(await f.text()); } catch (e) { toast(e.message); return; }
+  const when = r.summary.saved_at ? " from " + new Date(r.summary.saved_at * 1000).toLocaleDateString() : "";
+  const text = `This backup${when} has ${plural(r.summary.tasks, "task")}${r.summary.deleted ? " and " + r.summary.deleted + " in Deleted" : ""}. Everything on this phone is replaced by it. One copy of what is here now is kept.`;
+  if (!(await ask(text, "Restore", "Cancel", "Restore backup?", "danger"))) return;
+  try {
+    localStorage.setItem(KEY + ".pre-restore", JSON.stringify({ ...state, savedAt: Date.now() }));
+    state = load(r.data);
+    if (!persist()) throw Error("the phone could not save it");
+    render(); renderSettings();
+    toast("Backup restored");
+  } catch (e) { toast("Restore failed: " + e.message); }
+});
 els.stClearDropped.addEventListener("click", async () => {
   const n = state.lines.filter((l) => l.drop).length;
   if (!n || !(await ask(`${plural(n, "deleted line")} will be gone for good. This cannot be undone.`, `Delete ${plural(n, "line")}`, "Cancel", "Delete for good?", "danger"))) return;
@@ -2258,8 +2465,10 @@ els.stBack.addEventListener("click", () => { els.settings.hidden = true; });
 // ---- overlay lifecycle (UX2): one place for inert, first focus, Tab containment, focus restoration and cleanup.
 // It watches the layers' hidden state, so every open and close path (Back, Escape, buttons) behaves the same.
 // The order of layers is the Back stack in back.js; no second stack.
+briefView = createBriefView({ state: () => state, persist, refresh: render, toast, buzz,
+  idle: () => restored && !storageBlocked && !Object.values(openLayers()).some(Boolean) && !els.field.value.trim() });
 const fullPages = [els.sheet, els.scan, els.focus, els.help, els.about, els.settings, els.batch];
-const layerEl = { ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
+const layerEl = { briefPrompt: briefView.prompt, briefDeck: briefView.page, ask: els.ask, drawer: els.drawer, actions: els.actSheet, filter: els.fSheet, batch: els.batch, settings: els.settings, about: els.about, help: els.help, focus: els.focus, scan: els.scan, sheet: els.sheet };
 const pageBehind = ["header", "nav#filters", "#searchbar", "main", "footer"].map((q) => document.querySelector(q)).filter(Boolean);
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 const LAYER_CLOSED = { scan: stopScan }; // work a layer must always undo, whichever way it was closed
@@ -2348,7 +2557,15 @@ function firstRun() {
     state.settings.toured = true;
     persist();
   }
-  if (touring) setTimeout(startTour, 400);
+  if (touring) setTimeout(async () => {
+    if (!styleChosen(state)) {
+      // The first-start question (PF5): it only changes which controls show, never the data.
+      const standalone = await ask("Standalone: you keep your tags, people and folders on this phone. PC companion: TinkerBell on the PC manages them and this phone shows them. You can switch any time in Settings; it only changes which controls you see, never your data.", "Standalone", "PC companion", "How will you use Pocket?");
+      setStyle(state, standalone ? "standalone" : "companion");
+      persist();
+    }
+    startTour();
+  }, 400);
   else if (!state.settings.hinted) {
     setTimeout(() => {
       if (peekRow()) {
@@ -2542,6 +2759,8 @@ els.bFix.addEventListener("click", () => copyText(fixPrompt(bRead.problems), "Fi
 // ---- Back: the phone's Back button or gesture closes the topmost layer; on the plain list it puts the app away
 // (minimize, as Android does since 12: a half-typed line survives). In a plain browser Escape does the same, for tests.
 const BACK_CLOSE = {
+  briefPrompt: () => briefView.dismiss(),
+  briefDeck: () => briefView.close(),
   ask: () => (els.askNo.hidden ? els.askYes : els.askNo).click(),
   drawer: closeDrawer,
   actions: () => { els.actSheet.hidden = true; },
@@ -2564,6 +2783,7 @@ const BACK_CLOSE = {
 };
 function openLayers() {
   return {
+    briefPrompt: Boolean(briefView && !briefView.prompt.hidden), briefDeck: Boolean(briefView && !briefView.page.hidden),
     ask: !els.ask.hidden, drawer: !els.drawer.hidden, actions: !els.actSheet.hidden, filter: !els.fSheet.hidden,
     batch: !els.batch.hidden, settings: !els.settings.hidden, about: !els.about.hidden, help: !els.help.hidden, focus: !els.focus.hidden,
     scan: !els.scan.hidden, sheet: !els.sheet.hidden, tour: !els.tour.hidden,
@@ -2577,8 +2797,148 @@ function closeTop() {
   BACK_CLOSE[top]();
   return true;
 }
+// Android long-press shortcuts open tinkerbell-pocket://new, /brief or /today (also on a cold start).
+function runShortcut(url) {
+  const action = shortcutOf(url);
+  if (!action) return;
+  for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
+  if (action === "new") { showView({ status: "open" }); els.field.focus(); }
+  else showView({ status: action });
+}
+// AT2: files on a task. The file sits in the app's data folder; the task keeps a small record (attach.js).
+const attachUrls = new Map(); // path -> data URL of a preview already made this session
+function renderAttachments(task, it) {
+  const canAdd = !!Files && !it.dropped;
+  els.fcAttAdd.hidden = els.fcAttPhoto.hidden = !canAdd;
+  els.fcAttNote.textContent = Files ? "Files stay on this phone. QR does not send them." : "Files can be added in the Android and iPhone app.";
+  const rows = task.attachments.map((a) => {
+    const row = document.createElement("div"); row.className = "att-row";
+    if (canPreview(a)) {
+      const img = document.createElement("img"); img.className = "att-thumb" + (task.private ? " blur" : ""); img.alt = ""; img.loading = "lazy";
+      row.append(img);
+      previewOf(a).then((url) => { if (url) img.src = url; else img.remove(); });
+    }
+    const open = document.createElement("button"); open.type = "button"; open.className = "att-open";
+    const name = document.createElement("span"); name.className = "att-name"; name.textContent = a.name;
+    const sub = document.createElement("span"); sub.className = "att-sub"; sub.textContent = noteOf(a);
+    open.append(name, sub);
+    open.onclick = () => openAttachment(a);
+    row.append(open);
+    if (!it.dropped) {
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "secondary"; rm.textContent = "Remove"; rm.setAttribute("aria-label", "Remove " + a.name);
+      rm.onclick = () => dropAttachment(task, a);
+      row.append(rm);
+    }
+    return row;
+  });
+  els.fcAtts.replaceChildren(...rows);
+}
+async function previewOf(a) {
+  if (!Files || !a.file) return null;
+  if (attachUrls.has(a.file)) return attachUrls.get(a.file);
+  try {
+    const r = await Files.readFile({ path: a.file, directory: "DATA" });
+    const url = `data:${a.type || "image/jpeg"};base64,${r.data}`;
+    attachUrls.set(a.file, url);
+    return url;
+  } catch { return null; }
+}
+async function openAttachment(a) {
+  if (!a.local) { toast("This file is on the PC. Phone sync does not carry files."); return; }
+  try {
+    if (!Files || !ShareSheet) throw Error("Opening files needs the app.");
+    const { uri } = await Files.getUri({ path: a.file, directory: "DATA" });
+    await ShareSheet.share({ title: a.name, files: [uri], dialogTitle: "Open " + a.name });
+  } catch (e) { toast("Could not open the file: " + e.message); }
+}
+function dropAttachment(task, a) {
+  const r = removeAttachment(task, a.uid);
+  if (!r) return;
+  if (!persist()) { restoreAttachment(task, r.gone, r.index); return; }
+  renderFocus();
+  toast("Removed " + a.name, { label: "Undo", run: () => { restoreAttachment(task, r.gone, r.index); persist(); if (focusKey) renderFocus(); } });
+}
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const fr = new FileReader();
+  fr.onload = () => resolve(String(fr.result).split(",", 2)[1] ?? "");
+  fr.onerror = () => reject(fr.error);
+  fr.readAsDataURL(file);
+});
+async function sha256Of(file) {
+  const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function addFiles(files) {
+  const task = findTask(state.tasks, focusKey);
+  if (!task || !Files) return;
+  let added = 0, same = 0;
+  for (const file of files) {
+    try {
+      if (isLarge(file.size) && !(await ask(`${file.name} is ${humanSize(file.size)}. Copying it takes a while and uses phone storage.`, "Add it", "Skip", "Large file"))) continue;
+      const sha256 = await sha256Of(file);
+      const rec = attachmentRecord({ name: file.name || "photo.jpg", type: file.type, size: file.size, sha256, now: Math.floor(Date.now() / 1000) });
+      if (task.attachments.some((a) => a.sha256 === sha256)) { same++; continue; }
+      await Files.writeFile({ path: rec.file, data: await toBase64(file), directory: "DATA", recursive: true });
+      if (addAttachment(task, rec)) added++;
+    } catch (e) { toast("Could not add " + (file.name || "the file") + ": " + e.message); }
+  }
+  if (added) { persist(); renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
+  else if (same) toast("That file is already on the task");
+}
+els.fcAttAdd.addEventListener("click", () => { els.fcAttFile.value = ""; els.fcAttFile.click(); });
+els.fcAttPhoto.addEventListener("click", () => { els.fcAttCam.value = ""; els.fcAttCam.click(); });
+for (const input of [els.fcAttFile, els.fcAttCam]) input.addEventListener("change", () => { const f = [...(input.files ?? [])]; if (f.length) addFiles(f); });
+// At start: remove stored files that no task has used for 14 days.
+async function sweepAttachments() {
+  if (!Files) return;
+  try {
+    const dir = await Files.readdir({ path: ATT_DIR, directory: "DATA" }).catch(() => null);
+    if (!dir) return;
+    const now = Math.floor(Date.now() / 1000);
+    const plan = sweepPlan(dir.files.map((f) => `${ATT_DIR}/${f.name ?? f}`), state.tasks, state.attachGrace, now);
+    for (const path of plan.remove) await Files.deleteFile({ path, directory: "DATA" }).catch(() => {});
+    state.attachGrace = plan.grace;
+    persist();
+  } catch { /* the next start tries again */ }
+}
+setTimeout(sweepAttachments, 5000);
+
+// PF8: reminders are raised by the phone itself. After every save (and at start) the plan is rebuilt:
+// cancel what this app raised, schedule the new plan. The plan is pure (reminders.js).
+function queueReminders() {
+  if (!LocalNotes) return;
+  clearTimeout(remindersTimer);
+  remindersTimer = setTimeout(() => { remindersBusy = remindersBusy.then(applyReminders).catch(() => {}); }, 1500);
+}
+async function applyReminders() {
+  const now = Math.floor(Date.now() / 1000);
+  const plan = planReminders(state.tasks, state.settings, now, allItems().filter((i) => i.brief && !i.done && !i.dropped).length);
+  const pending = await LocalNotes.getPending();
+  if (pending?.notifications?.length) await LocalNotes.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  if (!plan.length) return;
+  let ok = (await LocalNotes.checkPermissions()).display === "granted";
+  if (!ok && !state.settings.remindersAsked) {
+    state.settings.remindersAsked = true;
+    persist();
+    ok = (await LocalNotes.requestPermissions()).display === "granted";
+  }
+  if (!ok) return;
+  await LocalNotes.schedule({ notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: new Date(r.at * 1000), allowWhileIdle: true }, extra: { key: r.key } })) });
+}
+function tapReminder(extra) {
+  const t = tapTarget(extra);
+  if (!t) return;
+  if (t.brief) { runShortcut("tinkerbell-pocket://brief"); return; }
+  if (findTask(state.tasks, t.kind + ":" + t.id)) openFocus(t.kind, t.id);
+}
+if (LocalNotes && cap.nativeCallback) {
+  cap.nativeCallback("LocalNotifications", "addListener", { eventName: "localNotificationActionPerformed" }, (e) => tapReminder(e?.notification?.extra));
+  queueReminders();
+}
 const AppPlugin = native("App");
 if (AppPlugin && cap.nativeCallback) {
+  cap.nativeCallback("App", "addListener", { eventName: "appUrlOpen" }, (e) => runShortcut(e?.url));
+  cap.nativePromise?.("App", "getLaunchUrl", {}).then((r) => runShortcut(r?.url)).catch(() => {});
   // A backButton listener switches off the shell's own Back handling (web history, then quit).
   cap.nativeCallback("App", "addListener", { eventName: "backButton" }, () => {
     if (!closeTop()) AppPlugin.minimizeApp?.();
@@ -2591,3 +2951,9 @@ if (AppPlugin && cap.nativeCallback) {
     if (closeTop()) e.preventDefault();
   });
 }
+
+// The daily brief prompt waits until storage is hydrated and other work is closed.
+restoring.then(() => setTimeout(() => briefView.maybePrompt(), 600));
+setInterval(() => briefView.maybePrompt(), 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) briefView.maybePrompt(); });
+window.addEventListener("focus", () => briefView.maybePrompt());

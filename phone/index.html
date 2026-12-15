@@ -135,6 +135,7 @@
           <button type="button" data-st="done">Done</button>
           <button type="button" data-st="dropped">Deleted</button>
         </div>
+        <button id="fc-restore" type="button" class="wide" hidden>Restore to Open</button>
         <button id="fc-next" type="button" class="wide" hidden>Reviewed, next</button>
         <div class="pair" id="fc-row1">
           <button id="fc-edit" type="button" class="wide secondary">Edit text</button>
@@ -177,8 +178,15 @@
           <button id="fc-calendar" type="button" class="secondary">Add to calendar</button>
         </div>
       </div>
-      <h3>PC attachments</h3>
-      <p>On the PC, tasks can hold files and image previews. Attachment files stay on that PC for now; QR does not send them. Phone file controls arrive separately.</p>
+      <h3>Attachments</h3>
+      <div id="fc-atts"></div>
+      <div class="edit-choices">
+        <button id="fc-att-add" type="button" class="secondary">Add file</button>
+        <button id="fc-att-photo" type="button" class="secondary">Take photo</button>
+      </div>
+      <input id="fc-att-file" type="file" multiple hidden>
+      <input id="fc-att-cam" type="file" accept="image/*" capture="environment" hidden>
+      <p id="fc-att-note" class="muted"></p>
       <h3>Description</h3>
       <textarea id="fc-note" rows="6" placeholder="Description. It syncs with the PC." aria-label="Description"></textarea>
     </div>
@@ -205,10 +213,18 @@
       <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
+      <h3>Attachments</h3>
+      <p>Open a task, then Add file or Take photo. The file is copied into the app and stays on this phone: QR never sends it, and the PC does not get it. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
+      <h3>Reminders</h3>
+      <p>A snooze time and a due date with a time ring on that time. A due date without a time rings once at the Due today time. Workdays only skips weekends for that and for the daily brief; a time you set yourself always rings. The daily brief is off until you set a time. Tap a reminder to open the task, or the Brief. The first time you set a time, the phone asks for permission.</p>
+      <h3>Backup</h3>
+      <p>Settings has Save backup file and Restore from file. The file holds every task, your settings and your lists. Restoring replaces what is on this phone; the app asks first and keeps one copy of what it replaced.</p>
+      <p>Style is in Settings. <b>Standalone</b> shows the controls to rename, colour, hide and delete tags and people and to sort them into folders. <b>PC companion</b> leaves that to TinkerBell on the PC: the phone shows the lists, and you can still type a new tag or person. Switching only changes which controls you see, never your data. Hidden names are not offered when you type; deleting a name takes it off every task on this phone.</p>
       <h3>Many lines at once (LLM batch)</h3>
       <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back, and "Undo last batch" on the same screen does it later. Pasting the same answer again adds nothing. A due or repeat word that is not understood is left out and the entry is still made. Lines that could not be read, and those left-out words, are listed under Show what did not work, with a Copy fix prompt for the LLM; the list stays when you leave the screen, until the next paste or Clear list. A tag in the answer takes the spelling of a tag you have (#rfi, #RFI, #project_x and #Project-X are one tag). The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
-      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
+      <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. After 5:00, “Brief now?” offers Yes now, Not today, or In 1 hour. Brief opens a deck of tasks needing you today, added today, due in the next 3 days, or untouched for 14 days. Swipe right for next, left for previous, or use the buttons. Answer with a snooze preset, Pick a date, or Keep (reviewed today; back tomorrow if still needed). Done lifts a card away; Delete drops it. Undo brings it back. Swiped-past tasks stay in today’s brief: the last card offers another round of skipped tasks. All clear finishes with a small celebration (off with reduced motion). The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
+      <p><b>Today</b> in the menu lists what is due today or snoozed until later today, the same set as the first group of the Brief. <b>Sort</b> in the menu orders the list by due date, important first, name or newest first; Default keeps the usual order, and the Brief always keeps its own order. <b>End of day</b> shows every task you finished that was not celebrated yet, grouped by the day it was done; Celebrate marks them once, with the sparks. Private tasks show as "Private item". A Done or Deleted task has Restore to Open on its task page. On Android, press and hold the app icon for New task, Brief and Today.</p>
       <h3>Back</h3>
       <p>Repeat uses a fixed daily, weekday, weekly or monthly schedule (short months use their last day). Phone schedules make one copy when you return after a break; two open copies ask Pause or Keep going. Pause/Resume and ending a repeat keep existing tasks. PC-owned schedules create their copies on the PC. Add to calendar shares an .ics file through the phone's system sheet, or downloads it in a browser. Choose date, time and minutes; private tasks cannot be exported. Full-field sync needs the newer sync engine; older PC formats carry only the fields they understand.</p>
       <p>Settings, Help, About, a task, LLM batch, Send to PC and Get from PC open as full pages with the title and ← Back at the top; the title stays while you scroll. The list and the line box behind are locked until you go back, and a half-typed line stays. The phone's Back button or gesture closes what is open on top: a menu, a sheet, a page. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing. Only the top layer takes taps and Tab; when it closes, focus goes back to the control that opened it. A confirm starts on Cancel, and Back on a confirm means Cancel.</p>
@@ -271,6 +287,12 @@
       <h3>Feel</h3>
       <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>
       <label class="setting"><input id="st-vibrate" type="checkbox"><span>Vibrate on done and delete</span></label>
+      <h3>Reminders</h3>
+      <label class="setting"><input id="st-remind" type="checkbox"><span>Remind me of snoozes and due dates</span></label>
+      <label class="setting"><input id="st-workdays" type="checkbox"><span>Workdays only (Mon to Fri)</span></label>
+      <label class="setting"><span>Due today at</span><input id="st-dueat" type="time" aria-label="Time for due-today reminders"></label>
+      <label class="setting"><span>Daily brief at (empty = off)</span><input id="st-briefat" type="time" aria-label="Time for the daily brief"></label>
+      <p id="st-remind-note" class="muted"></p>
       <h3>Start</h3>
       <label class="setting col"><span>The app opens on</span>
         <select id="st-start">
@@ -280,11 +302,30 @@
           <option value="all">All</option>
         </select>
       </label>
+      <h3>Style</h3>
+      <div id="st-style" class="seg" role="group" aria-label="Style">
+        <button type="button" data-style="standalone" aria-pressed="false">Standalone</button>
+        <button type="button" data-style="companion" aria-pressed="false">PC companion</button>
+      </div>
+      <p id="st-style-note"></p>
+      <div id="st-lists-wrap">
+        <h3>Tags and people</h3>
+        <form id="st-folderform" autocomplete="off">
+          <input id="st-folder" type="text" enterkeyhint="done" placeholder="New folder" aria-label="New folder">
+          <button type="submit" class="secondary">Add folder</button>
+        </form>
+        <div id="st-lists"></div>
+      </div>
       <h3>Tools</h3>
       <button id="st-batch" type="button" class="wide secondary">LLM batch</button>
       <h3>Data</h3>
       <p id="st-dropped-info"></p>
       <button id="st-clear-dropped" type="button" class="wide secondary danger">Empty Deleted</button>
+      <h3>Backup</h3>
+      <p id="st-backup-info">One file with all your tasks, settings and lists. Keep it safe: private tasks are in it as plain text.</p>
+      <button id="st-backup" type="button" class="wide secondary">Save backup file</button>
+      <button id="st-restore" type="button" class="wide secondary">Restore from file</button>
+      <input id="st-restore-file" type="file" accept=".json,application/json" hidden>
     </div>
   </div>
 

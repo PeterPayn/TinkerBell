@@ -193,7 +193,7 @@ Every phone line and every changed PC task carries the time of its last change. 
 
 TinkerBell Pocket offers System, Light and Dark in Settings. The choice is stored on the phone; System follows the Android appearance preference. Both palettes match TinkerBell: opaque coloured labels and selected chips use ivory text, while unselected chips use muted tinted surfaces. Light uses the approved Paper & Vermilion (E) treatment: a light header, paper-framed fairy logo, text tabs with a vermilion selection line, and bright-gold actions with dark ink. Dark keeps obsidian surfaces and a gold navigation line; both modes use thin chip boundaries. Theme choices do not transfer with tasks.
 
-- **Brief on the phone** (N45): the menu has Brief, the same set as the PC brief (`briefGroup` in `snooze.js`, shared vectors in `tools/rules-cases.json`, `tools/snooze.test.mjs`): needs you today (overdue first), coming up in the next 3 days, open and untouched for 14 days, minus what is asleep or was sent on today. Rows are grouped in that order with a small label. In the task view, "Reviewed, next" sends the entry out of today's brief and opens the next one (kept in `briefSeen`, two days); snooze, Done and Delete take it out as well. The untouched time uses the PC's last change of the entry, so it is only as fresh as the last Send to PC.
+- **Brief on the phone (PF9)**: menu Brief opens a full-screen card deck, using the same `briefGroup` rules as the PC: needs you today, added today, due within 3 days, open and untouched for 14 days; snoozed and reviewed tasks are out. Both the menu count and deck read structured task fields (phone and PC), including snooze and modification time. After 5:00, the first idle foreground open with tasks asks “Brief now?”: Yes now, Not today, In 1 hour; the answer survives a restart. Manual Brief always works. Cards show title, tags, people, importance, due/snooze, description and attachment count. Swipe right = next, left = previous, with button alternatives. Snooze presets, a picked date, or Keep answer once and advance; Keep reviews today only. Done lifts/fades green, Delete drops/fades red; both skip back-navigation. Undo restores the card and task. Unanswered swipes lead to a skipped-task round; All clear celebrates unless celebrations or motion are off. Haptics respect Vibration. Back closes the deck without answering remaining tasks. Daily notification scheduling belongs to PF8.
 
 ## Scope row (P28)
 
@@ -227,3 +227,55 @@ The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync
 - **Phone side:** the engine works on the task views of the phone document (`appDoc`); a task made on the PC lands as a normal laptop entry; Delete on the phone is the soft delete and Undo reverses it.
 - **Not done:** attachments (AT2), renames or deletes of tags, people and folders (lists only add). Not run on a real phone or in the exe.
 - **API:** `sync_device`, `sync_make`, `sync_send`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_linked`, `sync_stamps`, `sync_conflicts`, `sync_resolve`, `sync_peer`, `sync_note_peer`, `sync_remove_from_phone`. Wrappers in `ui/src/lib/api.ts`.
+
+## Style and list management (PF5)
+
+Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app.js` (Settings) and `phone/index.html`.
+
+- **Style:** `settings.style` is `standalone` or `companion`. Until chosen, a phone that has had lists from a PC counts as companion, any other as standalone. The first start asks once ("How will you use Pocket?"), before the tour; Settings switches it any time. It only decides which controls show; the data never changes.
+- **Standalone:** Settings shows Tags and people: per name Rename, Hide or Show, Delete (with a confirm that names the task count), a colour picker for tags, and a folder choice; folders can be added, renamed and deleted (members become unfiled).
+- **Companion:** no such controls; the lists still show and a new tag or person can still be typed.
+- **Where it lives:** rename and delete change every task, the PC list copy on the phone, names made here and the kept compose names, and mark the tasks changed. Hide, colour and folders are kept per phone in `listInfo` (keyed by lower-case name). A hidden name is not offered when typing; typing it still works.
+- **Not synced yet:** renames, deletes, colours, hides and folders stay on the phone (PF2 lists only add). A PC name deleted on the phone returns with the next "Get from PC".
+
+## Phone views (PF6)
+
+Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; Android shortcuts in `android-app/android/app/src/main` (`res/xml/shortcuts.xml`, manifest filter, strings).
+
+- **Today:** menu entry; the items the list already marks `today` (open, due by the end of today or snoozed until later today). Same set as the first Brief group and the PC's Today.
+- **Sort:** menu section, saved in `settings.sort`: Default, Due date, Important first, Name, Newest first. A stable sort before the open-before-done order; the Brief ignores it.
+- **End of day:** menu entry with the count. Done, not deleted, not archived tasks closed after their last celebration (`celebrated_at`), grouped by the local day they were closed; private tasks read "Private item". Celebrate sets `celebrated_at` once and shows sparks on the Done rows. Nothing finished: a plain message, no sparks. Reopening and closing again celebrates again.
+- **Restore:** a Done or Deleted task shows "Restore to Open" on its task page (before, only the status buttons).
+- **Shortcuts (Android):** press and hold the app icon: New task, Brief, Today. They open `tinkerbell-pocket://new|brief|today`; the app reads the link on a cold start (`getLaunchUrl`) and when running (`appUrlOpen`). iPhone has no static shortcuts in this build.
+
+## Phone backup (PF7)
+
+Code: `phone/backup.js` (pure; `tools/backup.test.mjs`), buttons in Settings, Backup.
+
+- **Save backup file:** one JSON file `tinkerbell-pocket-YYYY-MM-DD.json` with the whole saved document (tasks, settings, lists, PC copy). Shared through the system share sheet on Android, downloaded on the web. It holds private tasks as plain text.
+- **Restore from file:** pick a file; it is checked first (format, version, readable tasks, older schemas migrated). The app shows task count and date, asks, keeps one copy of the replaced data under `pocketspark.v1.pre-restore`, then replaces everything.
+- Not done: the PC's database backup cannot be read by the phone; the PC format here means the same task model, not the `.db` file. Encrypted backups and automatic phone backups are not part of this chunk.
+
+## Phone notifications (PF8)
+
+Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling in `phone/app.js` (`applyReminders`), plugin `@capacitor/local-notifications` (`android-app/package.json`; the build workflows run `npm ci` and `cap sync`).
+
+- **Plan:** after every save (debounced 1.5 s) and at start the app cancels its pending notifications and schedules the plan again. 30 days ahead, at most 60, sorted by time (iOS keeps 64).
+- **Rings:** a snooze time ("Back on your list"); a due date with a time ("Due now"); a due date without a time, once at the Due today time (default 09:00); the optional daily brief ("Brief: N today", the count only for today, else "Brief: your tasks for today"). The brief is off until a time is set.
+- **Workdays only (default off):** skips Due today and the brief on Saturday and Sunday. A time set by the user always rings.
+- **Not raised:** done, deleted, archived tasks, a snooze set to "never", past times. Private tasks show "Private item".
+- **Permission:** asked the first time the plan is not empty (Android 13 and later, iPhone). If refused, nothing rings and the app does not ask again; the phone's own settings can allow it.
+- **Tap:** opens the task, or the Brief. Alarms are inexact (allowed while idle): a few minutes late is accepted; no exact-alarm permission.
+- Not done: an Android reboot keeps the plugin's own restore; repeating tasks ring only for their next copy (the one in the list).
+
+## Phone attachments (AT2)
+
+Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app.js` (`renderAttachments`, `addFiles`, `sweepAttachments`), section Attachments on the task page.
+
+- **Add:** Add file (picker, several at once) or Take photo (camera). The file is copied into the app's data folder at `attachments/<sha256>` (the same file once, even on two tasks). The task keeps a record: uid, name, type, size, sha256, added, file, `local`. Above 25 MB the app asks first. Needs the Android or iPhone app (Filesystem plugin); the web page says so.
+- **Open:** tap the name: the system share sheet with the file (open in another app, or share). A real "open with" plugin is not part of this chunk.
+- **Preview:** pictures up to 8 MB show a small preview, made on first view and kept for the session; private tasks blur it. Lists show nothing about files.
+- **Remove:** takes the record off the task, with Undo. The stored file stays until no task refers to it for 14 days (checked 5 s after start; `state.attachGrace`).
+- **Not synced:** QR never carries the files and the PC gets no record. A record that came from the PC reads "On the PC, not synced". The PF7 backup file holds the records, not the files.
+- **Not done:** the Android share target (Share to TinkerBell Pocket from another app) needs native code that cannot be built here; it is its own chunk AT2b.
+

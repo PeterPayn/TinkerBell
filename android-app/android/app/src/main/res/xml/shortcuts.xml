@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="brief"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_brief"
+        android:shortcutLongLabel="@string/shortcut_brief_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="tinkerbell-pocket://brief"
+            android:targetClass="app.tinkerbell.pocketspark.MainActivity"
+            android:targetPackage="app.tinkerbell.pocketspark" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="today"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_today"
+        android:shortcutLongLabel="@string/shortcut_today_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="tinkerbell-pocket://today"
+            android:targetClass="app.tinkerbell.pocketspark.MainActivity"
+            android:targetPackage="app.tinkerbell.pocketspark" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new"
+        android:shortcutLongLabel="@string/shortcut_new_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="tinkerbell-pocket://new"
+            android:targetClass="app.tinkerbell.pocketspark.MainActivity"
+            android:targetPackage="app.tinkerbell.pocketspark" />
+    </shortcut>
+</shortcuts>
