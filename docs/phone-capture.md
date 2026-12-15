@@ -238,3 +238,11 @@ Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; 
 - **Restore:** a Done or Deleted task shows "Restore to Open" on its task page (before, only the status buttons).
 - **Shortcuts (Android):** press and hold the app icon: New task, Brief, Today. They open `tinkerbell-pocket://new|brief|today`; the app reads the link on a cold start (`getLaunchUrl`) and when running (`appUrlOpen`). iPhone has no static shortcuts in this build.
 
+## Phone backup (PF7)
+
+Code: `phone/backup.js` (pure; `tools/backup.test.mjs`), buttons in Settings, Backup.
+
+- **Save backup file:** one JSON file `tinkerbell-pocket-YYYY-MM-DD.json` with the whole saved document (tasks, settings, lists, PC copy). Shared through the system share sheet on Android, downloaded on the web. It holds private tasks as plain text.
+- **Restore from file:** pick a file; it is checked first (format, version, readable tasks, older schemas migrated). The app shows task count and date, asks, keeps one copy of the replaced data under `pocketspark.v1.pre-restore`, then replaces everything.
+- Not done: the PC's database backup cannot be read by the phone; the PC format here means the same task model, not the `.db` file. Encrypted backups and automatic phone backups are not part of this chunk.
+
