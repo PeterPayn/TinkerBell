@@ -1,0 +1,496 @@
+{
+ "comment": "Shared by phone/sync.js (tools/sync.test.mjs) and crates/tinkerbell-core/src/sync.rs (tests/sync.rs).",
+ "fnv": [
+  [
+   "",
+   "cbf29ce484222325"
+  ],
+  [
+   "a",
+   "af63dc4c8601ec8c"
+  ]
+ ],
+ "canon": [
+  {
+   "fields": {
+    "text": "Buy milk",
+    "description": "",
+    "status": "open",
+    "important": true,
+    "private": false,
+    "follow_up_at": 1700000000,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "b",
+     "a"
+    ],
+    "people": []
+   },
+   "canon": "Buy milk\u001f\u001fopen\u001f1\u001f0\u001f1700000000\u001f\u001f0\u001f\u001fa,b\u001f",
+   "hash": "5f20bda72701388a"
+  },
+  {
+   "fields": {
+    "text": "Grüße äöü 😀",
+    "description": "x\ny",
+    "status": "waiting",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": "Sam",
+    "tags": [],
+    "people": [
+     "p2",
+     "p1"
+    ]
+   },
+   "canon": "Grüße äöü 😀\u001fx\ny\u001fwaiting\u001f0\u001f0\u001f\u001f\u001f0\u001fSam\u001f\u001fp1,p2",
+   "hash": "f4a85efa44026042"
+  },
+  {
+   "fields": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "canon": "a\u001f\u001fopen\u001f0\u001f0\u001f\u001f\u001f0\u001f\u001f\u001f",
+   "hash": "e9987bd8d8d3ae66"
+  }
+ ],
+ "merge": [
+  {
+   "name": "one side changed",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "local": {
+    "text": "a",
+    "description": "mine",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "remote": {
+    "text": "theirs",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "merged": {
+    "text": "theirs",
+    "description": "mine",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "conflicts": [],
+   "local_newer": 1
+  },
+  {
+   "name": "both changed the same field",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "local": {
+    "text": "mine",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "remote": {
+    "text": "theirs",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "merged": {
+    "text": "mine",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "conflicts": [
+    {
+     "field": "text",
+     "remote": "theirs"
+    }
+   ],
+   "local_newer": 0
+  },
+  {
+   "name": "both changed it to the same value",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "local": {
+    "text": "same",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "remote": {
+    "text": "same",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "merged": {
+    "text": "same",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "conflicts": [],
+   "local_newer": 0
+  },
+  {
+   "name": "tags per element",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "x",
+     "y"
+    ],
+    "people": []
+   },
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "x",
+     "y",
+     "l"
+    ],
+    "people": []
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "x",
+     "r"
+    ],
+    "people": []
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "l",
+     "r",
+     "x"
+    ],
+    "people": []
+   },
+   "conflicts": [],
+   "local_newer": 0
+  },
+  {
+   "name": "people removed on one side",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [
+     "p"
+    ]
+   },
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [
+     "p"
+    ]
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "conflicts": [],
+   "local_newer": 0
+  },
+  {
+   "name": "several fields, mixed",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": true,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": 5,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": []
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "done",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": "Sam",
+    "tags": [],
+    "people": []
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "done",
+    "important": true,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": 5,
+    "snooze_never": false,
+    "handed_to": "Sam",
+    "tags": [],
+    "people": []
+   },
+   "conflicts": [],
+   "local_newer": 2
+  },
+  {
+   "name": "no base: difference conflicts, sets unite",
+   "base": null,
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "a"
+    ],
+    "people": []
+   },
+   "remote": {
+    "text": "a",
+    "description": "d",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "b"
+    ],
+    "people": []
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [
+     "a",
+     "b"
+    ],
+    "people": []
+   },
+   "conflicts": [
+    {
+     "field": "description",
+     "remote": "d"
+    }
+   ],
+   "local_newer": 0
+  }
+ ]
+}
