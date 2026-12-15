@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeBatch, encodeOutbox, encodeSync, parseFrame, FrameCollector } from "../phone/frames.js";
+import { encodeBatch, encodeOutbox, encodeSync, encodeMessage, parseFrame, FrameCollector } from "../phone/frames.js";
 
 const mk = (n, len = 40) =>
   Array.from({ length: n }, (_, i) => ({
@@ -285,4 +285,43 @@ test("L3 carries changed phone lines (F rows); v6 carries phone wins (W rows)", 
   let r;
   for (const f of sent.frames) r = await laptop.add(f);
   assert.deepEqual(r.wins, [["ab12cd34", 1700000000]]);
+});
+
+test("v7: the sync message rides as one JSON row and reads back the same, both ways", async () => {
+  const message = { v: 7, device: "ab12", name: "Phone", sent_at: 1800000000, folders: [], tags: [{ uid: "t1", name: "home" }], people: [],
+    entries: [{ uid: "e1", deleted: false, at: 1800000000, fields: { text: "Grüße\tä\nz", tags: ["t1"] }, decided: ["text"] }], summary: { e1: "00ff" } };
+  const { frames } = await encodeMessage(message, 60);
+  assert.ok(frames.length > 1);
+  for (const heads of [undefined, ["L1", "L2", "L3", "v7"]]) {
+    const c = heads ? new FrameCollector(heads) : new FrameCollector();
+    let r;
+    for (const f of [...frames].reverse()) r = await c.add(f);
+    assert.equal(r.status, "done");
+    assert.deepEqual(r.sync, message);
+  }
+  const old = new FrameCollector(["L1", "L2", "L3"]);
+  let last;
+  for (const f of frames) last = await old.add(f);
+  assert.deepEqual([last.status, last.reason], ["error", "version"]);
+});
+
+test("the Y row announces v7 in L3 and v6, and older readers skip it", async () => {
+  const me = { id: "0123456789abcdef0123456789abcdef", name: "My PC" };
+  const { frames } = await encodeOutbox({ tags: [], persons: [], entries: [{ id: 1, text: "x", due: null, waiting: false, important: false, snooze: null }], me });
+  const c = new FrameCollector(["L1", "L2", "L3"]);
+  let r;
+  for (const f of frames) r = await c.add(f);
+  assert.deepEqual(r.outbox.peer, me);
+  assert.equal(r.outbox.entries.length, 1);
+  const s = await encodeSync([{ id: "a", text: "t", created: 1000, state: "open", at: 1000, note: "" }], [], undefined, null, null, me);
+  const lap = new FrameCollector();
+  let q;
+  for (const f of s.frames) q = await lap.add(f);
+  assert.deepEqual(q.peer, me);
+  assert.equal(q.lines.length, 1);
+  const none = await encodeSync([], [], undefined, null, null, null);
+  const again = new FrameCollector();
+  let z;
+  for (const f of none.frames) z = await again.add(f);
+  assert.equal(z.peer, null);
 });

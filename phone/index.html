@@ -42,6 +42,7 @@
   <main>
     <ul id="list" aria-label="Entries"></ul>
     <p id="empty">Nothing waiting. Type a line below.</p>
+    <p id="sync-hint" role="note" hidden><span id="sync-hint-text"></span> <button id="sync-hint-close" type="button" class="secondary">Dismiss</button></p>
   </main>
 
   <footer>
@@ -102,6 +103,7 @@
       <div id="qr" aria-hidden="true"></div>
       <p id="qr-count"></p>
       <p id="qr-info"></p>
+      <p id="sync-status"></p>
       <button id="done" type="button" class="wide">Done, did it work?</button>
     </div>
   </div>
@@ -229,7 +231,7 @@
       <h3>Changes, drafts and Undo</h3>
       <p>Quick changes (done, delete, important, waiting, snooze) apply at once and the message names the task and offers Undo. A task title saves when you press Enter or tap away. If you leave a changed line edit, or the LLM batch page with a pasted answer not yet added, the phone asks Keep editing or Discard. If the phone cannot save, it says so and keeps what you typed.</p>
       <h3>Send to PC</h3>
-      <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo send brings them back for 3 days.</p>
+      <p>Tap Send to PC. In TinkerBell open Phone, then Scan phone entries, and hold the phone to the camera. Once the PC has met this app (after one Get from PC), a transfer is complete on its own: tap Close, nothing to confirm, and it is fine to stop after one scan. Tasks you made here and tasks you got from the PC stay linked and update each other in every transfer. Where a task changed on both sides, the phone offers Decide after a Get from PC. With an older TinkerBell, afterwards tap Done and answer whether the PC took the lines. Taken lines leave this list. Undo send brings them back for 3 days.</p>
       <h3>Get from PC</h3>
       <p>In TinkerBell open Phone, then Send to phone. On the phone tap Get from PC and point the camera at the screen. You get the tags, the people and the tasks tagged ToPhone. Lines you sent from the phone and then changed on the PC (done, deleted, edited; they still carry the FromPhone tag) are offered too: the phone asks whether to update them. Where both sides changed, the newer change wins.</p>
       <h3>Description</h3>

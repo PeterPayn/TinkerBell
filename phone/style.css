@@ -115,6 +115,9 @@ button { transition: background-color var(--fade) ease, color var(--fade) ease, 
 #qr { background: #f1ead8; border-radius: var(--radius); padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
 #qr svg { display: block; width: 100%; height: auto; }
 #qr-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
+#sync-status { text-align: center; color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+#sync-hint { text-align: center; color: var(--muted); margin: 16px 12px 0; }
+#sync-hint[hidden] { display: none; }
 #qr-count { text-align: center; color: var(--accent); font-size: 30px; font-weight: 700; line-height: 1.15; margin: 12px 0 0; }
 #ask-head { text-align: center; color: var(--accent); font-size: 34px; font-weight: 700; line-height: 1.15; margin: 4px 0 14px; }
 #ask-head.title { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; }
@@ -620,6 +623,6 @@ body:has(#brief-deck:not([hidden])) #toast { bottom: calc(64px + env(safe-area-i
 .att-open { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 .att-name { overflow-wrap: anywhere; font-weight: 600; }
 .att-sub { font-size: .85em; opacity: .75; }
-.att-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; }
+.att-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-s); flex: none; }
 .att-thumb.blur { filter: blur(8px); }
 

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
-  import { api, type Tag } from "./lib/api";
+  import { api, type SyncPeer, type Tag } from "./lib/api";
   import Scan from "./Scan.svelte";
+  import SyncDecide from "./SyncDecide.svelte";
+  import { hintText, statusLine } from "../../phone/sync.js";
   import SendPhone from "./SendPhone.svelte";
   import { receiveFx } from "./lib/phonefx";
   import { ms } from "./lib/motion";
@@ -37,6 +39,23 @@
   let got = $state<(Received & { message: string }) | null>(null);
   let list: HTMLElement | undefined = $state();
 
+  // The sync status line and the differences waiting for a decision (PF3). Read again whenever the stage changes.
+  let peer = $state<SyncPeer | null>(null);
+  let waiting = $state(0);
+  let deciding = $state(false);
+  let hintGone = $state(false);
+  const line = $derived(peer ? statusLine(peer.name, peer.last_sent, peer.last_received, Math.floor(Date.now() / 1000)) : "");
+  async function refreshSync() {
+    try {
+      peer = await api.syncPeer();
+      waiting = peer ? (await api.syncConflicts(peer.id)).length : 0;
+    } catch {
+      peer = null;
+      waiting = 0;
+    }
+  }
+  const hint = $derived(got?.sync && !hintGone ? hintText(got.sync.report, "the PC", "the phone") : "");
+
   // The two tags the phone link works with, shown the way tags look everywhere else.
   let tagColors = $state<Record<string, string | null>>({});
   onMount(() => {
@@ -49,6 +68,7 @@
   $effect(() => {
     void mode;
     refreshCount();
+    void refreshSync();
   });
 
   // Test tasks for the transfer: one click adds the next one, tagged ToPhone, so Send to phone has something to carry.
@@ -106,6 +126,7 @@
       return;
     }
     got = { ...rec, message };
+    hintGone = false;
     mode = "result";
     await tick();
     receiveFx([...(list?.querySelectorAll<HTMLElement>(".recv-item") ?? [])], PHONE_DROP_TAG);
@@ -117,6 +138,7 @@
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
     <p><b>Send to phone</b> sends every open task that has the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors.ToPhone ?? undefined}>ToPhone</span>, plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
+    <p>With an up to date phone app every transfer stands on its own: nothing to confirm on either side, and it is fine to stop after one scan.</p>
     <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors[PHONE_DROP_TAG] ?? undefined}>{PHONE_DROP_TAG}</span>.</p>
     <div class="phone-app" aria-label="Phone app">
       <div class="phone-app-qr" role="img" aria-label="QR code to install the phone app">{@html appQr}</div>
@@ -128,6 +150,8 @@
       <button type="button" class="chip phone-test" onclick={addTest}>Create test task for phone transfer</button>
     </div>
     {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
+    {#if line}<p class="d-note sync-line">{line}</p>{/if}
+    {#if waiting > 0}<div class="phone-actions"><button type="button" class="chip on" onclick={() => (deciding = true)}>Decide ({waiting})</button></div>{/if}
   </div>
 
   {#if mode !== "idle"}
@@ -146,8 +170,14 @@
         <header class="d-head"><span class="d-title">Received from the phone</span></header>
         <div class="got-box" class:bad={!got.ok} role="status">
           <b class="got-head">{got.headline}</b>
-          <span class="got-note">{got.problem || "Answer Yes on the phone."}</span>
+          <span class="got-note">{got.problem || (got.sync ? "" : "Answer Yes on the phone.")}</span>
         </div>
+        {#if hint}
+          <p class="d-note sync-hint" role="note">{hint} <button type="button" class="chip" onclick={() => (hintGone = true)}>Dismiss</button></p>
+        {/if}
+        {#if got.sync && got.sync.open > 0}
+          <p class="d-note">{got.sync.open} {got.sync.open === 1 ? "difference needs" : "differences need"} your decision. <button type="button" class="chip on" onclick={() => (deciding = true)}>Decide</button></p>
+        {/if}
         <p class="d-note">{got.message}.</p>
         <ul class="recv-list" bind:this={list}>
           {#each got.titles as t, i (i)}<li class="recv-item" style:animation-delay="{i * ms() * 0.6}ms">{t}</li>{/each}
@@ -160,5 +190,10 @@
       </div>
     {/if}
   </div>
+  {/if}
+
+  {#if deciding && peer}
+    <SyncDecide partner={peer.id} partnerName={peer.name || "the phone"} onclose={() => ((deciding = false), void refreshSync())}
+      ondone={(message) => { say(message); onchange(); remember(message); if (got?.sync) got = { ...got, sync: { ...got.sync, open: 0 } }; }} />
   {/if}
 </section>

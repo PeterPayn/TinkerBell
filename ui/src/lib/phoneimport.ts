@@ -1,5 +1,6 @@
 // Import of lines handed over from the phone (TinkerBell Pocket). Each line goes through the
 // same reading as a line typed in Spark; the phone id and time are kept (docs/phone-capture.md).
+import type { SyncReport } from "../../../phone/sync.js";
 import { api, type PhoneConflict, type PhoneSyncItem, type Rule } from "./api";
 import { composeText, plusNames } from "./persons";
 import { smartOf, stripTokens, tokenNames } from "./spark";
@@ -8,8 +9,10 @@ import { dayKey, fromInputDate } from "../../../phone/snooze.js";
 /** Every imported phone line gets this tag and the Review flag, so it is reviewed before it is trusted. */
 export const PHONE_DROP_TAG = "FromPhone";
 
+/** What the sync message did (PF3): the report, who sent it, and how many differences wait in the Decide popup. */
+export type SyncResult = { device: string; name: string; report: SyncReport; open: number };
 /** What the Phone screen shows after a scan: a big green Received with the counts, or a red Incomplete with the reason, plus the new tasks. */
-export type Received = { ok: boolean; headline: string; problem: string; titles: string[] };
+export type Received = { ok: boolean; headline: string; problem: string; titles: string[]; sync?: SyncResult };
 
 /**
  * `done`: epoch ms when the line was ticked off on the phone (it then arrives done, not in the Inbox).

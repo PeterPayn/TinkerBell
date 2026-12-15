@@ -7,13 +7,33 @@
 // changes nothing. Per field, three ways (agreed state, ours, theirs): only one side changed means that side wins;
 // both changed it differently is a conflict (ours stays until the user decides). Tags and people merge per element.
 import { makeTask } from "./tasks.js";
+import { nextDate, refreshRaw } from "./task-edit.js";
+import { localToday } from "./compose.js";
 
 export const MESSAGE_VERSION = 7;
 export const HINT_AT = 3;
 export const FIELD_NAMES = ["text", "description", "status", "important", "private", "follow_up_at", "snooze_until",
-  "snooze_never", "handed_to", "tags", "people"];
+  "snooze_never", "handed_to", "tags", "people", "repeat"];
 
 const FS = "\u001f";
+
+/** A repeat rule as the text both engines compare: daily, weekdays, weekly:<0-6>, monthly:<1-31>, or "" for none. */
+export function ruleText(rule) {
+  if (!rule) return "";
+  if (rule.kind === "weekly") return "weekly:" + (((rule.weekday ?? 1) % 7 + 7) % 7);
+  if (rule.kind === "monthly") return "monthly:" + Math.min(31, Math.max(1, rule.month_day ?? 1));
+  return rule.kind === "weekdays" ? "weekdays" : rule.kind === "daily" ? "daily" : "";
+}
+
+/** The rule for that text; "" or unknown text means no repeat. */
+export function ruleFrom(text) {
+  const [word, n] = String(text ?? "").split(":");
+  const num = n === undefined ? NaN : Number(n);
+  if (word === "daily" || word === "weekdays") return { kind: word };
+  if (word === "weekly" && Number.isInteger(num) && num >= 0 && num <= 6) return { kind: "weekly", weekday: num };
+  if (word === "monthly" && Number.isInteger(num) && num >= 1 && num <= 31) return { kind: "monthly", month_day: num };
+  return null;
+}
 const flag = (b) => (b ? "1" : "0");
 const orEmpty = (v) => (v == null ? "" : String(v));
 const sorted = (set) => [...set].sort();
@@ -44,7 +64,7 @@ export const fieldsFrom = (f) => ({ ...f, tags: new Set(f.tags), people: new Set
 export const fieldsOut = (f) => ({ ...f, tags: sorted(f.tags), people: sorted(f.people) });
 
 /** Three-way merge. `base` is null until the first answer: then any difference conflicts and sets are united. */
-export function merge3(base, local, remote) {
+export function merge3(base, local, remote, decided = []) {
   const out = { ...local, tags: new Set(local.tags), people: new Set(local.people) };
   const conflicts = [];
   let localNewer = 0;
@@ -64,6 +84,7 @@ export function merge3(base, local, remote) {
       if (base && show(base, field) === r) localNewer += 1;
       continue;
     }
+    if (decided.includes(field)) { out[field] = remote[field]; continue; } // the sender settled it with "keep mine"
     const b = base ? show(base, field) : null;
     if (b === r) localNewer += 1;
     else if (b === l) out[field] = remote[field];
@@ -106,6 +127,7 @@ export function taskFields(doc, task) {
     snooze_until: task.snooze_until ?? null, snooze_never: !!task.snooze_never, handed_to: task.handed_to ?? null,
     tags: new Set((task.tags ?? []).map((n) => listUid(doc, "tags", n))),
     people: new Set((task.persons ?? []).map((n) => listUid(doc, "persons", n))),
+    repeat: ruleText(task.repeat),
   };
 }
 
@@ -137,7 +159,11 @@ export function makeMessage(doc, partnerId, now, { sendPrivate = true } = {}) {
     const deleted = deletedTask(t);
     if (fields.private && !sendPrivate && !deleted) continue;
     const hash = stateHash(fields, deleted);
-    if (link.peerHash !== hash) entries.push({ uid, deleted, at: Math.trunc(t.modified_at ?? now), fields: fieldsOut(fields) });
+    if (link.peerHash !== hash) {
+      const entry = { uid, deleted, at: Math.trunc(t.modified_at ?? now), fields: fieldsOut(fields) };
+      if (link.decided?.length) entry.decided = [...link.decided];
+      entries.push(entry);
+    }
     summary[uid] = hash;
   }
   p.lastSent = now;
@@ -163,13 +189,34 @@ function namesOf(doc, kind, uids) {
   return [...uids].map((u) => lists.find((x) => x.uid === u)?.name).filter(Boolean);
 }
 
+/** Deleted the way the phone's own Delete does it (grey row, Undo): deleted_at set, status done. */
+function dropTask(task, now) {
+  task.deleted_at = now; task.status = "done"; task.modified_at = now;
+  if (task.sync) task.sync.phone_changed = now * 1000;
+}
+function undropTask(task, now) {
+  task.deleted_at = null; task.archived_at = null;
+  task.status = task.closed_at ? "done" : task.legacy?.waiting ? "waiting" : "open";
+  task.modified_at = now;
+}
+
 function writeTask(doc, task, fields, now) {
   task.text = fields.text; task.description = fields.description; task.status = fields.status;
   task.important = fields.important; task.private = fields.private; task.follow_up_at = fields.follow_up_at;
   task.snooze_until = fields.snooze_until; task.snooze_never = fields.snooze_never; task.handed_to = fields.handed_to;
   task.tags = namesOf(doc, "tags", fields.tags); task.persons = namesOf(doc, "persons", fields.people);
+  if (ruleText(task.repeat) !== (fields.repeat ?? "")) {
+    const rule = ruleFrom(fields.repeat);
+    task.repeat = rule;
+    task.schedule = rule ? { ...task.schedule, id: task.schedule?.id ?? `phone:${task.id}`, rule, next_date: nextDate(rule, localToday(new Date(now * 1000))), paused: false, asked: false } : null;
+  }
   task.closed_at = fields.status === "done" ? (task.closed_at ?? now) : null;
   task.modified_at = now;
+  // What the screens and the older QR formats read: the same task, written the way a local edit writes it.
+  task.due_date = fields.follow_up_at ? localToday(new Date(fields.follow_up_at * 1000)) : null;
+  if (task.legacy) { task.legacy.waiting = fields.status === "waiting"; task.legacy.laptop_status = fields.status; }
+  if (task.sync) task.sync.phone_changed = now * 1000;
+  refreshRaw(task);
 }
 
 /** Takes a message in. Changes `doc` (the caller saves it). Idempotent. Returns the report the PC also gives. */
@@ -196,6 +243,7 @@ export function receiveMessage(doc, msg, now) {
     const fields = taskFields(doc, t);
     if (!deletedTask(t) && stateHash(fields, false) === hash) {
       link.base = fieldsOut(fields);
+      delete link.decided;
       delete p.conflicts[uid];
     }
   }
@@ -214,25 +262,31 @@ function takeEntry(doc, p, partnerId, s, remote, now, report) {
     const made = makeTask({ id: "u:" + s.uid, text: remote.text, created_at: now }, "pc", { dbId: partnerId });
     made.uid = s.uid;
     writeTask(doc, made, remote, now);
-    doc.tasks.push(made);
+    // The saved document adds it where the screens look (the app gives `addTask`); a plain document just collects it.
+    if (doc.addTask) doc.addTask(made); else doc.tasks.push(made);
     link.base = fieldsOut(remote);
     report.created += 1;
     return;
   }
   const localDeleted = deletedTask(task);
   const local = taskFields(doc, task);
+  if ((s.decided ?? []).includes("deleted") && localDeleted !== !!s.deleted) {
+    if (s.deleted) { dropTask(task, now); report.deleted += 1; }
+    else { undropTask(task, now); writeTask(doc, task, remote, now); report.updated += 1; }
+    return;
+  }
   if (localDeleted || s.deleted) {
     if (localDeleted && s.deleted) return;
     const same = !!base && canon(base) === canon(s.deleted ? local : remote);
     if (s.deleted && same) {
-      task.deleted_at = now; task.archived_at = now;
+      dropTask(task, now);
       report.deleted += 1;
     } else if (s.deleted || !same) {
       conflict("deleted", s.deleted ? "deleted" : canon(remote));
     }
     return;
   }
-  const merged = merge3(base, local, remote);
+  const merged = merge3(base, local, remote, s.decided ?? []);
   if (canon(merged.fields) !== canon(local)) {
     writeTask(doc, task, merged.fields, now);
     report.updated += 1;
@@ -248,4 +302,131 @@ function takeEntry(doc, p, partnerId, s, remote, now, report) {
 export function openConflicts(doc, partnerId) {
   const p = partnerOf(doc, partnerId);
   return Object.entries(p.conflicts).flatMap(([uid, fields]) => Object.entries(fields).map(([field, remote]) => ({ uid, field, remote })));
+}
+
+// ----- PF3: Decide, hint and status line ---------------------------------------------------------------------------
+
+/** One field set from the text `show` writes (a conflict keeps the partner's value that way). */
+export function setFromText(fields, name, text) {
+  switch (name) {
+    case "important": case "private": case "snooze_never": fields[name] = text === "1"; break;
+    case "follow_up_at": case "snooze_until": fields[name] = text === "" || Number.isNaN(Number(text)) ? null : Number(text); break;
+    case "handed_to": fields[name] = text === "" ? null : text; break;
+    case "tags": case "people": fields[name] = new Set(text.split(",").filter(Boolean)); break;
+    default: fields[name] = text;
+  }
+}
+
+/** The reverse of `canon`: the whole state a deleted-against-changed conflict carries. */
+export function fieldsFromCanon(text) {
+  const parts = text.split(FS);
+  if (parts.length !== FIELD_NAMES.length) return null;
+  const f = { text: "", description: "", status: "open", important: false, private: false, follow_up_at: null,
+    snooze_until: null, snooze_never: false, handed_to: null, tags: new Set(), people: new Set(), repeat: "" };
+  FIELD_NAMES.forEach((n, i) => setFromText(f, n, parts[i]));
+  return f;
+}
+
+/**
+ * The Decide popup's answer for one open conflict. `takeTheirs`: this task takes the partner's value. Otherwise ours
+ * stays and the next message tells the partner to take it ("decided"). Changes `doc`; the caller saves it.
+ */
+export function resolveConflict(doc, partnerId, uid, field, takeTheirs, now) {
+  const p = partnerOf(doc, partnerId);
+  const remote = p.conflicts[uid]?.[field];
+  if (remote === undefined) return false;
+  const task = byUid(doc, uid);
+  const link = p.links[uid];
+  if (task && link) {
+    if (takeTheirs) {
+      if (field === "deleted") {
+        if (remote === "deleted") dropTask(task, now);
+        else {
+          const theirs = fieldsFromCanon(remote);
+          undropTask(task, now);
+          if (theirs) writeTask(doc, task, theirs, now);
+        }
+      } else {
+        const fields = taskFields(doc, task);
+        setFromText(fields, field, remote);
+        writeTask(doc, task, fields, now);
+      }
+    } else {
+      link.decided = [...new Set([...(link.decided ?? []), field])];
+      link.peerHash = null; // the next message carries this task again
+    }
+  }
+  delete p.conflicts[uid][field];
+  if (Object.keys(p.conflicts[uid]).length === 0) delete p.conflicts[uid];
+  return true;
+}
+
+const plural = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
+
+/**
+ * The optional hint after a receive: why "A transfer back would help", in one plain line. `report` is what
+ * `receiveMessage` (or the PC's `sync_receive`) returned; `here` and `there` name the two sides in lower case
+ * ("the phone", "the PC"). Empty text means no hint.
+ */
+export function hintText(report, here, there) {
+  if (!report?.hint) return "";
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const parts = [];
+  if (report.behind > 0) parts.push(`${cap(here)} has newer changes to ${plural(report.behind, "task")} in this transfer.`);
+  if (report.conflicts > 0) parts.push(`${cap(plural(report.conflicts, "task"))} changed on both sides.`);
+  return `${parts.join(" ")} Send from ${here} to bring ${there} up to date.`;
+}
+
+/** "<device>: last sent 09:12, last received yesterday". Times are unix seconds; `now` too. */
+export function statusLine(name, lastSent, lastReceived, now) {
+  const when = (t) => {
+    if (!t) return "never";
+    const d = new Date(t * 1000), n = new Date(now * 1000);
+    const day = (x) => Math.floor((x.getTime() - x.getTimezoneOffset() * 60000) / 86400000);
+    const diff = day(n) - day(d);
+    if (diff <= 0) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (diff === 1) return "yesterday";
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+  return `${name || "Other device"}: last sent ${when(lastSent)}, last received ${when(lastReceived)}`;
+}
+
+/**
+ * The saved document of the app as the engine's document: `tasks` and `syncEngine` are the app's own, and a task that
+ * arrives from the partner is added where the screens look for PC tasks (legacy row shape: it carries `waiting`).
+ */
+export function appDoc(state) {
+  return new Proxy(state, {
+    get(target, key) {
+      if (key === "addTask") return (made) => { target.laptop.entries.push({ ...made, waiting: made.status === "waiting" }); };
+      return Reflect.get(target, key);
+    },
+  });
+}
+
+// ----- wording shared by the Decide popups (PC and phone) ------------------------------------------------------------
+
+const LABELS = { text: "Text", description: "Description", status: "Status", important: "Important", private: "Private",
+  follow_up_at: "Due", snooze_until: "Snoozed until", snooze_never: "Never remind", handed_to: "Handed to", repeat: "Repeat", deleted: "Deleted" };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export const fieldLabel = (field) => LABELS[field] ?? field;
+
+/** One conflicting value as the person reads it. `value` is the text `show` writes. */
+export function valueText(field, value) {
+  if (field === "deleted") return value === "deleted" ? "Deleted" : "Changed";
+  if (field === "important" || field === "private" || field === "snooze_never") return value === "1" ? "Yes" : "No";
+  if (field === "follow_up_at" || field === "snooze_until") {
+    return value ? new Date(Number(value) * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "None";
+  }
+  if (field === "status") return value.charAt(0).toUpperCase() + value.slice(1);
+  if (field === "repeat") {
+    const [kind, n] = value.split(":");
+    if (kind === "daily") return "Every day";
+    if (kind === "weekdays") return "Every weekday";
+    if (kind === "weekly") return "Every " + (DAYS[Number(n)] ?? "week");
+    if (kind === "monthly") return "Monthly, day " + n;
+    return "None";
+  }
+  return value === "" ? "(empty)" : value;
 }

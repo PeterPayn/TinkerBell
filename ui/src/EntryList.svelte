@@ -87,6 +87,9 @@
       <input bind:this={vm.search} bind:value={vm.query} data-help="keys-main" class="search" type="search" placeholder="Search  ( / )" aria-label="Search" />
       <button type="button" class="chip accent" data-help="move" title="Add an entry here" onclick={startNew}>+ New entry</button>
       <button type="button" class="chip" data-help="batch" title="Many entries at once from an LLM answer" onclick={() => vm.view("batch")}>LLM batch</button>
+      {#if vm.phoneIds.size > 0 || vm.onPhone}
+        <button type="button" class="chip" class:on={vm.onPhone} aria-pressed={vm.onPhone} data-help="phone" title="Only the tasks that are linked to your phone" onclick={() => (vm.onPhone = !vm.onPhone)}>On phone</button>
+      {/if}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="sort-menu" class:open={sortOpen} class:picked={sortPicked} data-help="sort"
         onmouseenter={() => clearTimeout(sortLeave)}
@@ -151,11 +154,14 @@
         {@const f = personFolders.find((x) => x.id === id)}
         {#if f}<button type="button" class="chip on personchip" transition:fade={{ duration: ms() }} title="Any person in this folder" onclick={() => toggleFolderFilter("person", id)}><FolderIcon size={12} /> {f.name} ✕</button>{/if}
       {/each}
+      {#if vm.onPhone}
+        <button type="button" class="chip tagchip on" transition:fade={{ duration: ms() }} title="Only tasks on the phone: click to show all" onclick={() => (vm.onPhone = false)}>On phone ✕</button>
+      {/if}
       {#if vm.query.trim()}
         <button type="button" class="chip tagchip on termchip" transition:fade={{ duration: ms() }} title="Search term: click to remove it from the search line" onclick={() => (vm.query = "")}>“{vm.query.trim()}” ✕</button>
       {/if}
-      {#if list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length || vm.query.trim()}
-        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []), (vm.query = ""))}>Clear</button>
+      {#if vm.onPhone || list !== "all" || filters.length || personFilters.length || tagFolderFilters.length || personFolderFilters.length || vm.query.trim()}
+        <button type="button" class="chip" transition:fade={{ duration: ms() }} onclick={() => ((vm.list = "all"), (vm.onPhone = false), (vm.filters = []), (vm.personFilters = []), (vm.tagFolderFilters = []), (vm.personFolderFilters = []), (vm.query = ""))}>Clear</button>
       {/if}
     </div>
     </div>
@@ -212,6 +218,7 @@
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}<span class="attachment-count" class:empty={!r.attachment_count} aria-label={`${r.attachment_count} attachments`}>{r.attachment_count ? `📎 ${r.attachment_count}` : ""}</span></span>
 
             <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
+              {#if vm.phoneIds.has(r.id)}<span class="lock phone-mark" data-help="phone" title="On the phone"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5" /><path d="M7 12.5h2" /></svg></span>{/if}
               {#if r.private}<span class="lock" data-help="private" title="Private"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d={reveals.get(r.id) ? "M5.5 7V5a2.5 2.5 0 0 1 4.9-.7" : "M5.5 7V5a2.5 2.5 0 0 1 5 0v2"} /></svg></span>{/if}
               {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
               {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}

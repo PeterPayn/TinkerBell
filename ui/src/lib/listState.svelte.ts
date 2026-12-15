@@ -59,6 +59,9 @@ export function createListState() {
     void load();
   }
   let query = $state("");
+  // The On phone filter: only entries linked to a phone (PF3). `phoneIds` is every linked entry, for the phone mark.
+  let onPhone = $state(false);
+  let phoneIds = $state<Set<number>>(new Set());
   let rows = $state<Row[]>([]);
   // Counts up when a list with active filters turns up empty; the filter chips answer with a short red blink.
   let blinkTick = $state(0);
@@ -171,8 +174,11 @@ export function createListState() {
         // The selected entry stays while it is edited; it leaves on snooze, done, delete or Next.
         win = { today_end: endOfDay(now), soon_end: endOfDay(now, SOON_DAYS), keep: selected };
       }
-      const found = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters, win);
+      const all = await api.browse(list, query, sort, filters, personFilters, tagFolderFilters, personFolderFilters, win);
+      const linked = new Set(await api.syncLinked().catch(() => [] as number[]));
+      const found = onPhone ? all.filter((r) => linked.has(r.id)) : all;
       if (mine === seq) {
+        phoneIds = linked;
         briefWin = win ?? null;
         if (captureContext !== context()) captureTop = [];
         // A capture, or an entry opened from outside the list (Today, Spark, Undo), stays visible on top
@@ -188,7 +194,7 @@ export function createListState() {
         });
         version++;
         error = "";
-        const filtered = list !== "all" || filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0;
+        const filtered = onPhone || list !== "all" || filters.length + personFilters.length + tagFolderFilters.length + personFolderFilters.length > 0;
         if (rows.length === 0 && filtered) blinkTick++;
         if (pickFirst) {
           pickFirst = false;
@@ -257,7 +263,7 @@ export function createListState() {
 
   $effect(() => {
     // Re-run when any of the choices change.
-    void [list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters];
+    void [list, sort, query, filters, personFilters, tagFolderFilters, personFolderFilters, onPhone];
     load();
   });
 
@@ -779,6 +785,8 @@ export function createListState() {
     get list() { return list; }, set list(value: typeof list) { list = value; },
     get sort() { return sort; }, set sort(value: typeof sort) { sort = value; },
     get query() { return query; }, set query(value: typeof query) { query = value; },
+    get onPhone() { return onPhone; }, set onPhone(value: typeof onPhone) { onPhone = value; },
+    get phoneIds() { return phoneIds; },
     get rows() { return rows; }, set rows(value: typeof rows) { rows = value; },
     get counts() { return counts; }, set counts(value: typeof counts) { counts = value; },
     get briefCount() { return briefCount; },

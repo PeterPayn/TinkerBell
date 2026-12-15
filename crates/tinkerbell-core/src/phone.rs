@@ -315,7 +315,7 @@ impl Db {
         }))
     }
 
-    fn to_phone_tag(&self) -> Result<Option<i64>> {
+    pub(crate) fn to_phone_tag(&self) -> Result<Option<i64>> {
         Ok(self
             .list_tags()?
             .into_iter()

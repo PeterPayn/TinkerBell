@@ -51,6 +51,8 @@
   let d = $state<Detail | null>(null);
   let hist = $state<HistoryRow[]>([]);
   let error = $state("");
+  // Linked to a phone: "Remove from phone" shows.
+  let onPhone = $state(false);
   let text = $state("");
   let description = $state("");
   let handedTo = $state("");
@@ -79,12 +81,23 @@
       const shown = r ? { ...fresh, text: r.text, description: r.description } : fresh;
       d = shown;
       hist = rows;
+      onPhone = (await api.syncLinked().catch(() => [] as number[])).includes(fresh.id);
       text = shown.text;
       description = shown.description;
       handedTo = shown.handed_to ?? "";
       followUp = toInputDate(shown.follow_up_at);
     } catch (e) {
       if (mine === loadSeq) error = errorText(e);
+    }
+  }
+
+  async function removeFromPhone() {
+    try {
+      await api.syncRemoveFromPhone(id);
+      onPhone = false;
+      onchange();
+    } catch (e) {
+      error = errorText(e);
     }
   }
 
@@ -496,6 +509,7 @@
       <div class="d-sep" role="separator"></div>
       <div class="chips d-actions" data-help="reminders">
         <button type="button" class="chip action" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
+        {#if onPhone}<button type="button" class="chip action" data-help="phone" title="The task stays here and on the phone, but they stop updating each other" onclick={removeFromPhone}>Remove from phone</button>{/if}
         {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
       </div>
       {#if calNote}<p class="d-note" role="status" transition:fold>{calNote}</p>{/if}

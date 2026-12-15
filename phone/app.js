@@ -4,7 +4,8 @@ import { findTask, taskKey, editTask, titlePatch, dateSeconds, nextDate, advance
 import qrcode from "./qr.js";
 import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from "./tasks.js";
 import { taskViews } from "./task-views.js";
-import { encodeSync, FrameCollector } from "./frames.js";
+import { encodeSync, encodeMessage, FrameCollector } from "./frames.js";
+import * as sync from "./sync.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
@@ -24,7 +25,7 @@ const els = {
   list: $("list"), empty: $("empty"), form: $("form"), field: $("field"), save: $("save"),
   label: $("mode-label"), cancel: $("cancel-edit"), send: $("send"), clearSent: $("clear-sent"),
   toast: $("toast"), sheet: $("sheet"), qr: $("qr"), qrCount: $("qr-count"), qrInfo: $("qr-info"),
-  done: $("done"), closeSheet: $("close-sheet"),
+  done: $("done"), closeSheet: $("close-sheet"), syncStatus: $("sync-status"), hint: $("sync-hint"), hintText: $("sync-hint-text"), hintClose: $("sync-hint-close"),
   get: $("get"), suggest: $("suggest"),
   fMore: $("f-more"), scope: $("scope"), scopeWrap: $("scope-wrap"), fSheet: $("filter-sheet"),
   fSource: $("f-source"), fTag: $("f-tag"), fDue: $("f-due"), fImp: $("f-imp"), search: $("search"),
@@ -546,8 +547,9 @@ function render() {
     ? "Nothing here. Type a line below, or tap Get from PC."
     : "Nothing matches this filter.";
   const toSend = sendable().length + lapTasks().length;
-  els.send.disabled = toSend === 0;
-  els.send.textContent = toSend ? `Send to PC (${toSend})` : "Send to PC";
+  // A PC that speaks the sync message is always worth a Send: every transfer is complete on its own and tells it what we hold.
+  els.send.disabled = toSend === 0 && !pcPartner();
+  els.send.textContent = toSend && !pcPartner() ? `Send to PC (${toSend})` : "Send to PC";
   const pendingSent = state.lines.filter((l) => sent.has(l.id)).length + state.sentTasks.filter((t) => state.laptop.entries.some((e) => e.id === t.id)).length;
   // One chip above the input line: "Sent: did it work?" while lines wait for confirmation, else "Undo send" while confirmed lines can come back.
   const dropped = state.dropped.length;
@@ -1511,7 +1513,97 @@ function removeLine(id) {
 let cycle = null;
 let wake = null;
 
+// ---- the sync message (PF3): one complete, one-way transfer each way; no receipt, no question afterwards
+function nowSecs() { return Math.floor(Date.now() / 1000); }
+function syncDocument() { return sync.appDoc(state); }
+/** The PC that announced it speaks the sync message ({ id, name }), or null: then the older formats are used. */
+function pcPartner() { return state.syncEngine?.pc ?? null; }
+function me() { const e = sync.engine(syncDocument()); return { id: e.device, name: e.name }; }
+function notePc(peer) {
+  if (!peer?.id || peer.id === me().id) return;
+  state.syncEngine.pc = { id: peer.id, name: peer.name || "PC" };
+  persist();
+  render();
+}
+let sheetMode = "";
+
+function statusFor(pc) {
+  const p = state.syncEngine?.partners?.[pc.id];
+  return sync.statusLine(pc.name, p?.lastSent ? Math.floor(p.lastSent) : null, p?.lastReceived ? Math.floor(p.lastReceived) : null, nowSecs());
+}
+
+async function openSyncSheet(pc) {
+  const msg = sync.makeMessage(syncDocument(), pc.id, nowSecs());
+  persist();
+  const { frames } = await encodeMessage(msg);
+  const n = msg.entries.length;
+  const what = n ? plural(n, "task") : "Nothing new";
+  sheetMode = "sync";
+  els.done.textContent = "Close";
+  els.syncStatus.textContent = statusFor(pc);
+  els.syncStatus.hidden = false;
+  render();
+  let i = 0;
+  const show = () => {
+    const q = qrcode(0, "M");
+    q.addData(frames[i], "Byte");
+    q.make();
+    els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    els.qrCount.textContent = what;
+    els.qrInfo.textContent = (frames.length > 1 ? `code ${i + 1} of ${frames.length}, cycling` : "one code") + (n ? "" : ". The codes still tell the PC what this phone holds");
+    i = (i + 1) % frames.length;
+  };
+  show();
+  els.sheet.hidden = false;
+  if (frames.length > 1) cycle = setInterval(show, 250);
+  try { wake = await navigator.wakeLock?.request("screen"); } catch { /* optional */ }
+}
+
+function showHint(text) {
+  els.hintText.textContent = text;
+  els.hint.hidden = !text;
+}
+
+// Differences that changed on both sides wait here; the phone asks once whether to decide now.
+async function decideConflicts(pc) {
+  const doc = syncDocument();
+  const open = sync.openConflicts(doc, pc.id);
+  if (!open.length) return;
+  if (!(await ask(`${plural(open.length, "difference")} to decide: ${plural(new Set(open.map((c) => c.uid)).size, "task")} changed on both sides.`, "Decide now", "Later", "Decide"))) return;
+  let decided = 0;
+  for (const c of open) {
+    const task = state.tasks.find((t) => t.uid === c.uid);
+    if (!task) continue;
+    const mine = c.field === "deleted" ? (task.deleted_at != null ? "deleted" : "changed") : sync.show(sync.taskFields(doc, task), c.field);
+    const keep = await ask(`${sync.fieldLabel(c.field)}\nMine: ${sync.valueText(c.field, mine)}\n${pc.name}: ${sync.valueText(c.field, c.remote)}`, "Keep mine", `Take ${pc.name}'s`, task.text);
+    if (sync.resolveConflict(doc, pc.id, c.uid, c.field, !keep, nowSecs())) decided += 1;
+  }
+  persist();
+  render();
+  if (decided) toast(`Decided ${plural(decided, "difference")}.`);
+}
+
+async function applyMessage(msg) {
+  try {
+    const report = sync.receiveMessage(syncDocument(), msg, nowSecs());
+    notePc({ id: msg.device, name: msg.name });
+    persist();
+    render();
+    const pc = pcPartner();
+    const n = msg.entries.length;
+    toast(`Got ${plural(n, "task")} from ${pc.name}: ${report.created} new, ${report.updated} changed, ${report.deleted} deleted.`);
+    showHint(sync.hintText(report, "the phone", "the PC"));
+    await decideConflicts(pc);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
 async function openSheet() {
+  const pc = pcPartner();
+  if (pc) return openSyncSheet(pc);
+  els.done.textContent = "Done, did it work?";
+  els.syncStatus.hidden = true;
   const lines = sendable();
   const tasks = lapTasks();
   if (!lines.length && !tasks.length) return;
@@ -1521,6 +1613,7 @@ async function openSheet() {
     undefined,
     { stamp: state.laptop.stamp, dbId: state.laptop.dbId || null, held: state.laptop.entries.map((e) => ({ id: e.id, mod: e.mod })), wins: Object.entries(state.wins).filter(([id]) => lines.some((l) => l.id === id)).map(([id, seen]) => ({ id, seen })) },
     { exe: state.knownExe, app: appVersion },
+    me(),
   );
   const what = [lines.length ? plural(lines.length, "line") : "", tasks.length ? plural(tasks.length, "PC task") : ""].filter(Boolean).join(", ");
   state.sentWhat = what; // the PC answers Received with the same counts
@@ -1546,6 +1639,7 @@ async function openSheet() {
 }
 
 function closeSheet() {
+  sheetMode = "";
   clearInterval(cycle);
   cycle = null;
   els.sheet.hidden = true;
@@ -1610,7 +1704,7 @@ function chipAction() {
 let scanStream = null;
 let scanTimer = null;
 let scanBusy = false;
-const collector = new FrameCollector(["L1", "L2", "L3"]);
+const collector = new FrameCollector(["L1", "L2", "L3", "v7"]);
 
 async function openScan() {
   collector.reset();
@@ -1664,7 +1758,12 @@ async function scanTick() {
           : "That code was damaged or not from the PC. Keep pointing, it tries again.";
     } else if (r.status === "done") {
       closeScan();
-      applyOutbox(r.outbox);
+      if (r.sync) await applyMessage(r.sync);
+      else {
+        // An older-format transfer from a PC that speaks the sync message: from now on Send to PC uses it.
+        if (r.outbox.peer) notePc(r.outbox.peer);
+        applyOutbox(r.outbox);
+      }
     }
   } finally {
     scanBusy = false;
@@ -1760,8 +1859,9 @@ els.get.addEventListener("click", openScan);
 els.scanClose.addEventListener("click", closeScan);
 
 els.send.addEventListener("click", openSheet);
-els.closeSheet.addEventListener("click", async () => { closeSheet(); await dropSent(); });
-els.done.addEventListener("click", async () => { closeSheet(); await dropSent(); });
+els.closeSheet.addEventListener("click", async () => { const sync7 = sheetMode === "sync"; closeSheet(); if (!sync7) await dropSent(); });
+els.done.addEventListener("click", async () => { const sync7 = sheetMode === "sync"; closeSheet(); if (!sync7) await dropSent(); });
+els.hintClose.addEventListener("click", () => showHint(""));
 els.clearSent.addEventListener("click", chipAction);
 
 // ---- own line text: an edited line keeps its id; the laptop sees the newer change by its time stamp

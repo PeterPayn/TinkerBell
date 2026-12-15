@@ -36,9 +36,15 @@
 //       is still that version. Older laptops skip the row.
 //   Row "B TAB database id" (phone -> laptop in v6, laptop -> phone in L1..L3): the laptop database the held tasks
 //       belong to. The laptop applies task rows only when it matches its own. Older decoders skip unknown rows.
+//   v7  both ways (PF3): the sync engine's message as JSON, one row after the head (docs/phone-capture.md, Sync engine).
+//       Both sides send it only to a device that announced it speaks v7. The announcement is a row in v6 and L3:
+//   Row "Y TAB 7 TAB device id TAB device name" (v6 and L3): "I speak v7; this is my device id". Older decoders skip it.
 //   v2  reserved for encryption (parked, not built). A decoder rejects every head it does not know.
 
 export const FRAME_DATA_CHARS = 320;
+/** The newest message format this file reads and writes (the "Y" row says so). */
+export const SYNC_FORMAT = 7;
+const DEVICE_ID = /^[0-9a-f]{16,64}$/;
 const PREFIX = "TB1";
 // A laptop database ID (UUID v4).
 const DB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -113,8 +119,9 @@ export async function encodeBatch(lines, dataChars = FRAME_DATA_CHARS, done = []
  * known: optional { exe, app }: the newest PC version this phone app knows of and its own version.
  *   Row "X TAB exe TAB app"; older laptops skip unknown rows.
  */
-export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, copy = null, known = null) {
+export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, copy = null, known = null, me = null) {
   const rows = [
+    ...yRow(me),
     ...(known?.exe ? [`X\t${known.exe}\t${known.app || ""}`] : []),
     // What the phone holds of the laptop's data, so the laptop can tell when the phone is out of date:
     // "S TAB stamp" (the list stamp from the last Get from PC) and "K TAB id TAB modified" per laptop entry held.
@@ -130,9 +137,17 @@ export async function encodeSync(lines, tasks, dataChars = FRAME_DATA_CHARS, cop
   return encodePayload(["v6", ...rows], dataChars);
 }
 
+const yRow = (me) => (me?.id ? [`Y\t${SYNC_FORMAT}\t${me.id}\t${clean(me.name || "")}`] : []);
+
+/** Both ways (v7): the sync engine's message. One JSON row; frames carry it like any other payload. */
+export async function encodeMessage(message, dataChars = FRAME_DATA_CHARS) {
+  return encodePayload(["v7", JSON.stringify(message)], dataChars);
+}
+
 /** Laptop -> phone. outbox: { tags, persons, entries: [{id, text, due (epoch s) or null, waiting, important, snooze (epoch s) or null}] } */
 export async function encodeOutbox(outbox, dataChars = FRAME_DATA_CHARS) {
   const rows = [
+    ...yRow(outbox.me),
     ...(outbox.pc ? [`V\t${outbox.pc}`] : []), // the PC's own version; older phones skip unknown rows
     ...(outbox.dbId ? [`B\t${outbox.dbId}`] : []),
     ...(outbox.stamp ? [`S\t${outbox.stamp}`] : []),
@@ -161,7 +176,7 @@ export function parseFrame(text) {
 /** Collects frames in any order. add() resolves to a status object. */
 export class FrameCollector {
   /** heads: the payload kinds this collector accepts. The laptop reads phone batches, the phone reads "L1", "L2" and "L3". */
-  constructor(heads = ["v1", "v3", "v4", "v5", "v6"]) {
+  constructor(heads = ["v1", "v3", "v4", "v5", "v6", "v7"]) {
     this.heads = heads;
     this.reset();
   }
@@ -207,6 +222,7 @@ export class FrameCollector {
     const [head, ...rows] = text.split("\n");
     if (!this.heads.includes(head)) throw new Error("version");
     if (head === "L1" || head === "L2" || head === "L3") return { outbox: parseOutbox(rows, head) };
+    if (head === "v7") return { sync: JSON.parse(rows.join("\n")) };
     if (head === "v6") return parseSync(rows);
     const lines = [];
     const done = [];
@@ -259,9 +275,11 @@ function parseSync(rows) {
   let exe = null;
   let app = "";
   const states = ["open", "waiting", "done", "dropped"];
+  let peer = null;
   for (const row of rows) {
     const c = row.split("\t");
-    if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
+    if (c[0] === "Y" && Number(c[1]) >= 7 && DEVICE_ID.test(c[2] || "")) peer = { id: c[2], name: c.slice(3).join(" ") };
+    else if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) stamp = c[1];
     else if (c[0] === "B" && DB_ID.test(c[1] || "")) dbId = c[1];
     else if (c[0] === "W" && /^[\w-]+$/.test(c[1] || "") && c[2]) wins.push([c[1], fromB36(c[2])]);
     else if (c[0] === "K" && Number(c[1]) > 0) held.push([Number(c[1]), fromB36(c[2])]);
@@ -290,14 +308,15 @@ function parseSync(rows) {
       });
     }
   }
-  return { lines, tasks, done: [], changes: [], stamp, dbId, held, wins, exe, app };
+  return { lines, tasks, done: [], changes: [], stamp, dbId, held, wins, exe, app, peer };
 }
 
 function parseOutbox(rows, head) {
-  const out = { tags: [], persons: [], entries: [], lines: [], stamp: null, dbId: null, pc: null };
+  const out = { tags: [], persons: [], entries: [], lines: [], stamp: null, dbId: null, pc: null, peer: null };
   for (const row of rows) {
     const c = row.split("\t");
-    if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
+    if (c[0] === "Y" && Number(c[1]) >= 7 && DEVICE_ID.test(c[2] || "")) out.peer = { id: c[2], name: c.slice(3).join(" ") };
+    else if (c[0] === "S" && /^[0-9a-f]{10}$/.test(c[1] || "")) out.stamp = c[1];
     else if (c[0] === "B" && DB_ID.test(c[1] || "")) out.dbId = c[1];
     else if (c[0] === "V" && /^\d+(\.\d+)*$/.test(c[1] || "")) out.pc = c[1];
     else if (c[0] === "T" && c[1]) out.tags.push({ name: c[1], color: c[2] || null, ...(c[3] === "h" ? { hidden: true } : {}) });

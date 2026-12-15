@@ -281,6 +281,20 @@ struct SyncPartner {
 }
 
 #[derive(Deserialize)]
+struct SyncNotePeer {
+    device: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct SyncResolve {
+    partner: String,
+    uid: String,
+    field: String,
+    take_theirs: bool,
+}
+
+#[derive(Deserialize)]
 struct SyncMessageArgs {
     message: crate::sync::SyncMessage,
 }
@@ -645,6 +659,24 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(json!({ "name": partner_name, "last_sent": sent, "last_received": received }))
         }
         "sync_conflicts" => out(db.sync_conflicts(&args::<SyncPartner>(name, value)?.partner)?),
+        "sync_peer" => out(db.sync_peer()?),
+        "sync_linked" => out(db.sync_linked_ids()?),
+        "sync_note_peer" => {
+            let a = args::<SyncNotePeer>(name, value)?;
+            out(db.sync_note_peer(&a.device, &a.name)?)
+        }
+        "sync_send" => {
+            // Links the ToPhone entries, then makes the one-way message for the partner.
+            let partner = args::<SyncPartner>(name, value)?.partner;
+            let linked = db.sync_link_outbox(&partner)?;
+            let message = db.sync_make(&partner)?;
+            out(json!({ "message": message, "linked": linked }))
+        }
+        "sync_remove_from_phone" => out(db.sync_remove_from_phone(args::<Id>(name, value)?.id)?),
+        "sync_resolve" => {
+            let a = args::<SyncResolve>(name, value)?;
+            out(db.sync_resolve(&a.partner, &a.uid, &a.field, a.take_theirs)?)
+        }
         "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
         "phone_close_seen" => {
             let a = args::<PhoneCloseSeen>(name, value)?;

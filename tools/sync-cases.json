@@ -26,10 +26,11 @@
      "b",
      "a"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
-   "canon": "Buy milk\u001f\u001fopen\u001f1\u001f0\u001f1700000000\u001f\u001f0\u001f\u001fa,b\u001f",
-   "hash": "5f20bda72701388a"
+   "canon": "Buy milk\u001f\u001fopen\u001f1\u001f0\u001f1700000000\u001f\u001f0\u001f\u001fa,b\u001f\u001f",
+   "hash": "a5dad8074713252f"
   },
   {
    "fields": {
@@ -46,10 +47,11 @@
     "people": [
      "p2",
      "p1"
-    ]
+    ],
+    "repeat": ""
    },
-   "canon": "Grüße äöü 😀\u001fx\ny\u001fwaiting\u001f0\u001f0\u001f\u001f\u001f0\u001fSam\u001f\u001fp1,p2",
-   "hash": "f4a85efa44026042"
+   "canon": "Grüße äöü 😀\u001fx\ny\u001fwaiting\u001f0\u001f0\u001f\u001f\u001f0\u001fSam\u001f\u001fp1,p2\u001f",
+   "hash": "bc79c0419009be07"
   },
   {
    "fields": {
@@ -63,10 +65,29 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
-   "canon": "a\u001f\u001fopen\u001f0\u001f0\u001f\u001f\u001f0\u001f\u001f\u001f",
-   "hash": "e9987bd8d8d3ae66"
+   "canon": "a\u001f\u001fopen\u001f0\u001f0\u001f\u001f\u001f0\u001f\u001f\u001f\u001f",
+   "hash": "c1c8ea786fb1779b"
+  },
+  {
+   "fields": {
+    "text": "Water plants",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "weekly:3"
+   },
+   "canon": "Water plants\u001f\u001fopen\u001f0\u001f0\u001f\u001f\u001f0\u001f\u001f\u001f\u001fweekly:3",
+   "hash": "42a096a3417953dd"
   }
  ],
  "merge": [
@@ -83,7 +104,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "local": {
     "text": "a",
@@ -96,7 +118,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "theirs",
@@ -109,7 +132,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "theirs",
@@ -122,7 +146,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [],
    "local_newer": 1
@@ -140,7 +165,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "local": {
     "text": "mine",
@@ -153,7 +179,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "theirs",
@@ -166,7 +193,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "mine",
@@ -179,7 +207,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [
     {
@@ -202,7 +231,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "local": {
     "text": "same",
@@ -215,7 +245,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "same",
@@ -228,7 +259,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "same",
@@ -241,7 +273,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [],
    "local_newer": 0
@@ -262,7 +295,8 @@
      "x",
      "y"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "local": {
     "text": "a",
@@ -279,7 +313,8 @@
      "y",
      "l"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "a",
@@ -295,7 +330,8 @@
      "x",
      "r"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "a",
@@ -312,7 +348,8 @@
      "r",
      "x"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [],
    "local_newer": 0
@@ -332,7 +369,8 @@
     "tags": [],
     "people": [
      "p"
-    ]
+    ],
+    "repeat": ""
    },
    "local": {
     "text": "a",
@@ -347,7 +385,8 @@
     "tags": [],
     "people": [
      "p"
-    ]
+    ],
+    "repeat": ""
    },
    "remote": {
     "text": "a",
@@ -360,7 +399,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "a",
@@ -373,7 +413,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [],
    "local_newer": 0
@@ -391,7 +432,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "local": {
     "text": "a",
@@ -404,7 +446,8 @@
     "snooze_never": false,
     "handed_to": null,
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "a",
@@ -417,7 +460,8 @@
     "snooze_never": false,
     "handed_to": "Sam",
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "a",
@@ -430,7 +474,8 @@
     "snooze_never": false,
     "handed_to": "Sam",
     "tags": [],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [],
    "local_newer": 2
@@ -451,7 +496,8 @@
     "tags": [
      "a"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "remote": {
     "text": "a",
@@ -466,7 +512,8 @@
     "tags": [
      "b"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "merged": {
     "text": "a",
@@ -482,12 +529,201 @@
      "a",
      "b"
     ],
-    "people": []
+    "people": [],
+    "repeat": ""
    },
    "conflicts": [
     {
      "field": "description",
      "remote": "d"
+    }
+   ],
+   "local_newer": 0
+  },
+  {
+   "name": "repeat taken from one side",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": ""
+   },
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": ""
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "daily"
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "daily"
+   },
+   "conflicts": [],
+   "local_newer": 0
+  },
+  {
+   "name": "repeat and text on different sides",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": ""
+   },
+   "local": {
+    "text": "mine",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": ""
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "weekdays"
+   },
+   "merged": {
+    "text": "mine",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "weekdays"
+   },
+   "conflicts": [],
+   "local_newer": 1
+  },
+  {
+   "name": "repeat changed on both sides",
+   "base": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": ""
+   },
+   "local": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "daily"
+   },
+   "remote": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "monthly:15"
+   },
+   "merged": {
+    "text": "a",
+    "description": "",
+    "status": "open",
+    "important": false,
+    "private": false,
+    "follow_up_at": null,
+    "snooze_until": null,
+    "snooze_never": false,
+    "handed_to": null,
+    "tags": [],
+    "people": [],
+    "repeat": "daily"
+   },
+   "conflicts": [
+    {
+     "field": "repeat",
+     "remote": "monthly:15"
     }
    ],
    "local_newer": 0
