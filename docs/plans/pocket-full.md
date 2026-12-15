@@ -109,6 +109,10 @@ Schema 2 is implemented in `phone/tasks.js`; the only saved task collection is `
 
 Both origins use structured task patches through `phone/task-edit.js`, with the same full editor and native date/time pickers. Local repeats advance at open/resume and while the page is running, generate one copy after a gap, and offer the two-open-copy pause question. Imported PC schedules remain PC-owned. Calendar export uses an .ics and native app-cache sharing; browser previews download it. Private tasks cannot be exported. PF2 remains responsible for syncing fields the legacy formats cannot carry.
 
+## WG1 implementation
+
+Android Quick Settings offers New task through the system Edit control. The permission-protected TileService opens the existing capture link, unlocks first, and uses the API 34+ PendingIntent launch where required. Capture waits for foreground focus and requests the native keyboard without clearing a draft. Contract checks cover locked/unlocked API branches and cold/warm focus timing; native shade and keyboard behavior await a phone check. See `phone-capture.md` (Quick Settings tile).
+
 ## Chunks
 
 | Chunk | What | Needs |
