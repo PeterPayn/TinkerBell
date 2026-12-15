@@ -10,6 +10,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
@@ -37,7 +38,7 @@ const els = {
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
   bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
-  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRemind: $("st-remind"), stWorkdays: $("st-workdays"), stDueAt: $("st-dueat"), stBriefAt: $("st-briefat"), stRemindNote: $("st-remind-note"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
@@ -56,6 +57,8 @@ function native(name) {
   return Object.fromEntries(h.methods.map((m) => [m.name, (o = {}) => cap.nativePromise(name, m.name, o)]));
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
+const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
+let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
 const StatusBar = native("StatusBar");
 // Start-up never waits more than 1.5 s for the app copy. Until it has been read, nothing is saved:
@@ -99,6 +102,11 @@ function load(o = readDocument(localStorage)) {
     hinted: st.hinted === true,
     toured: st.toured === true,
     sort: sortKnown(st.sort) ? st.sort : "default",
+    reminders: st.reminders !== false,
+    workdaysOnly: st.workdaysOnly === true,
+    dueAt: clockKnown(st.dueAt) && st.dueAt ? st.dueAt : REMINDER_DEFAULTS.dueAt,
+    briefAt: clockKnown(st.briefAt) ? (st.briefAt ?? "") : "",
+    remindersAsked: st.remindersAsked === true,
     style: STYLES.includes(st.style) ? st.style : null,
   };
   return taskViews({
@@ -167,6 +175,7 @@ function persist() {
     lastBody = body();
     navigator.storage?.persist?.();
     void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
+    queueReminders();
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
@@ -2148,6 +2157,11 @@ function renderSettings() {
   for (const b of els.stTheme.children) { const on = b.dataset.theme === state.settings.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   els.stCelebrate.checked = state.settings.celebrate;
   els.stVibrate.checked = state.settings.vibrate;
+  els.stRemind.checked = state.settings.reminders;
+  els.stWorkdays.checked = state.settings.workdaysOnly;
+  els.stDueAt.value = state.settings.dueAt;
+  els.stBriefAt.value = state.settings.briefAt;
+  els.stRemindNote.textContent = LocalNotes ? "Reminders are raised by this phone, a few minutes late at most." : "Reminders ring only in the Android and iPhone app.";
   els.stStart.value = state.settings.start;
   const n = state.lines.filter((l) => l.drop).length;
   els.stDroppedInfo.textContent = n ? `${plural(n, "deleted phone line")} in Deleted. Deleted PC tasks are not counted here.` : "No deleted phone lines.";
@@ -2286,6 +2300,10 @@ els.stTheme.addEventListener("click", (e) => {
   renderSettings();
 });
 els.stCelebrate.addEventListener("change", () => { state.settings.celebrate = els.stCelebrate.checked; persist(); });
+els.stRemind.addEventListener("change", () => { state.settings.reminders = els.stRemind.checked; persist(); });
+els.stWorkdays.addEventListener("change", () => { state.settings.workdaysOnly = els.stWorkdays.checked; persist(); });
+els.stDueAt.addEventListener("change", () => { if (els.stDueAt.value) { state.settings.dueAt = els.stDueAt.value; persist(); } else els.stDueAt.value = state.settings.dueAt; });
+els.stBriefAt.addEventListener("change", () => { state.settings.briefAt = els.stBriefAt.value; persist(); });
 els.stVibrate.addEventListener("change", () => {
   state.settings.vibrate = els.stVibrate.checked;
   persist();
@@ -2673,6 +2691,38 @@ function runShortcut(url) {
   for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
   if (action === "new") { showView({ status: "open" }); els.field.focus(); }
   else showView({ status: action });
+}
+// PF8: reminders are raised by the phone itself. After every save (and at start) the plan is rebuilt:
+// cancel what this app raised, schedule the new plan. The plan is pure (reminders.js).
+function queueReminders() {
+  if (!LocalNotes) return;
+  clearTimeout(remindersTimer);
+  remindersTimer = setTimeout(() => { remindersBusy = remindersBusy.then(applyReminders).catch(() => {}); }, 1500);
+}
+async function applyReminders() {
+  const now = Math.floor(Date.now() / 1000);
+  const plan = planReminders(state.tasks, state.settings, now, allItems().filter((i) => i.brief && !i.done && !i.dropped).length);
+  const pending = await LocalNotes.getPending();
+  if (pending?.notifications?.length) await LocalNotes.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  if (!plan.length) return;
+  let ok = (await LocalNotes.checkPermissions()).display === "granted";
+  if (!ok && !state.settings.remindersAsked) {
+    state.settings.remindersAsked = true;
+    persist();
+    ok = (await LocalNotes.requestPermissions()).display === "granted";
+  }
+  if (!ok) return;
+  await LocalNotes.schedule({ notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: new Date(r.at * 1000), allowWhileIdle: true }, extra: { key: r.key } })) });
+}
+function tapReminder(extra) {
+  const t = tapTarget(extra);
+  if (!t) return;
+  if (t.brief) { runShortcut("tinkerbell-pocket://brief"); return; }
+  if (findTask(state.tasks, t.kind + ":" + t.id)) openFocus(t.kind, t.id);
+}
+if (LocalNotes && cap.nativeCallback) {
+  cap.nativeCallback("LocalNotifications", "addListener", { eventName: "localNotificationActionPerformed" }, (e) => tapReminder(e?.notification?.extra));
+  queueReminders();
 }
 const AppPlugin = native("App");
 if (AppPlugin && cap.nativeCallback) {
