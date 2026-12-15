@@ -252,7 +252,7 @@ pub struct SyncMessage {
     pub summary: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct SyncReport {
     pub created: usize,
     pub updated: usize,
@@ -265,7 +265,7 @@ pub struct SyncReport {
     pub hint: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct OpenConflict {
     pub uid: String,
     pub field: String,

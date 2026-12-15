@@ -276,6 +276,22 @@ struct PhoneIds {
 }
 
 #[derive(Deserialize)]
+struct SyncPartner {
+    partner: String,
+}
+
+#[derive(Deserialize)]
+struct SyncMessageArgs {
+    message: crate::sync::SyncMessage,
+}
+
+#[derive(Deserialize)]
+struct SyncLink {
+    partner: String,
+    entry_id: i64,
+}
+
+#[derive(Deserialize)]
 struct EntryIds {
     ids: Vec<i64>,
 }
@@ -612,6 +628,23 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             out(db.phone_baseline(&a.phone_id)?)
         }
         "phone_apply" => out(db.phone_apply(&args::<PhoneApply>(name, value)?.marks)?),
+        "sync_device" => out(json!({ "id": db.sync_device_id()?, "name": db.sync_device_name()? })),
+        "sync_make" => out(db.sync_make(&args::<SyncPartner>(name, value)?.partner)?),
+        "sync_receive" => out(db.sync_receive(&args::<SyncMessageArgs>(name, value)?.message)?),
+        "sync_link" => {
+            let a = args::<SyncLink>(name, value)?;
+            out(db.sync_link(&a.partner, a.entry_id)?)
+        }
+        "sync_unlink" => {
+            let a = args::<SyncLink>(name, value)?;
+            out(db.sync_unlink(&a.partner, a.entry_id)?)
+        }
+        "sync_stamps" => {
+            let (partner_name, sent, received) =
+                db.sync_stamps(&args::<SyncPartner>(name, value)?.partner)?;
+            out(json!({ "name": partner_name, "last_sent": sent, "last_received": received }))
+        }
+        "sync_conflicts" => out(db.sync_conflicts(&args::<SyncPartner>(name, value)?.partner)?),
         "phone_done" => out(db.phone_done(&args::<EntryIds>(name, value)?.ids)?),
         "phone_close_seen" => {
             let a = args::<PhoneCloseSeen>(name, value)?;

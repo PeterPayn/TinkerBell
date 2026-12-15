@@ -202,3 +202,19 @@ TinkerBell Pocket offers System, Light and Dark in Settings. The choice is store
 - The scoped tag or person is left off the row pills (`richText` with `scoped`). A line added while a tag or person is in view carries it (`scopeAdd`).
 - Waiting, Done, Deleted and Brief stay in the menu; the active one shows as a gold chip first in the row, and a tap on it returns to Open.
 - Tests: `tools/phone/test.py` (scope block), `tools/phone/scenarios.py` (S2 In the store). Recipe: `docs/recipes/usage-scenarios.md`.
+
+## Sync engine (PF2)
+
+The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync.rs` (PC) and `phone/sync.js` (phone), one set of rules, one message format (version 7), one shared fixture `tools/sync-cases.json`. Tests: `crates/tinkerbell-core/tests/sync.rs`, `node tools/sync.test.mjs`.
+
+- **Ids:** every entry, tag, person and folder has a global `uid` (migration 021; a trigger gives new rows one). Every device has a random id and a name (`meta` keys `device_id`, `device_name`). A phone task gets its uid when it is first linked.
+- **Linked:** a row in `sync_base` per partner and entry (phone: `syncEngine.partners[id].links`). The PC links on `sync_link` (sent to the phone); a task made on the phone is linked when the first message is made; a task arriving in a message is linked at once. `sync_unlink` ends it.
+- **Per partner and entry:** `base` (the fields both sides last agreed on, null before the first answer) and `peer_hash` (what the partner last showed it holds). Per partner: last sent, last received.
+- **Message:** `{v, device, name, sent_at, folders, tags, people, entries, summary}`. `entries` are the linked tasks whose hash differs from `peer_hash`. `summary` is every linked uid to its state hash (FNV-1a over the fields joined by U+001F, or `deleted`); this is the sender's ack. The sender changes nothing because it sent.
+- **Receive:** lists first (match by uid, else by name, else make), then each entry. Per field, three ways: only one side changed, that side wins; both changed it differently, conflict (ours stays, the partner's value is kept in `sync_conflict`). Tags and people merge per element and never conflict. Deleted on one side, unchanged on the other: the delete travels. Deleted against a change: conflict `deleted`. When the partner's summary hash equals ours, `base` becomes our state. Applying the same message twice changes nothing.
+- **Hint:** conflicts plus entries where the sender's copy is older than our change reach 3 (`HINT_AT`): the report says `hint`. PF3 shows "A transfer back would help".
+- **Private:** private entries stay home on the PC unless the `phone_private` setting is on (as before).
+- **Old formats:** the v6 and L3 QR formats and `phone_sync` are untouched and keep working with older apps and exes. PF3 puts the new message on the QR transport and decides by the partner's version.
+- **Not in the merge yet:** repeat schedules, attachments (AT2), and renames or deletes of tags, people and folders (lists only add; a name that exists is matched). Conflicts have no screen until PF3.
+- **API:** `sync_device`, `sync_make`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_stamps`, `sync_conflicts`.
+

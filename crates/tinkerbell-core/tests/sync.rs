@@ -372,3 +372,57 @@ fn the_hint_shows_only_from_three_contradictions() {
         assert_eq!((r.behind, r.conflicts, r.hint), (n, 0, expect));
     }
 }
+
+/// The shared fixture: the phone engine (`phone/sync.js`) must give the same answers.
+#[test]
+fn the_shared_fixture_agrees() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools/sync-cases.json");
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for (input, hash) in v["fnv"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p[0].as_str().unwrap(), p[1].as_str().unwrap()))
+    {
+        assert_eq!(fnv(input), hash, "fnv of {input:?}");
+    }
+    for c in v["canon"].as_array().unwrap() {
+        let fields: Fields = serde_json::from_value(c["fields"].clone()).unwrap();
+        assert_eq!(fields.canon(), c["canon"].as_str().unwrap());
+        assert_eq!(state_hash(&fields, false), c["hash"].as_str().unwrap());
+    }
+    for c in v["merge"].as_array().unwrap() {
+        let name = c["name"].as_str().unwrap();
+        let base: Option<Fields> = serde_json::from_value(c["base"].clone()).unwrap();
+        let (local, remote): (Fields, Fields) = (
+            serde_json::from_value(c["local"].clone()).unwrap(),
+            serde_json::from_value(c["remote"].clone()).unwrap(),
+        );
+        let m = merge3(base.as_ref(), &local, &remote);
+        let want: Fields = serde_json::from_value(c["merged"].clone()).unwrap();
+        assert_eq!(m.fields, want, "{name}");
+        let got: Vec<(String, String)> = m
+            .conflicts
+            .iter()
+            .map(|x| (x.field.clone(), x.remote.clone()))
+            .collect();
+        let exp: Vec<(String, String)> = c["conflicts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| {
+                (
+                    x["field"].as_str().unwrap().into(),
+                    x["remote"].as_str().unwrap().into(),
+                )
+            })
+            .collect();
+        assert_eq!(got, exp, "{name}");
+        assert_eq!(
+            m.local_newer as u64,
+            c["local_newer"].as_u64().unwrap(),
+            "{name}"
+        );
+    }
+}
