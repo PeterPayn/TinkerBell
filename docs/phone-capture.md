@@ -259,6 +259,10 @@ Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; 
 - **End of day:** menu entry with the count. Done, not deleted, not archived tasks closed after their last celebration (`celebrated_at`), grouped by the local day they were closed; private tasks read "Private item". Celebrate sets `celebrated_at` once and shows sparks on the Done rows. Nothing finished: a plain message, no sparks. Reopening and closing again celebrates again.
 - **Restore:** a Done or Deleted task shows "Restore to Open" on its task page (before, only the status buttons).
 - **Shortcuts (Android):** press and hold the app icon: New task, Brief, Today. They open `tinkerbell-pocket://new|brief|today`; the app reads the link on a cold start (`getLaunchUrl`) and when running (`appUrlOpen`). iPhone has no static shortcuts in this build.
+- **Widgets (Android, WG2):** three home-screen widgets. *Quick capture* (one row): a tap opens Pocket with the keyboard up. *Today* (resizable list): tasks due today; the box on a row marks it Done, a tap on the text opens the task, a tap on the title opens Today. *Brief* (small): "Brief: 4 today", a tap opens the deck. Private tasks read "Private item".
+  - **How it works:** `phone/widgets.js` (pure; `tools/widgets.test.mjs`) builds a snapshot (today rows, today count, brief count) and `persist()` writes it through the `WidgetBridge` plugin into the widgets' own SharedPreferences, only when it changed. A tick in the widget takes the row out of the snapshot at once and adds `{ key, op: "done", at }` to a queue; the page takes the queue (`takeQueue`) at start and when it comes back to the front, and marks those tasks Done (open tasks only). Row taps open `tinkerbell-pocket://task/own:<id>`.
+  - **Code:** `android-app/android/app/src/main/java/app/tinkerbell/pocketspark` (`WidgetStore`, `WidgetBridgePlugin`, `QuickCaptureWidget`, `BriefWidget`, `TodayWidget`, `TodayWidgetService`, `WidgetActionActivity`), layouts `widget_*.xml`, provider files `res/xml/widget_*_info.xml`, manifest entries.
+  - **Not built or run on a phone.** The Android build cannot run here. Widget colours are fixed dark, not tied to the app theme. The Quick Settings tile is WG1. iPhone widgets come with the iPhone work.
 
 ## Phone backup (PF7)
 
@@ -289,5 +293,15 @@ Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app.js` (`
 - **Preview:** pictures up to 8 MB show a small preview, made on first view and kept for the session; private tasks blur it. Lists show nothing about files.
 - **Remove:** takes the record off the task, with Undo. The stored file stays until no task refers to it for 14 days (checked 5 s after start; `state.attachGrace`).
 - **Not synced:** QR never carries the files and the PC gets no record. A record that came from the PC reads "On the PC, not synced". The PF7 backup file holds the records, not the files.
-- **Not done:** the Android share target (Share to TinkerBell Pocket from another app) needs native code that cannot be built here; it is its own chunk AT2b.
+- **Not done:** the share target is AT2b below. Nothing in this section is built or run on a phone yet.
+
+## Share to Pocket (AT2b)
+
+Code: `phone/share.js` (pure; `tools/share.test.mjs`), `takeShare` in `phone/app.js`; Android only: `AndroidManifest.xml`, `ShareIntake.java`, `ShareTargetPlugin.java`, `MainActivity.java` (all in `android-app/android/app/src/main`).
+
+- **Manifest:** two intent filters on `MainActivity`, `SEND` and `SEND_MULTIPLE`, mime `*/*`. The activity is `singleTask`, so a share to a running app arrives in `onNewIntent`; a cold start goes through the same call (BridgeActivity calls it once with the launch intent).
+- **Native copy:** `ShareIntake` copies each `content://` stream into the app cache folder `share/` on a background thread (max 200 MB each; bigger ones are skipped). `file://` streams and this app's own FileProvider are refused. Old copies (24 h) are removed at the next share. The intent action is reset, and a restored activity ignores its old intent, so a share is taken once.
+- **Plugin:** `ShareTarget.takeShared()` (registered in `MainActivity.onCreate` before `super.onCreate`) waits for copies in progress and returns `{ items: [{ name, type, path, size }], text, subject }`, then forgets them. No listener: the page asks at start and whenever the page becomes visible or focused again.
+- **Page:** nothing open: a new phone task. The title is the subject, else the first line of the text (120 characters), else the file name or "N shared files"; a long text or the link under a subject goes to the notes. A task open in the task view: the app asks "Add to open task" or "New task" (the text goes below the notes once, files become attachments). Files are read from the cache (`Filesystem`, directory CACHE), go through the normal attach path (hash, `attachments/<sha256>`, 25 MB question), then the cache copy is deleted.
+- **Not done:** iPhone (needs a Share Extension target in Xcode, its own chunk). Not built or run on a phone. The Java compiles only against stubs of the Android and Capacitor classes (signatures copied from `@capacitor/android` 8).
 

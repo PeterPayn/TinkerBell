@@ -161,3 +161,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-14 | UI and UX rules live in `docs/ui-ux.md`, not in CLAUDE.md; CLAUDE.md only points there | CLAUDE.md, docs/ui-ux.md | Confirmed 2026-12-14 (his own request) |
 | 2026-12-14 | Claim a chunk at once, before the plan: In progress + Owner pushed to `main` (replaces claiming after his OK) | CLAUDE.md (Workflow per chunk) | Unconfirmed |
 | 2026-12-15 | Tab in the New entry row completes the typed #tag or +name like Spark, never jumps to Cancel | ui-ux.md | Unconfirmed |
+| 2026-12-15 | Subagents allowed only for chunk work he asked for: one worker per chunk, at most Sonnet 5.5 at medium, ask before heavier; the live session governs | CLAUDE.md (Rules), docs/recipes/chunk-implementation.md | Unconfirmed |

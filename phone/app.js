@@ -14,10 +14,12 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { sharedOf, newTaskOf, appendNotes, summaryOf } from "./share.js";
 import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, kindOf, canPreview, noteOf, isLarge, humanSize, sweepPlan, DIR as ATT_DIR } from "./attach.js";
 import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
+import { widgetSnapshot, snapshotBody, taskOfLink, parseQueue, queueToApply } from "./widgets.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -63,6 +65,8 @@ function native(name) {
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Files = native("Filesystem"), ShareSheet = native("Share");
+const ShareTarget = native("ShareTarget"); // AT2b: what other apps shared to Pocket (Android only)
+const WidgetBridge = native("WidgetBridge"); // WG2 home-screen widgets (Android only); persist() feeds it
 const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
 let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
@@ -183,11 +187,38 @@ function persist() {
     navigator.storage?.persist?.();
     void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
     queueReminders();
+    pushWidgets();
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
     return false;
   }
+}
+
+// WG2: the widgets show a small snapshot (today list, brief count) the page writes after every change.
+let lastWidgetBody = "";
+function pushWidgets() {
+  if (!WidgetBridge) return;
+  try {
+    const snap = widgetSnapshot(allItems());
+    const body = snapshotBody(snap);
+    if (body === lastWidgetBody) return;
+    lastWidgetBody = body;
+    void WidgetBridge.save({ json: JSON.stringify(snap) }).catch(() => {});
+  } catch { /* the widgets are optional: never break a save */ }
+}
+// Ticks made in the Today widget wait in a queue; apply them when the page starts or comes back.
+async function applyWidgetQueue() {
+  if (!WidgetBridge || !restored) return;
+  try {
+    const queue = parseQueue((await WidgetBridge.takeQueue())?.json);
+    const keys = queueToApply(queue, (key) => allItems().some((it) => it.kind + ":" + it.id === key && !it.done && !it.dropped));
+    for (const key of keys) {
+      const [kind, ...rest] = key.split(":");
+      const id = rest.join(":");
+      if (kind === "own") toggleOwn(id); else toggleLaptop(id);
+    }
+  } catch { /* nothing queued */ }
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
@@ -381,7 +412,7 @@ function allItems() {
     const done = t.status === 'done', dropped = t.deleted_at !== null;
     return {created:t.created_at,kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
       when:shownWhen(parts,now),today:inToday(parts,now,todayEnd),
-      brief:briefOf(kind,t.id,done || dropped)};
+      brief:briefOf(kind,t.id,done || dropped),private:Boolean(t.private)};
   });
 }
 
@@ -2342,7 +2373,6 @@ function listsChanged(message) {
   renderSettings();
   if (message) toast(message);
 }
-const nowSecs = () => Date.now() / 1000;
 els.stStyle.addEventListener("click", (e) => {
   const s = e.target.closest("button")?.dataset.style;
   if (!s) return;
@@ -2835,6 +2865,16 @@ function closeTop() {
 }
 // Android long-press shortcuts open tinkerbell-pocket://new, /brief or /today (also on a cold start).
 function runShortcut(url) {
+  const taskKeyOfLink = taskOfLink(url); // a row of the Today widget
+  if (taskKeyOfLink) {
+    const [kind, ...rest] = taskKeyOfLink.split(":");
+    const id = rest.join(":");
+    if (findTask(state.tasks, taskKeyOfLink)) {
+      for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
+      openFocus(kind, id);
+    }
+    return;
+  }
   const action = shortcutOf(url);
   if (!action) return;
   for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
@@ -2904,8 +2944,7 @@ async function sha256Of(file) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function addFiles(files) {
-  const task = findTask(state.tasks, focusKey);
+async function addFiles(files, task = findTask(state.tasks, focusKey)) {
   if (!task || !Files) return;
   let added = 0, same = 0;
   for (const file of files) {
@@ -2918,12 +2957,59 @@ async function addFiles(files) {
       if (addAttachment(task, rec)) added++;
     } catch (e) { toast("Could not add " + (file.name || "the file") + ": " + e.message); }
   }
-  if (added) { persist(); renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
+  if (added) { persist(); if (focusKey) renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
   else if (same) toast("That file is already on the task");
 }
 els.fcAttAdd.addEventListener("click", () => { els.fcAttFile.value = ""; els.fcAttFile.click(); });
 els.fcAttPhoto.addEventListener("click", () => { els.fcAttCam.value = ""; els.fcAttCam.click(); });
 for (const input of [els.fcAttFile, els.fcAttCam]) input.addEventListener("change", () => { const f = [...(input.files ?? [])]; if (f.length) addFiles(f); });
+// AT2b: Share to TinkerBell Pocket. The app copied what was shared into its cache; here it becomes a new task or
+// goes onto the task that is open. Asked at start and whenever the app comes back to the front.
+let sharing = false;
+async function takeShare() {
+  if (!ShareTarget || !Files || sharing) return;
+  sharing = true;
+  try {
+    await restoring.catch(() => {});
+    const shared = sharedOf(await ShareTarget.takeShared());
+    if (!shared) return;
+    const open = els.focus.hidden ? null : findTask(state.tasks, focusKey);
+    let task = null;
+    if (open && !open.deleted_at && await ask(`Shared: ${summaryOf(shared)}\nOpen task: ${open.text.slice(0, 80)}`, "Add to open task", "New task", "Share to Pocket")) task = open;
+    if (task) {
+      const notes = appendNotes(task.description, shared);
+      if (notes !== task.description) { task.description = notes; task.modified_at = Date.now() / 1000; task.sync.phone_changed = Date.now(); persist(); if (focusKey) renderFocus(); }
+    } else {
+      const { title, notes } = newTaskOf(shared), id = newId();
+      state.lines.push({ id, text: clean(title), created: Date.now(), done: null });
+      task = findTask(state.tasks, "own:" + id);
+      if (!task) { state.lines = state.lines.filter((x) => x.id !== id); throw Error("the task could not be made"); }
+      if (notes) task.description = notes;
+      captureTop.unshift("own:" + id);
+      if (filter.status === "done") filter.status = "open";
+      if (!persist()) return;
+      render();
+      toast(shared.items.length ? "Task added from share. Attaching the files." : "Task added from share");
+    }
+    const files = [];
+    for (const i of shared.items) {
+      try {
+        const r = await Files.readFile({ path: i.path, directory: "CACHE" });
+        const bin = atob(r.data), bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        files.push(new File([bytes], i.name, { type: i.type }));
+      } catch (e) { toast("Could not read " + i.name + ": " + e.message); }
+    }
+    if (files.length) await addFiles(files, task);
+    for (const i of shared.items) await Files.deleteFile({ path: i.path, directory: "CACHE" }).catch(() => {});
+  } catch (e) { toast("Could not take the shared content: " + e.message); }
+  finally { sharing = false; }
+}
+if (ShareTarget) {
+  takeShare();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) takeShare(); });
+  window.addEventListener("focus", () => takeShare());
+}
 // At start: remove stored files that no task has used for 14 days.
 async function sweepAttachments() {
   if (!Files) return;
@@ -2990,6 +3076,8 @@ if (AppPlugin && cap.nativeCallback) {
 
 // The daily brief prompt waits until storage is hydrated and other work is closed.
 restoring.then(() => setTimeout(() => briefView.maybePrompt(), 600));
+restoring.then(() => { void applyWidgetQueue().then(pushWidgets); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void applyWidgetQueue(); });
 setInterval(() => briefView.maybePrompt(), 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) briefView.maybePrompt(); });
 window.addEventListener("focus", () => briefView.maybePrompt());

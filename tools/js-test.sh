@@ -15,6 +15,7 @@ node --test tools/views.test.mjs
 node --test tools/backup.test.mjs
 node --test tools/reminders.test.mjs
 node --test tools/attach.test.mjs
+node --test tools/share.test.mjs
 node --test tools/task-edit.test.mjs
 node --experimental-strip-types --test tools/task-capture.test.mjs
 node --experimental-strip-types --test tools/batch.test.mjs
@@ -29,4 +30,5 @@ node --experimental-strip-types --test tools/entryline.test.mjs
 node --experimental-strip-types --test tools/motion-token.test.mjs
 node --test tools/frames.test.mjs
 node --test tools/qr-roundtrip.test.mjs
+node --test tools/widgets.test.mjs
 node tools/sync-jsqr.mjs --check
