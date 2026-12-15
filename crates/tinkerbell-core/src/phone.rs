@@ -804,7 +804,11 @@ mod tests {
         assert_eq!(db.phone_confirm(&[(gone, None)], true).unwrap(), (1, 0));
         assert!(db.get_entry(gone).unwrap().deleted_at.is_some());
         let out = db.phone_outbox().unwrap().entries;
-        assert_eq!(out.len(), 1, "the kept entry keeps its tag and goes out again");
+        assert_eq!(
+            out.len(),
+            1,
+            "the kept entry keeps its tag and goes out again"
+        );
         assert_eq!(out[0].id, keep);
         assert_eq!(db.phone_confirm(&[(9999, None)], true).unwrap(), (0, 0));
     }
