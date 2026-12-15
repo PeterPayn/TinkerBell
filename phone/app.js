@@ -9,6 +9,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
+import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -29,6 +30,7 @@ const els = {
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
+  stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
@@ -94,6 +96,7 @@ function load(o = readDocument(localStorage)) {
     start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
     hinted: st.hinted === true,
     toured: st.toured === true,
+    style: STYLES.includes(st.style) ? st.style : null,
   };
   return taskViews({
     ...o,
@@ -261,6 +264,8 @@ function ask(text, yesLabel, noLabel = "Cancel", head = "", tone = "") {
 // ---- #tag and +person words shown as coloured pills, in the colour the PC sent (same look as TinkerBell: tags filled, people outlined)
 function nameColor(mark, name) {
   const key = name.toLowerCase();
+  const mine = infoOf(state, mark === "#" ? "tags" : "persons", name).color;
+  if (mine) return mine;
   const hit = (mark === "#" ? state.laptop.tags : state.laptop.persons).find((n) => String(n.name ?? n).toLowerCase() === key);
   return hit?.color || fallbackColor(name);
 }
@@ -899,7 +904,8 @@ function poolOf(kind, withHidden = false) {
   return out;
 }
 function hiddenOf(kind) {
-  return (kind === "tags" ? state.laptop.tags : state.laptop.persons).filter((n) => n.hidden === true).map((n) => String(n.name));
+  const here = Object.entries(infoStore(state)[kind]).filter(([, v]) => v.hidden).map(([k]) => k);
+  return [...(kind === "tags" ? state.laptop.tags : state.laptop.persons).filter((n) => n.hidden === true).map((n) => String(n.name)), ...here];
 }
 const canonName = (kind, name) => poolOf(kind, true).find((n) => lc(n) === lc(name)) ?? name;
 const typedOf = (kind) => canCompose() ? completedNames(els.field.value, markOf(kind)) : [];
@@ -2121,7 +2127,125 @@ function renderSettings() {
   const n = state.lines.filter((l) => l.drop).length;
   els.stDroppedInfo.textContent = n ? `${plural(n, "deleted phone line")} in Deleted. Deleted PC tasks are not counted here.` : "No deleted phone lines.";
   els.stClearDropped.disabled = n === 0;
+  for (const b of els.stStyle.children) { const on = b.dataset.style === styleOf(state); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  els.stStyleNote.textContent = canManage(state)
+    ? "Standalone: you manage tags, people and folders on this phone. Switch any time; it only changes which controls you see, never your data."
+    : "PC companion: tags, people and folders are managed in TinkerBell on the PC. You can still type a new tag or person here. Switch any time; it only changes which controls you see, never your data.";
+  renderLists();
 }
+
+// ---- tags, people and folders (PF5): the controls show only in Standalone style
+let renaming = null; // { kind, name } or { folder: id }
+function renderLists() {
+  const show = canManage(state);
+  els.stListsWrap.hidden = !show;
+  if (!show) { els.stLists.replaceChildren(); renaming = null; return; }
+  const frag = document.createDocumentFragment();
+  const el = (tag, { ariaLabel, ...props } = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); if (ariaLabel) e.setAttribute("aria-label", ariaLabel); e.append(...kids); return e; };
+  const btn = (label, _unused, aria) => el("button", { type: "button", className: "secondary", textContent: label, ariaLabel: aria }, []);
+  const withData = (b, data) => { Object.assign(b.dataset, data); return b; };
+  for (const kind of ["tags", "persons"]) {
+    frag.append(el("h4", { textContent: kind === "tags" ? "Tags" : "People" }));
+    const groups = managedRows(state, kind);
+    if (groups.every((g) => !g.rows.length) && groups.length === 1) { frag.append(el("p", { textContent: kind === "tags" ? "No tags yet. Type #word in a task to make one." : "No people yet. Type +name in a task to make one." })); continue; }
+    for (const g of groups) {
+      if (g.folder) {
+        const head = el("div", { className: "ml-folder" });
+        if (renaming?.folder === g.folder.id) {
+          head.append(el("input", { type: "text", value: g.folder.name, ariaLabel: "Folder name", id: "ml-edit" }),
+            withData(btn("Save"), { act: "folder-save", id: g.folder.id }), withData(btn("Cancel"), { act: "cancel" }));
+        } else {
+          head.append(el("span", { textContent: g.folder.name }), withData(btn("Rename", 0, "Rename folder " + g.folder.name), { act: "folder-rename", id: g.folder.id }),
+            withData(btn("Delete", 0, "Delete folder " + g.folder.name), { act: "folder-delete", id: g.folder.id }));
+        }
+        frag.append(head);
+      } else if (groups.length > 1 && g.rows.length) frag.append(el("div", { className: "ml-folder" }, [el("span", { textContent: "No folder" })]));
+      for (const r of g.rows) {
+        const row = el("div", { className: "ml-row" });
+        const d = { kind, name: r.name };
+        if (renaming && renaming.kind === kind && renaming.name === r.name) {
+          row.append(el("input", { type: "text", value: r.name, ariaLabel: "New name for " + r.name, id: "ml-edit" }),
+            withData(btn("Save"), { ...d, act: "save" }), withData(btn("Cancel"), { act: "cancel" }));
+        } else {
+          row.append(el("span", { className: "ml-name" + (r.hidden ? " hid" : ""), textContent: (kind === "tags" ? "#" : "+") + r.name + (r.uses ? ` (${r.uses})` : "") }));
+          if (kind === "tags") row.append(withData(el("input", { type: "color", value: nameColor("#", r.name).startsWith("#") && nameColor("#", r.name).length === 7 ? nameColor("#", r.name) : "#62b8e8", ariaLabel: "Colour of " + r.name }), { ...d, act: "color" }));
+          row.append(withData(btn("Rename", 0, "Rename " + r.name), { ...d, act: "rename" }),
+            withData(btn(r.hidden ? "Show" : "Hide", 0, (r.hidden ? "Show " : "Hide ") + r.name), { ...d, act: "hide" }),
+            withData(btn("Delete", 0, "Delete " + r.name), { ...d, act: "delete" }));
+          const folders = infoStore(state).folders;
+          if (folders.length) {
+            const sel = withData(el("select", { ariaLabel: "Folder of " + r.name }, [el("option", { value: "", textContent: "No folder" }), ...folders.map((f) => el("option", { value: f.id, textContent: f.name }))]), { ...d, act: "folder" });
+            sel.value = r.folder;
+            row.append(sel);
+          }
+        }
+        frag.append(row);
+      }
+    }
+  }
+  els.stLists.replaceChildren(frag);
+  $("ml-edit")?.focus();
+}
+
+function listsChanged(message) {
+  persist();
+  render();
+  renderSettings();
+  if (message) toast(message);
+}
+const nowSecs = () => Date.now() / 1000;
+els.stStyle.addEventListener("click", (e) => {
+  const s = e.target.closest("button")?.dataset.style;
+  if (!s) return;
+  setStyle(state, s);
+  persist();
+  renderSettings();
+});
+els.stFolderForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const r = addFolder(state, els.stFolder.value, newId());
+  if (r.error) { toast(r.error); return; }
+  els.stFolder.value = "";
+  listsChanged("Folder added.");
+});
+els.stLists.addEventListener("change", (e) => {
+  const t = e.target, { act, kind, name } = t.dataset;
+  if (act === "color") { setColor(state, name, t.value); listsChanged(); }
+  else if (act === "folder") { setFolder(state, kind, name, t.value); listsChanged(); }
+});
+els.stLists.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { act, kind, name, id } = b.dataset;
+  if (act === "rename") { renaming = { kind, name }; renderLists(); }
+  else if (act === "folder-rename") { renaming = { folder: id }; renderLists(); }
+  else if (act === "cancel") { renaming = null; renderLists(); }
+  else if (act === "save") {
+    const r = renameName(state, kind, name, $("ml-edit").value, nowSecs());
+    if (r.error) { toast(r.error); return; }
+    renaming = null;
+    listsChanged(r.changed ? `Renamed on ${plural(r.changed, "task")}.` : "Renamed.");
+  } else if (act === "folder-save") {
+    const r = renameFolder(state, id, $("ml-edit").value);
+    if (r.error) { toast(r.error); return; }
+    renaming = null;
+    listsChanged("Folder renamed.");
+  } else if (act === "hide") {
+    setHidden(state, kind, name, !infoOf(state, kind, name).hidden);
+    listsChanged();
+  } else if (act === "delete") {
+    const n = managedRows(state, kind).flatMap((g) => g.rows).find((r) => r.name === name)?.uses ?? 0;
+    const label = (kind === "tags" ? "#" : "+") + name;
+    if (!(await ask(n ? `${label} will be taken off ${plural(n, "task")} on this phone. The tasks stay.` : `${label} will be removed from this phone.`, `Delete ${label}`, "Cancel", `Delete ${label}?`, "danger"))) return;
+    const changed = deleteName(state, kind, name, nowSecs());
+    listsChanged(`${label} deleted${changed ? ` from ${plural(changed, "task")}` : ""}.`);
+  } else if (act === "folder-delete") {
+    const f = infoStore(state).folders.find((x) => x.id === id);
+    if (!f || !(await ask(`The folder ${f.name} is removed. Its tags and people stay.`, "Delete folder", "Cancel", `Delete folder ${f.name}?`, "danger"))) return;
+    deleteFolder(state, id);
+    listsChanged("Folder deleted.");
+  }
+});
 
 function openSettings() {
   renderSettings();
@@ -2248,7 +2372,15 @@ function firstRun() {
     state.settings.toured = true;
     persist();
   }
-  if (touring) setTimeout(startTour, 400);
+  if (touring) setTimeout(async () => {
+    if (!styleChosen(state)) {
+      // The first-start question (PF5): it only changes which controls show, never the data.
+      const standalone = await ask("Standalone: you keep your tags, people and folders on this phone. PC companion: TinkerBell on the PC manages them and this phone shows them. You can switch any time in Settings; it only changes which controls you see, never your data.", "Standalone", "PC companion", "How will you use Pocket?");
+      setStyle(state, standalone ? "standalone" : "companion");
+      persist();
+    }
+    startTour();
+  }, 400);
   else if (!state.settings.hinted) {
     setTimeout(() => {
       if (peekRow()) {
