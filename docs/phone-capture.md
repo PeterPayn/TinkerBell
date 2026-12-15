@@ -218,3 +218,13 @@ The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync
 - **Not in the merge yet:** repeat schedules, attachments (AT2), and renames or deletes of tags, people and folders (lists only add; a name that exists is matched). Conflicts have no screen until PF3.
 - **API:** `sync_device`, `sync_make`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_stamps`, `sync_conflicts`.
 
+## Style and list management (PF5)
+
+Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app.js` (Settings) and `phone/index.html`.
+
+- **Style:** `settings.style` is `standalone` or `companion`. Until chosen, a phone that has had lists from a PC counts as companion, any other as standalone. The first start asks once ("How will you use Pocket?"), before the tour; Settings switches it any time. It only decides which controls show; the data never changes.
+- **Standalone:** Settings shows Tags and people: per name Rename, Hide or Show, Delete (with a confirm that names the task count), a colour picker for tags, and a folder choice; folders can be added, renamed and deleted (members become unfiled).
+- **Companion:** no such controls; the lists still show and a new tag or person can still be typed.
+- **Where it lives:** rename and delete change every task, the PC list copy on the phone, names made here and the kept compose names, and mark the tasks changed. Hide, colour and folders are kept per phone in `listInfo` (keyed by lower-case name). A hidden name is not offered when typing; typing it still works.
+- **Not synced yet:** renames, deletes, colours, hides and folders stay on the phone (PF2 lists only add). A PC name deleted on the phone returns with the next "Get from PC".
+

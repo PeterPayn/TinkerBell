@@ -203,6 +203,7 @@
       <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
+      <p>Style is in Settings. <b>Standalone</b> shows the controls to rename, colour, hide and delete tags and people and to sort them into folders. <b>PC companion</b> leaves that to TinkerBell on the PC: the phone shows the lists, and you can still type a new tag or person. Switching only changes which controls you see, never your data. Hidden names are not offered when you type; deleting a name takes it off every task on this phone.</p>
       <h3>Many lines at once (LLM batch)</h3>
       <p>Open Settings, then LLM batch. Tap Copy prompt, give the prompt and your material to any LLM, and paste its whole answer into the box. Nothing from this app goes into the prompt. Pick tags, people, Important, Private or a due day to put them on every entry; the answer's own tags, people and dates come on top and an entry's own due date wins. Tap Add and confirm the count; Undo takes the whole batch back, and "Undo last batch" on the same screen does it later. Pasting the same answer again adds nothing. A due or repeat word that is not understood is left out and the entry is still made. Lines that could not be read, and those left-out words, are listed under Show what did not work, with a Copy fix prompt for the LLM; the list stays when you leave the screen, until the next paste or Clear list. A tag in the answer takes the spelling of a tag you have (#rfi, #RFI, #project_x and #Project-X are one tag). The new lines sync to the PC like any phone line.</p>
       <h3>Find things</h3>
@@ -278,6 +279,20 @@
           <option value="all">All</option>
         </select>
       </label>
+      <h3>Style</h3>
+      <div id="st-style" class="seg" role="group" aria-label="Style">
+        <button type="button" data-style="standalone" aria-pressed="false">Standalone</button>
+        <button type="button" data-style="companion" aria-pressed="false">PC companion</button>
+      </div>
+      <p id="st-style-note"></p>
+      <div id="st-lists-wrap">
+        <h3>Tags and people</h3>
+        <form id="st-folderform" autocomplete="off">
+          <input id="st-folder" type="text" enterkeyhint="done" placeholder="New folder" aria-label="New folder">
+          <button type="submit" class="secondary">Add folder</button>
+        </form>
+        <div id="st-lists"></div>
+      </div>
       <h3>Tools</h3>
       <button id="st-batch" type="button" class="wide secondary">LLM batch</button>
       <h3>Data</h3>
