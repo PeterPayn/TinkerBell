@@ -11,6 +11,7 @@ node --test tools/sync.test.mjs
 node --test tools/lists.test.mjs
 node --test tools/views.test.mjs
 node --test tools/backup.test.mjs
+node --test tools/reminders.test.mjs
 node --test tools/task-edit.test.mjs
 node --experimental-strip-types --test tools/task-capture.test.mjs
 node --experimental-strip-types --test tools/batch.test.mjs

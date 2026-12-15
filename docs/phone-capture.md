@@ -246,3 +246,15 @@ Code: `phone/backup.js` (pure; `tools/backup.test.mjs`), buttons in Settings, Ba
 - **Restore from file:** pick a file; it is checked first (format, version, readable tasks, older schemas migrated). The app shows task count and date, asks, keeps one copy of the replaced data under `pocketspark.v1.pre-restore`, then replaces everything.
 - Not done: the PC's database backup cannot be read by the phone; the PC format here means the same task model, not the `.db` file. Encrypted backups and automatic phone backups are not part of this chunk.
 
+## Phone notifications (PF8)
+
+Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling in `phone/app.js` (`applyReminders`), plugin `@capacitor/local-notifications` (`android-app/package.json`; the build workflows run `npm ci` and `cap sync`).
+
+- **Plan:** after every save (debounced 1.5 s) and at start the app cancels its pending notifications and schedules the plan again. 30 days ahead, at most 60, sorted by time (iOS keeps 64).
+- **Rings:** a snooze time ("Back on your list"); a due date with a time ("Due now"); a due date without a time, once at the Due today time (default 09:00); the optional daily brief ("Brief: N today", the count only for today, else "Brief: your tasks for today"). The brief is off until a time is set.
+- **Workdays only (default off):** skips Due today and the brief on Saturday and Sunday. A time set by the user always rings.
+- **Not raised:** done, deleted, archived tasks, a snooze set to "never", past times. Private tasks show "Private item".
+- **Permission:** asked the first time the plan is not empty (Android 13 and later, iPhone). If refused, nothing rings and the app does not ask again; the phone's own settings can allow it.
+- **Tap:** opens the task, or the Brief. Alarms are inexact (allowed while idle): a few minutes late is accepted; no exact-alarm permission.
+- Not done: an Android reboot keeps the plugin's own restore; repeating tasks ring only for their next copy (the one in the list).
+
