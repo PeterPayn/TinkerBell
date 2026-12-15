@@ -59,7 +59,7 @@
       const { confirmed: n, changed_since: changed } = await api.phoneConfirm(items, remove);
       const base = remove
         ? `${plural(n, "entry", "entries")} deleted here. They are in Deleted if you need them back.`
-        : `${plural(n, "entry", "entries")} marked as sent. They stay here, the ToPhone tag is off.`;
+        : `${plural(n, "entry", "entries")} marked as sent. They stay here and keep the ToPhone tag.`;
       ondone(changed > 0 ? `${base} ${plural(changed, "entry", "entries")} changed here after the code was made: left as it is, send again.` : base);
     } catch (e) {
       ondone(`Could not update the entries: ${errorText(e)}`);
