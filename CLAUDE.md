@@ -99,7 +99,7 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 
 ## Rules
 
-- No subagents. Use tools sparingly; grep before reading large files; read line ranges.
+- No subagents, except for chunk work the owner asked for (owner rule, 2026-12-15): one worker per chunk, no heavier than Sonnet 5.5 at medium effort, ask before going heavier; see `docs/recipes/chunk-implementation.md`. Use tools sparingly; grep before reading large files; read line ranges.
 - If the owner can run a probe more cheaply, give him the command and wait.
 - Any bug or odd behaviour: offer to debug it yourself first (headless Chrome, pause the page, count calls, instrumented builds) with `docs/recipes/self-debug.md`, and ask him for the one OK to run. Do not send the owner through rebuild-and-paste rounds: his time costs more than yours (owner rule, 2026-11-25).
 - GitHub Actions first (owner rule, 2026-12-01): the repo is public, so runs and artifacts are free. For a Windows EXE or Android APK, start the workflow without asking, as `docs/recipes/build-release.md` says. Build locally only when Actions cannot do it.
