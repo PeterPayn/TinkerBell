@@ -4,4 +4,10 @@
     <string name="title_activity_main">TinkerBell Pocket</string>
     <string name="package_name">app.tinkerbell.pocketspark</string>
     <string name="custom_url_scheme">app.tinkerbell.pocketspark</string>
+    <string name="shortcut_new">New task</string>
+    <string name="shortcut_new_long">New task</string>
+    <string name="shortcut_brief">Brief</string>
+    <string name="shortcut_brief_long">Brief: what needs you today</string>
+    <string name="shortcut_today">Today</string>
+    <string name="shortcut_today_long">Today: tasks due today</string>
 </resources>
