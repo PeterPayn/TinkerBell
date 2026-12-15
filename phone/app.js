@@ -10,6 +10,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -30,7 +31,7 @@ const els = {
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
-  stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
+  fcRestore: $("fc-restore"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
@@ -41,7 +42,7 @@ const els = {
 
 // Tasks are structured records in state.tasks (PF1). The old screen and QR
 // collections below are views onto those records, never separate saved copies.
-const DEFAULT_SETTINGS = { theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
+const DEFAULT_SETTINGS = { sort: "default", theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 // Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
 const cap = window.Capacitor;
@@ -96,6 +97,7 @@ function load(o = readDocument(localStorage)) {
     start: ["open", "waiting", "done", "all"].includes(st.start) ? st.start : DEFAULT_SETTINGS.start,
     hinted: st.hinted === true,
     toured: st.toured === true,
+    sort: sortKnown(st.sort) ? st.sort : "default",
     style: STYLES.includes(st.style) ? st.style : null,
   };
   return taskViews({
@@ -360,7 +362,7 @@ function allItems() {
     const kind = t.origin === 'phone' ? 'own' : 'laptop';
     const parts = {due:t.follow_up_at ?? (t.due_date ? dateSeconds(t.due_date) : null), snooze:t.snooze_until, never:t.snooze_never, timing:t.timing_at};
     const done = t.status === 'done', dropped = t.deleted_at !== null;
-    return {kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
+    return {created:t.created_at,kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
       when:shownWhen(parts,now),today:inToday(parts,now,todayEnd),
       brief:briefOf(kind,t.id,{...parts,modified:t.modified_at,inbox:t.inbox,created:t.created_at},t.status,done || dropped)};
   });
@@ -372,6 +374,7 @@ function passes(it) {
   const finished = it.done || it.dropped;
   const stay = lingering.has(it.kind + ":" + it.id);
   if (filter.status === "brief" && !(it.brief !== null || (finished && stay))) return false;
+  if (filter.status === "today" && !((it.today && !finished) || (finished && stay))) return false;
   if (filter.status === "open" && finished && !stay) return false;
   if (filter.status === "waiting" && !(it.waiting && (!finished || stay))) return false;
   if (filter.status === "done" && !(it.done && !it.dropped)) return false;
@@ -460,7 +463,7 @@ function render() {
   const sent = new Set(state.sent);
   const now = Math.floor(Date.now() / 1000);
   const items = allItems();
-  const shown = items.filter((it) => captureTop.includes(it.kind + ":" + it.id) || passes(it));
+  const shown = sortItems(items.filter((it) => captureTop.includes(it.kind + ":" + it.id) || passes(it)), filter.status === "brief" ? "default" : state.settings.sort);
   // Open entries first, ticked ones below (only matters for "All").
   const rank = (x) => Number((x.done || x.dropped) && !lingering.has(x.kind + ":" + x.id)); // a row that just finished keeps its place
   shown.sort((x, y) => {
@@ -739,7 +742,7 @@ els.actClose.addEventListener("click", () => { els.actSheet.hidden = true; });
 els.search.addEventListener("input", () => { captureTop = []; filter.q = els.search.value.trim().toLowerCase(); render(); });
 
 // ---- scope row: tap a tag or person to see only its open tasks; tap it again for all. The status views are in the menu.
-const STATUS_NAME = { brief: "Brief", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
+const STATUS_NAME = { brief: "Brief", today: "Today", waiting: "Waiting", done: "Done", dropped: "Deleted", all: "All tasks" };
 const scopeNodes = new Map();
 let scopeSig = "";
 function renderScope(items) {
@@ -1793,6 +1796,7 @@ function renderFocus() {
   els.fcMeta.textContent = [it.dropped ? "Deleted" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
   for (const b of els.fcStatus.querySelectorAll("button")) b.classList.toggle("on", b.dataset.st === cur);
+  els.fcRestore.hidden = !(it.done || it.dropped);
   els.fcRow1.hidden = closed;
   els.fcRow2.hidden = own || closed;
   els.fcDelete.hidden = !own;
@@ -1925,6 +1929,7 @@ function setStatusOf(it, st) {
 
 }
 
+els.fcRestore.addEventListener("click", () => { const it = focusItem(); if (it) setStatusOf(it, "open"); });
 els.fcStatus.addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-st]");
   const it = focusItem();
@@ -2017,6 +2022,20 @@ function showView(next) {
   closeDrawer();
 }
 
+// End of day: every Done task not celebrated since it was closed, grouped by the day it was done (same rule as the PC).
+async function endOfDay() {
+  const plan = endOfDayPlan(state.tasks);
+  const today = localToday();
+  if (!plan.length) { await ask("Nothing finished since the last End of day.", "Close", "", "End of day"); return; }
+  const n = plan.reduce((k, d) => k + d.items.length, 0);
+  const text = plan.map((d) => dayName(d.day, today) + "\n" + d.items.map((i) => "• " + brief(i.label)).join("\n")).join("\n\n");
+  if (!(await ask(text, "Celebrate", "Close", `End of day: ${plural(n, "task")} finished`))) return;
+  markCelebrated(state.tasks, plan, Date.now() / 1000);
+  persist();
+  showView({ status: "done" });
+  plan.flatMap((d) => d.items).slice(0, 12).forEach((i, k) => setTimeout(() => cheer(i.key.startsWith("phone:") ? "own:" + i.key.slice(6) : "laptop:" + i.key.slice(3)), 120 * k));
+}
+
 function renderDrawer() {
   const items = allItems();
   const open = (it) => !it.done && !it.dropped;
@@ -2055,6 +2074,7 @@ function renderDrawer() {
 
   const views = [
     ["brief", "Brief", items.filter((it) => it.brief !== null).length],
+    ["today", "Today", items.filter((it) => it.today && !it.done && !it.dropped).length],
     ["open", "Open", items.filter(open).length],
     ["waiting", "Waiting", items.filter((it) => open(it) && it.waiting).length],
     ["done", "Done", items.filter((it) => it.done && !it.dropped).length],
@@ -2078,6 +2098,10 @@ function renderDrawer() {
   scroll.append(
     head("Task list"),
     grid,
+    head("Sort"),
+    ...SORTS.map(([key, label]) => item(label, null, state.settings.sort === key, () => { state.settings.sort = key; persist(); render(); renderDrawer(); })),
+    head("Done"),
+    item("End of day", endOfDayPlan(state.tasks).reduce((n, d) => n + d.items.length, 0) || null, false, () => { closeDrawer(); endOfDay(); }),
     head("Tags"),
     ...(tags.length
       ? tags.map(([t, n]) => item("#" + t, n, filter.tag === t, () => showView({ status: "all", tag: t })))
@@ -2609,8 +2633,18 @@ function closeTop() {
   BACK_CLOSE[top]();
   return true;
 }
+// Android long-press shortcuts open tinkerbell-pocket://new, /brief or /today (also on a cold start).
+function runShortcut(url) {
+  const action = shortcutOf(url);
+  if (!action) return;
+  for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
+  if (action === "new") { showView({ status: "open" }); els.field.focus(); }
+  else showView({ status: action });
+}
 const AppPlugin = native("App");
 if (AppPlugin && cap.nativeCallback) {
+  cap.nativeCallback("App", "addListener", { eventName: "appUrlOpen" }, (e) => runShortcut(e?.url));
+  cap.nativePromise?.("App", "getLaunchUrl", {}).then((r) => runShortcut(r?.url)).catch(() => {});
   // A backButton listener switches off the shell's own Back handling (web history, then quit).
   cap.nativeCallback("App", "addListener", { eventName: "backButton" }, () => {
     if (!closeTop()) AppPlugin.minimizeApp?.();

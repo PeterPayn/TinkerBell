@@ -228,3 +228,13 @@ Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone
 - **Where it lives:** rename and delete change every task, the PC list copy on the phone, names made here and the kept compose names, and mark the tasks changed. Hide, colour and folders are kept per phone in `listInfo` (keyed by lower-case name). A hidden name is not offered when typing; typing it still works.
 - **Not synced yet:** renames, deletes, colours, hides and folders stay on the phone (PF2 lists only add). A PC name deleted on the phone returns with the next "Get from PC".
 
+## Phone views (PF6)
+
+Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; Android shortcuts in `android-app/android/app/src/main` (`res/xml/shortcuts.xml`, manifest filter, strings).
+
+- **Today:** menu entry; the items the list already marks `today` (open, due by the end of today or snoozed until later today). Same set as the first Brief group and the PC's Today.
+- **Sort:** menu section, saved in `settings.sort`: Default, Due date, Important first, Name, Newest first. A stable sort before the open-before-done order; the Brief ignores it.
+- **End of day:** menu entry with the count. Done, not deleted, not archived tasks closed after their last celebration (`celebrated_at`), grouped by the local day they were closed; private tasks read "Private item". Celebrate sets `celebrated_at` once and shows sparks on the Done rows. Nothing finished: a plain message, no sparks. Reopening and closing again celebrates again.
+- **Restore:** a Done or Deleted task shows "Restore to Open" on its task page (before, only the status buttons).
+- **Shortcuts (Android):** press and hold the app icon: New task, Brief, Today. They open `tinkerbell-pocket://new|brief|today`; the app reads the link on a cold start (`getLaunchUrl`) and when running (`appUrlOpen`). iPhone has no static shortcuts in this build.
+
