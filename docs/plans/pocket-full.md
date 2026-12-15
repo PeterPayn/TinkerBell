@@ -105,6 +105,10 @@ Schema 2 is implemented in `phone/tasks.js`; the only saved task collection is `
 
 `phone/brief.js` owns structured-task selection, the daily prompt and round state; `phone/brief-view.js` owns the card surface. Shared `snooze.js` keeps the PC/phone time rules aligned. Prompt answers and reviews survive reloads; answers save before animation, with rollback on failed writes and field-level Undo. The deck integrates with the existing modal/Back stack. Unit tests cover selection, prompt timing and round/Undo behavior; `make phone-test` includes gestures, restart/deferred prompts, picked dates, storage failure, dark/light 320px layouts and reduced motion. Native vibration and finger feel still need a device. Brief notification scheduling stays in PF8.
 
+## PF4 implementation
+
+Both origins use structured task patches through `phone/task-edit.js`, with the same full editor and native date/time pickers. Local repeats advance at open/resume and while the page is running, generate one copy after a gap, and offer the two-open-copy pause question. Imported PC schedules remain PC-owned. Calendar export uses an .ics and native app-cache sharing; browser previews download it. Private tasks cannot be exported. PF2 remains responsible for syncing fields the legacy formats cannot carry.
+
 ## Chunks
 
 | Chunk | What | Needs |

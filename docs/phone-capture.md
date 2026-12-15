@@ -67,6 +67,10 @@ The laptop is the system of record. The phone only carries entries.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
 - Deleting for good (task view, **Delete for good**) shows a 6 s Undo. A swipe never deletes for good: it moves the row to Deleted (see "App shell").
 
+### Full task editor (PF4)
+
+Every task has the same editing controls, regardless of origin: title/description, status, Important/Private/Review, tags/people, due date, snooze presets and date/time, repeat, handed to and follow-up. Immediate field changes offer Undo. Description typing saves immediately; a failed title save stays in the editor. Due/snooze picker cancellation changes nothing; explicit Clear removes the value. Hand-off sets Waiting. Phone-owned repeats generate a single copy after an absence and ask whether to pause at two open copies; PC-owned schedules generate on the PC. Add to calendar shares an .ics through the native system sheet (browser: download); private tasks are blocked. The new sync engine owns transmission of fields absent from v6/L3.
+
 ## App shell (P15)
 
 - Header: menu button (☰), the Spark logo, the name, the sent chip.

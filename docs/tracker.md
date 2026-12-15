@@ -154,7 +154,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF2 | Sync engine: device IDs, linked set, per-field three-way merge, per-partner stamps, old-format bridge | In progress | Codex codex/pf2-sync-engine | Claimed; awaiting owner plan approval. |
 | PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | Planned | | |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | Implemented (awaiting review) | Codex codex/pf9-card-brief | Draft PR #190. Structured-task brief, persisted daily prompt, swipe/spring deck, snooze/date/Keep, Done/Delete and Undo, skipped rounds, reduced motion and haptics. JS suite, Svelte check, UI build and full phone browser suite passed (0 failures/page errors). Native finger feel and vibration await owner review. |
-| PF4 | Full task editing on the phone | In progress | Codex codex/pf4-task-editing | Claimed; awaiting owner plan approval. |
+| PF4 | Full task editing on the phone | Implemented (awaiting review) | Codex codex/pf4-task-editing | Same structured editor for both origins, all fields, date/time pickers, repeat with pause/resume and two-copy prompt, hand-off, private-safe calendar export, immediate saves and Undo. 271 existing + 52 new browser checks passed; JS suite, UI diagnostics/build, contrast and Capacitor sync passed. PF2 owns full-field transfer; native calendar chooser still needs a device check. |
 | PF5 | Standalone / PC companion style | Planned | | |
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |

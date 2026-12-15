@@ -427,7 +427,7 @@ def main():
         row(page, "Wait for Thor").locator(".text").click()
         page.wait_for_timeout(350)
         shot(page, "08-task-view-laptop")
-        check("laptop task view: Waiting and snooze shown, no tag field", page.is_visible("#fc-status [data-st=waiting]") and not page.is_visible("#fc-tagform"))
+        check("laptop task view: Waiting, snooze and tag editing shown", page.is_visible("#fc-status [data-st=waiting]") and page.is_visible("#fc-tagform"))
         ctx.close()
 
         # --- settings: theme
@@ -1017,4 +1017,5 @@ def main():
     sys.exit(1 if failures or page_errors else 0)
 
 
-main()
+if __name__ == '__main__':
+    main()

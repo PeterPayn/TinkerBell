@@ -1,5 +1,6 @@
 import { createBriefView } from "./brief-view.js";
-import { taskBrief, taskKey } from "./brief.js";
+import { taskBrief } from "./brief.js";
+import { findTask, taskKey, editTask, titlePatch, dateSeconds, nextDate, advanceRepeats, calendarFile } from "./task-edit.js";
 import qrcode from "./qr.js";
 import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from "./tasks.js";
 import { taskViews } from "./task-views.js";
@@ -353,21 +354,14 @@ function allItems() {
     const task = tasks.get(key);
     return closed || !task ? null : taskBrief(task, state.briefSeen, now, focusKey === key);
   };
-  const own = [...state.lines].reverse().map((l) => {
-    const when = dueWhen(l);
-    const closed = !!l.done || !!l.drop;
-    return { kind: "own", id: l.id, text: l.text, done: !!l.done, waiting: !!l.waiting, dropped: !!l.drop, important: isImportant(l.text), when, today: !!when && when <= todayEnd,
-      brief: briefOf("own", l.id, closed) };
+  return state.tasks.filter((t) => t.archived_at === null).map((t) => {
+    const kind = t.origin === 'phone' ? 'own' : 'laptop';
+    const parts = {due:t.follow_up_at ?? (t.due_date ? dateSeconds(t.due_date) : null), snooze:t.snooze_until, never:t.snooze_never, timing:t.timing_at};
+    const done = t.status === 'done', dropped = t.deleted_at !== null;
+    return {kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
+      when:shownWhen(parts,now),today:inToday(parts,now,todayEnd),
+      brief:briefOf(kind,t.id,done || dropped)};
   });
-  // Same rules as the laptop (owner decision 2026-11-23): the time shown is the follow-up date, else the snooze
-  // time, and "today" counts snoozes too. Only a follow-up or snooze change (on either side) settles a run-out snooze.
-  const lap = state.laptop.entries.map((e) => {
-    const parts = { due: e.due || null, snooze: e.snooze || null, timing: e.timing || 0 };
-    const closed = !!e.done || e.status === "dropped";
-    return { kind: "laptop", id: String(e.id), text: e.text, when: shownWhen(parts, now), today: inToday(parts, now, todayEnd), done: !!e.done, waiting: e.status === "waiting", dropped: e.status === "dropped", important: e.important,
-      brief: briefOf("laptop", e.id, closed) };
-  });
-  return [...own, ...lap];
 }
 
 function passes(it) {
@@ -384,8 +378,8 @@ function passes(it) {
   if (filter.imp && !it.important) return false;
   if (filter.source === "phone" && it.kind !== "own") return false;
   if (filter.source === "laptop" && it.kind !== "laptop") return false;
-  if (filter.tag && !(it.kind === "own" && tagsOf(it.text).includes(filter.tag))) return false;
-  if (filter.person && !(it.kind === "own" && personsOf(it.text).includes(filter.person))) return false;
+  if (filter.tag && !it.tags.some((n)=>n.toLowerCase()===filter.tag.toLowerCase())) return false;
+  if (filter.person && !it.persons.some((n)=>n.toLowerCase()===filter.person.toLowerCase())) return false;
   if (filter.due && !it.today) return false;
   return true;
 }
@@ -747,25 +741,25 @@ const STATUS_NAME = { brief: "Brief", waiting: "Waiting", done: "Done", dropped:
 const scopeNodes = new Map();
 let scopeSig = "";
 function renderScope(items) {
-  const openOwn = items.filter((it) => it.kind === "own" && !it.done && !it.dropped);
+  const openOwn = items.filter((it) => !it.done && !it.dropped);
   const count = (names) => {
     const m = new Map(); // lower case -> { name as first typed, n }
-    for (const it of openOwn) for (const n of names(it.text)) {
+    for (const it of openOwn) for (const n of names(it)) {
       const k = n.toLowerCase();
       const e = m.get(k) ?? { name: n, n: 0 };
       e.n++; m.set(k, e);
     }
     return [...m.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
   };
-  const tags = count((t) => namesIn(t, "#"));
-  const people = count((t) => namesIn(t, "+"));
+  const tags = count((t) => t.tags);
+  const people = count((t) => t.persons);
   // The tag or person in view keeps its chip when its last open task is ticked off, so the view never has nothing lit.
   if (filter.tag && !tags.some(([k]) => k === filter.tag)) tags.push([filter.tag, { name: filter.tag, n: 0 }]);
   if (filter.person && !people.some(([k]) => k === filter.person)) people.push([filter.person, { name: filter.person, n: 0 }]);
   const scoped = Boolean(filter.tag || filter.person);
   const list = [];
   if (filter.status !== "open") list.push({ key: "status", label: STATUS_NAME[filter.status] ?? filter.status, cls: "status on", on: true, aria: "Back to open tasks", run: () => { filter.status = "open"; } });
-  list.push({ key: "all", label: "All", n: openOwn.length + items.filter((it) => it.kind === "laptop" && !it.done && !it.dropped).length, cls: "all" + (scoped ? "" : " on"), on: !scoped, run: () => { filter.tag = ""; filter.person = ""; } });
+  list.push({ key: "all", label: "All", n: openOwn.length, cls: "all" + (scoped ? "" : " on"), on: !scoped, run: () => { filter.tag = ""; filter.person = ""; } });
   for (const [k, e] of tags) list.push({ key: "t:" + k, label: e.name, n: e.n, color: nameColor("#", e.name), on: filter.tag === k, run: () => { filter.tag = filter.tag === k ? "" : k; filter.person = ""; } });
   for (const [k, e] of people) list.push({ key: "p:" + k, label: e.name, n: e.n, color: nameColor("+", e.name), cls: "person", on: filter.person === k, run: () => { filter.person = filter.person === k ? "" : k; filter.tag = ""; } });
   const sig = list.map((i) => [i.key, i.label, i.n ?? "", i.on ? 1 : 0, i.color ?? ""].join("|")).join("~");
@@ -1269,7 +1263,7 @@ const TOUR = [
   { title: "Welcome to TinkerBell Pocket", text: "Faster than forgetting. Catch a to-do in seconds, here or on the PC." },
   { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
-  { at: "#list li, #empty", title: "Done or deleted", text: "Swipe a row right when it is done, left to delete it. Tap a row to open it.", peek: true },
+  { at: "#list li, #empty", title: "Done or deleted", text: "Swipe right for Done, left for Delete. Tap any task to edit all its fields, snooze, repeat, hand off or send to a calendar.", peek: true },
   { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
   { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell. Updating keeps your tasks and descriptions." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
@@ -1766,6 +1760,9 @@ function openFocus(kind, id) {
   focusKey = kind + ":" + id;
   els.fcNote.value = state.notes[focusKey] || "";
   els.fcTag.value = "";
+  const t=findTask(state.tasks,focusKey);
+  const next=new Date(); do {next.setDate(next.getDate()+1);} while([0,6].includes(next.getDay()));
+  $('fc-calendar-date').value=t?.due_date ?? (t?.follow_up_at ? localToday(new Date(t.follow_up_at*1000)) : localToday(next));
   renderFocus();
   if (!focusKey) return;
   els.focus.querySelector(".card").scrollTop = 0;
@@ -1782,14 +1779,14 @@ function renderFocus() {
   const it = focusItem();
   if (!it) { closeFocus(); return; }
   const own = it.kind === "own";
-  const closed = it.dropped || (!own && it.done); // a dropped task, or a done PC task, can only be reopened
+  const closed = it.dropped; // deleted tasks must be restored before editing
   const now = Math.floor(Date.now() / 1000);
   els.fcSource.textContent = own ? "Made on this phone" : "From the PC";
   const bang = document.createElement("span");
   bang.className = "imp on";
   bang.textContent = "!";
   bang.setAttribute("aria-label", "Important");
-  els.fcText.replaceChildren(...(it.important ? [bang] : []), ...richText(it.text, true));
+  if (!els.fcText.querySelector("textarea")) els.fcText.replaceChildren(...(it.important ? [bang] : []), ...richText(it.text, true));
   const due = dueLabel(it.when, now);
   els.fcMeta.textContent = [it.dropped ? "Deleted" : it.done ? "Done" : it.waiting ? "Waiting" : "Open", !it.done && it.when ? due.text : ""].filter(Boolean).join(" · ");
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
@@ -1798,97 +1795,132 @@ function renderFocus() {
   els.fcRow2.hidden = own || closed;
   els.fcDelete.hidden = !own;
   els.fcNext.hidden = !(filter.status === "brief" && it.brief !== null);
-  els.fcImp.textContent = it.important ? "Important: tap to remove" : "Mark important";
+  els.fcImp.textContent = "Important";
+  els.fcImp.setAttribute("aria-pressed", String(it.important));
   els.fcImp.classList.toggle("on", it.important);
-  // Tags live inside the line, so only phone-made lines have them here.
-  els.fcTagForm.hidden = !own;
-  const chips = own ? tagsOf(it.text).map((t) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip-tag";
-    b.textContent = t + " ✕";
-    b.setAttribute("aria-label", "Remove tag " + t);
-    b.addEventListener("click", () => removeTag(t));
-    return b;
-  }) : [];
-  if (!chips.length) {
-    const hint = document.createElement("span");
-    hint.className = "hint";
-    hint.textContent = own ? "No tags yet." : "Tags of PC tasks are edited on the PC.";
-    chips.push(hint);
-  }
-  els.fcTags.replaceChildren(...chips);
+  const task = findTask(state.tasks, focusKey);
+  if (!task) return;
+  els.fcTags.replaceChildren(...task.tags.map((name) => editChip(name, () => saveTaskPatch({ tags: task.tags.filter((n) => n !== name) }, 'Tag removed'))));
+  if (document.activeElement !== els.fcNote) els.fcNote.value = task.description;
+  renderTaskFields(task);
 }
 
-function removeTag(tag) {
-  const it = focusItem();
-  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
-  if (!l) return;
-  const re = new RegExp("(^|\\s)#" + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "gi");
-  setOwnText(l, clean(l.text.replace(re, "$1")));
-  persist();
-  render();
+function editChip(name, run) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-tag secondary';
+  b.textContent = name + ' ✕'; b.setAttribute('aria-label', 'Remove ' + name); b.onclick = run; return b;
 }
-
-els.fcTagForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const it = focusItem();
-  const l = it?.kind === "own" && state.lines.find((x) => x.id === it.id);
-  const tag = els.fcTag.value.replace(/[\s#+]+/g, "");
-  if (!l || !tag) return;
-  if (tag.includes(":")) { toast("A tag cannot contain a colon."); return; }
-  if (!tagsOf(l.text).includes(tag.toLowerCase())) setOwnText(l, clean(l.text + " #" + tag));
-  els.fcTag.value = "";
-  persist();
+function saveTaskPatch(patch, message = 'Task changed') {
+  const task = findTask(state.tasks, focusKey);
+  if (!task) return false;
+  const before = JSON.parse(JSON.stringify(task));
+  const related = state.tasks.filter((t) => t !== task && t.schedule?.id && t.schedule.id === task.schedule?.id);
+  const schedules = related.map((t) => [t, JSON.parse(JSON.stringify({repeat:t.repeat, schedule:t.schedule}))]);
+  try { Object.assign(task, editTask(task, patch)); } catch (e) { toast(e.message); return false; }
+  if ('repeat' in patch) for (const t of related) { t.repeat = task.repeat; t.schedule = task.schedule; t.modified_at = task.modified_at; t.sync.phone_changed = task.sync.phone_changed; }
+  if (!persist()) { Object.assign(task, before); for (const [t, old] of schedules) Object.assign(t, old); return false; }
   render();
+  toast(`${message}: ${brief(task.text)}`, { label: 'Undo', run: () => {
+    const stamp = Date.now(); Object.assign(task, before); task.modified_at = stamp / 1000; task.sync.phone_changed = stamp;
+    for (const [t, old] of schedules) { Object.assign(t, old); t.modified_at = stamp / 1000; t.sync.phone_changed = stamp; }
+    persist(); render();
+  }});
+  return true;
+}
+els.fcTagForm.addEventListener('submit', (e) => {
+  e.preventDefault(); const t = findTask(state.tasks, focusKey); const tag = els.fcTag.value.trim().replace(/^#/, '');
+  if (t && tag && saveTaskPatch({tags:[...t.tags, tag]}, 'Tag added')) { if (!state.mine.tags.includes(tag)) state.mine.tags.push(tag); els.fcTag.value = ''; persist(); }
 });
-
-els.fcNote.addEventListener("input", () => {
-  if (!focusKey) return;
-  if (els.fcNote.value.trim()) state.notes[focusKey] = els.fcNote.value;
-  else delete state.notes[focusKey];
-  const [kind, id] = focusKey.split(":");
-  const item = kind === "own" ? state.lines.find((l) => l.id === id) : state.laptop.entries.find((e) => String(e.id) === id);
-  if (item) item.at = Date.now();
-  persist();
-  render();
+els.fcNote.addEventListener('input', () => {
+  const t = findTask(state.tasks, focusKey); if (!t) return;
+  t.description = els.fcNote.value; t.modified_at = Date.now()/1000; t.sync.phone_changed = Date.now(); persist();
 });
+const fieldDate = (seconds) => seconds ? `${localToday(new Date(seconds*1000))}T${String(new Date(seconds*1000).getHours()).padStart(2,'0')}:${String(new Date(seconds*1000).getMinutes()).padStart(2,'0')}` : '';
+function renderTaskFields(t) {
+  const set = (id, value) => { if (document.activeElement !== $(id)) $(id).value = value ?? ''; };
+  $('fc-private').checked = t.private; $('fc-review').checked = t.inbox;
+  set('fc-due', t.due_date ?? (t.follow_up_at ? localToday(new Date(t.follow_up_at*1000)) : ''));
+  set('fc-snooze', fieldDate(t.snooze_until)); set('fc-handed', t.handed_to); set('fc-followup', fieldDate(t.follow_up_at));
+  $('fc-snooze-info').textContent = t.snooze_never ? "Don't remind me" : t.snooze_until ? dueLabel(t.snooze_until, Date.now()/1000).text : 'Not snoozed';
+  $('fc-people').replaceChildren(...t.persons.map((n) => editChip(n, () => saveTaskPatch({persons:t.persons.filter((v) => v !== n)}, 'Person removed'))));
+  set('fc-repeat', t.repeat?.kind); set('fc-weekday', t.repeat?.weekday ?? 1); set('fc-monthday', t.repeat?.month_day ?? new Date().getDate());
+  $('fc-weekday-label').hidden = t.repeat?.kind !== 'weekly'; $('fc-monthday-label').hidden = t.repeat?.kind !== 'monthly';
+  $('fc-repeat-pause').hidden = !t.schedule; $('fc-repeat-pause').textContent = t.schedule?.paused ? 'Resume repeat' : 'Pause repeat';
+  $('fc-repeat-info').textContent = t.schedule ? (t.schedule.paused ? 'Paused' : 'Next copy: ' + t.schedule.next_date) : 'Fixed schedule; short months use their last day.';
+  $('fc-calendar-private').hidden = !t.private; $('fc-calendar-fields').hidden = t.private;
+  $('fc-fields').querySelectorAll('input,select,button').forEach((el) => { el.disabled = !!t.deleted_at; });
+}
+for (const [id, prop] of [['fc-private','private'],['fc-review','inbox']]) $(id).onchange = () => saveTaskPatch({[prop]:$(id).checked});
+$('fc-due').onchange = () => { if ($('fc-due').value) saveTaskPatch({due_date:$('fc-due').value}, 'Due date changed'); };
+$('fc-due-clear').onclick = () => saveTaskPatch({due_date:null}, 'Due date cleared');
+for (const [choice,label] of [...SNOOZE_CHOICES, ['never', "Don't remind me"], ['clear', 'Clear snooze']]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'secondary'; b.textContent = label;
+  b.onclick = () => saveTaskPatch({snooze_until:snoozeUntil(choice, Math.floor(Date.now()/1000)), snooze_never:choice === 'never'}, 'Snooze changed'); $('fc-snooze-choices').append(b);
+}
+for (const [id, prop] of [['fc-snooze','snooze_until'],['fc-followup','follow_up_at']]) $(id).onchange = () => {
+  if (!$(id).value) return;
+  try { const [day,time] = $(id).value.split('T'); saveTaskPatch({[prop]:dateSeconds(day,time), ...(prop === 'snooze_until' ? {snooze_never:false} : {due_date:day})}); } catch (e) { toast(e.message); }
+};
+$('fc-followup-clear').onclick = () => saveTaskPatch({follow_up_at:null,due_date:null}, 'Follow-up cleared');
+$('fc-handed').onchange = () => saveTaskPatch({handed_to:$('fc-handed').value.trim() || null}, 'Hand-off changed');
+$('fc-personform').onsubmit = (e) => { e.preventDefault(); const t = findTask(state.tasks,focusKey); const n = $('fc-person').value.trim();
+  if (t && n && saveTaskPatch({persons:[...t.persons,n]}, 'Person added')) { if (!state.mine.persons.includes(n)) state.mine.persons.push(n); $('fc-person').value=''; persist(); }
+};
+for (const id of ['fc-repeat','fc-weekday','fc-monthday']) $(id).onchange = () => {
+  const kind=$('fc-repeat').value;
+  saveTaskPatch({repeat:kind ? {kind,weekday:kind === 'weekly' ? +$('fc-weekday').value : null,month_day:kind === 'monthly' ? +$('fc-monthday').value : null} : null}, 'Repeat changed');
+};
+$('fc-repeat-pause').onclick = () => {
+  const t=findTask(state.tasks,focusKey); if (!t?.schedule) return;
+  const paused=!t.schedule.paused; const before=JSON.parse(JSON.stringify(t.schedule));
+  const rows=state.tasks.filter((v) => v.schedule?.id === t.schedule.id);
+  for (const v of rows) { v.schedule={...v.schedule,paused,asked:false,next_date:paused ? v.schedule.next_date : nextDate(v.schedule.rule,localToday())}; v.modified_at=Date.now()/1000; v.sync.phone_changed=Date.now(); }
+  if (persist()) { render(); toast(paused ? 'Repeat paused' : 'Repeat resumed', {label:'Undo',run:() => {for(const v of rows) {v.schedule=before; v.modified_at=Date.now()/1000;v.sync.phone_changed=Date.now();} persist();render();}}); }
+};
+$('fc-calendar').onclick = async () => {
+  try {
+    const t=findTask(state.tasks,focusKey); if(!t) return;
+    const data=calendarFile(t,$('fc-calendar-date').value,$('fc-calendar-time').value,+$('fc-calendar-minutes').value);
+    const fs=native('Filesystem'), share=native('Share');
+    if(cap?.isNativePlatform?.()) {
+      if(!fs || !share) throw Error('Calendar sharing is unavailable in this app build.');
+      const path='calendar/task.ics';
+      const file=await fs.writeFile({path,data,directory:'CACHE',encoding:'utf8',recursive:true});
+      await share.share({title:'Add to calendar',files:[file.uri],dialogTitle:'Open with your calendar'});
+    } else {
+      const url=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));
+      const a=document.createElement('a');a.href=url;a.download='task.ics';a.click();setTimeout(() => URL.revokeObjectURL(url),60000);
+    }
+  } catch(e) { toast('Could not open calendar: ' + e.message); }
+};
+let repeatQuestionOpen=false;
+function tickRepeats() {
+  if(repeatQuestionOpen) return;
+  const before=JSON.stringify(state.tasks);
+  const {copies,questions}=advanceRepeats(state.tasks,Math.floor(Date.now()/1000),newId);
+  // Push through the existing collections so views keep wrapping canonical records.
+  for(const t of copies) state.lines.push(taskViews({tasks:[t],laptop:{}}).lines[0]);
+  if(JSON.stringify(state.tasks)!==before) {persist();render();}
+  if(!questions.length || topLayer(openLayers())) return;
+  const q=questions[0]; repeatQuestionOpen=true;
+  ask(`${brief(q.task.text)} has ${q.count} open copies.`, 'Pause', 'Keep going', 'Pause this schedule?').then(finish);
+  function finish(paused) {for(const t of state.tasks.filter((t)=>t.schedule?.id===q.id)) {t.schedule.paused=paused;t.schedule.asked=true;t.modified_at=Date.now()/1000;t.sync.phone_changed=Date.now();}repeatQuestionOpen=false;persist();render();}
+}
+setTimeout(tickRepeats, 600); setInterval(tickRepeats,60000);
+document.addEventListener('visibilitychange',()=> {if(!document.hidden) tickRepeats();});
 
 // One status row for every task: Open, Waiting, Done, Dropped. The lit one is the current status.
 function setStatusOf(it, st) {
   const cur = it.dropped ? "dropped" : it.done ? "done" : it.waiting ? "waiting" : "open";
   if (st === cur) return;
-  if (it.kind === "own") {
-    const l = state.lines.find((x) => x.id === it.id);
-    if (!l) return;
-    if (st === "dropped") {
-      l.done = null;
-      l.waiting = false;
-      closeFocus();
-      dropOwn(l.id);
-      return;
-    }
-    if (st === "done" && cur !== "dropped") { l.waiting = false; toggleOwn(l.id); closeFocus(); return; }
-    l.drop = null;
-    l.done = st === "done" ? Date.now() : null;
-    l.waiting = st === "waiting";
-    l.at = Date.now();
-    persist();
-    render();
-    renderSuggest();
-    if (st === "done") closeFocus();
+  if (st === 'dropped') {
+    if (it.kind === 'own') { closeFocus(); dropOwn(it.id); }
+    else { const e=state.laptop.entries.find((v)=>String(v.id)===it.id); change(e,'status','dropped',`Deleted: ${brief(it.text)}`); }
     return;
   }
-  const e = state.laptop.entries.find((x) => String(x.id) === it.id);
-  if (!e) return;
-  if (st === "done") {
-    if (e.status === "dropped") change(e, "status", "open");
-    toggleLaptop(it.id);
-    closeFocus();
-    return;
-  }
-  if (e.done) { e.done = false; e.at = Date.now(); }
-  change(e, "status", st, `${st === "waiting" ? "Set to Waiting" : "Set to Open"}: ${brief(e.text)}`);
+  const t=findTask(state.tasks,focusKey); if(!t) return;
+  if(!saveTaskPatch({status:st}, 'Status changed')) return;
+  if(st==='done') closeFocus();
+
 }
 
 els.fcStatus.addEventListener("click", (ev) => {
@@ -1900,8 +1932,8 @@ els.fcStatus.addEventListener("click", (ev) => {
 // The title edits in place: tap it (or Edit text), type, Enter or tap away to keep, Escape to cancel.
 function editTitle() {
   const it = focusItem();
-  if (!it || it.dropped || (it.kind === "laptop" && it.done) || els.fcText.querySelector("textarea")) return;
-  const raw = it.kind === "own" ? state.lines.find((l) => l.id === it.id)?.text : state.laptop.entries.find((e) => String(e.id) === it.id)?.text;
+  if (!it || it.dropped || els.fcText.querySelector("textarea")) return;
+  const raw = findTask(state.tasks, focusKey)?.text;
   if (raw === undefined) return;
   const box = document.createElement("textarea");
   box.className = "fc-title-edit";
@@ -1915,17 +1947,9 @@ function editTitle() {
     finished = true;
     const text = clean(box.value);
     if (keep && text && text !== raw) {
-      const target = it.kind === "own" ? state.lines.find((x) => x.id === it.id) : state.laptop.entries.find((x) => String(x.id) === it.id);
-      const setText = (t) => { if (!target) return; target.text = t; target.at = Date.now(); persist(); render(); renderFocus(); };
-      if (target) {
-        target.text = text;
-        target.at = Date.now();
-        // A failed write already said so; success is only reported after it was saved, and Undo puts the old title back.
-        if (persist()) toast(`Title changed to ${brief(text)}`, { label: "Undo", run: () => setText(raw) });
-        render();
-      }
+      if (!saveTaskPatch(titlePatch(text, localToday(), findTask(state.tasks, focusKey)), 'Title changed')) { finished=false; box.focus(); return; }
     }
-    renderFocus();
+    if (finished) { box.remove(); renderFocus(); }
   };
   box.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
@@ -1939,20 +1963,7 @@ function editTitle() {
 els.fcText.addEventListener("click", editTitle);
 els.fcEdit.addEventListener("click", editTitle);
 
-els.fcImp.addEventListener("click", () => {
-  const it = focusItem();
-  if (!it) return;
-  if (it.kind === "laptop") {
-    const le = state.laptop.entries.find((x) => String(x.id) === it.id);
-    change(le, "important", !it.important, `${it.important ? "Importance removed" : "Marked important"}: ${brief(le.text)}`);
-    return;
-  }
-  const l = state.lines.find((x) => x.id === it.id);
-  if (!l) return;
-  setOwnText(l, clean(it.important ? l.text.replace(/(^|\s)#important(?=\s|$)/gi, "$1") : l.text + " #important"));
-  persist();
-  render();
-});
+els.fcImp.addEventListener('click', () => {const t=findTask(state.tasks,focusKey);if(t) saveTaskPatch({important:!t.important}, t.important ? 'Importance removed' : 'Marked important');});
 
 els.fcMore.addEventListener("click", () => {
   const it = focusItem();
