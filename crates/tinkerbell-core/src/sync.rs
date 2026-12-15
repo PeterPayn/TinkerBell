@@ -483,6 +483,11 @@ impl Db {
         Ok(())
     }
 
+    /// Makes sure a partner row exists (the sync file meets a device before any message from it).
+    pub(crate) fn sync_note_partner(&self, device: &str, name: &str) -> Result<()> {
+        self.ensure_partner(device, name)
+    }
+
     /// Links an entry to a partner: from now on it is part of every transfer. Linking twice changes nothing.
     pub fn sync_link(&self, partner: &str, entry_id: i64) -> Result<()> {
         self.writable()?;

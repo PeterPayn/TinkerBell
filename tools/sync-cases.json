@@ -728,5 +728,17 @@
    ],
    "local_newer": 0
   }
- ]
+ ],
+ "file": {
+  "comment": "Sync file sealing (SY2): PBKDF2-HMAC-SHA256 key, AES-256-GCM, AAD device|counter.",
+  "code": "fixture code",
+  "key": "5a7921ea57f7b42fcd2fbf8d70cfef51ea387f777ffe0f220ee8bcc9394c8501",
+  "device": "dev-fixture",
+  "name": "Fixture phone",
+  "section": {
+   "counter": 3,
+   "nonce": "0102030405060708090a0b0c",
+   "data": "77e88c97e9111fabaaf8436ebe0bd095bf812ba794512a3ecd1a5c00659fd7abf53b3420e5a847bfc799b623c4445a51"
+  }
+ }
 }

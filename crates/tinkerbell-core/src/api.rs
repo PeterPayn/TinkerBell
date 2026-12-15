@@ -276,6 +276,12 @@ struct PhoneIds {
 }
 
 #[derive(Deserialize)]
+struct SyncFileSet {
+    path: String,
+    code: String,
+}
+
+#[derive(Deserialize)]
 struct SyncPartner {
     partner: String,
 }
@@ -671,6 +677,21 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             let linked = db.sync_link_outbox(&partner)?;
             let message = db.sync_make(&partner)?;
             out(json!({ "message": message, "linked": linked }))
+        }
+        "sync_file_get" => out(db.sync_file_get()?),
+        "sync_file_set" => {
+            let a = args::<SyncFileSet>(name, value)?;
+            out(db.sync_file_set(&a.path, &a.code)?)
+        }
+        "sync_file_run" => {
+            let s = db.sync_file_get()?;
+            if s.path.is_empty() {
+                return Err(ApiError::BadArgs {
+                    name: name.into(),
+                    reason: "the sync file is off".into(),
+                });
+            }
+            out(db.sync_file_run(std::path::Path::new(&s.path), &s.code)?)
         }
         "sync_remove_from_phone" => out(db.sync_remove_from_phone(args::<Id>(name, value)?.id)?),
         "sync_resolve" => {

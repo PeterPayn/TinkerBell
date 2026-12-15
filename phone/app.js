@@ -6,6 +6,7 @@ import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from ".
 import { taskViews } from "./task-views.js";
 import { encodeSync, encodeMessage, FrameCollector } from "./frames.js";
 import * as sync from "./sync.js";
+import { runFile, fileSummary } from "./syncfile.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
@@ -44,7 +45,7 @@ const els = {
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
   bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
-  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRemind: $("st-remind"), stWorkdays: $("st-workdays"), stDueAt: $("st-dueat"), stBriefAt: $("st-briefat"), stRemindNote: $("st-remind-note"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRemind: $("st-remind"), stWorkdays: $("st-workdays"), stDueAt: $("st-dueat"), stBriefAt: $("st-briefat"), stRemindNote: $("st-remind-note"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"), stSyncCode: $("st-synccode"), stSyncFile: $("st-syncfile"), stSyncNew: $("st-syncnew"), stSyncPick: $("st-syncfile-pick"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
@@ -2294,6 +2295,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyThe
 
 function renderSettings() {
   for (const b of els.stTheme.children) { const on = b.dataset.theme === state.settings.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  els.stSyncCode.value = state.syncEngine?.file?.code ?? "";
   els.stCelebrate.checked = state.settings.celebrate;
   els.stVibrate.checked = state.settings.vibrate;
   els.stRemind.checked = state.settings.reminders;
@@ -2463,6 +2465,40 @@ els.stBackup.addEventListener("click", async () => {
     }
   } catch (e) { toast("Could not save the backup: " + e.message); }
 });
+// SY2 sync file: open the file, take in what the others wrote, save it again (same save path as the backup).
+async function syncFileRound(text, name) {
+  const code = els.stSyncCode.value.trim();
+  if (!code) { toast("Type the sync code first."); return; }
+  try {
+    const doc = syncDocument();
+    sync.engine(doc);
+    (state.syncEngine.file ??= { written: 0, seen: {} }).code = code;
+    const r = await runFile(doc, text, code, nowSecs());
+    if (!persist()) throw Error("the phone could not save it");
+    render();
+    const fs = native("Filesystem"), share = native("Share");
+    if (cap?.isNativePlatform?.()) {
+      if (!fs || !share) throw Error("Sharing is unavailable in this app build.");
+      const file = await fs.writeFile({ path: "sync/" + name, data: r.text, directory: "CACHE", encoding: "utf8", recursive: true });
+      await share.share({ title: "TinkerBell sync file", files: [file.uri], dialogTitle: "Save the sync file over the old one" });
+    } else {
+      const url = URL.createObjectURL(new Blob([r.text], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    toast(fileSummary(r.report));
+    for (const id of Object.keys(state.syncEngine.partners ?? {})) {
+      const p = state.syncEngine.partners[id];
+      await decideConflicts({ id, name: p.name || "Other device" });
+    }
+  } catch (e) { toast("Sync file: " + e.message); }
+}
+els.stSyncCode.addEventListener("change", () => { const e = sync.engine(syncDocument()); (e.file ??= { written: 0, seen: {} }).code = els.stSyncCode.value.trim(); persist(); });
+els.stSyncFile.addEventListener("click", () => { els.stSyncPick.value = ""; els.stSyncPick.click(); });
+els.stSyncPick.addEventListener("change", async () => {
+  const f = els.stSyncPick.files?.[0];
+  if (f) await syncFileRound(await f.text(), f.name || "tinkerbell-sync.json");
+});
+els.stSyncNew.addEventListener("click", () => syncFileRound("", "tinkerbell-sync.json"));
 els.stRestore.addEventListener("click", () => { els.stRestoreFile.value = ""; els.stRestoreFile.click(); });
 els.stRestoreFile.addEventListener("change", async () => {
   const f = els.stRestoreFile.files?.[0];

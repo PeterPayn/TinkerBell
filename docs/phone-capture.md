@@ -228,6 +228,18 @@ The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync
 - **Not done:** attachments (AT2), renames or deletes of tags, people and folders (lists only add). Not run on a real phone or in the exe.
 - **API:** `sync_device`, `sync_make`, `sync_send`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_linked`, `sync_stamps`, `sync_conflicts`, `sync_resolve`, `sync_peer`, `sync_note_peer`, `sync_remove_from_phone`. Wrappers in `ui/src/lib/api.ts`.
 
+## Sync file (SY2)
+
+Opt-in transport for the PF2 message: one file in a folder the user picks (for example a synced cloud folder). Code: `crates/tinkerbell-core/src/sync_file.rs` (PC), `phone/syncfile.js` (phone). Tests: `crates/tinkerbell-core/tests/sync_file.rs`, `node tools/syncfile.test.mjs`, shared fixture `file` in `tools/sync-cases.json` (the same sealed section opens on both sides).
+
+- **File:** JSON `{"tinkerbell_sync":1,"sections":{"<device id>":{"counter","nonce","data"}}}`, one section per device. A device rewrites only its own section and reads the others. Every run writes the full current message, so there is no receipt and no question.
+- **Section:** AES-256-GCM (WebCrypto on the phone, `aes-gcm` on the PC). Key: PBKDF2-HMAC-SHA256 of the user's sync code, 100000 rounds, fixed salt. Associated data `<device>|<counter>`. Body `{name, to: {<partner device>: message v7}}`. A device is met when its section opens; a section with another code is counted as unreadable and left alone.
+- **Lost write:** the counter rises with every write and is kept in `meta` (`sync_file_written`) or `syncEngine.file.written`. A file that comes back with a lower counter for us was undone by the cloud app: the run says so and the section is written again. The reader keeps the last counter it applied per device (`sync_file_seen:<device>`) and skips a section it has already taken in.
+- **Conflict copies (PC):** files next to it named like `<name> (...conflict...).<ext>` are merged (higher counter per device wins) and removed after a good write. The phone has no folder access: it takes copies only through the file it opens.
+- **PC:** Settings, Sync file: path and code (`meta` keys `sync_file_path`, `sync_file_code`), Turn on, Sync now, Turn off. API: `sync_file_get`, `sync_file_set`, `sync_file_run`. Off by default; an empty path turns it off and drops the code.
+- **Phone:** Settings, Sync file: code, Sync with file (opens a .json, takes it in, saves it through the share sheet or a download), Start a new sync file. The user saves the result over the old file. No folder permission is kept (needs a native picker plugin).
+- **Not done:** attachments (AT2 files stay on the phone), a native Android/iOS picker with persisted permission, background sync, Browse button on the PC, SY1 (Wi-Fi) which the plan lists as prerequisite but this chunk does not need. Not run on a phone, in a browser or in the exe.
+
 ## Style and list management (PF5)
 
 Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app.js` (Settings) and `phone/index.html`.
