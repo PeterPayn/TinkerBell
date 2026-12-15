@@ -232,6 +232,8 @@ async fn add_to_calendar(
         };
         let opener = if cfg!(windows) {
             "explorer"
+        } else if cfg!(target_os = "macos") {
+            "open"
         } else {
             "xdg-open"
         };
@@ -258,6 +260,8 @@ fn open_url(url: String) -> Result<(), String> {
     }
     let opener = if cfg!(windows) {
         "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
     } else {
         "xdg-open"
     };
@@ -332,10 +336,14 @@ fn database_show_folder(state: State<AppState>) -> Result<(), String> {
     #[cfg(not(windows))]
     {
         let folder = path.parent().unwrap_or(&path);
-        std::process::Command::new("xdg-open")
-            .arg(folder)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        std::process::Command::new(if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        })
+        .arg(folder)
+        .spawn()
+        .map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -958,8 +966,12 @@ fn apply_autostart(enabled: bool) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn apply_autostart(_enabled: bool) -> Result<(), String> {
-    Ok(())
+fn apply_autostart(enabled: bool) -> Result<(), String> {
+    if enabled {
+        Err("Automatic login start is available on Windows only.".into())
+    } else {
+        Ok(())
+    }
 }
 
 /// Whether the Run entry exists. It is the source of truth for autostart; `None` where there is no registry.
@@ -980,7 +992,7 @@ fn registry_autostart() -> Option<bool> {
 /// Autostart as it really is: the registry decides and the database flag follows it,
 /// so a database switch can never show a state the registry does not have.
 fn sync_autostart(db: &Db, settings: &Settings) -> bool {
-    let on = registry_autostart().unwrap_or(settings.autostart);
+    let on = registry_autostart().unwrap_or(cfg!(windows) && settings.autostart);
     if on != settings.autostart {
         let _ = db.set_flag("autostart", on);
     }
@@ -1030,7 +1042,7 @@ fn set_hotkey(app: AppHandle, state: State<AppState>, hotkey: String) -> Result<
         let _ = shortcuts.unregister(old.as_str());
         if let Err(e) = shortcuts.register(hotkey.as_str()) {
             let _ = shortcuts.register(old.as_str());
-            return Err(format!("Windows did not accept {hotkey}: {e}"));
+            return Err(format!("The system did not accept {hotkey}: {e}"));
         }
     }
     state
@@ -1040,7 +1052,7 @@ fn set_hotkey(app: AppHandle, state: State<AppState>, hotkey: String) -> Result<
         .set_setting("hotkey", &hotkey)
         .map_err(|e| e.to_string())?;
     let mut status = state.status.lock().map_err(|_| "status lock")?;
-    status.hotkey = hotkey.replace("Super", "Win");
+    status.hotkey = portable::display_hotkey(&hotkey);
     status.hotkey_ok = true;
     Ok(status.hotkey.clone())
 }
@@ -1146,6 +1158,12 @@ fn set_spark_pinned(app: AppHandle, state: State<AppState>, pinned: bool) -> Res
 /// Startup failed before any window exists: log it and tell the user.
 fn fatal(dir: &std::path::Path, message: &str) {
     log(dir, message);
+    #[cfg(target_os = "macos")]
+    rfd::MessageDialog::new()
+        .set_title("TinkerBell could not start")
+        .set_description(message)
+        .set_level(rfd::MessageLevel::Error)
+        .show();
     #[cfg(windows)]
     {
         use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
@@ -1677,7 +1695,7 @@ fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let mut tray = TrayIconBuilder::with_id("spark")
         .tooltip("TinkerBell")
         .menu(&menu)
-        .show_menu_on_left_click(false)
+        .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main(app),
             "spark" => hide_spark(app),
@@ -1735,11 +1753,7 @@ fn unblock_self() {}
 
 /// The folder of the exe. All user data lives below it.
 fn exe_dir() -> anyhow::Result<PathBuf> {
-    let exe = portable::executable()?;
-    let dir = exe
-        .parent()
-        .ok_or_else(|| anyhow::anyhow!("the exe has no folder"))?;
-    Ok(dir.to_path_buf())
+    Ok(portable::data_root()?)
 }
 
 /// Bottom centre of the primary monitor, above the taskbar. Uses the known
@@ -1998,7 +2012,7 @@ fn finish_setup(
     let welcome_pending = db.welcome_pending().unwrap_or(false);
     app.manage(AppState {
         status: Mutex::new(Status {
-            hotkey: settings.hotkey.replace("Super", "Win"),
+            hotkey: portable::display_hotkey(&settings.hotkey),
             hotkey_ok,
             hide_spark: settings.hide_spark && can_hide,
             hide_main: settings.hide_main && can_hide,
@@ -2154,6 +2168,26 @@ fn finish_setup(
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if let Err(error) = portable::data_root().and_then(|dir| {
+        std::fs::create_dir_all(&dir)?;
+        let probe = dir.join(format!(".tinkerbell-write-probe-{}", std::process::id()));
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe)?;
+        drop(file);
+        std::fs::remove_file(probe)
+    }) {
+        rfd::MessageDialog::new()
+            .set_title("Move TinkerBell before starting")
+            .set_description(format!(
+                "{error}\nChoose a writable folder and keep TinkerBell Data beside the app."
+            ))
+            .set_level(rfd::MessageLevel::Error)
+            .show();
+        std::process::exit(1);
+    }
     #[cfg(target_os = "linux")]
     if let Err(error) = portable::normalize_appimage_launch() {
         eprintln!("TinkerBell could not start: {error}");

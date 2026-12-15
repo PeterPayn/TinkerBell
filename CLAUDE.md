@@ -79,6 +79,7 @@ This is the index. A recipe not listed here does not exist for the next session.
 | one pointer, hover or animation behaviour on a small page | `docs/recipes/test-ui-harness.md` |
 | a Windows EXE or Android APK (GitHub workflow first) | `docs/recipes/build-release.md` |
 | a Linux AppImage | `docs/recipes/linux-appimage.md` |
+| a macOS app or DMG | `docs/recipes/macos-app.md` |
 | Tauri build libraries on Linux | `docs/recipes/build-tauri-linux.md` |
 | the iPhone build | `docs/recipes/ios-sideload.md` |
 | a new logo | `docs/recipes/logo-update.md` |

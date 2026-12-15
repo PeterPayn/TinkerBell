@@ -113,6 +113,10 @@ Both origins use structured task patches through `phone/task-edit.js`, with the 
 
 Android Quick Settings offers New task through the system Edit control. The permission-protected TileService opens the existing capture link, unlocks first, and uses the API 34+ PendingIntent launch where required. Capture waits for foreground focus and requests the native keyboard without clearing a draft. Contract checks cover locked/unlocked API branches and cold/warm focus timing; native shade and keyboard behavior await a phone check. See `phone-capture.md` (Quick Settings tile).
 
+## PL2 implementation
+
+Manual `macos-build` packages Apple Silicon and Intel desktop apps as ad-hoc signed, non-notarized app ZIPs and DMGs. Application data lives in `TinkerBell Data` beside the bundle; translocated launches and unwritable roots fail visibly before database creation. New Mac databases default to Cmd+Shift+Y; tray actions use the menu bar and system hand-offs use `open`. The camera usage description is bundled. See `recipes/macos-app.md` for building, moving, limits and native review. Local launcher/package/settings checks and UI compilation passed; native macOS packaging and device behaviour remain unverified.
+
 ## Chunks
 
 | Chunk | What | Needs |

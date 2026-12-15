@@ -42,6 +42,8 @@ The exe finds its own folder at start and creates missing folders. On Linux, an 
 
 Linux packaging: manual workflow `linux-build` builds the selected ref on Ubuntu 22.04 with the locked dependencies and AppImage-only config. It packages the current desktop version without advancing it or writing to main. Artifact names include version, x86_64, release mode and source commit; SHA256SUMS accompanies the image. GStreamer is bundled and the main WebKit view enables media streams for QR scanning. Linux capture protection is reported unavailable. See `recipes/linux-appimage.md` for limits and review steps.
 
+macOS packaging (PL2): manual `macos-build` produces arm64 and x86_64 `.app` ZIPs and DMGs from the selected ref, without version writes or test runs. Native smoke checks verify identity, camera permission text, architecture, ad-hoc signature and disk-image integrity. `portable::data_root` resolves `TinkerBell.app/Contents/MacOS/tinkerbell` to `TinkerBell Data` beside the bundle, rejects AppTranslocation and checks directory creation before Tauri startup. The native preflight dialog does not log or create a database in a temporary location. WKWebView engine caches may remain system-managed. The core defaults new macOS databases to `Super+Shift+Y`, displayed as Cmd+Shift+Y; saved shortcuts stay unchanged. `open` handles links, calendar files and Finder. See `recipes/macos-app.md`.
+
 ## 3. Crate layout (one Cargo workspace)
 
 - `tinkerbell-core`: domain types, database, migrations, queries, review rules, import/export. No UI. Fully unit-tested.
