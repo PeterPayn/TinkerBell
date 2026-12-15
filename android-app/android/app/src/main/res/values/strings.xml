@@ -10,4 +10,13 @@
     <string name="shortcut_brief_long">Brief: what needs you today</string>
     <string name="shortcut_today">Today</string>
     <string name="shortcut_today_long">Today: tasks due today</string>
+    <string name="widget_quick_hint">New task</string>
+    <string name="widget_quick_desc">Opens TinkerBell Pocket ready to type a new task</string>
+    <string name="widget_brief_desc">How many tasks need you today</string>
+    <string name="widget_brief_none">Brief: nothing today</string>
+    <string name="widget_brief_count">Brief: %1$d today</string>
+    <string name="widget_today_title">Today</string>
+    <string name="widget_today_desc">Tasks due today; tick to mark them done</string>
+    <string name="widget_today_empty">Nothing due today</string>
+    <string name="widget_tick">Mark done</string>
 </resources>
