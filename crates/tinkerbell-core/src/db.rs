@@ -34,6 +34,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/018_timing_at.sql"),
     include_str!("../migrations/019_drop_removed_system_words.sql"),
     include_str!("../migrations/020_attachment.sql"),
+    include_str!("../migrations/021_sync_engine.sql"),
 ];
 
 /// Schema version this exe writes.

@@ -7,6 +7,9 @@ node --experimental-strip-types --test tools/received.test.mjs
 node --test tools/theme.test.mjs
 node --test tools/compose.test.mjs
 node --test tools/tasks.test.mjs
+node --test tools/sync.test.mjs
+node --test tools/lists.test.mjs
+node --test tools/task-edit.test.mjs
 node --experimental-strip-types --test tools/task-capture.test.mjs
 node --experimental-strip-types --test tools/batch.test.mjs
 node --test tools/system-words.test.mjs

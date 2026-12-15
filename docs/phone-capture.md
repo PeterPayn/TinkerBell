@@ -67,6 +67,10 @@ The laptop is the system of record. The phone only carries entries.
 - Editing a line that was already sent gives it a new ID, so the laptop treats it as new.
 - Deleting for good (task view, **Delete for good**) shows a 6 s Undo. A swipe never deletes for good: it moves the row to Deleted (see "App shell").
 
+### Full task editor (PF4)
+
+Every task has the same editing controls, regardless of origin: title/description, status, Important/Private/Review, tags/people, due date, snooze presets and date/time, repeat, handed to and follow-up. Immediate field changes offer Undo. Description typing saves immediately; a failed title save stays in the editor. Due/snooze picker cancellation changes nothing; explicit Clear removes the value. Hand-off sets Waiting. Phone-owned repeats generate a single copy after an absence and ask whether to pause at two open copies; PC-owned schedules generate on the PC. Add to calendar shares an .ics through the native system sheet (browser: download); private tasks are blocked. The new sync engine owns transmission of fields absent from v6/L3.
+
 ## App shell (P15)
 
 - Header: menu button (☰), the Spark logo, the name, the sent chip.
@@ -198,3 +202,29 @@ TinkerBell Pocket offers System, Light and Dark in Settings. The choice is store
 - The scoped tag or person is left off the row pills (`richText` with `scoped`). A line added while a tag or person is in view carries it (`scopeAdd`).
 - Waiting, Done, Deleted and Brief stay in the menu; the active one shows as a gold chip first in the row, and a tap on it returns to Open.
 - Tests: `tools/phone/test.py` (scope block), `tools/phone/scenarios.py` (S2 In the store). Recipe: `docs/recipes/usage-scenarios.md`.
+
+## Sync engine (PF2)
+
+The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync.rs` (PC) and `phone/sync.js` (phone), one set of rules, one message format (version 7), one shared fixture `tools/sync-cases.json`. Tests: `crates/tinkerbell-core/tests/sync.rs`, `node tools/sync.test.mjs`.
+
+- **Ids:** every entry, tag, person and folder has a global `uid` (migration 021; a trigger gives new rows one). Every device has a random id and a name (`meta` keys `device_id`, `device_name`). A phone task gets its uid when it is first linked.
+- **Linked:** a row in `sync_base` per partner and entry (phone: `syncEngine.partners[id].links`). The PC links on `sync_link` (sent to the phone); a task made on the phone is linked when the first message is made; a task arriving in a message is linked at once. `sync_unlink` ends it.
+- **Per partner and entry:** `base` (the fields both sides last agreed on, null before the first answer) and `peer_hash` (what the partner last showed it holds). Per partner: last sent, last received.
+- **Message:** `{v, device, name, sent_at, folders, tags, people, entries, summary}`. `entries` are the linked tasks whose hash differs from `peer_hash`. `summary` is every linked uid to its state hash (FNV-1a over the fields joined by U+001F, or `deleted`); this is the sender's ack. The sender changes nothing because it sent.
+- **Receive:** lists first (match by uid, else by name, else make), then each entry. Per field, three ways: only one side changed, that side wins; both changed it differently, conflict (ours stays, the partner's value is kept in `sync_conflict`). Tags and people merge per element and never conflict. Deleted on one side, unchanged on the other: the delete travels. Deleted against a change: conflict `deleted`. When the partner's summary hash equals ours, `base` becomes our state. Applying the same message twice changes nothing.
+- **Hint:** conflicts plus entries where the sender's copy is older than our change reach 3 (`HINT_AT`): the report says `hint`. PF3 shows "A transfer back would help".
+- **Private:** private entries stay home on the PC unless the `phone_private` setting is on (as before).
+- **Old formats:** the v6 and L3 QR formats and `phone_sync` are untouched and keep working with older apps and exes. PF3 puts the new message on the QR transport and decides by the partner's version.
+- **Not in the merge yet:** repeat schedules, attachments (AT2), and renames or deletes of tags, people and folders (lists only add; a name that exists is matched). Conflicts have no screen until PF3.
+- **API:** `sync_device`, `sync_make`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_stamps`, `sync_conflicts`.
+
+## Style and list management (PF5)
+
+Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app.js` (Settings) and `phone/index.html`.
+
+- **Style:** `settings.style` is `standalone` or `companion`. Until chosen, a phone that has had lists from a PC counts as companion, any other as standalone. The first start asks once ("How will you use Pocket?"), before the tour; Settings switches it any time. It only decides which controls show; the data never changes.
+- **Standalone:** Settings shows Tags and people: per name Rename, Hide or Show, Delete (with a confirm that names the task count), a colour picker for tags, and a folder choice; folders can be added, renamed and deleted (members become unfiled).
+- **Companion:** no such controls; the lists still show and a new tag or person can still be typed.
+- **Where it lives:** rename and delete change every task, the PC list copy on the phone, names made here and the kept compose names, and mark the tasks changed. Hide, colour and folders are kept per phone in `listInfo` (keyed by lower-case name). A hidden name is not offered when typing; typing it still works.
+- **Not synced yet:** renames, deletes, colours, hides and folders stay on the phone (PF2 lists only add). A PC name deleted on the phone returns with the next "Get from PC".
+
