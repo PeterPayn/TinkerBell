@@ -4,7 +4,7 @@
   import ChipPick from "./ChipPick.svelte";
   import { api } from "./lib/api";
   import { readCaptureLine, resolveCaptureTokens, smartOf, tokenNames } from "./lib/spark";
-  import { plusNames } from "./lib/persons";
+  import { plusNames, personHint, quoteName, TRAILING } from "./lib/persons";
   import { dropToken } from "./lib/entryline";
   import { ms } from "./lib/motion";
   import { dayKey, fromInputDate } from "../../phone/snooze.js";
@@ -53,6 +53,20 @@
   function cancelAndClose() {
     if (drop()) setTimeout(onclose, ms() * 2.25);
     else onclose();
+  }
+  /** Tab completes the `#tag` or `+name` being typed at the end of the line, like Spark; it never leaves the field then. */
+  async function completeWord(e: KeyboardEvent) {
+    const tag = /(?<=^|\s)#([^\s#]*)$/.exec(text);
+    const person = tag ? null : personHint(text, false);
+    if (!tag && person?.kind !== "plus") return; // nothing being typed: Tab moves on as usual
+    e.preventDefault();
+    const typed = text;
+    const part = tag ? tag[1] : person!.text;
+    const found = (tag ? await api.findTags(part) : await api.findPersons(part)).filter((x) => !x.hidden);
+    if (!found.length || text !== typed) return;
+    const low = part.toLowerCase();
+    const best = found.find((x) => x.name.toLowerCase() === low) ?? found[0];
+    text = tag ? typed.replace(/(?<=^|\s)#[^\s#]*$/, `#${best.name} `) : typed.replace(TRAILING("+"), `+${quoteName(best.name)} `);
   }
   let field: HTMLInputElement;
   let strip: HTMLDivElement;
@@ -180,6 +194,7 @@
 <input bind:this={field} bind:value={text} class:dropping={dropped !== ""} placeholder="New entry: Enter saves, Esc clears" aria-label="New entry"
   onkeydown={(e) => {
     if (e.key === "Enter") void enter();
+    else if (e.key === "Tab" && !e.shiftKey) void completeWord(e);
     else if (e.key === "Escape") {
       e.stopPropagation();
       if (!drop()) onclose();
