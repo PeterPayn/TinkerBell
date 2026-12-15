@@ -258,3 +258,14 @@ Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling i
 - **Tap:** opens the task, or the Brief. Alarms are inexact (allowed while idle): a few minutes late is accepted; no exact-alarm permission.
 - Not done: an Android reboot keeps the plugin's own restore; repeating tasks ring only for their next copy (the one in the list).
 
+## Phone attachments (AT2)
+
+Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app.js` (`renderAttachments`, `addFiles`, `sweepAttachments`), section Attachments on the task page.
+
+- **Add:** Add file (picker, several at once) or Take photo (camera). The file is copied into the app's data folder at `attachments/<sha256>` (the same file once, even on two tasks). The task keeps a record: uid, name, type, size, sha256, added, file, `local`. Above 25 MB the app asks first. Needs the Android or iPhone app (Filesystem plugin); the web page says so.
+- **Open:** tap the name: the system share sheet with the file (open in another app, or share). A real "open with" plugin is not part of this chunk.
+- **Preview:** pictures up to 8 MB show a small preview, made on first view and kept for the session; private tasks blur it. Lists show nothing about files.
+- **Remove:** takes the record off the task, with Undo. The stored file stays until no task refers to it for 14 days (checked 5 s after start; `state.attachGrace`).
+- **Not synced:** QR never carries the files and the PC gets no record. A record that came from the PC reads "On the PC, not synced". The PF7 backup file holds the records, not the files.
+- **Not done:** the Android share target (Share to TinkerBell Pocket from another app) needs native code that cannot be built here; it is its own chunk AT2b.
+

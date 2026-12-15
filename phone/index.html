@@ -176,8 +176,15 @@
           <button id="fc-calendar" type="button" class="secondary">Add to calendar</button>
         </div>
       </div>
-      <h3>PC attachments</h3>
-      <p>On the PC, tasks can hold files and image previews. Attachment files stay on that PC for now; QR does not send them. Phone file controls arrive separately.</p>
+      <h3>Attachments</h3>
+      <div id="fc-atts"></div>
+      <div class="edit-choices">
+        <button id="fc-att-add" type="button" class="secondary">Add file</button>
+        <button id="fc-att-photo" type="button" class="secondary">Take photo</button>
+      </div>
+      <input id="fc-att-file" type="file" multiple hidden>
+      <input id="fc-att-cam" type="file" accept="image/*" capture="environment" hidden>
+      <p id="fc-att-note" class="muted"></p>
       <h3>Description</h3>
       <textarea id="fc-note" rows="6" placeholder="Description. It syncs with the PC." aria-label="Description"></textarea>
     </div>
@@ -204,6 +211,8 @@
       <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
+      <h3>Attachments</h3>
+      <p>Open a task, then Add file or Take photo. The file is copied into the app and stays on this phone: QR never sends it, and the PC does not get it. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
       <h3>Reminders</h3>
       <p>A snooze time and a due date with a time ring on that time. A due date without a time rings once at the Due today time. Workdays only skips weekends for that and for the daily brief; a time you set yourself always rings. The daily brief is off until you set a time. Tap a reminder to open the task, or the Brief. The first time you set a time, the phone asks for permission.</p>
       <h3>Backup</h3>

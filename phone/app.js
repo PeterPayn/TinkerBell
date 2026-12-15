@@ -10,6 +10,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, kindOf, canPreview, noteOf, isLarge, humanSize, sweepPlan, DIR as ATT_DIR } from "./attach.js";
 import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
@@ -33,7 +34,7 @@ const els = {
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
-  fcRestore: $("fc-restore"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
+  fcRestore: $("fc-restore"), fcAtts: $("fc-atts"), fcAttAdd: $("fc-att-add"), fcAttPhoto: $("fc-att-photo"), fcAttFile: $("fc-att-file"), fcAttCam: $("fc-att-cam"), fcAttNote: $("fc-att-note"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
@@ -57,6 +58,7 @@ function native(name) {
   return Object.fromEntries(h.methods.map((m) => [m.name, (o = {}) => cap.nativePromise(name, m.name, o)]));
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
+const Files = native("Filesystem"), ShareSheet = native("Share");
 const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
 let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
@@ -1818,6 +1820,7 @@ function renderFocus() {
   if (!task) return;
   els.fcTags.replaceChildren(...task.tags.map((name) => editChip(name, () => saveTaskPatch({ tags: task.tags.filter((n) => n !== name) }, 'Tag removed'))));
   if (document.activeElement !== els.fcNote) els.fcNote.value = task.description;
+  renderAttachments(task, it);
   renderTaskFields(task);
 }
 
@@ -2692,6 +2695,104 @@ function runShortcut(url) {
   if (action === "new") { showView({ status: "open" }); els.field.focus(); }
   else showView({ status: action });
 }
+// AT2: files on a task. The file sits in the app's data folder; the task keeps a small record (attach.js).
+const attachUrls = new Map(); // path -> data URL of a preview already made this session
+function renderAttachments(task, it) {
+  const canAdd = !!Files && !it.dropped;
+  els.fcAttAdd.hidden = els.fcAttPhoto.hidden = !canAdd;
+  els.fcAttNote.textContent = Files ? "Files stay on this phone. QR does not send them." : "Files can be added in the Android and iPhone app.";
+  const rows = task.attachments.map((a) => {
+    const row = document.createElement("div"); row.className = "att-row";
+    if (canPreview(a)) {
+      const img = document.createElement("img"); img.className = "att-thumb" + (task.private ? " blur" : ""); img.alt = ""; img.loading = "lazy";
+      row.append(img);
+      previewOf(a).then((url) => { if (url) img.src = url; else img.remove(); });
+    }
+    const open = document.createElement("button"); open.type = "button"; open.className = "att-open";
+    const name = document.createElement("span"); name.className = "att-name"; name.textContent = a.name;
+    const sub = document.createElement("span"); sub.className = "att-sub"; sub.textContent = noteOf(a);
+    open.append(name, sub);
+    open.onclick = () => openAttachment(a);
+    row.append(open);
+    if (!it.dropped) {
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "secondary"; rm.textContent = "Remove"; rm.setAttribute("aria-label", "Remove " + a.name);
+      rm.onclick = () => dropAttachment(task, a);
+      row.append(rm);
+    }
+    return row;
+  });
+  els.fcAtts.replaceChildren(...rows);
+}
+async function previewOf(a) {
+  if (!Files || !a.file) return null;
+  if (attachUrls.has(a.file)) return attachUrls.get(a.file);
+  try {
+    const r = await Files.readFile({ path: a.file, directory: "DATA" });
+    const url = `data:${a.type || "image/jpeg"};base64,${r.data}`;
+    attachUrls.set(a.file, url);
+    return url;
+  } catch { return null; }
+}
+async function openAttachment(a) {
+  if (!a.local) { toast("This file is on the PC. Phone sync does not carry files."); return; }
+  try {
+    if (!Files || !ShareSheet) throw Error("Opening files needs the app.");
+    const { uri } = await Files.getUri({ path: a.file, directory: "DATA" });
+    await ShareSheet.share({ title: a.name, files: [uri], dialogTitle: "Open " + a.name });
+  } catch (e) { toast("Could not open the file: " + e.message); }
+}
+function dropAttachment(task, a) {
+  const r = removeAttachment(task, a.uid);
+  if (!r) return;
+  if (!persist()) { restoreAttachment(task, r.gone, r.index); return; }
+  renderFocus();
+  toast("Removed " + a.name, { label: "Undo", run: () => { restoreAttachment(task, r.gone, r.index); persist(); if (focusKey) renderFocus(); } });
+}
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const fr = new FileReader();
+  fr.onload = () => resolve(String(fr.result).split(",", 2)[1] ?? "");
+  fr.onerror = () => reject(fr.error);
+  fr.readAsDataURL(file);
+});
+async function sha256Of(file) {
+  const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function addFiles(files) {
+  const task = findTask(state.tasks, focusKey);
+  if (!task || !Files) return;
+  let added = 0, same = 0;
+  for (const file of files) {
+    try {
+      if (isLarge(file.size) && !(await ask(`${file.name} is ${humanSize(file.size)}. Copying it takes a while and uses phone storage.`, "Add it", "Skip", "Large file"))) continue;
+      const sha256 = await sha256Of(file);
+      const rec = attachmentRecord({ name: file.name || "photo.jpg", type: file.type, size: file.size, sha256, now: Math.floor(Date.now() / 1000) });
+      if (task.attachments.some((a) => a.sha256 === sha256)) { same++; continue; }
+      await Files.writeFile({ path: rec.file, data: await toBase64(file), directory: "DATA", recursive: true });
+      if (addAttachment(task, rec)) added++;
+    } catch (e) { toast("Could not add " + (file.name || "the file") + ": " + e.message); }
+  }
+  if (added) { persist(); renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
+  else if (same) toast("That file is already on the task");
+}
+els.fcAttAdd.addEventListener("click", () => { els.fcAttFile.value = ""; els.fcAttFile.click(); });
+els.fcAttPhoto.addEventListener("click", () => { els.fcAttCam.value = ""; els.fcAttCam.click(); });
+for (const input of [els.fcAttFile, els.fcAttCam]) input.addEventListener("change", () => { const f = [...(input.files ?? [])]; if (f.length) addFiles(f); });
+// At start: remove stored files that no task has used for 14 days.
+async function sweepAttachments() {
+  if (!Files) return;
+  try {
+    const dir = await Files.readdir({ path: ATT_DIR, directory: "DATA" }).catch(() => null);
+    if (!dir) return;
+    const now = Math.floor(Date.now() / 1000);
+    const plan = sweepPlan(dir.files.map((f) => `${ATT_DIR}/${f.name ?? f}`), state.tasks, state.attachGrace, now);
+    for (const path of plan.remove) await Files.deleteFile({ path, directory: "DATA" }).catch(() => {});
+    state.attachGrace = plan.grace;
+    persist();
+  } catch { /* the next start tries again */ }
+}
+setTimeout(sweepAttachments, 5000);
+
 // PF8: reminders are raised by the phone itself. After every save (and at start) the plan is rebuilt:
 // cancel what this app raised, schedule the new plan. The plan is pure (reminders.js).
 function queueReminders() {
