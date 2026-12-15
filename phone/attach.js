@@ -12,7 +12,7 @@ export const isLarge = (size) => size > LARGE_BYTES;
 const safeName = (name) => String(name || "file").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim().slice(0, 120) || "file";
 
 export function attachmentRecord({ name, type, size, sha256, now }) {
-  return { uid: sha256.slice(0, 16), name: safeName(name), type: type || "", size, sha256, added: now, file: `${DIR}/${sha256}`, local: true };
+  return { uid: crypto.randomUUID().replaceAll("-", ""), name: safeName(name), type: type || "", size, sha256, added: now, file: `${DIR}/${sha256}`, local: true };
 }
 
 /** Adds a record to the task. Returns false when this task already holds the same file. */
@@ -26,11 +26,17 @@ export function removeAttachment(task, uid) {
   const i = task.attachments.findIndex((a) => a.uid === uid);
   if (i < 0) return null;
   const [gone] = task.attachments.splice(i, 1);
+  if (task.uid) {
+    task.attachmentTombstones ??= [];
+    task.attachmentTombstones = task.attachmentTombstones.filter(a => a.uid !== uid);
+    task.attachmentTombstones.push({ ...gone, deleted_at: Math.floor(Date.now() / 1000), wifi: true });
+  }
   return { gone, index: i };
 }
 
 export function restoreAttachment(task, gone, index) {
   if (task.attachments.some((a) => a.uid === gone.uid)) return;
+  task.attachmentTombstones = (task.attachmentTombstones ?? []).filter(a => a.uid !== gone.uid);
   task.attachments.splice(Math.min(index, task.attachments.length), 0, gone);
 }
 

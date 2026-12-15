@@ -125,6 +125,7 @@ struct Status {
 }
 
 mod attachments;
+mod wifi;
 
 struct AppState {
     status: Mutex<Status>,
@@ -398,6 +399,7 @@ fn switch_database(
         *path = dest.clone();
         settings
     };
+    let _ = wifi::ensure(&app);
     // Outside the locks: a window call waits for the main thread, which may be
     // waiting for the database lock.
     for (label, hidden) in [
@@ -801,6 +803,7 @@ fn protect_database_inner(
     *guard = db;
     state.generation.fetch_add(1, Ordering::SeqCst);
     drop(guard);
+    let _ = wifi::ensure(&app);
     let (key, recovery) = outcome?;
     *state.key.lock().map_err(|_| "key lock poisoned")? = Some(key);
     log(&state.dir, "database: protection turned on");
@@ -818,7 +821,9 @@ async fn change_protection(
     let generation = app.state::<AppState>().generation.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        change_protection_inner(state, mode, password, generation)
+        let result = change_protection_inner(state, mode, password, generation);
+        let _ = wifi::ensure(&app);
+        result
     })
     .await
     .map_err(|e| e.to_string())?
@@ -900,6 +905,7 @@ fn unprotect_database_inner(
     *guard = db;
     state.generation.fetch_add(1, Ordering::SeqCst);
     drop(guard);
+    let _ = wifi::ensure(&app);
     result?;
     *state.key.lock().map_err(|_| "key lock poisoned")? = None;
     log(&state.dir, "database: protection turned off");
@@ -2029,6 +2035,7 @@ fn finish_setup(
         dir: dir.clone(),
     });
 
+    let _ = wifi::ensure(app);
     let window = WebviewWindowBuilder::new(app, SPARK, WebviewUrl::App("bar.html".into()))
         .title("TinkerBell Spark")
         .inner_size(SPARK_WIDTH, SPARK_HEIGHT)
@@ -2150,6 +2157,12 @@ fn finish_setup(
             api.prevent_close();
             close_one(hide_target.app_handle(), "main");
         }
+        WindowEvent::Focused(true) => {
+            let app = hide_target.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let _ = wifi::wifi_sync(app);
+            });
+        }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             track_main(&hide_target, &main_shared);
         }
@@ -2229,7 +2242,13 @@ fn main() {
                 })
                 .build(),
         )
+        .manage(wifi::Runtime::default())
         .invoke_handler(tauri::generate_handler![
+            wifi::wifi_status,
+            wifi::wifi_enable,
+            wifi::wifi_pair,
+            wifi::wifi_pair_cancel,
+            wifi::wifi_sync,
             attachments::attachment_files,
             attachments::attachment_upload_start,
             attachments::attachment_upload_chunk,

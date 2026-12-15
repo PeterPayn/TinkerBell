@@ -133,6 +133,7 @@
       <span class="w-ico" aria-hidden="true">📎</span>
       <p><b>Files with your tasks.</b> Use Add files, drop a file, or paste a screenshot in the task panel. Preview loads only when you ask; private tasks keep their files hidden until revealed.</p>
     </li>
+    <li><p><b>Optional Wi-Fi sync.</b> Enable it on both devices in Settings, then scan the PC pairing QR in Pocket. Linked tasks and files travel encrypted on the same Wi-Fi. QR sync stays available.</p></li>
     {#if lock}
       <li>
         <span class="w-ico">

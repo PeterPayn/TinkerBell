@@ -255,6 +255,19 @@
       ],
     },
     {
+      id: "wifi-sync",
+      cat: "App and data",
+      title: "Wi-Fi sync",
+      steps: [
+        "Wi-Fi sync in Settings is optional and off by default. Turn it on separately on the PC and in Pocket.",
+        "On the PC, Show pairing QR. In Pocket Settings, Scan pairing QR, then confirm the PC name. The secret code expires in five minutes; keep it private.",
+        "Linked tasks, including private tasks, and attachments travel encrypted directly on the same local network. Nothing goes to an internet service. Tasks marked ToPhone join the linked set; other PC tasks stay on the PC.",
+        "Sync runs when Pocket opens. Sync now on either device starts another round while Pocket is open. PC changes also sync when its main window is opened. Existing Decide controls handle real field conflicts.",
+        "Turning off forgets pairing keys on that device. A reachable PC is notified when the phone turns off; an offline device may retain an unusable old key until paired again.",
+        "Guest and company Wi-Fi can isolate devices. If not reachable, use QR. Windows may ask to allow access on private networks; iPhone asks for local network access.",
+      ],
+    },
+    {
       id: "sync-file",
       cat: "App and data",
       title: "Sync file",

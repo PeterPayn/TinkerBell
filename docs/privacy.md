@@ -1,10 +1,10 @@
 # Privacy policy
 
-Applies to TinkerBell (Windows) and TinkerBell Pocket (Android).
+Applies to TinkerBell and TinkerBell Pocket (Android and iPhone).
 
 - No account, no sign-in, no tracking, no ads.
 - Your data (tasks, descriptions, tags, people) stays on your device: the TinkerBell folder on your PC, the app storage on your phone.
-- Data leaves a device only by a manual export, or as QR codes that you choose to show (air-gapped transfer between phone and PC). Nothing is sent over the network.
+- Data leaves a device through exports or QR codes you choose, or through optional sync you enable. Wi-Fi sync exchanges linked tasks and attachments directly between paired devices on your local network, with end-to-end encryption. It is off by default and uses no internet service. Optional sync files are encrypted; your chosen storage provider handles any cloud transfer.
 - The camera is used only to scan those QR codes. No photo or video is saved or sent.
 - We do not collect, store or share any personal data.
 

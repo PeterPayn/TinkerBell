@@ -211,7 +211,7 @@ export interface DbChange {
 }
 
 // Commands that only the real shell knows (window and hotkey state).
-const SHELL_COMMANDS = new Set(["attachment_files", "attachment_upload_start", "attachment_upload_chunk", "attachment_upload_finish", "attachment_upload_cancel", "attachment_preview", "attachment_open", "attachment_close", "status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
+const SHELL_COMMANDS = new Set(["wifi_status", "wifi_enable", "wifi_pair", "wifi_pair_cancel", "wifi_sync", "attachment_files", "attachment_upload_start", "attachment_upload_chunk", "attachment_upload_finish", "attachment_upload_cancel", "attachment_preview", "attachment_open", "attachment_close", "status", "open_url", "release_focus", "open_main", "hand_over", "minimize_window", "set_spark_pinned", "toggle_maximize", "close_window", "set_spark_height", "spark_first_width", "list_show", "list_place", "list_pick", "list_close", "list_keep_open", "export_csv", "set_autostart", "set_theme", "set_hotkey", "last_backup", "set_hide_from_capture", "database_info", "database_show_folder", "database_open", "database_create", "database_move", "close_welcome", "show_welcome", "welcome_fly", "unlock_start", "protection_info", "protect_database", "change_protection", "unprotect_database", "remove_plain_backups"]);
 
 type TauriCore = { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
 
@@ -244,7 +244,13 @@ export async function call<T = unknown>(name: string, args: object = {}): Promis
   return body as T;
 }
 
+export type WifiStatus = { enabled: boolean; addresses: string[]; paired: SyncPeer[] };
 export const api = {
+  wifiStatus: () => call<WifiStatus>("wifi_status"),
+  wifiEnable: (on: boolean) => call<WifiStatus>("wifi_enable", { on }),
+  wifiPair: () => call<string>("wifi_pair"),
+  wifiPairCancel: () => call<void>("wifi_pair_cancel"),
+  wifiSync: () => call<void>("wifi_sync"),
   status: () => call<ShellStatus>("status"),
   releaseFocus: () => call<null>("release_focus"),
   openMain: () => call<null>("open_main"),

@@ -169,6 +169,10 @@ Core module `crypt.rs`. Key wrapping: a random 32-byte data key encrypts the dat
 - **Transfers carry the database ID.** Laptop task IDs are plain numbers, so Send to phone adds a row `B TAB db_id`; the phone keeps it with its laptop tasks and sends it back in the same row. On scan, the laptop-task rows apply only when the ID matches. On a mismatch the phone's new lines still import and the result says "these phone tasks came from another database". No ID on either side (older phone, read-only file): as before. Decoders skip unknown row kinds, so the heads stay `L3` and `v6`.
 - **Stale confirmations.** Send to phone confirms by id and the change time the code carried: an entry changed here since is left tagged and never deleted. A Decide answer for the phone carries the laptop change time the dialog showed (`pc_seen`); if the task changed since, it is asked again.
 
+## 6e. Optional local Wi-Fi sync (SY1)
+
+`tinkerbell-core::wifi` supplies transport-independent authenticated frames, pairing/counter persistence and attachment operations. `tinkerbell-wifi` supplies the small native listener and discovery without GTK. The Tauri adapter captures the active database generation, holds the database lock only while applying a request, and emits entry changes only for data operations. It starts only for an explicitly enabled database and is replaced on a database switch or protection change. Pocket uses CapacitorHttp and native Android/iOS discovery/chunk readers; its pure client has injected network/storage adapters for tests. Settings, protocol, key lifecycle and device limits are described in `phone-capture.md`, Wi-Fi sync. QR and sync-file transports remain separate.
+
 ## 7. Risks
 
 - Bar window focus and always-on-top quirks on Windows: covered by spike S0.
