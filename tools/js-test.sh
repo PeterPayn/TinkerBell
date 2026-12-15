@@ -28,4 +28,5 @@ node --experimental-strip-types --test tools/entryline.test.mjs
 node --experimental-strip-types --test tools/motion-token.test.mjs
 node --test tools/frames.test.mjs
 node --test tools/qr-roundtrip.test.mjs
+node --test tools/widgets.test.mjs
 node tools/sync-jsqr.mjs --check

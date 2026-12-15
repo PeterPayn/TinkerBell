@@ -17,6 +17,7 @@ import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, k
 import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
+import { widgetSnapshot, snapshotBody, taskOfLink, parseQueue, queueToApply } from "./widgets.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -62,6 +63,7 @@ function native(name) {
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Files = native("Filesystem"), ShareSheet = native("Share");
+const WidgetBridge = native("WidgetBridge"); // WG2 home-screen widgets (Android only); persist() feeds it
 const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
 let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
@@ -182,11 +184,38 @@ function persist() {
     navigator.storage?.persist?.();
     void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
     queueReminders();
+    pushWidgets();
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
     return false;
   }
+}
+
+// WG2: the widgets show a small snapshot (today list, brief count) the page writes after every change.
+let lastWidgetBody = "";
+function pushWidgets() {
+  if (!WidgetBridge) return;
+  try {
+    const snap = widgetSnapshot(allItems());
+    const body = snapshotBody(snap);
+    if (body === lastWidgetBody) return;
+    lastWidgetBody = body;
+    void WidgetBridge.save({ json: JSON.stringify(snap) }).catch(() => {});
+  } catch { /* the widgets are optional: never break a save */ }
+}
+// Ticks made in the Today widget wait in a queue; apply them when the page starts or comes back.
+async function applyWidgetQueue() {
+  if (!WidgetBridge || !restored) return;
+  try {
+    const queue = parseQueue((await WidgetBridge.takeQueue())?.json);
+    const keys = queueToApply(queue, (key) => allItems().some((it) => it.kind + ":" + it.id === key && !it.done && !it.dropped));
+    for (const key of keys) {
+      const [kind, ...rest] = key.split(":");
+      const id = rest.join(":");
+      if (kind === "own") toggleOwn(id); else toggleLaptop(id);
+    }
+  } catch { /* nothing queued */ }
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
@@ -380,7 +409,7 @@ function allItems() {
     const done = t.status === 'done', dropped = t.deleted_at !== null;
     return {created:t.created_at,kind,id:String(t.id),text:kind === 'own' ? t.raw_text : t.text,tags:t.tags,persons:t.persons,done,dropped,waiting:t.status === 'waiting',important:t.important,
       when:shownWhen(parts,now),today:inToday(parts,now,todayEnd),
-      brief:briefOf(kind,t.id,done || dropped)};
+      brief:briefOf(kind,t.id,done || dropped),private:Boolean(t.private)};
   });
 }
 
@@ -2799,6 +2828,16 @@ function closeTop() {
 }
 // Android long-press shortcuts open tinkerbell-pocket://new, /brief or /today (also on a cold start).
 function runShortcut(url) {
+  const taskKeyOfLink = taskOfLink(url); // a row of the Today widget
+  if (taskKeyOfLink) {
+    const [kind, ...rest] = taskKeyOfLink.split(":");
+    const id = rest.join(":");
+    if (findTask(state.tasks, taskKeyOfLink)) {
+      for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
+      openFocus(kind, id);
+    }
+    return;
+  }
   const action = shortcutOf(url);
   if (!action) return;
   for (const k of Object.keys(layerEl)) if (!layerEl[k].hidden && k !== "ask") layerEl[k].hidden = true;
@@ -2954,6 +2993,8 @@ if (AppPlugin && cap.nativeCallback) {
 
 // The daily brief prompt waits until storage is hydrated and other work is closed.
 restoring.then(() => setTimeout(() => briefView.maybePrompt(), 600));
+restoring.then(() => { void applyWidgetQueue().then(pushWidgets); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void applyWidgetQueue(); });
 setInterval(() => briefView.maybePrompt(), 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) briefView.maybePrompt(); });
 window.addEventListener("focus", () => briefView.maybePrompt());
