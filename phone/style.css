@@ -549,3 +549,17 @@ nav#filters #scope-wrap { flex: 1; min-width: 0; }
 .fbtn { flex: none; width: 40px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--radius-s); }
 .fbtn.active { color: var(--accent); border-color: var(--gold); }
 nav#filters .sind.l, nav#filters .sind.r { --panel: var(--bg); }
+
+/* Full task editor: one column keeps native pickers within narrow phone pages. */
+#fc-fields input:not([type="checkbox"]), #fc-fields select {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%;
+  margin-top: 6px; min-height: 44px; padding: 8px; font: inherit;
+  color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-s);
+}
+#fc-fields { min-width: 0; margin-top: 18px; }
+#fc-fields label { margin-top: 12px; }
+.edit-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.edit-choices button { max-width: 100%; overflow-wrap: anywhere; }
+#fc-personform { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+#fc-fields #fc-person { flex: 1; width: 0; margin: 0; }
+#fc-fields [hidden] { display: none; }

@@ -149,6 +149,32 @@
         <input id="fc-tag" type="text" enterkeyhint="done" autocapitalize="none" placeholder="New tag" aria-label="New tag">
         <button type="submit">Add</button>
       </form>
+      <div id="fc-fields">
+        <label class="setting"><input id="fc-private" type="checkbox">Private</label>
+        <label class="setting"><input id="fc-review" type="checkbox">Needs review</label>
+        <label>Due date<input id="fc-due" type="date"></label>
+        <button id="fc-due-clear" type="button" class="secondary">Clear due date</button>
+        <h3>Snooze</h3><div id="fc-snooze-choices" class="edit-choices"></div>
+        <label>Pick a date and time<input id="fc-snooze" type="datetime-local"></label>
+        <p id="fc-snooze-info" class="hint"></p>
+        <h3>People</h3><div id="fc-people" class="edit-choices"></div>
+        <form id="fc-personform"><input id="fc-person" placeholder="Person name" aria-label="Person name"><button type="submit">Add</button></form>
+        <label>Handed to<input id="fc-handed" type="text" placeholder="Name"></label>
+        <label>Follow-up<input id="fc-followup" type="datetime-local"></label>
+        <button id="fc-followup-clear" type="button" class="secondary">Clear follow-up</button>
+        <h3>Repeat</h3>
+        <label>Frequency<select id="fc-repeat"><option value="">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label>
+        <label id="fc-weekday-label">Weekday<select id="fc-weekday"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
+        <label id="fc-monthday-label">Day of month<input id="fc-monthday" type="number" min="1" max="31"></label>
+        <p id="fc-repeat-info" class="hint"></p><button id="fc-repeat-pause" type="button" class="secondary" hidden>Pause repeat</button>
+        <h3>Calendar</h3>
+        <p id="fc-calendar-private" class="hint" hidden>Private tasks cannot be sent to a calendar.</p>
+        <div id="fc-calendar-fields">
+          <label>Date<input id="fc-calendar-date" type="date"></label><label>Time<input id="fc-calendar-time" type="time" value="09:00"></label>
+          <label>Minutes<input id="fc-calendar-minutes" type="number" min="1" max="1440" value="30"></label>
+          <button id="fc-calendar" type="button" class="secondary">Add to calendar</button>
+        </div>
+      </div>
       <h3>PC attachments</h3>
       <p>On the PC, tasks can hold files and image previews. Attachment files stay on that PC for now; QR does not send them. Phone file controls arrive separately.</p>
       <h3>Description</h3>
@@ -167,7 +193,7 @@
       <h3>Tags for new lines</h3>
       <p>Tap the line box. Two rows open above it. The top row shows what is on for new lines; tap a chip there to switch it off. The row under it scrolls sideways (arrows show where there is more): ★ Important, Due, then your tags (#) and people (+), then Private. Tap one to switch it on. A tag stays on for every new line, also after you close the app, until you switch it off. The small # button next to the box counts what is on. A tag you type counts for that line only. Due opens a list of days above it: Today, Tomorrow, Monday or a date. The # and + chips open the full lists: type to filter, or to add a new one. Important and the due day are for one line. Due words work as on the PC: #due:tomorrow, #due:nextfri, #due:2w, #due:2026-12-24. Tap the list above to close the rows.</p>
       <h3>Open a task</h3>
-      <p>Tap a row. The task opens big. There you can mark it done, delete it, edit the text, mark it important, add or remove tags and write a description. For a PC task you can also set Waiting or snooze it.</p>
+      <p>Tap any row, made here or on the PC. The same task page edits its title, description, Open/Waiting/Done status, Important, Private, Review, tags, people, due date, snooze and hand-off. A hand-off sets Waiting. Quick changes save immediately and offer Undo; descriptions save while typing. Date and time controls use the phone pickers. Clear removes a due date or follow-up; cancelling a picker keeps it.</p>
       <h3>Mark done</h3>
       <p>Swipe the row to the right, tap the box, or open the task and tap Mark done. The row stays struck through for a moment with Undo. Done tasks are listed under Done in the menu.</p>
       <h3>Delete a task</h3>
@@ -182,6 +208,7 @@
       <h3>Find things</h3>
       <p>The menu lists Brief, Open, Waiting, Done and All, and every tag. Brief is the morning list: what needs you today, what is coming up and what has sat untouched. Open a task there and tap Reviewed, next to move on; the task comes back tomorrow if it still needs you. The row under the title shows your tags and people with how many tasks are open: tap one to see only those tasks, tap it again for all. In a tag view, a line you add gets that tag. Filter narrows by source, tag, due day and importance. Search looks in the text.</p>
       <h3>Back</h3>
+      <p>Repeat uses a fixed daily, weekday, weekly or monthly schedule (short months use their last day). Phone schedules make one copy when you return after a break; two open copies ask Pause or Keep going. Pause/Resume and ending a repeat keep existing tasks. PC-owned schedules create their copies on the PC. Add to calendar shares an .ics file through the phone's system sheet, or downloads it in a browser. Choose date, time and minutes; private tasks cannot be exported. Full-field sync needs the newer sync engine; older PC formats carry only the fields they understand.</p>
       <p>Settings, Help, About, a task, LLM batch, Send to PC and Get from PC open as full pages with the title and ← Back at the top; the title stays while you scroll. The list and the line box behind are locked until you go back, and a half-typed line stays. The phone's Back button or gesture closes what is open on top: a menu, a sheet, a page. On the plain list it puts the app away, and a half-typed line stays. While you edit a line, Back cancels the edit if you changed nothing. Only the top layer takes taps and Tab; when it closes, focus goes back to the control that opened it. A confirm starts on Cancel, and Back on a confirm means Cancel.</p>
       <h3>Changes, drafts and Undo</h3>
       <p>Quick changes (done, delete, important, waiting, snooze) apply at once and the message names the task and offers Undo. A task title saves when you press Enter or tap away. If you leave a changed line edit, or the LLM batch page with a pasted answer not yet added, the phone asks Keep editing or Discard. If the phone cannot save, it says so and keeps what you typed.</p>
