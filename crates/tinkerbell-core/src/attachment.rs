@@ -4,7 +4,7 @@
 //! Protecting the database protects that key; changing its SQLCipher key does not
 //! invalidate retained backups. Files and thumbnails are always sealed, even when
 //! database protection is off. Copy the whole data folder when moving a backup.
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use chacha20poly1305::aead::{Aead, KeyInit, OsRng, rand_core::RngCore};
@@ -319,6 +319,65 @@ impl Db {
             return Err(failure());
         }
         Ok(())
+    }
+    /// Bounded transport read. Authenticate only intersecting sealed blocks; the receiver
+    /// verifies the complete SHA-256 before publication. Skipped blocks need no plaintext copy.
+    pub fn attachment_range(
+        &self,
+        data: &Path,
+        uid: &str,
+        offset: u64,
+        limit: usize,
+    ) -> Result<Vec<u8>> {
+        let a = self.attachment(uid)?;
+        if a.size < 0
+            || offset > a.size as u64
+            || limit > crate::wifi::CHUNK
+            || !valid_hash(&a.sha256)
+        {
+            return Err(failure());
+        }
+        let mut input =
+            std::fs::File::open(self.attachment_root(data, "attachments")?.join(&a.sha256))?;
+        let mut magic = [0; 5];
+        input.read_exact(&mut magic)?;
+        if &magic != MAGIC {
+            return Err(failure());
+        }
+        let mut prefix = [0; 16];
+        input.read_exact(&mut prefix)?;
+        let cipher = XChaCha20Poly1305::new((&self.attachment_key()?).into());
+        let mut out = Vec::new();
+        let mut position = 0u64;
+        let mut index = 0;
+        let wanted = limit.min((a.size as u64 - offset) as usize);
+        while out.len() < wanted {
+            let mut len = [0; 4];
+            input.read_exact(&mut len)?;
+            let len = u32::from_le_bytes(len) as usize;
+            if !(17..=CHUNK + 16).contains(&len) {
+                return Err(failure());
+            }
+            let plain_len = (len - 16) as u64;
+            if position + plain_len > a.size as u64 {
+                return Err(failure());
+            }
+            if position + plain_len <= offset {
+                input.seek(SeekFrom::Current(len as i64))?;
+            } else {
+                let mut ct = vec![0; len];
+                input.read_exact(&mut ct)?;
+                let bytes = cipher
+                    .decrypt(XNonce::from_slice(&nonce(&prefix, index)), ct.as_slice())
+                    .map_err(|_| failure())?;
+                let skip = offset.saturating_sub(position) as usize;
+                let take = (wanted - out.len()).min(bytes.len() - skip);
+                out.extend_from_slice(&bytes[skip..skip + take]);
+            }
+            position += plain_len;
+            index += 1;
+        }
+        Ok(out)
     }
     /// Lazy, bounded image decoding. Thumbnails are sealed with the same stable content key.
     pub fn attachment_preview(&self, data: &Path, uid: &str) -> Result<Vec<u8>> {

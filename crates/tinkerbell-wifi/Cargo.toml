@@ -1,0 +1,13 @@
+[package]
+name = "tinkerbell-wifi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tinkerbell-core = { path = "../tinkerbell-core" }
+tiny_http = "0.12"
+mdns-sd = "0.13"
+if-addrs = "0.13"
+serde_json = "1"

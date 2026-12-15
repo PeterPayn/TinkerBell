@@ -214,13 +214,15 @@
       <h3>Settings</h3>
       <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
       <h3>Attachments</h3>
-      <p>Open a task, then Add file or Take photo. The file is copied into the app and stays on this phone: QR never sends it, and the PC does not get it. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
+      <p>Open a task, then Add file or Take photo. The file is copied into app storage. QR carries no file bytes; optional Wi-Fi sync copies files between paired devices. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
       <h3>Quick Settings: New task</h3>
       <p>On Android, pull down Quick Settings and open its Edit control (often a pencil). Add the New task tile from TinkerBell Pocket. Tap it to open capture with the keyboard ready, even when Pocket is closed. A half-typed line is kept. If the phone is locked, unlock it first. To remove the tile, use Quick Settings Edit again.</p>
       <h3>Share to Pocket</h3>
       <p>On Android, share text, a link, a picture or files from another app and pick TinkerBell Pocket. It makes a new task; the shared text becomes the title (a long text goes to the notes) and files become attachments. If a task is open when you share, the app asks: Add to open task puts the text in its notes and the files on it, New task makes a new one. Files are copied into the app. iPhone does not have this yet.</p>
       <h3>Reminders</h3>
       <p>A snooze time and a due date with a time ring on that time. A due date without a time rings once at the Due today time. Workdays only skips weekends for that and for the daily brief; a time you set yourself always rings. The daily brief is off until you set a time. Tap a reminder to open the task, or the Brief. The first time you set a time, the phone asks for permission.</p>
+      <h3>Wi-Fi sync</h3>
+      <p>Optional and off by default. Turn it on in Settings on both devices. Show pairing QR on the PC, then Scan pairing QR in Pocket and confirm the PC name. The code expires in five minutes; keep it private. Linked tasks, including private ones, and files travel directly, encrypted, on the same Wi-Fi. Pocket syncs on opening; Sync now on either device works while Pocket is open. Conflicting fields use the usual Decide controls. Turning off forgets local pairing keys and notifies a reachable PC. If devices cannot reach each other, use QR. Windows may ask to allow a private-network connection; iPhone asks for local network access.</p>
       <h3>Sync file</h3>
       <p>Settings, Sync file keeps this phone and your other TinkerBell devices in step through one file in a cloud folder. It is off until you use it. Type the same sync code on every device. Sync with file opens the file, takes in what the others wrote and saves the file again: save it over the old one in the same folder. The file is sealed with the code; a device with another code is skipped. Tasks from this phone and tasks marked for it on the PC travel; attached files do not.</p>
       <h3>Backup</h3>
@@ -332,6 +334,12 @@
       <button id="st-backup" type="button" class="wide secondary">Save backup file</button>
       <button id="st-restore" type="button" class="wide secondary">Restore from file</button>
       <input id="st-restore-file" type="file" accept=".json,application/json" hidden>
+      <h3>Wi-Fi sync</h3>
+      <p class="muted">Optional, off by default. Pair once on the same Wi-Fi. Linked tasks, private tasks and attachments travel directly, encrypted. No internet or server. Turning off forgets pairings; the other device learns when it next connects.</p>
+      <label class="set-row"><span>Wi-Fi sync</span><input id="st-wifi-on" type="checkbox"></label>
+      <p id="st-wifi-status" class="muted" role="status">Off.</p>
+      <button id="st-wifi-pair" type="button" class="wide secondary">Scan pairing QR</button>
+      <button id="st-wifi-sync" type="button" class="wide secondary">Sync now</button>
       <h3>Sync file</h3>
       <p id="st-syncfile-info" class="muted">Optional. Keep this phone and your other devices in step through one file in a cloud folder. The sync code is the same on every device and seals the file.</p>
       <input id="st-synccode" type="password" autocomplete="off" enterkeyhint="done" placeholder="Sync code" aria-label="Sync code">

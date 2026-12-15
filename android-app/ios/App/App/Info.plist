@@ -66,6 +66,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Wi-Fi sync connects directly to your paired TinkerBell devices on this network.</string>
+    <key>NSBonjourServices</key><array><string>_tinkerbell._tcp</string></array>
+    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera reads the QR codes TinkerBell shows on your PC.</string>
 </dict>

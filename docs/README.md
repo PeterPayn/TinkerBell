@@ -6,20 +6,20 @@ Finished plans and records are deleted, not archived. Git keeps them.
 
 | File | KB | What it is |
 |---|---|---|
-| `tracker.md` | 40 | Chunks, status, owner. Only the owner sets Reviewed. |
-| `requirements.md` | 21 | What and why: goal, constraints, behaviour, scope by version. |
+| `tracker.md` | 46 | Chunks, status, owner. Only the owner sets Reviewed. |
+| `requirements.md` | 20 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 45 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
 | `plans/ui-convergence.md` | 14 | Coordinated TinkerBell / Vor-Freude UI plan, shared conventions, UX chunks and agent handoff. |
 | `plans/pocket-full.md` | 19 | Pocket as a full app: card brief, linked-task sync, opt-in Wi-Fi/file sync, attachments, widgets, Linux and macOS. Requirements, notes, chunks. |
 | `ui-ux.md` | 55 | Binding UI rules: layout stays put, tag states, people, filters, X and _ and hotkey. |
 | `styling-spec.md` | 21 | Obsidian look: tokens, layout, chips, Spark (N7). Read by section. |
 | `img/styling-concept.png` | 1468 | Approved concept picture for N7. Open only when needed. |
-| `phone-capture.md` | 44 | Plan for phone capture and laptop-to-phone hand-off by QR (TinkerBell Pocket), chunks P1–P24. |
-| `android-app.md` | 2 | TinkerBell Pocket as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
+| `phone-capture.md` | 51 | Plan for phone capture and laptop-to-phone hand-off by QR (TinkerBell Pocket), chunks P1–P24. |
+| `android-app.md` | 4 | TinkerBell Pocket as an Android app: Capacitor shell, build workflow, upload key and Play Console steps (P8, P9). |
 | `privacy.md` | 1 | Privacy policy for TinkerBell and TinkerBell Pocket (Play needs its link). |
 | `issues.md` | 33 | Review 2026-11-24 (RV1–RV10, RF1–RF3) and anti-pattern review 2026-12-07 (AP1–AP10), with plans and order. |
 | `open-threads.md` | 1 | Open questions and known gaps. |
-| `rules-review.md` | 15 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
+| `rules-review.md` | 26 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
 | `recipes/marketing.md` | 11 | Pitch and demo pictures for Signal/WhatsApp (text formats: Signal default, markdown, email): vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |

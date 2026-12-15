@@ -7,6 +7,7 @@ import { taskViews } from "./task-views.js";
 import { encodeSync, encodeMessage, FrameCollector } from "./frames.js";
 import * as sync from "./sync.js";
 import { runFile, fileSummary } from "./syncfile.js";
+import * as wifi from "./wifi.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
 import { batchPrompt, fixPrompt, readBatch as readPaste, batchLines } from "./batch.js";
 import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, dueOfText, localToday, fallbackColor, completedNames, selectedNames, bareText, retext, planBack } from "./compose.js";
@@ -175,7 +176,8 @@ function adoptLateRestore(adopted) {
 
 const writeNative = nativeWriter(Prefs, localStorage);
 
-function persist() {
+let nativeSave = Promise.resolve();
+function persist(options) {
   if (storageBlocked) return false;
   if (!restored) {
     saveWaiting = true;
@@ -186,9 +188,9 @@ function persist() {
     localStorage.setItem(KEY, json);
     lastBody = body();
     navigator.storage?.persist?.();
-    void writeNative(json).catch(() => {}); // recovery first, ordered native saves; web copy is already safe
-    queueReminders();
-    pushWidgets();
+    nativeSave = writeNative(json);
+    void nativeSave.catch(() => {}); // recovery first, ordered native saves; web copy is already safe
+    if (!options?.quiet) { queueReminders(); pushWidgets(); }
     return true;
   } catch {
     toast("Could not save on this phone. Storage may be full or blocked. What you typed is still on screen.");
@@ -1321,7 +1323,7 @@ const TOUR = [
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe right for Done, left for Delete. Tap any task to edit all its fields, snooze, repeat, hand off or send to a calendar.", peek: true },
   { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
-  { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move lines by QR code. On the PC, open the Phone tab in TinkerBell. Updating keeps your tasks and descriptions." },
+  { at: ".pair", title: "Your PC, no cloud", text: "Send to PC and Get from PC move tasks by QR code. Optional Wi-Fi sync in Settings pairs by QR and exchanges linked tasks and files directly, encrypted. Turn it on on both devices." },
   { at: "#menu-btn", title: "Everything else", text: "Lists, tags, Settings, Help and About are in the menu. Help shows this tour again." },
 ];
 let tourStep = 0;
@@ -1779,6 +1781,9 @@ async function scanTick() {
     ctx.drawImage(v, 0, 0);
     const code = globalThis.jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
     if (!code) return;
+    if (code.data.startsWith('{') && code.data.includes('"tinkerbell_pair"')) {
+      closeScan(); await pairWifi(code.data); return;
+    }
     const r = await collector.add(code.data);
     if (r.status === "progress") {
       els.scanBar.style.width = `${(r.got / r.count) * 100}%`;
@@ -2312,6 +2317,7 @@ function renderSettings() {
   els.stStyleNote.textContent = canManage(state)
     ? "Standalone: you manage tags, people and folders on this phone. Switch any time; it only changes which controls you see, never your data."
     : "PC companion: tags, people and folders are managed in TinkerBell on the PC. You can still type a new tag or person here. Switch any time; it only changes which controls you see, never your data.";
+  renderWifi();
   renderLists();
 }
 
@@ -2922,7 +2928,7 @@ async function previewOf(a) {
   } catch { return null; }
 }
 async function openAttachment(a) {
-  if (!a.local) { toast("This file is on the PC. Phone sync does not carry files."); return; }
+  if (!a.local) { toast("This file is on the PC. Pair Wi-Fi sync in Settings to copy it here. QR carries no file bytes."); return; }
   try {
     if (!Files || !ShareSheet) throw Error("Opening files needs the app.");
     const { uri } = await Files.getUri({ path: a.file, directory: "DATA" });
@@ -3083,3 +3089,103 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) void
 setInterval(() => briefView.maybePrompt(), 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) briefView.maybePrompt(); });
 window.addEventListener("focus", () => briefView.maybePrompt());
+
+// SY1: optional local sync. Native HTTP keeps cleartext local transport out of the WebView;
+// every body is authenticated encryption. QR is still available when a network isolates clients.
+const WifiHttp = native("CapacitorHttp"), WifiDiscovery = native("WifiDiscovery");
+var wifiBusy = false; let wifiLastPoll = 0;
+function wifiPeers() {return Object.values(state.syncEngine?.wifi?.peers ?? {});}
+function wifiOn() {return !!state.syncEngine?.wifi?.enabled;}
+function renderWifi() {
+  const on = wifiOn();
+  $("st-wifi-on").checked = on;
+  $("st-wifi-pair").disabled = !on || wifiBusy;
+  $("st-wifi-sync").disabled = !on || wifiBusy || !wifiPeers().length;
+  $("st-wifi-status").textContent = !on ? "Off. QR sync is always available." : !native("CapacitorHttp") ? "Wi-Fi sync needs the Android or iPhone app." : !wifiPeers().length ? "On. Show the pairing QR in PC Settings, Wi-Fi sync, then scan it here." : wifiPeers().map(p => `${p.name}: ${p.last ? "last synced " + new Date(p.last * 1000).toLocaleString() : "paired"}`).join(" · ");
+}
+async function wifiSave() {
+  if (!persist({ quiet: true })) throw Error("Could not save Wi-Fi state. Check phone storage.");
+  await nativeSave;
+}
+const wifiFiles = Files ? {
+  read: async (path, offset, length) => {if (!WifiDiscovery) throw Error("Update Pocket to sync attachments."); const r = await WifiDiscovery.readChunk({ path, offset, length }); const binary = atob(r.data); return Uint8Array.from(binary, c => c.charCodeAt(0));},
+  write: async (path, bytes, append) => {let binary = ""; for (const b of bytes) binary += String.fromCharCode(b); await Files[append ? "appendFile" : "writeFile"]({ path, data: btoa(binary), directory: "DATA", recursive: true });},
+  publish: async (from, to) => {try {await Files.stat({ path: to, directory: "DATA" }); await Files.deleteFile({ path: from, directory: "DATA" });} catch {await Files.rename({ from, to, directory: "DATA", toDirectory: "DATA" });}},
+  remove: (path) => Files.deleteFile({ path, directory: "DATA" }),
+} : null;
+function wifiSession(peer) {
+  return wifi.client(syncDocument(), peer, { save: wifiSave, files: wifiFiles,
+    request: (url, frame) => {
+      if (!WifiHttp) throw Error("Wi-Fi sync needs the app. Use QR.");
+      return WifiHttp.request({ url, method: "POST", headers: { "Content-Type": "application/json" }, data: frame, responseType: "json", connectTimeout: 4000, readTimeout: 20000, disableRedirects: true });
+    },
+  });
+}
+async function wifiLocate(peer) {
+  if (!WifiDiscovery) return;
+  const r = await WifiDiscovery.discover({ device: peer.device }).catch(() => null);
+  if (r?.addresses?.length) {peer.addresses = [...new Set([...r.addresses.filter(wifi.localAddress), ...peer.addresses])]; peer.address = null;}
+}
+async function pairWifi(text) {
+  if (!wifiOn()) { toast("Turn on Wi-Fi sync in Settings first."); return; }
+  let peer;
+  try { peer = wifi.parsePair(text); } catch (e) {toast(e.message); return;}
+  if (peer.device === me().id || wifiBusy) return;
+  if (!(await ask(`Pair with ${peer.name}? Linked tasks, including private ones, and their files travel directly on your Wi-Fi. No internet or server.`, "Pair", "Cancel", "Wi-Fi pairing"))) return;
+  wifiBusy = true; renderWifi();
+  const e = sync.engine(syncDocument()); e.wifi ??= { enabled: true, peers: {} };
+  // Keep the new key and counters even when a response is lost. A retry or a fresh pairing QR recovers it.
+  e.wifi.peers[peer.device] = peer;
+  try {
+    await wifiSave(); await wifiLocate(peer);
+    await wifiSession(peer).call({ op: "pair", name: e.name });
+    notePc({ id: peer.device, name: peer.name });
+    await wifiSession(peer).round();
+    queueReminders(); pushWidgets();
+    render(); toast("Paired and synced with " + peer.name);
+    await decideConflicts({ id: peer.device, name: peer.name });
+  } catch (error) {toast("Wi-Fi: " + error.message + " Use QR if not reachable.");}
+  finally {wifiBusy = false; renderWifi();}
+}
+async function wifiSync(manual = false, poll = false) {
+  if (!wifiOn() || !WifiHttp || wifiBusy || document.hidden || !restored) return;
+  wifiBusy = true; renderWifi();
+  try {
+    for (const peer of wifiPeers()) {
+      try {
+        if (!poll) await wifiLocate(peer);
+        const session = wifiSession(peer);
+        if (poll) { const r = await session.call({ op: "ping" }); if (r.request === peer.request) continue; peer.request = r.request; }
+        const r = await session.round();
+        await wifiSave(); queueReminders(); pushWidgets(); render();
+        if (manual) toast(`Synced with ${peer.name}${r.conflicts ? "; some tasks changed on both sides" : ""}.`);
+        if (r.conflicts) await decideConflicts({ id: peer.device, name: peer.name });
+      } catch (error) {
+        if (error.revoked) {delete state.syncEngine.wifi.peers[peer.device]; await wifiSave();}
+        if (manual || error.revoked) toast("Wi-Fi: " + error.message + " Use QR if not reachable.");
+      }
+    }
+  } finally {wifiBusy = false; renderWifi();}
+}
+$("st-wifi-on").addEventListener("change", async (event) => {
+  const on = event.target.checked;
+  const e = sync.engine(syncDocument());
+  if (!on) {
+    if (wifiBusy) {event.target.checked = true; toast("Wait for this sync to finish, then turn it off."); return;}
+    wifiBusy = true;
+    for (const peer of wifiPeers()) await wifiSession(peer).call({ op: "forget" }).catch(() => {});
+    wifiBusy = false;
+    e.wifi = { enabled: false, peers: {} };
+  } else e.wifi = { enabled: true, peers: e.wifi?.peers ?? {} };
+  await wifiSave().catch(e => toast(e.message)); renderWifi();
+});
+$("st-wifi-pair").addEventListener("click", async () => {
+  if (!wifiOn()) return;
+  await openScan();
+  if (!els.scan.hidden) els.scanInfo.textContent = "In PC Settings: Wi-Fi sync, Show pairing QR. Hold steady.";
+});
+$("st-wifi-sync").addEventListener("click", () => wifiSync(true));
+// Only visible apps poll for a PC's Sync request. No background service and no internet requests.
+setTimeout(() => wifiSync(), 1000);
+document.addEventListener("visibilitychange", () => {if (!document.hidden) wifiSync();});
+setInterval(() => {if (Date.now() - wifiLastPoll > 5000) {wifiLastPoll = Date.now(); wifiSync(false, true);}}, 5000);

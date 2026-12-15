@@ -4,6 +4,7 @@
   import { api, type SettingValues, type SettingsView, type ShellStatus } from "./lib/api";
   import { setThemeChoice, setRowSides } from "./lib/theme";
   import Database from "./Database.svelte";
+  import WifiSync from "./WifiSync.svelte";
   import SyncFile from "./SyncFile.svelte";
 
   let { onimported }: { onimported: (message: string) => void } = $props();
@@ -258,6 +259,7 @@
       {@render resetLink("holiday_state")}
     </div>
     <Database {onimported} {backup} />
+    <WifiSync />
     <SyncFile />
   {:else if !message}
     <p class="d-note">Loading…</p>

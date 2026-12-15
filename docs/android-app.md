@@ -9,7 +9,7 @@ App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor 
 - Always: debug APK (`pocket-spark-debug-apk`). Sideload it to test; it is not for Play.
 - With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
 - A change to `phone/` needs no shell change: the next run picks it up.
-- The manifest declares the camera permission (Get from PC needs it). Android asks once on first use.
+- The manifest declares camera access (Get from PC and Wi-Fi pairing need it) and INTERNET for optional local Wi-Fi sync. Android asks once on first use.
 - Native plugins (Android and iOS; `phone/app.js` falls back to web APIs in a plain browser): Preferences keeps a safe copy of the data next to web storage (`savedAt`, the newer copy wins at start; old installs move over on the first save), Haptics for the vibrate setting, StatusBar follows the theme, Keyboard shrinks the page on iOS (`resize: native`). App handles Back (Android): it closes the topmost layer (`phone/back.js` holds the order), on the plain list it minimizes the app; predictive back is on in the manifest. New plugin: `npm install` in `android-app/`, then `npx cap sync` and commit the generated files.
 
 ## Play Console steps: The owner (P9)
@@ -18,9 +18,15 @@ App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor 
    `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. Base64 it (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore")) | Set-Clipboard`
 3. TinkerBell repo, Settings, Secrets and variables, Actions, four secrets: `ANDROID_KEYSTORE_BASE64` (the clipboard), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
-4. Play Console: create app "TinkerBell Pocket" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no data collected, none leaves the phone). Privacy policy URL: the GitHub link to `docs/privacy.md`, once the repo is public. The app asks for no INTERNET permission; check the page and the camera on the first APK.
+4. Play Console: create app "TinkerBell Pocket" (app, free), turn on Play App Signing, fill the store listing and the data safety form (no developer collection; optional encrypted device sync and user-directed exports). Privacy policy URL: the GitHub link to `docs/privacy.md`, once the repo is public. The INTERNET permission supports opt-in local Wi-Fi sync; no developer service receives data. Check camera, pairing and task/file exchange on a phone.
 5. Tell Claude "key is in". Claude runs the workflow once; you upload the `.aab` to open testing and share the opt-in link.
 
 ## Not covered
 
-iPhone: not covered (no hosting). Icons and splash screens come from `tools/logo/build.py` (`docs/recipes/logo-update.md`).
+iPhone: see `recipes/ios-sideload.md` and PL3. SY1 includes local-network permission text, Bonjour discovery and chunked file reads on iOS. Icons and splash screens come from `tools/logo/build.py` (`docs/recipes/logo-update.md`).
+
+## Optional Wi-Fi sync (SY1)
+
+`WifiDiscoveryPlugin` is registered before the Android bridge starts. It resolves `_tinkerbell._tcp` with Android NSD and reads bounded ranges from app-owned attachment files. iOS registers the same plugin name in `PocketBridgeViewController` (`SceneDelegate.swift`). CapacitorHttp carries sealed frames; redirects are disabled and `phone/wifi.js` accepts private IPv4 addresses and TinkerBell `.local` names only. The WebView still forbids mixed content. Android's network security config permits native cleartext because paired local addresses are dynamic; the authenticated application frame protects every payload. No exact alarm, background service or cloud permission is added.
+
+The committed `phone/wifi-crypto.js` bundle is rebuilt with `npm run wifi-crypto --prefix android-app`. Source imports, package versions and licences are kept alongside it. Normal builds use that committed bundle.

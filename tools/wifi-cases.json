@@ -1,0 +1,15 @@
+{
+  "secret": "abababababababababababababababababababababababababababababababab",
+  "body": {
+    "op": "pair",
+    "name": "Test phone"
+  },
+  "frame": {
+    "v": 1,
+    "from": "phone-test",
+    "to": "pc-test",
+    "counter": 1,
+    "nonce": "000000000000000000000000000000000000000000000000",
+    "data": "ba578699b8ff23a78d5a6cc0875a2df507d97b81b61d13d30476cbd91e7841f0b7c350a0c50d2ea5e22d6953b36041b072"
+  }
+}

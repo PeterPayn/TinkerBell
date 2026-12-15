@@ -31,6 +31,7 @@ pub mod system;
 pub mod tag;
 pub mod update;
 pub mod view;
+pub mod wifi;
 pub mod window_state;
 
 pub use db::{Db, DbError, SCHEMA_VERSION};
