@@ -13,6 +13,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { sharedOf, newTaskOf, appendNotes, summaryOf } from "./share.js";
 import { attachmentRecord, addAttachment, removeAttachment, restoreAttachment, kindOf, canPreview, noteOf, isLarge, humanSize, sweepPlan, DIR as ATT_DIR } from "./attach.js";
 import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./reminders.js";
 import { makeBackup, readBackup, backupName } from "./backup.js";
@@ -62,6 +63,7 @@ function native(name) {
 }
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Files = native("Filesystem"), ShareSheet = native("Share");
+const ShareTarget = native("ShareTarget"); // AT2b: what other apps shared to Pocket (Android only)
 const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
 let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
@@ -2868,8 +2870,7 @@ async function sha256Of(file) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function addFiles(files) {
-  const task = findTask(state.tasks, focusKey);
+async function addFiles(files, task = findTask(state.tasks, focusKey)) {
   if (!task || !Files) return;
   let added = 0, same = 0;
   for (const file of files) {
@@ -2882,12 +2883,59 @@ async function addFiles(files) {
       if (addAttachment(task, rec)) added++;
     } catch (e) { toast("Could not add " + (file.name || "the file") + ": " + e.message); }
   }
-  if (added) { persist(); renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
+  if (added) { persist(); if (focusKey) renderFocus(); toast(added === 1 ? "File added" : `${added} files added`); }
   else if (same) toast("That file is already on the task");
 }
 els.fcAttAdd.addEventListener("click", () => { els.fcAttFile.value = ""; els.fcAttFile.click(); });
 els.fcAttPhoto.addEventListener("click", () => { els.fcAttCam.value = ""; els.fcAttCam.click(); });
 for (const input of [els.fcAttFile, els.fcAttCam]) input.addEventListener("change", () => { const f = [...(input.files ?? [])]; if (f.length) addFiles(f); });
+// AT2b: Share to TinkerBell Pocket. The app copied what was shared into its cache; here it becomes a new task or
+// goes onto the task that is open. Asked at start and whenever the app comes back to the front.
+let sharing = false;
+async function takeShare() {
+  if (!ShareTarget || !Files || sharing) return;
+  sharing = true;
+  try {
+    await restoring.catch(() => {});
+    const shared = sharedOf(await ShareTarget.takeShared());
+    if (!shared) return;
+    const open = els.focus.hidden ? null : findTask(state.tasks, focusKey);
+    let task = null;
+    if (open && !open.deleted_at && await ask(`Shared: ${summaryOf(shared)}\nOpen task: ${open.text.slice(0, 80)}`, "Add to open task", "New task", "Share to Pocket")) task = open;
+    if (task) {
+      const notes = appendNotes(task.description, shared);
+      if (notes !== task.description) { task.description = notes; task.modified_at = Date.now() / 1000; task.sync.phone_changed = Date.now(); persist(); if (focusKey) renderFocus(); }
+    } else {
+      const { title, notes } = newTaskOf(shared), id = newId();
+      state.lines.push({ id, text: clean(title), created: Date.now(), done: null });
+      task = findTask(state.tasks, "own:" + id);
+      if (!task) { state.lines = state.lines.filter((x) => x.id !== id); throw Error("the task could not be made"); }
+      if (notes) task.description = notes;
+      captureTop.unshift("own:" + id);
+      if (filter.status === "done") filter.status = "open";
+      if (!persist()) return;
+      render();
+      toast(shared.items.length ? "Task added from share. Attaching the files." : "Task added from share");
+    }
+    const files = [];
+    for (const i of shared.items) {
+      try {
+        const r = await Files.readFile({ path: i.path, directory: "CACHE" });
+        const bin = atob(r.data), bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        files.push(new File([bytes], i.name, { type: i.type }));
+      } catch (e) { toast("Could not read " + i.name + ": " + e.message); }
+    }
+    if (files.length) await addFiles(files, task);
+    for (const i of shared.items) await Files.deleteFile({ path: i.path, directory: "CACHE" }).catch(() => {});
+  } catch (e) { toast("Could not take the shared content: " + e.message); }
+  finally { sharing = false; }
+}
+if (ShareTarget) {
+  takeShare();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) takeShare(); });
+  window.addEventListener("focus", () => takeShare());
+}
 // At start: remove stored files that no task has used for 14 days.
 async function sweepAttachments() {
   if (!Files) return;
