@@ -9,6 +9,7 @@ node --test tools/compose.test.mjs
 node --test tools/tasks.test.mjs
 node --test tools/brief.test.mjs
 node --test tools/sync.test.mjs
+node --test tools/syncfile.test.mjs
 node --test tools/lists.test.mjs
 node --test tools/views.test.mjs
 node --test tools/backup.test.mjs

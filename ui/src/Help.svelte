@@ -247,6 +247,19 @@
       ],
     },
     {
+      id: "sync-file",
+      cat: "App and data",
+      title: "Sync file",
+      steps: [
+        "Sync file is the block under Database in Settings. It is off until you turn it on; nothing is written before that.",
+        "Type the full path of one file, for example in a folder your cloud app syncs, and a sync code. Use the same code on every device. Turn on makes the file and syncs once.",
+        "Sync now reads what the other devices wrote and writes this device's part. Tasks tagged ToPhone travel the same way as with Send to phone, with no receipt questions.",
+        "On the phone, Settings, Sync file opens the file, takes it in and saves it again: save it over the old one.",
+        "Each device only rewrites its own part, sealed with the code. A device with another code is skipped. If the cloud app undoes a write, the next Sync now writes it again. Copies the cloud app makes after a clash (\"conflict\" in the name) are merged and removed.",
+        "If the cloud app has not downloaded the file, mark it as available offline in the cloud app. Turn off stops syncing and keeps the file.",
+      ],
+    },
+    {
       id: "about",
       cat: "App and data",
       title: "About",

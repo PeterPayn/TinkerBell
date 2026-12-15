@@ -26,6 +26,7 @@ pub mod safety;
 pub mod settings;
 pub mod smart;
 pub mod sync;
+pub mod sync_file;
 pub mod system;
 pub mod tag;
 pub mod update;

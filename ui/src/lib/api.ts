@@ -370,6 +370,12 @@ export const api = {
   /** One answer in the Decide popup: take the partner's value here, or keep ours (the partner is told to take it). */
   syncResolve: (partner: string, uid: string, field: string, takeTheirs: boolean) =>
     call<void>("sync_resolve", { partner, uid, field, take_theirs: takeTheirs }),
+  // ----- the sync file (SY2): opt-in, one file in a folder you pick -----
+  syncFileGet: () => call<SyncFileSetting>("sync_file_get"),
+  /** An empty path turns the sync file off and forgets the code. */
+  syncFileSet: (path: string, code: string) => call<void>("sync_file_set", { path, code }),
+  /** Reads what the other devices wrote, then writes this device's part. */
+  syncFileRun: () => call<FileReport>("sync_file_run"),
   /** Entry ids linked to any partner: the phone mark and the On phone filter. */
   syncLinked: () => call<number[]>("sync_linked"),
   /** Ends the link of an entry and takes the ToPhone tag off. The phone keeps its copy. */
@@ -474,6 +480,9 @@ export type ListItem = { id: number; name: string; color: string | null; on: boo
 export type SyncMessage = { v: number; device: string; name: string; sent_at: number; entries: { uid: string; deleted: boolean; fields: { text: string } & Record<string, unknown> }[] } & Record<string, unknown>;
 import type { SyncReport } from "../../../phone/sync.js";
 export type { SyncReport };
+import type { FileReport } from "../../../phone/syncfile.js";
+export type { FileReport };
+export type SyncFileSetting = { path: string; code: string; last: number | null };
 export type SyncPeer = { id: string; name: string; last_sent: number | null; last_received: number | null };
 export type SyncConflict = { uid: string; field: string; remote: string; text: string; mine: string; private: boolean };
 

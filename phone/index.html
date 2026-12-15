@@ -217,6 +217,8 @@
       <p>Open a task, then Add file or Take photo. The file is copied into the app and stays on this phone: QR never sends it, and the PC does not get it. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
       <h3>Reminders</h3>
       <p>A snooze time and a due date with a time ring on that time. A due date without a time rings once at the Due today time. Workdays only skips weekends for that and for the daily brief; a time you set yourself always rings. The daily brief is off until you set a time. Tap a reminder to open the task, or the Brief. The first time you set a time, the phone asks for permission.</p>
+      <h3>Sync file</h3>
+      <p>Settings, Sync file keeps this phone and your other TinkerBell devices in step through one file in a cloud folder. It is off until you use it. Type the same sync code on every device. Sync with file opens the file, takes in what the others wrote and saves the file again: save it over the old one in the same folder. The file is sealed with the code; a device with another code is skipped. Tasks from this phone and tasks marked for it on the PC travel; attached files do not.</p>
       <h3>Backup</h3>
       <p>Settings has Save backup file and Restore from file. The file holds every task, your settings and your lists. Restoring replaces what is on this phone; the app asks first and keeps one copy of what it replaced.</p>
       <p>Style is in Settings. <b>Standalone</b> shows the controls to rename, colour, hide and delete tags and people and to sort them into folders. <b>PC companion</b> leaves that to TinkerBell on the PC: the phone shows the lists, and you can still type a new tag or person. Switching only changes which controls you see, never your data. Hidden names are not offered when you type; deleting a name takes it off every task on this phone.</p>
@@ -326,6 +328,12 @@
       <button id="st-backup" type="button" class="wide secondary">Save backup file</button>
       <button id="st-restore" type="button" class="wide secondary">Restore from file</button>
       <input id="st-restore-file" type="file" accept=".json,application/json" hidden>
+      <h3>Sync file</h3>
+      <p id="st-syncfile-info" class="muted">Optional. Keep this phone and your other devices in step through one file in a cloud folder. The sync code is the same on every device and seals the file.</p>
+      <input id="st-synccode" type="password" autocomplete="off" enterkeyhint="done" placeholder="Sync code" aria-label="Sync code">
+      <button id="st-syncfile" type="button" class="wide secondary">Sync with file…</button>
+      <button id="st-syncnew" type="button" class="wide secondary">Start a new sync file</button>
+      <input id="st-syncfile-pick" type="file" accept=".json,application/json" hidden>
     </div>
   </div>
 

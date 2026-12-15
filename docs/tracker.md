@@ -165,7 +165,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | WG1 | Android Quick Settings tile | Planned | | |
 | WG2 | Android widgets: quick capture, Today, brief count | In progress | Claude claude/wg2-widgets-q7xk | |
 | SY1 | Wi-Fi direct sync (opt-in) | Planned | | |
-| SY2 | Sync file (opt-in) | In progress | Claude claude/sy2-sync-file-f0d5 | |
+| SY2 | Sync file (opt-in) | Implemented (awaiting review) | Claude claude/sy2-sync-file-f0d5 | Opt-in sync file on both sides: sealed per-device sections (AES-GCM, PBKDF2 code), counter-based lost-write repair, conflict copies merged on the PC, plain-words status, no receipt questions. `sync_file.rs`, `phone/syncfile.js`, Settings, Help, Pocket help, `phone-capture.md` (Sync file). `cargo test -p tinkerbell-core --test sync_file` (7) and `tools/syncfile.test.mjs` (22 checks) pass; sync.test.mjs too. Not run: UI, phone, full JS suite (theme test needs ui/node_modules), make check, clippy of the app crate. Open: 1. Native picker with kept folder permission on the phone? Default: later chunk, needs a plugin and an Android build. 2. Browse button for the PC path? Default: yes, later. 3. Plan said XChaCha20; WebCrypto has none, so AES-256-GCM. Default: keep. |
 | PL1 | Linux AppImage | Implemented (awaiting review) | Codex codex/pl1-linux-appimage | Merged PR #185. Manual AppImage workflow, portable root, --spark, Linux capture/camera handling, help and recipe. Launcher and UI checks passed; native build blocked by missing development headers; desktop/camera review pending. |
 | PL2 | macOS app | Planned | | |
 | PL3 | iPhone: new plugins, widgets if possible | Planned | | |
