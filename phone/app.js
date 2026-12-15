@@ -10,6 +10,7 @@ import { taskName, usable, isTopic, systemWord, namesIn, withTokens, dueWord, du
 import { moveTiles, captureCard, finishMs } from "./motion.js";
 import { topLayer } from "./back.js";
 import { STYLES, styleOf, styleChosen, canManage, setStyle, infoStore, infoOf, managedRows, renameName, deleteName, setHidden, setColor, setFolder, addFolder, renameFolder, deleteFolder } from "./lists.js";
+import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
@@ -36,7 +37,7 @@ const els = {
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
   bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
-  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"),
+  stStart: $("st-start"), stDroppedInfo: $("st-dropped-info"), stClearDropped: $("st-clear-dropped"), stBackup: $("st-backup"), stRestore: $("st-restore"), stRestoreFile: $("st-restore-file"),
   fcRow1: $("fc-row1"), fcRow2: $("fc-row2"), fcTags: $("fc-tags"), fcTagForm: $("fc-tagform"), fcTag: $("fc-tag"), fcNote: $("fc-note"),
 };
 
@@ -2291,6 +2292,38 @@ els.stVibrate.addEventListener("change", () => {
   buzz(20); // a sample, so the switch can be felt
 });
 els.stStart.addEventListener("change", () => { state.settings.start = els.stStart.value; persist(); });
+els.stBackup.addEventListener("click", async () => {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const data = makeBackup(state, now), name = backupName(now);
+    const fs = native("Filesystem"), share = native("Share");
+    if (cap?.isNativePlatform?.()) {
+      if (!fs || !share) throw Error("Sharing is unavailable in this app build.");
+      const file = await fs.writeFile({ path: "backup/" + name, data, directory: "CACHE", encoding: "utf8", recursive: true });
+      await share.share({ title: "TinkerBell Pocket backup", files: [file.uri], dialogTitle: "Save the backup file" });
+    } else {
+      const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (e) { toast("Could not save the backup: " + e.message); }
+});
+els.stRestore.addEventListener("click", () => { els.stRestoreFile.value = ""; els.stRestoreFile.click(); });
+els.stRestoreFile.addEventListener("change", async () => {
+  const f = els.stRestoreFile.files?.[0];
+  if (!f) return;
+  let r;
+  try { r = readBackup(await f.text()); } catch (e) { toast(e.message); return; }
+  const when = r.summary.saved_at ? " from " + new Date(r.summary.saved_at * 1000).toLocaleDateString() : "";
+  const text = `This backup${when} has ${plural(r.summary.tasks, "task")}${r.summary.deleted ? " and " + r.summary.deleted + " in Deleted" : ""}. Everything on this phone is replaced by it. One copy of what is here now is kept.`;
+  if (!(await ask(text, "Restore", "Cancel", "Restore backup?", "danger"))) return;
+  try {
+    localStorage.setItem(KEY + ".pre-restore", JSON.stringify({ ...state, savedAt: Date.now() }));
+    state = load(r.data);
+    if (!persist()) throw Error("the phone could not save it");
+    render(); renderSettings();
+    toast("Backup restored");
+  } catch (e) { toast("Restore failed: " + e.message); }
+});
 els.stClearDropped.addEventListener("click", async () => {
   const n = state.lines.filter((l) => l.drop).length;
   if (!n || !(await ask(`${plural(n, "deleted line")} will be gone for good. This cannot be undone.`, `Delete ${plural(n, "line")}`, "Cancel", "Delete for good?", "danger"))) return;
