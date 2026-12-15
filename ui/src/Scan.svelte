@@ -5,7 +5,7 @@
   import jsQR from "jsqr";
   import { FrameCollector } from "../../phone/frames.js";
   import Decide from "./Decide.svelte";
-  import { api, type PhoneConflict } from "./lib/api";
+  import { api, type PhoneConflict, type SyncMessage } from "./lib/api";
   import { receivedOf } from "./lib/received";
   import { importMessage, importPhoneLines, planPhoneBatch, type PhoneBatch, type Received } from "./lib/phoneimport";
 
@@ -35,6 +35,24 @@
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
     if (video) video.srcObject = null;
+  }
+
+  // A sync message (v7) from a phone that speaks it: one complete, one-way transfer. Nothing to confirm on the phone.
+  async function takeSync(msg: SyncMessage) {
+    status = "Applying…";
+    try {
+      const report = await api.syncReceive(msg);
+      const open = (await api.syncConflicts(msg.device)).length;
+      const n = msg.entries.length;
+      const who = msg.name || "the phone";
+      const parts = [`${report.created} new`, `${report.updated} changed`, `${report.deleted} deleted`];
+      const message = `Received ${n} ${n === 1 ? "task" : "tasks"} from ${who}: ${parts.join(", ")}${open > 0 ? `, ${open} to decide` : ""}`;
+      const titles = msg.entries.filter((e) => !e.deleted).map((e) => e.fields.text);
+      ondone(message, { ok: true, headline: `Received: ${n} ${n === 1 ? "task" : "tasks"}`, problem: "", titles, sync: { device: msg.device, name: who, report, open } });
+      onclose();
+    } catch (e) {
+      failure = `Import failed: ${errorText(e)}`;
+    }
   }
 
   async function finish(batch: PhoneBatch, decisions: Record<string, string>) {
@@ -126,6 +144,12 @@
       } else if (r.status === "done") {
         got = count = r.count;
         stop();
+        if (r.sync) {
+          await takeSync(r.sync as SyncMessage);
+          return;
+        }
+        // An older-format batch from a phone that speaks the sync message: Send goes to it from now on.
+        if (r.peer) await api.syncNotePeer(r.peer.id, r.peer.name).catch(() => {});
         status = "Checking…";
         // stamp and held: what the phone last got from the laptop, so the import can say when the phone is out of date.
         const batch: PhoneBatch = { lines: r.lines, done: r.done, changes: r.changes, tasks: r.tasks ?? [], stamp: r.stamp ?? null, dbId: r.dbId ?? null, held: r.held ?? [], wins: r.wins ?? [], exe: r.exe ?? null, app: r.app ?? "" };

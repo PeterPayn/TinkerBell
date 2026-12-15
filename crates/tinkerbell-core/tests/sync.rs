@@ -18,6 +18,7 @@ fn f(text: &str) -> Fields {
         handed_to: None,
         tags: BTreeSet::new(),
         people: BTreeSet::new(),
+        repeat: String::new(),
     }
 }
 
@@ -90,7 +91,7 @@ fn canon_and_hash_are_fixed() {
     x.tags = set(&["b", "a"]);
     assert_eq!(
         x.canon(),
-        "Buy milk\u{1f}\u{1f}open\u{1f}1\u{1f}0\u{1f}1700000000\u{1f}\u{1f}0\u{1f}\u{1f}a,b\u{1f}"
+        "Buy milk\u{1f}\u{1f}open\u{1f}1\u{1f}0\u{1f}1700000000\u{1f}\u{1f}0\u{1f}\u{1f}a,b\u{1f}\u{1f}"
     );
     assert_eq!(fnv(""), "cbf29ce484222325");
     assert_eq!(state_hash(&x, true), "deleted");
@@ -425,4 +426,112 @@ fn the_shared_fixture_agrees() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn repeat_schedules_travel_and_ending_one_travels_too() {
+    use tinkerbell_core::recurrence::{Kind, Rule};
+    let (a, b, ai, bi) = pair();
+    let id = a.create_entry("Water plants", "test").unwrap();
+    let weekly = Rule {
+        kind: Kind::Weekly,
+        weekday: Some(3),
+        month_day: None,
+    };
+    a.set_recurrence(id, Some(weekly), "2026-12-15").unwrap();
+    a.sync_link(&bi, id).unwrap();
+    exchange(&a, &b, &ai, &bi);
+    let bid = b
+        .sync_entry_id(&a.sync_entry_uid(id).unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.sync_fields(bid).unwrap().repeat, "weekly:3");
+    assert!(b.schedule_of_entry(bid).unwrap().is_some());
+
+    b.set_recurrence(bid, None, "2026-12-15").unwrap();
+    exchange(&b, &a, &bi, &ai);
+    assert!(a.schedule_of_entry(id).unwrap().is_none());
+}
+
+fn clash() -> (Db, Db, String, String, String, i64, i64) {
+    let (a, b, ai, bi) = pair();
+    let id = a.create_entry("Plan trip", "test").unwrap();
+    a.sync_link(&bi, id).unwrap();
+    exchange(&a, &b, &ai, &bi);
+    let uid = a.sync_entry_uid(id).unwrap();
+    let bid = b.sync_entry_id(&uid).unwrap().unwrap();
+    let text = |t: &str| EntryPatch {
+        text: Some(t.into()),
+        ..Default::default()
+    };
+    a.update_entry(id, &text("A text")).unwrap();
+    b.update_entry(bid, &text("B text")).unwrap();
+    let r = b.sync_receive(&a.sync_make(&bi).unwrap()).unwrap();
+    assert_eq!(r.conflicts, 1);
+    assert_eq!(b.sync_conflicts(&ai).unwrap().len(), 1);
+    (a, b, ai, bi, uid, id, bid)
+}
+
+#[test]
+fn keep_mine_makes_the_partner_take_the_value() {
+    let (a, b, ai, _bi, uid, id, _bid) = clash();
+    b.sync_resolve(&ai, &uid, "text", false).unwrap();
+    assert!(b.sync_conflicts(&ai).unwrap().is_empty());
+    let back = b.sync_make(&ai).unwrap();
+    assert_eq!(back.entries.len(), 1);
+    assert_eq!(back.entries[0].decided, vec!["text".to_string()]);
+    let r = a.sync_receive(&back).unwrap();
+    assert_eq!(r.conflicts, 0);
+    assert_eq!(a.get_entry(id).unwrap().text, "B text");
+    // Applying the same message again changes nothing.
+    let again = a.sync_receive(&back).unwrap();
+    assert_eq!((again.updated, again.conflicts), (0, 0));
+}
+
+#[test]
+fn take_theirs_changes_this_side_only() {
+    let (_a, b, ai, _bi, uid, _id, bid) = clash();
+    b.sync_resolve(&ai, &uid, "text", true).unwrap();
+    assert!(b.sync_conflicts(&ai).unwrap().is_empty());
+    assert_eq!(b.get_entry(bid).unwrap().text, "A text");
+}
+
+#[test]
+fn send_links_the_to_phone_entries_and_remove_from_phone_ends_it() {
+    let (a, _b, _ai, bi) = pair();
+    let tag = a.find_or_create_tag("ToPhone").unwrap();
+    let id = a.create_entry("Pack the bag", "test").unwrap();
+    a.create_entry("Not for the phone", "test").unwrap();
+    a.attach_tag(id, tag.id).unwrap();
+    assert_eq!(a.sync_link_outbox(&bi).unwrap(), 1);
+    assert_eq!(a.sync_linked_ids().unwrap(), vec![id]);
+    assert_eq!(a.sync_make(&bi).unwrap().entries.len(), 1);
+
+    a.sync_remove_from_phone(id).unwrap();
+    assert!(a.sync_linked_ids().unwrap().is_empty());
+    assert!(a.tags_of_entry(id).unwrap().is_empty());
+    assert_eq!(a.sync_link_outbox(&bi).unwrap(), 0);
+}
+
+#[test]
+fn the_last_sender_is_the_peer() {
+    let (a, b, ai, bi) = pair();
+    assert!(b.sync_peer().unwrap().is_none());
+    let id = a.create_entry("x", "test").unwrap();
+    a.sync_link(&bi, id).unwrap();
+    b.sync_receive(&a.sync_make(&bi).unwrap()).unwrap();
+    let peer = b.sync_peer().unwrap().unwrap();
+    assert_eq!(peer.id, ai);
+    assert!(peer.last_received.is_some());
+}
+
+#[test]
+fn an_announced_phone_becomes_the_peer_without_a_message() {
+    let (a, _b, _ai, bi) = pair();
+    a.sync_note_peer(&bi, "Phone").unwrap();
+    let p = a.sync_peer().unwrap().unwrap();
+    assert_eq!((p.id.as_str(), p.name.as_str()), (bi.as_str(), "Phone"));
+    a.sync_note_peer(&a.sync_device_id().unwrap(), "me")
+        .unwrap();
+    assert_eq!(a.sync_peer().unwrap().unwrap().id, bi);
 }

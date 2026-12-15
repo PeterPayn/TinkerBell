@@ -37,10 +37,13 @@ pub struct Fields {
     pub handed_to: Option<String>,
     pub tags: BTreeSet<String>,
     pub people: BTreeSet<String>,
+    /// The repeat rule as text: `daily`, `weekdays`, `weekly:<0-6>`, `monthly:<1-31>`, or empty for none. Pause is not synced.
+    #[serde(default)]
+    pub repeat: String,
 }
 
 /// The order the fields are named in conflicts and in `canon`.
-pub const FIELD_NAMES: [&str; 11] = [
+pub const FIELD_NAMES: [&str; 12] = [
     "text",
     "description",
     "status",
@@ -52,7 +55,51 @@ pub const FIELD_NAMES: [&str; 11] = [
     "handed_to",
     "tags",
     "people",
+    "repeat",
 ];
+
+/// A repeat rule as the text the engines compare: `daily`, `weekdays`, `weekly:3`, `monthly:15`.
+pub fn rule_text(rule: &crate::recurrence::Rule) -> String {
+    use crate::recurrence::Kind;
+    match rule.kind {
+        Kind::Daily => "daily".into(),
+        Kind::Weekdays => "weekdays".into(),
+        Kind::Weekly => format!("weekly:{}", rule.weekday.unwrap_or(1).rem_euclid(7)),
+        Kind::Monthly => format!("monthly:{}", rule.month_day.unwrap_or(1).clamp(1, 31)),
+    }
+}
+
+/// The rule for that text; empty or unknown text means no repeat.
+pub fn rule_from_text(text: &str) -> Option<crate::recurrence::Rule> {
+    use crate::recurrence::{Kind, Rule};
+    let (word, num) = match text.split_once(':') {
+        Some((w, n)) => (w, n.parse::<i64>().ok()),
+        None => (text, None),
+    };
+    match (word, num) {
+        ("daily", _) => Some(Rule {
+            kind: Kind::Daily,
+            weekday: None,
+            month_day: None,
+        }),
+        ("weekdays", _) => Some(Rule {
+            kind: Kind::Weekdays,
+            weekday: None,
+            month_day: None,
+        }),
+        ("weekly", Some(d)) if (0..=6).contains(&d) => Some(Rule {
+            kind: Kind::Weekly,
+            weekday: Some(d),
+            month_day: None,
+        }),
+        ("monthly", Some(d)) if (1..=31).contains(&d) => Some(Rule {
+            kind: Kind::Monthly,
+            weekday: None,
+            month_day: Some(d),
+        }),
+        _ => None,
+    }
+}
 
 fn opt<T: ToString>(v: &Option<T>) -> String {
     v.as_ref().map(|x| x.to_string()).unwrap_or_default()
@@ -77,6 +124,7 @@ impl Fields {
             "handed_to" => opt(&self.handed_to),
             "tags" => self.tags.iter().cloned().collect::<Vec<_>>().join(","),
             "people" => self.people.iter().cloned().collect::<Vec<_>>().join(","),
+            "repeat" => self.repeat.clone(),
             _ => String::new(),
         }
     }
@@ -89,6 +137,68 @@ impl Fields {
             .collect::<Vec<_>>()
             .join("\u{1f}")
     }
+}
+
+impl Fields {
+    /// The reverse of `canon` (conflicts about a deleted entry carry the partner's whole state this way).
+    pub fn from_canon(text: &str) -> Option<Fields> {
+        let p: Vec<&str> = text.split('\u{1f}').collect();
+        if p.len() != FIELD_NAMES.len() {
+            return None;
+        }
+        let mut f = Fields {
+            text: String::new(),
+            description: String::new(),
+            status: "open".into(),
+            important: false,
+            private: false,
+            follow_up_at: None,
+            snooze_until: None,
+            snooze_never: false,
+            handed_to: None,
+            tags: BTreeSet::new(),
+            people: BTreeSet::new(),
+            repeat: String::new(),
+        };
+        for (name, value) in FIELD_NAMES.iter().zip(p) {
+            f.set_from_text(name, value);
+        }
+        Some(f)
+    }
+
+    /// Sets one field from the text `show` writes.
+    pub fn set_from_text(&mut self, field: &str, value: &str) {
+        let set = |v: &str| -> BTreeSet<String> {
+            v.split(',')
+                .filter(|x| !x.is_empty())
+                .map(String::from)
+                .collect()
+        };
+        match field {
+            "text" => self.text = value.into(),
+            "description" => self.description = value.into(),
+            "status" => self.status = value.into(),
+            "important" => self.important = value == "1",
+            "private" => self.private = value == "1",
+            "follow_up_at" => self.follow_up_at = value.parse().ok(),
+            "snooze_until" => self.snooze_until = value.parse().ok(),
+            "snooze_never" => self.snooze_never = value == "1",
+            "handed_to" => self.handed_to = (!value.is_empty()).then(|| value.to_string()),
+            "tags" => self.tags = set(value),
+            "people" => self.people = set(value),
+            "repeat" => self.repeat = value.into(),
+            _ => {}
+        }
+    }
+}
+
+/// The device Send goes to, with the status line's times.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SyncPeer {
+    pub id: String,
+    pub name: String,
+    pub last_sent: Option<i64>,
+    pub last_received: Option<i64>,
 }
 
 /// 64-bit FNV-1a of the UTF-8 bytes, 16 lower-case hex digits.
@@ -128,6 +238,16 @@ pub struct Merged {
 /// Three-way merge. `base` is the last agreed state (`None` until the first answer: then any difference conflicts,
 /// and sets are united, which loses nothing).
 pub fn merge3(base: Option<&Fields>, local: &Fields, remote: &Fields) -> Merged {
+    merge3_with(base, local, remote, &[])
+}
+
+/// Like `merge3`, but a field named in `decided` was settled by the sender's user ("keep mine"): the sender's value wins.
+pub fn merge3_with(
+    base: Option<&Fields>,
+    local: &Fields,
+    remote: &Fields,
+    decided: &[String],
+) -> Merged {
     let mut out = local.clone();
     let mut conflicts = Vec::new();
     let mut local_newer = 0;
@@ -171,6 +291,10 @@ pub fn merge3(base: Option<&Fields>, local: &Fields, remote: &Fields) -> Merged 
             }
             continue;
         }
+        if decided.iter().any(|d| d == field) {
+            take(&mut out, remote, field);
+            continue;
+        }
         let b = base.map(|b| b.show(field));
         if b.as_deref() == Some(r.as_str()) {
             local_newer += 1; // only we changed it
@@ -203,6 +327,7 @@ fn take(out: &mut Fields, from: &Fields, field: &str) {
         "handed_to" => out.handed_to = from.handed_to.clone(),
         "tags" => out.tags = from.tags.clone(),
         "people" => out.people = from.people.clone(),
+        "repeat" => out.repeat = from.repeat.clone(),
         _ => {}
     }
 }
@@ -235,6 +360,9 @@ pub struct EntryState {
     /// When the sender last changed it (unix seconds). For display; merging never uses clocks.
     pub at: i64,
     pub fields: Fields,
+    /// Fields the sender's user settled with "keep mine" in the Decide popup: the receiver takes the sender's value.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decided: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -269,7 +397,14 @@ pub struct SyncReport {
 pub struct OpenConflict {
     pub uid: String,
     pub field: String,
+    /// The partner's value, as `Fields::show` writes it (`deleted` for a deleted task).
     pub remote: String,
+    /// The task's text here (the private placeholder for a private task).
+    pub text: String,
+    /// Our value, written the same way. Empty for a private task.
+    pub mine: String,
+    /// The task is private: both values stay hidden in the Decide popup.
+    pub private: bool,
 }
 
 // ----- the database side ---------------------------------------------------------------------------------------
@@ -335,6 +470,7 @@ impl Db {
                 "SELECT p.uid FROM entry_person ep JOIN person p ON p.id = ep.person_id WHERE ep.entry_id = ?1 AND p.deleted_at IS NULL",
                 entry_id,
             )?,
+            repeat: self.schedule_of_entry(entry_id)?.map(|s| rule_text(&s.rule)).unwrap_or_default(),
         })
     }
 
@@ -411,13 +547,45 @@ impl Db {
         let mut stmt =
             self.conn.prepare("SELECT uid, field, remote FROM sync_conflict WHERE partner = ?1 ORDER BY at, uid, field")?;
         let rows = stmt.query_map([partner], |r| {
-            Ok(OpenConflict {
-                uid: r.get(0)?,
-                field: r.get(1)?,
-                remote: r.get(2)?,
-            })
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
         })?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
+        let mut out = Vec::new();
+        for row in rows {
+            let (uid, field, remote) = row?;
+            let (mut text, mut mine, mut private) = (String::new(), String::new(), false);
+            if let Some(id) = self.sync_entry_id(&uid)? {
+                let f = self.sync_fields(id)?;
+                private = f.private;
+                text = if private {
+                    crate::browse::PRIVATE_PLACEHOLDER.to_string()
+                } else {
+                    f.text.clone()
+                };
+                if !private {
+                    mine = if field == "deleted" {
+                        match self.get_entry(id)?.deleted_at {
+                            Some(_) => "deleted".into(),
+                            None => f.canon(),
+                        }
+                    } else {
+                        f.show(&field)
+                    };
+                }
+            }
+            out.push(OpenConflict {
+                uid,
+                field,
+                remote,
+                text,
+                mine,
+                private,
+            });
+        }
+        Ok(out)
     }
 
     /// The message for one partner: what it has not yet shown it holds, and our summary.
@@ -449,6 +617,7 @@ impl Db {
                     deleted: deleted_at.is_some(),
                     at,
                     fields,
+                    decided: self.sync_decided_for(partner, &uid)?,
                 });
             }
             summary.insert(uid, hash);
@@ -516,6 +685,7 @@ impl Db {
         let tx = self.atomic()?;
         let now = self.now();
         self.ensure_partner(&msg.device, &msg.name)?;
+        self.meta_set("sync_last_partner", &msg.device)?;
         self.conn.execute(
             "UPDATE sync_partner SET last_received = ?2 WHERE device_id = ?1",
             params![msg.device, now],
@@ -570,6 +740,7 @@ impl Db {
             )?;
             if state_hash(&fields, deleted) == *hash && !deleted {
                 self.sync_set_base(&msg.device, uid, Some(&fields))?;
+                self.sync_decided_clear(&msg.device, uid)?;
                 self.conn.execute(
                     "DELETE FROM sync_conflict WHERE partner = ?1 AND uid = ?2",
                     params![msg.device, uid],
@@ -579,6 +750,171 @@ impl Db {
         report.hint = report.conflicts + report.behind >= HINT_AT;
         tx.commit()?;
         Ok(report)
+    }
+
+    // ----- PF3: Send, Decide, Remove from phone ---------------------------------------------------------------
+
+    fn sync_decided_all(&self) -> Result<BTreeMap<String, Vec<String>>> {
+        Ok(self
+            .meta_get("sync_decided")?
+            .and_then(|j| serde_json::from_str(&j).ok())
+            .unwrap_or_default())
+    }
+
+    fn sync_decided_save(&self, map: &BTreeMap<String, Vec<String>>) -> Result<()> {
+        let json = serde_json::to_string(map).map_err(|e| DbError::BadImport(e.to_string()))?;
+        self.meta_set("sync_decided", &json)
+    }
+
+    fn sync_decided_for(&self, partner: &str, uid: &str) -> Result<Vec<String>> {
+        Ok(self
+            .sync_decided_all()?
+            .remove(&format!("{partner}|{uid}"))
+            .unwrap_or_default())
+    }
+
+    fn sync_decided_clear(&self, partner: &str, uid: &str) -> Result<()> {
+        let mut all = self.sync_decided_all()?;
+        if all.remove(&format!("{partner}|{uid}")).is_some() {
+            self.sync_decided_save(&all)?;
+        }
+        Ok(())
+    }
+
+    /// The device the last message came from: the one Send goes to. `None` before any message arrived.
+    pub fn sync_peer(&self) -> Result<Option<SyncPeer>> {
+        let Some(id) = self.meta_get("sync_last_partner")? else {
+            return Ok(None);
+        };
+        let (name, last_sent, last_received) = self.sync_stamps(&id)?;
+        Ok(Some(SyncPeer {
+            id,
+            name,
+            last_sent,
+            last_received,
+        }))
+    }
+
+    /// A phone announced that it speaks the sync message (the "Y" row of an older-format batch): Send goes to it from
+    /// now on. A device id that is empty or our own is ignored.
+    pub fn sync_note_peer(&self, device: &str, name: &str) -> Result<()> {
+        self.writable()?;
+        if device.is_empty() || device == self.sync_device_id()? {
+            return Ok(());
+        }
+        self.ensure_partner(device, name)?;
+        self.meta_set("sync_last_partner", device)
+    }
+
+    /// Links every open ToPhone entry to the partner (private ones only when the setting allows). Returns how many
+    /// entries are linked to it afterwards.
+    pub fn sync_link_outbox(&self, partner: &str) -> Result<usize> {
+        self.writable()?;
+        let with_private = self.settings()?.phone_private;
+        if let Some(tag) = self.to_phone_tag()? {
+            for e in self.entries_with_tag(tag)? {
+                if e.status.is_closed() || (e.private && !with_private) {
+                    continue;
+                }
+                self.sync_link(partner, e.id)?;
+            }
+        }
+        let n: i64 = self.conn.query_row(
+            "SELECT count(*) FROM sync_base WHERE partner = ?1",
+            [partner],
+            |r| r.get(0),
+        )?;
+        Ok(n as usize)
+    }
+
+    /// Entries linked to any partner and not deleted: the phone mark and the "On phone" filter.
+    pub fn sync_linked_ids(&self) -> Result<Vec<i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT e.id FROM sync_base b JOIN entry e ON e.uid = b.uid WHERE e.deleted_at IS NULL ORDER BY e.id",
+        )?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// "Remove from phone": ends every link of the entry and takes the ToPhone tag off, so the next Send does not
+    /// link it again. The phone keeps its copy.
+    pub fn sync_remove_from_phone(&self, entry_id: i64) -> Result<()> {
+        self.writable()?;
+        let uid = self.sync_entry_uid(entry_id)?;
+        self.conn
+            .execute("DELETE FROM sync_base WHERE uid = ?1", [&uid])?;
+        self.conn
+            .execute("DELETE FROM sync_conflict WHERE uid = ?1", [&uid])?;
+        let mut all = self.sync_decided_all()?;
+        let before = all.len();
+        all.retain(|k, _| !k.ends_with(&format!("|{uid}")));
+        if all.len() != before {
+            self.sync_decided_save(&all)?;
+        }
+        if let Some(tag) = self.to_phone_tag()? {
+            self.detach_tag(entry_id, tag)?;
+        }
+        Ok(())
+    }
+
+    /// The Decide popup's answer for one open conflict. `take_theirs`: our entry takes the partner's value. Otherwise
+    /// ours stays and the next transfer tells the partner to take it ("decided").
+    pub fn sync_resolve(
+        &self,
+        partner: &str,
+        uid: &str,
+        field: &str,
+        take_theirs: bool,
+    ) -> Result<()> {
+        self.writable()?;
+        let remote: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT remote FROM sync_conflict WHERE partner = ?1 AND uid = ?2 AND field = ?3",
+                params![partner, uid, field],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(remote) = remote else {
+            return Ok(());
+        };
+        let tx = self.atomic()?;
+        let id = self
+            .sync_entry_id(uid)?
+            .ok_or_else(|| DbError::BadImport("the entry is gone".into()))?;
+        if take_theirs {
+            if field == "deleted" {
+                if remote == "deleted" {
+                    self.delete_entry(id)?;
+                } else if let Some(theirs) = Fields::from_canon(&remote) {
+                    self.restore_entry(id)?;
+                    self.sync_apply(id, &self.sync_fields(id)?, &theirs)?;
+                }
+            } else {
+                let local = self.sync_fields(id)?;
+                let mut to = local.clone();
+                to.set_from_text(field, &remote);
+                self.sync_apply(id, &local, &to)?;
+            }
+        } else {
+            let mut all = self.sync_decided_all()?;
+            let list = all.entry(format!("{partner}|{uid}")).or_default();
+            if !list.iter().any(|f| f == field) {
+                list.push(field.into());
+            }
+            self.sync_decided_save(&all)?;
+            // Make sure the next message carries the entry even if the partner showed the same hash before.
+            self.conn.execute(
+                "UPDATE sync_base SET peer_hash = NULL WHERE partner = ?1 AND uid = ?2",
+                params![partner, uid],
+            )?;
+        }
+        self.conn.execute(
+            "DELETE FROM sync_conflict WHERE partner = ?1 AND uid = ?2 AND field = ?3",
+            params![partner, uid, field],
+        )?;
+        tx.commit()?;
+        Ok(())
     }
 
     fn sync_set_base(&self, partner: &str, uid: &str, base: Option<&Fields>) -> Result<()> {
@@ -714,6 +1050,17 @@ impl Db {
             |r| r.get(0),
         )?;
         let local = self.sync_fields(id)?;
+        if e.decided.iter().any(|d| d == "deleted") && local_deleted != e.deleted {
+            if e.deleted {
+                self.delete_entry(id)?;
+                report.deleted += 1;
+            } else {
+                self.restore_entry(id)?;
+                self.sync_apply(id, &self.sync_fields(id)?, remote)?;
+                report.updated += 1;
+            }
+            return Ok(());
+        }
         if local_deleted || e.deleted {
             let same_as_base = base.as_ref() == Some(if e.deleted { &local } else { remote });
             if local_deleted && e.deleted {
@@ -739,7 +1086,7 @@ impl Db {
             }
             return Ok(());
         }
-        let merged = merge3(base.as_ref(), &local, remote);
+        let merged = merge3_with(base.as_ref(), &local, remote, &e.decided);
         if merged.fields != local {
             self.sync_apply(id, &local, &merged.fields)?;
             report.updated += 1;
@@ -806,6 +1153,11 @@ impl Db {
             p.snooze_never = Some(to.snooze_never);
         }
         self.update_entry(id, &p)?;
+        if from.repeat != to.repeat {
+            let days = (self.now() + i64::from(self.local_offset())).div_euclid(86_400);
+            let today = crate::smart::format_date(days);
+            self.set_recurrence(id, rule_from_text(&to.repeat), &today)?;
+        }
         if from.status != to.status {
             let status = match to.status.as_str() {
                 "waiting" => crate::entry::Status::Waiting,

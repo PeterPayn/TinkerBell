@@ -967,6 +967,14 @@ textarea#line::placeholder { color: var(--muted); }
 .qr-btns { justify-content: center; margin-top: 14px; }
 .recv-list { margin: 10px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
 .recv-item { padding: 8px 12px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); font-size: 14px; animation: materialize calc(var(--fade) * 2.5) ease both; }
+.sync-line { margin-top: 8px; }
+.sync-hint { text-align: center; }
+.modal.syncdecide { width: min(560px, 92vw); }
+.decide-list { margin: 10px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.decide-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius); }
+.decide-task { font-size: 14px; overflow-wrap: anywhere; }
+.decide-vals { display: flex; flex-direction: column; gap: 2px; font-size: 13px; overflow-wrap: anywhere; }
+.phone-mark { color: var(--muted); }
 @keyframes materialize { from { opacity: 0; transform: scale(0.92) translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 .fx-chip { position: fixed; z-index: 200; padding: 4px 10px; font-size: 12px; white-space: nowrap; color: var(--on-accent, #000); background: var(--accent); border-radius: var(--radius-s); pointer-events: none; }
 @media (max-width: 900px) { .content.phone-screen { grid-template-columns: 1fr; } }

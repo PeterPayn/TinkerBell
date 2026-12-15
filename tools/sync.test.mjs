@@ -2,8 +2,8 @@
 // symmetric: phone with phone works like phone with PC). Run: node tools/sync.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { canon, fnv, stateHash, merge3, fieldsFrom, fieldsOut, makeMessage, receiveMessage, linkTask, openConflicts, engine, HINT_AT } from "../phone/sync.js";
-import { makeTask } from "../phone/tasks.js";
+import { canon, fnv, stateHash, merge3, fieldsFrom, fieldsOut, makeMessage, receiveMessage, linkTask, openConflicts, engine, HINT_AT, resolveConflict, hintText, statusLine, ruleText, appDoc } from "../phone/sync.js";
+import { migrateDocument, makeTask } from "../phone/tasks.js";
 
 const cases = JSON.parse(readFileSync(new URL("./sync-cases.json", import.meta.url)));
 let n = 0;
@@ -118,4 +118,80 @@ for (const [count, expect] of [[HINT_AT - 1, false], [HINT_AT, true]]) {
   eq([r.behind, r.conflicts, r.hint], [count, 0, expect], "hint " + count);
 }
 
+
+// PF3: keep mine makes the partner take the value (no second question); take theirs changes this side only.
+{
+  const a = doc(), b = doc();
+  const t = phoneTask(a, 1, "Report");
+  exchange(a, b, NOW);
+  const tb = find(b, t.uid);
+  t.text = "Report v2"; tb.text = "Report final";
+  receiveMessage(a, makeMessage(b, engine(a).device, NOW + 5), NOW + 6);
+  eq(openConflicts(a, engine(b).device).length, 1, "conflict listed");
+  ok(resolveConflict(a, engine(b).device, t.uid, "text", false, NOW + 7), "resolved");
+  eq(openConflicts(a, engine(b).device).length, 0, "list empty");
+  const back = makeMessage(a, engine(b).device, NOW + 8);
+  eq(back.entries[0].decided, ["text"], "decided travels");
+  const r = receiveMessage(b, back, NOW + 9);
+  eq([r.conflicts, tb.text], [0, "Report v2"], "partner takes it");
+  const again = receiveMessage(b, back, NOW + 9);
+  eq([again.updated, again.conflicts], [0, 0], "idempotent");
+
+  const c = doc(), d = doc();
+  const u = phoneTask(c, 1, "Plan");
+  exchange(c, d, NOW);
+  const ud = find(d, u.uid);
+  u.text = "Plan A"; ud.text = "Plan B";
+  receiveMessage(c, makeMessage(d, engine(c).device, NOW + 5), NOW + 6);
+  resolveConflict(c, engine(d).device, u.uid, "text", true, NOW + 7);
+  eq([u.text, ud.text], ["Plan B", "Plan B"], "take theirs");
+}
+
+// PF3: the repeat rule travels as a field; text helpers.
+{
+  const a = doc(), b = doc();
+  const t = phoneTask(a, 1, "Water plants #every:wed");
+  eq(ruleText(t.repeat), "weekly:3", "rule text");
+  exchange(a, b, NOW);
+  eq(ruleText(find(b, t.uid).repeat), "weekly:3", "repeat arrives");
+  eq(hintText({ hint: true, behind: 6, conflicts: 0 }, "the PC", "the phone"), "The PC has newer changes to 6 tasks in this transfer. Send from the PC to bring the phone up to date.", "hint text");
+  eq(hintText({ hint: false, behind: 6, conflicts: 0 }, "the PC", "the phone"), "", "no hint");
+  ok(/^Phone: last sent .+, last received never$/.test(statusLine("Phone", NOW, null, NOW)), "status line");
+}
+
+// PF3: the engine on the app's real document (task views), the way the phone screens read it.
+{
+  const { taskViews } = await import("../phone/task-views.js");
+  const { migrateDocument: migrate } = await import("../phone/tasks.js");
+  const mk = () => taskViews(migrate(null));
+  const a = mk(), b = mk();
+  const A = appDoc(a), B = appDoc(b);
+  a.lines.push({ id: "own1", text: "Call the plumber #home +Sam #important", created: NOW * 1000 });
+  const m1 = makeMessage(A, engine(B).device, NOW);
+  eq(m1.entries.length, 1, "phone line is linked on the way");
+  const r1 = receiveMessage(B, m1, NOW + 1);
+  eq(r1.created, 1, "arrives");
+  eq(b.laptop.entries.length, 1, "shows where PC tasks show");
+  receiveMessage(A, makeMessage(B, engine(A).device, NOW + 2), NOW + 3); // the answer: both now agree
+  const view = b.laptop.entries[0];
+  ok(view.text === "Call the plumber Sam" && view.important === true && view.waiting === false, "view fields");
+  eq(b.tasks[0].tags, ["home"], "tags");
+  // The partner changes it to waiting with a new text; the line on `a` follows and its screens read it.
+  view.waiting = true;
+  view.text = "Call the plumber again";
+  b.tasks[0].modified_at = NOW + 5;
+  const back = makeMessage(B, engine(A).device, NOW + 6);
+  const r2 = receiveMessage(A, back, NOW + 7);
+  eq(r2.conflicts, 0, "no conflict");
+  eq([a.lines[0].text.startsWith("Call the plumber again"), a.lines[0].waiting], [true, true], "line follows");
+  receiveMessage(B, makeMessage(A, engine(B).device, NOW + 7), NOW + 8); // A's answer: both agree again
+  // A delete travels the way the app's own Delete does it.
+  a.lines[0].drop = (NOW + 8) * 1000;
+  receiveMessage(B, makeMessage(A, engine(B).device, NOW + 9), NOW + 10);
+  ok(b.laptop.entries[0].drop != null && b.laptop.entries[0].status === "dropped", "delete arrives as a drop");
+  // The same message twice changes nothing.
+  const before = JSON.stringify(b.tasks);
+  receiveMessage(B, makeMessage(A, engine(B).device, NOW + 9), NOW + 10);
+  eq(JSON.stringify(b.tasks), before, "idempotent on views");
+}
 console.log(n + " checks passed");

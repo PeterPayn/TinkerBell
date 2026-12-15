@@ -24,7 +24,7 @@ export function nextDate(rule, day) {
   if (rule.kind === 'weekly') while (d.getDay() !== (rule.weekday ?? 1)) add(1);
   return localToday(d);
 }
-function refreshRaw(t) {
+export function refreshRaw(t) {
   if (t.origin === 'pc') { t.raw_text = t.text; return; }
   // Old QR readers still get metadata that their format can represent.
   const people = t.persons.map((p) => `+${/\s/.test(p) ? JSON.stringify(p) : p}`);

@@ -354,6 +354,26 @@ export const api = {
   phoneSeen: (ids: string[]) => call<string[]>("phone_seen", { ids }),
   /** What Send to phone shows: tag and person names and the open entries tagged ToPhone. */
   phoneOutbox: () => call<Outbox>("phone_outbox"),
+  // ----- the sync engine (PF2, PF3): the same message both ways, one-way transfers -----
+  /** This device's id and name (the "Y" row tells the phone which device it is talking to). */
+  syncDevice: () => call<{ id: string; name: string }>("sync_device"),
+  /** The device the last message came from: Send goes to it. Null before any message or announcement arrived. */
+  syncPeer: () => call<SyncPeer | null>("sync_peer"),
+  /** A phone announced that it speaks the sync message (the "Y" row of an older-format batch). */
+  syncNotePeer: (device: string, name: string) => call<void>("sync_note_peer", { device, name }),
+  /** Links every open ToPhone entry to the partner and makes the one-way message for it. */
+  syncSend: (partner: string) => call<{ message: SyncMessage; linked: number }>("sync_send", { partner }),
+  /** Takes a message in. The report says what changed and whether to show "A transfer back would help". */
+  syncReceive: (message: SyncMessage) => call<SyncReport>("sync_receive", { message }),
+  /** Open conflicts with a partner (the Decide popup). */
+  syncConflicts: (partner: string) => call<SyncConflict[]>("sync_conflicts", { partner }),
+  /** One answer in the Decide popup: take the partner's value here, or keep ours (the partner is told to take it). */
+  syncResolve: (partner: string, uid: string, field: string, takeTheirs: boolean) =>
+    call<void>("sync_resolve", { partner, uid, field, take_theirs: takeTheirs }),
+  /** Entry ids linked to any partner: the phone mark and the On phone filter. */
+  syncLinked: () => call<number[]>("sync_linked"),
+  /** Ends the link of an entry and takes the ToPhone tag off. The phone keeps its copy. */
+  syncRemoveFromPhone: (id: number) => call<void>("sync_remove_from_phone", { id }),
   /** The phone got these entries: the ToPhone tag stays, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
   phoneConfirm: (items: { id: number; modified: number }[], remove: boolean) =>
     call<{ confirmed: number; changed_since: number }>("phone_confirm", { items, delete: remove }),
@@ -449,6 +469,13 @@ export type ProtectionInfo = { protection: "off" | ProtectMode; windows_ok: bool
  *  "close-list": the tag, person or ▾ list fades out and hides the window. */
 export type ListKind = "tags" | "persons" | "extras" | "brief" | "close" | "close-list";
 export type ListItem = { id: number; name: string; color: string | null; on: boolean };
+
+/** The sync message (docs/phone-capture.md, Sync engine): built and read by the core, carried as it is. */
+export type SyncMessage = { v: number; device: string; name: string; sent_at: number; entries: { uid: string; deleted: boolean; fields: { text: string } & Record<string, unknown> }[] } & Record<string, unknown>;
+import type { SyncReport } from "../../../phone/sync.js";
+export type { SyncReport };
+export type SyncPeer = { id: string; name: string; last_sent: number | null; last_received: number | null };
+export type SyncConflict = { uid: string; field: string; remote: string; text: string; mine: string; private: boolean };
 
 function listen<T>(name: string, cb: (payload: T) => void): () => void {
   const t = (window as unknown as {

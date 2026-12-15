@@ -115,6 +115,9 @@ button { transition: background-color var(--fade) ease, color var(--fade) ease, 
 #qr { background: #f1ead8; border-radius: var(--radius); padding: 4px; width: min(100%, 52vh); margin: 0 auto; }
 #qr svg { display: block; width: 100%; height: auto; }
 #qr-info { text-align: center; color: var(--muted); margin: 8px 0 0; }
+#sync-status { text-align: center; color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+#sync-hint { text-align: center; color: var(--muted); margin: 16px 12px 0; }
+#sync-hint[hidden] { display: none; }
 #qr-count { text-align: center; color: var(--accent); font-size: 30px; font-weight: 700; line-height: 1.15; margin: 12px 0 0; }
 #ask-head { text-align: center; color: var(--accent); font-size: 34px; font-weight: 700; line-height: 1.15; margin: 4px 0 14px; }
 #ask-head.title { color: var(--text); font-size: 20px; line-height: 1.25; margin: 4px 0 10px; }

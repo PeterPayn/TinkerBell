@@ -212,9 +212,18 @@ The engine under the one-way Send of PF3. Code: `crates/tinkerbell-core/src/sync
 - **Per partner and entry:** `base` (the fields both sides last agreed on, null before the first answer) and `peer_hash` (what the partner last showed it holds). Per partner: last sent, last received.
 - **Message:** `{v, device, name, sent_at, folders, tags, people, entries, summary}`. `entries` are the linked tasks whose hash differs from `peer_hash`. `summary` is every linked uid to its state hash (FNV-1a over the fields joined by U+001F, or `deleted`); this is the sender's ack. The sender changes nothing because it sent.
 - **Receive:** lists first (match by uid, else by name, else make), then each entry. Per field, three ways: only one side changed, that side wins; both changed it differently, conflict (ours stays, the partner's value is kept in `sync_conflict`). Tags and people merge per element and never conflict. Deleted on one side, unchanged on the other: the delete travels. Deleted against a change: conflict `deleted`. When the partner's summary hash equals ours, `base` becomes our state. Applying the same message twice changes nothing.
-- **Hint:** conflicts plus entries where the sender's copy is older than our change reach 3 (`HINT_AT`): the report says `hint`. PF3 shows "A transfer back would help".
+- **Hint:** conflicts plus entries where the sender's copy is older than our change reach 3 (`HINT_AT`): the report says `hint`. The screens show "A transfer back would help", dismissable, with a one-line reason (`hintText`).
 - **Private:** private entries stay home on the PC unless the `phone_private` setting is on (as before).
-- **Old formats:** the v6 and L3 QR formats and `phone_sync` are untouched and keep working with older apps and exes. PF3 puts the new message on the QR transport and decides by the partner's version.
-- **Not in the merge yet:** repeat schedules, attachments (AT2), and renames or deletes of tags, people and folders (lists only add; a name that exists is matched). Conflicts have no screen until PF3.
-- **API:** `sync_device`, `sync_make`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_stamps`, `sync_conflicts`.
+- **Decided:** a "Keep mine" choice travels in the entry state (`decided` fields), so the partner takes that value instead of conflicting again. The choice reaches the other side at the next Send.
+- **Repeat:** the field `repeat` is a text rule: `daily`, `weekdays`, `weekly:<0-6>`, `monthly:<1-31>`, or empty. Pause is not synced.
 
+## One-way Send (PF3)
+
+- **Transport:** the v7 message is on the QR frames (`v7` plus one JSON row, `encodeMessage`). Both sides send whatever is new and say what they hold. No receipt, no "did it work?" question; the button on both sides is **Close**.
+- **Format by partner:** a Y row (`Y`, 7, device id, name) in the old v6 and L3 payloads announces "I speak v7"; older apps skip it. The PC sends v7 only to a partner it knows speaks it (`sync_last_partner`, set by a received v7 message or a Y row). Otherwise it sends the old format and the old confirm flow stays. The phone does the same with the PC it last heard from.
+- **Status line:** "<device>: last sent 09:12, last received yesterday" on the Phone screen and in the phone's Send sheet.
+- **Decide:** differences changed on both sides open a Decide window on the PC (Phone screen) and a question per difference on the phone: Keep mine or Take theirs. Nothing is decided without a click.
+- **PC list:** a phone mark on rows linked to the phone, an **On phone** filter chip, and **Remove from phone** in the task detail (unlinks, clears its conflicts, drops the ToPhone tag).
+- **Phone side:** the engine works on the task views of the phone document (`appDoc`); a task made on the PC lands as a normal laptop entry; Delete on the phone is the soft delete and Undo reverses it.
+- **Not done:** attachments (AT2), renames or deletes of tags, people and folders (lists only add). Not run on a real phone or in the exe.
+- **API:** `sync_device`, `sync_make`, `sync_send`, `sync_receive`, `sync_link`, `sync_unlink`, `sync_linked`, `sync_stamps`, `sync_conflicts`, `sync_resolve`, `sync_peer`, `sync_note_peer`, `sync_remove_from_phone`. Wrappers in `ui/src/lib/api.ts`.
