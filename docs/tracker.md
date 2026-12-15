@@ -155,7 +155,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PF3 | One-way Send on both sides, no receipt questions, optional transfer-back hint, Close everywhere, status line, On phone mark and filter | In progress | Claude claude/pf3-one-way-send | Claimed. |
 | PF9 | Card brief on the phone: 5:00 prompt, deck, big answers, gestures, haptics | In progress | Codex codex/pf9-card-brief | Claimed; awaiting owner plan approval. |
 | PF4 | Full task editing on the phone | Implemented (awaiting review) | Codex codex/pf4-task-editing | Same structured editor for both origins, all fields, date/time pickers, repeat with pause/resume and two-copy prompt, hand-off, private-safe calendar export, immediate saves and Undo. 271 existing + 52 new browser checks passed; JS suite, UI diagnostics/build, contrast and Capacitor sync passed. PF2 owns full-field transfer; native calendar chooser still needs a device check. |
-| PF5 | Standalone / PC companion style | Planned | | |
+| PF5 | Standalone / PC companion style | In progress | Claude claude/pf5-standalone-style- | Claimed (chunk run). |
 | PF6 | Phone views: Today, End of day, sort, restore, long-press shortcuts | Planned | | |
 | PF7 | Phone backup export and restore | Planned | | |
 | PF8 | Phone notifications: due, snooze, brief, workdays only | Planned | | |
