@@ -9,6 +9,7 @@ check: ui-build
 	npm run check --prefix ui
 	node tools/contrast.mjs
 	tools/js-test.sh
+	python3 -I tools/publish-release-test.py
 	tools/uirules/run.sh
 	python3 -I tools/phone/test.py
 

@@ -162,3 +162,5 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-14 | Claim a chunk at once, before the plan: In progress + Owner pushed to `main` (replaces claiming after his OK) | CLAUDE.md (Workflow per chunk) | Unconfirmed |
 | 2026-12-15 | Tab in the New entry row completes the typed #tag or +name like Spark, never jumps to Cancel | ui-ux.md | Unconfirmed |
 | 2026-12-15 | Subagents allowed only for chunk work he asked for: one worker per chunk, at most Sonnet 5.5 at medium, ask before heavier; the live session governs | CLAUDE.md (Rules), docs/recipes/chunk-implementation.md | Unconfirmed |
+
+| 2026-12-16 | Windows, Android APK/AAB and iOS builds publish versioned public prereleases directly to Releases, avoiding Actions artifact storage; versioning stays as before, update checking stays offline | CLAUDE.md, workflows, recipes/build-release.md, recipes/ios-sideload.md, requirements.md §14 | Unconfirmed |

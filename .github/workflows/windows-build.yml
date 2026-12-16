@@ -1,6 +1,6 @@
 name: windows-build
 
-# Manual only: Actions minutes and artifact storage are metered.
+# Manual only. Standard public runners are free; outputs go directly to Releases.
 on:
   workflow_dispatch:
     inputs:
@@ -70,8 +70,12 @@ jobs:
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
           [ "$ok" = 1 ]
           git push origin "desktop-v$NEW_VERSION"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tinkerbell-exe
-          path: target/release/tinkerbell.exe
-          retention-days: 7
+      - name: Publish public Windows prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: desktop-v${{ env.NEW_VERSION }}
+          RELEASE_TITLE: TinkerBell Windows ${{ env.NEW_VERSION }}
+          RELEASE_TARGET: desktop-v${{ env.NEW_VERSION }}
+          RELEASE_NOTES: Portable Windows EXE. Close TinkerBell before replacing the executable in its existing folder. Keep the data folder. This is a prerelease build.
+        run: python3 tools/publish-release.py target/release/tinkerbell.exe

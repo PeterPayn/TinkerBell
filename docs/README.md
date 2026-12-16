@@ -6,8 +6,8 @@ Finished plans and records are deleted, not archived. Git keeps them.
 
 | File | KB | What it is |
 |---|---|---|
-| `tracker.md` | 46 | Chunks, status, owner. Only the owner sets Reviewed. |
-| `requirements.md` | 20 | What and why: goal, constraints, behaviour, scope by version. |
+| `tracker.md` | 48 | Chunks, status, owner. Only the owner sets Reviewed. |
+| `requirements.md` | 21 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 45 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
 | `plans/ui-convergence.md` | 14 | Coordinated TinkerBell / Vor-Freude UI plan, shared conventions, UX chunks and agent handoff. |
 | `plans/pocket-full.md` | 19 | Pocket as a full app: card brief, linked-task sync, opt-in Wi-Fi/file sync, attachments, widgets, Linux and macOS. Requirements, notes, chunks. |
@@ -24,7 +24,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/marketing.md` | 11 | Pitch and demo pictures for Signal/WhatsApp (text formats: Signal default, markdown, email): vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |
 | `recipes/usage-scenarios.md` | 5 | Replay real routines (brain dump, in the store, at the desk) on the phone page and the laptop UI, count taps and clicks, report numbered ease-of-use suggestions. |
-| `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
+| `recipes/build-release.md` | 8 | Build Windows EXE and Android APK/AAB: native Perl, version commits, direct public prerelease downloads, checksums and draft recovery. |
 | `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
 | `recipes/full-check.md` | 3 | Verify a change fully without `make check`: build order, commands, times, traps (stale `ui/dist`, one-connection dev server, empty seed, Light theme). |
 | `recipes/ios-sideload.md` | 6 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID/App Group limits, widgets, native validation and device checks. |

@@ -1,12 +1,12 @@
 # Recipe: build Windows EXE and Android APK
 
 GitHub Actions comes first (owner rule, 2026-12-01). Use the manual workflows on `main`: `windows-build` and `android-app`.
-They build the current `main`, run their tests, and upload downloadable artifacts. The repo is public, so runs and artifacts are free: start them without asking. Build locally only when Actions cannot do it (for example a workflow is broken and a fix is being tested); the local Windows commands below are that fallback.
+They build the current `main` and publish versioned public prereleases with direct download links. Standard hosted runners are free for public repositories; Actions artifact storage has a separate allowance. These workflows upload directly to GitHub Releases and do not use that artifact allowance: start requested builds without asking. Build locally only when Actions cannot do it (for example a workflow is broken and a fix is being tested); the local Windows commands below are that fallback.
 
 ## Before starting
 
 - Read `AGENTS.md` and `CLAUDE.md`. Check the tracker for work already owned.
-- The request to build is enough: no extra question. The repo is public, so Actions minutes and artifact storage are free.
+- The request to build is enough: no extra question. The repo is public, so standard hosted runner time is free. Downloads use Release assets, not Actions artifacts.
 - Explain that a successful release also commits its version bump to `main`.
 - Check that required fixes are merged to `main`. A workflow run from another branch still checks out `main`; it cannot validate an unmerged fix.
 - If the release raises the schema version (a new migration since the last release), add its fixture first: `cargo run -p tinkerbell-core --example make_fixture -- crates/tinkerbell-core/tests/fixtures/vN.db` (architecture §6b), commit it to `main`.
@@ -53,33 +53,45 @@ gh run list --repo PeterPayn/TinkerBell --workflow windows-build.yml --event wor
 gh run watch WINDOWS_RUN_ID --repo PeterPayn/TinkerBell --exit-status
 ```
 
-Replace the run IDs with the newly created runs; do not silently use old artifacts.
+Replace the run IDs with the newly created runs; do not silently use old downloads.
 If the connector cannot dispatch workflows, use the signed-in GitHub Actions page or authenticated CLI. A rerun may be used only if its workflow definition matches the intended version: reruns reuse the original workflow definition, even though checkout explicitly fetches current `main`. After fixing the YAML, start a fresh run.
 
-Each workflow takes the higher of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds one to the patch number, and commits its own version files only after its tests and build succeed. The Windows workflow also takes an optional `version` input (`gh workflow run windows-build.yml -f version=0.3.9`) to match an Android build instead of bumping again. On failure, inspect the failed job logs; do not report an EXE or APK as built merely because an older artifact exists.
+Each workflow takes the higher of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds one to the patch number, and commits its own version files only after its build succeeds. The Windows workflow also takes an optional `version` input (`gh workflow run windows-build.yml -f version=0.3.9`) to match an Android build instead of bumping again. On failure, inspect the failed job logs; do not report an EXE or APK as built merely because an older artifact exists.
 
 ## Android outputs
 
 `android-app` syncs `phone/` into the Capacitor shell and runs `assembleDebug`.
 The debug APK can be sideloaded. If the upload-key secrets are present, it also builds a signed Play bundle.
 
-| Workflow | Artifact | File inside | Retention |
+| Workflow | Release tag | Download | Purpose |
 |---|---|---|---|
-| `windows-build` | `tinkerbell-exe` | `tinkerbell.exe` | 7 days |
-| `android-app` | `pocket-spark-debug-apk` | `app-debug.apk` | 7 days |
-| `android-app` | `pocket-spark-play-bundle` | `app-release.aab` | 14 days |
+| `windows-build` | `desktop-vX.Y.Z` | `tinkerbell.exe` | Portable Windows app |
+| `android-app` | `android-vX.Y.Z` | `app-debug.apk` | Android sideload test |
+| `android-app` | `android-vX.Y.Z` | `app-release.aab` | Play Console; only with signing secrets |
 
 ## Download and handover
 
-Use the completed run's Artifacts section, or:
+Open [Releases](https://github.com/PeterPayn/TinkerBell/releases), or use the direct links in the successful workflow's job summary. Public Release downloads need no GitHub account and have no Actions artifact expiry. These are prereleases, so use the Releases page rather than `/releases/latest` (which selects stable releases).
 
 ```sh
-gh run download ANDROID_RUN_ID --repo PeterPayn/TinkerBell --name pocket-spark-debug-apk --dir build-downloads/android
-gh run download WINDOWS_RUN_ID --repo PeterPayn/TinkerBell --name tinkerbell-exe --dir build-downloads/windows
+gh release download android-vX.Y.Z --repo PeterPayn/TinkerBell --pattern '*.apk' --dir build-downloads/android
+gh release download desktop-vX.Y.Z --repo PeterPayn/TinkerBell --pattern '*.exe' --dir build-downloads/windows
 ```
 
-GitHub artifact links download ZIP files and need a signed-in GitHub account; repo access is not needed because the repo is public. Provide the exact artifact download URL from the upload step, the version and expiry date. Tell the user to extract the ZIP. With reruns, select the artifact created by the latest successful attempt; names can repeat.
+Replace `X.Y.Z` with the version in the completed run. The EXE, APK and AAB download directly, without an artifact ZIP. Every release includes `SHA256SUMS.txt`. Each asset must be under 2 GiB; GitHub documents no total release-size or bandwidth limit. See [GitHub release limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
 
-Verify the tests, build, version commit and artifact upload all succeeded. Report each platform separately if one fails, with its concrete error.
+`tools/publish-release.py` checks every expected file before creating a draft release, uploads only the explicit outputs and checksums, and verifies the uploaded names, sizes and states before publishing it as a prerelease. A failed upload leaves a private draft; published releases are never overwritten. The Android keystore is never an upload input. A missing AAB fails publishing when signing was configured; without signing, the release explicitly describes the APK-only output. Caches remain separate and may be evicted; no old artifacts are deleted by these workflows.
 
-Each successful build also pushes a tag with its exact source: `desktop-vX.Y.Z` or `android-vX.Y.Z`. To look at what a tester runs: `git fetch origin tag desktop-v0.3.9 --depth=1`, then check it out.
+For upload-only recovery, use the same source tag and original built files with the publisher's documented environment variables in the workflows; it resumes a draft. A full workflow rerun rebuilds and may allocate another desktop/Android version. Never relabel an old output as a newer version.
+
+Verify the compile, version commit, tag and public Release upload all succeeded. Report each platform separately if one fails, with its concrete error. Provide the public release URL and exact asset links from the summary. Do not claim a download exists while its release is still a draft.
+
+Each successful desktop/Android build still pushes its exact-source tag: `desktop-vX.Y.Z` or `android-vX.Y.Z`. To look at what a tester runs: `git fetch origin tag desktop-v0.3.9 --depth=1`, then check it out. iOS publishing and its separate build tag are in [the iPhone recipe](ios-sideload.md).
+
+## Validation
+
+Verified 2026-12-16: local publisher failure/retry tests, YAML and shell validation. Native compilation and live Release publishing with the new steps have not yet run.
+
+## Snags seen
+
+- Public runner compute being free does not make Actions artifact storage unlimited. Direct Release uploads avoid an exhausted artifact allowance. Existing artifacts expire independently.

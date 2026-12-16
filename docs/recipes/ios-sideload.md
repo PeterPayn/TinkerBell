@@ -16,12 +16,13 @@ Incoming Share-to-Pocket and persistent cloud-file access still need separate iP
 
 - Workflow `ios-app` (`.github/workflows/ios-app.yml`), manual only. Part of `/wf tb all` (owner rule, 2026-12-01; before that, only when named).
 - macOS runner: free, because the repo is public. Run it when asked for the iPhone build.
-- `gh workflow run ios-app.yml --ref main -R PeterPayn/TinkerBell`, artifact `tinkerbell-pocket-ios-ipa` (7 days).
+- `gh workflow run ios-app.yml --ref main -R PeterPayn/TinkerBell`, public prerelease `ios-vX.Y.Z-buildN`, containing `TinkerBell-Pocket-X.Y.Z.ipa` and `SHA256SUMS.txt`. Download from [Releases](https://github.com/PeterPayn/TinkerBell/releases) or the job summary; no GitHub login or artifact expiry. The IPA still needs signing before installation.
+- Downloads upload directly to a draft Release, then become public after all assets are verified; no Actions artifact storage. The iOS release tag includes the run number so rebuilding the same app version keeps separate downloads, and targets the exact checked-out commit. An upload failure keeps a private draft.
 - Version: the current `VERSION-ANDROID`, no bump; build number = run number.
 - The Xcode project lives in `android-app/ios/` (Capacitor, Swift Package Manager). Icons come from `tools/logo/build.py`.
 
 - Before packaging, the workflow checks the iOS configuration, runs native widget persistence/queue tests, builds both app and extension, and verifies the extension and group settings in the payload.
-- To validate a branch: `gh workflow run ios-app.yml --ref <branch> -R PeterPayn/TinkerBell`. No version bump and no publishing.
+- To validate a branch: `gh workflow run ios-app.yml --ref <branch> -R PeterPayn/TinkerBell`. No version bump and no publishing from a branch; its unsigned package is checked on the runner only. Public publishing is restricted to `main`.
 - Local configuration check: `python3 tools/ios-contract.py` after `npm ci` and `npx cap sync ios` in `android-app`.
 
 ## Limits of a free Apple ID
@@ -52,7 +53,7 @@ Incoming Share-to-Pocket and persistent cloud-file access still need separate iP
 
 ## Validation
 
-Verified 2026-12-16: local Capacitor iOS sync and configuration contract; native build evidence is recorded in the PL3 tracker row. Device-only checks above remain required.
+Verified 2026-12-16: local publisher failure/retry tests and YAML/shell validation (live publication still pending); local Capacitor iOS sync and configuration contract; native build evidence is recorded in the PL3 tracker row. Device-only checks above remain required.
 
 ## Snags seen
 

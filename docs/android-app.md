@@ -4,10 +4,10 @@ App name "TinkerBell Pocket", package `app.tinkerbell.pocketspark`. A Capacitor 
 
 ## How it is built
 
-- Workflow `android-app` (manual, Actions tab; free, the repo is public). It runs the frame test, syncs `phone/` into the shell and builds.
+- Workflow `android-app` (manual, Actions tab; free, the repo is public). It syncs `phone/` into the shell and builds.
 - Version (owner rule, 2026-11-20): a run takes the highest of `VERSION-DESKTOP` and `VERSION-ANDROID`, adds 1 to the third number, writes its own file and commits to `main`. The desktop build does the same (`tools/next-version.sh`), so builds started together get the same number. The APK build writes `phone/version.json` for the About screen.
-- Always: debug APK (`pocket-spark-debug-apk`). Sideload it to test; it is not for Play.
-- With the four secrets below: also the signed bundle `pocket-spark-play-bundle` (`.aab`) for Play. `versionCode` is the run number, so every upload is higher.
+- Always: debug APK (`app-debug.apk` in the public `android-vX.Y.Z` prerelease). Sideload it to test; it is not for Play.
+- With the four secrets below: also the signed bundle `app-release.aab` in the same prerelease for Play. `versionCode` is the run number, so every upload is higher.
 - A change to `phone/` needs no shell change: the next run picks it up.
 - The manifest declares camera access (Get from PC and Wi-Fi pairing need it) and INTERNET for optional local Wi-Fi sync. Android asks once on first use.
 - Native plugins (Android and iOS; `phone/app.js` falls back to web APIs in a plain browser): Preferences keeps a safe copy of the data next to web storage (`savedAt`, the newer copy wins at start; old installs move over on the first save), Haptics for the vibrate setting, StatusBar follows the theme, Keyboard shrinks the page on iOS (`resize: native`). App handles Back (Android): it closes the topmost layer (`phone/back.js` holds the order), on the plain list it minimizes the app; predictive back is on in the manifest. New plugin: `npm install` in `android-app/`, then `npx cap sync` and commit the generated files.

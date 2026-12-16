@@ -1,6 +1,6 @@
 name: android-app
 
-# Manual only: Actions minutes and artifact storage are metered.
+# Manual only. Standard public runners are free; outputs go directly to Releases.
 # Builds "TinkerBell Pocket" (Capacitor shell around phone/).
 # Always: a debug APK (sideload test). With the four upload-key secrets: also the signed bundle for Play.
 on:
@@ -75,14 +75,16 @@ jobs:
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 3; done
           [ "$ok" = 1 ]
           git push origin "android-v$ANDROID_VERSION_NAME"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: pocket-spark-debug-apk
-          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: env.HAS_KEY == 'true'
-        with:
-          name: pocket-spark-play-bundle
-          path: android-app/android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 14
+      - name: Publish public Android prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: android-v${{ env.ANDROID_VERSION_NAME }}
+          RELEASE_TITLE: TinkerBell Pocket Android ${{ env.ANDROID_VERSION_NAME }}
+          RELEASE_TARGET: android-v${{ env.ANDROID_VERSION_NAME }}
+          RELEASE_NOTES: Debug APK for sideload testing; install over a compatible existing debug build to keep data. The signed AAB is included only when upload-key secrets are configured and is for Play Console, not direct installation. This is a prerelease build.
+        run: |
+          assets=(android-app/android/app/build/outputs/apk/debug/app-debug.apk)
+          if [ "$HAS_KEY" = true ]; then
+            assets+=(android-app/android/app/build/outputs/bundle/release/app-release.aab)
+          fi
+          python3 tools/publish-release.py "${assets[@]}"

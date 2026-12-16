@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -62,8 +62,12 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/App.app ipa/Payload/
           (cd ipa && zip -qry "../TinkerBell-Pocket-$IOS_VERSION_NAME.ipa" Payload)
           ls -l *.ipa
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tinkerbell-pocket-ios-ipa
-          path: android-app/ios/App/TinkerBell-Pocket-*.ipa
-          retention-days: 7
+      - name: Publish public iPhone prerelease
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ios-v${{ env.IOS_VERSION_NAME }}-build${{ github.run_number }}
+          RELEASE_TITLE: TinkerBell Pocket iOS ${{ env.IOS_VERSION_NAME }} build ${{ github.run_number }}
+          RELEASE_TARGET: ${{ github.sha }}
+          RELEASE_NOTES: Unsigned IPA for sideloading. Sign with your own Apple ID using a compatible sideloading tool; preserve the widget extension and App Group. Install over the existing app to keep data. This is a prerelease build, not an App Store install.
+        run: python3 tools/publish-release.py android-app/ios/App/TinkerBell-Pocket-*.ipa
