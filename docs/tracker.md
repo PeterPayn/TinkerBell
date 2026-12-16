@@ -133,7 +133,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 
 ## Cross-app UI convergence
 
-Plan: [UI convergence](plans/ui-convergence.md). UX0 is documentation only; UX1–UX5 are Planned and unowned. Existing implementation evidence does not verify these new outcomes. Check active branches/PRs before claiming overlapping files.
+Plan: [UI convergence](plans/ui-convergence.md). UX0 is documentation only; UX1–UX5 are Implemented (awaiting review). Check active branches/PRs before claiming overlapping files.
 
 | Chunk | Title | Status | Owner | Note |
 |---|---|---|---|---|
