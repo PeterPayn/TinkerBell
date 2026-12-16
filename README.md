@@ -6,7 +6,16 @@ TinkerBell is a small to-do and quick-note tool for a Windows work laptop. Spark
 
 ## Download
 
-For now, builds are GitHub Actions artifacts (`windows-build` for the PC, `android-app` for the phone, `linux-build` for an x86_64 Linux AppImage).
+[Public prerelease downloads](https://github.com/PeterPayn/TinkerBell/releases) are published by the manual Windows, Android and iPhone workflows. Each run's summary links to its exact files and SHA-256 checksums. Downloads need no GitHub account.
+
+| File | Use |
+|---|---|
+| `tinkerbell.exe` | Portable Windows app |
+| `app-debug.apk` | Android sideload test |
+| `app-release.aab` | Play Console upload; included when signing secrets are configured |
+| `TinkerBell-Pocket-X.Y.Z.ipa` | Unsigned iPhone app; sign with your own Apple ID before sideloading |
+
+These are prerelease builds. iPhone signing and widgets have [sideloading limits](docs/recipes/ios-sideload.md). Linux AppImage and macOS desktop workflows still use Actions artifacts.
 
 ## Build
 

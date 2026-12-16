@@ -6,7 +6,7 @@ Chunk goals: the Note column of each row (open later items: `docs/architecture.m
 
 | Chunk | Title | Status | Owner | Note |
 | --- | --- | --- | --- | --- |
-| BLD1 | Public prerelease downloads for EXE, APK/AAB and iOS | In progress | Codex codex/public-build-downloads | Direct Release uploads instead of Actions artifact storage; preserve versioning. |
+| BLD1 | Public prerelease downloads for EXE, APK/AAB and iOS | Implemented (awaiting review) | Codex codex/public-build-downloads | Direct draft-to-public Release uploads with SHA-256 checksums, verified asset list, sizes and upload state; no Actions artifacts. EXE/Android versioning preserved; iOS tags include build number and exact source commit. Recipes, README, offline update copy and both helps updated. 11 publisher tests, workflow YAML/shell validation, phone JS syntax and three changed Svelte components compile. Native builds and live publication await merge and workflow dispatch. |
 | S0 | Spike: CI, bar, hotkey, hide from capture | Implemented (awaiting review) | Claude | Branch `claude/s0-spike`, merged. Windows build runs in CI (exe artifact made). |
 | C1 | Core database | Implemented (awaiting review) | Claude | Branch `claude/c1-core-database`. Schema, migrations, entries, tags, history, search, v1 fixture. |
 | C2 | Capture bar | Implemented (awaiting review) | Claude | Branch `claude/c2-capture-bar`. Enter saves, Up/Down walk recent entries, Esc order, inbox auto-flag, save ghost. |

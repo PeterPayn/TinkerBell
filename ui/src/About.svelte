@@ -7,6 +7,7 @@
   import appLogo from "./assets/tinkerbell-large.png";
   import logo from "./assets/peterpain.png";
 
+  const RELEASES_URL = "https://github.com/PeterPayn/TinkerBell/releases";
   const KOFI_URL = "https://ko-fi.com/peterpain";
 
   // Offline update nudge: Main loads it (the About button shows the dot), "Got it" clears it.
@@ -89,12 +90,11 @@
         <dd>
           {#if nudge?.show}
             <span class="ab-nudge">
-              <span>A newer version is probably out. Ask the publisher for it.</span>
+              <span>A newer version is probably out. Check the public prereleases.</span>
               <button type="button" class="chip" onclick={ondismiss}>Got it</button>
             </span>
-          {:else}
-            <span class="muted">No public download yet. Ask the publisher for the newest version.</span>
           {/if}
+          <a href={RELEASES_URL} onclick={(e) => (e.preventDefault(), openUrl(RELEASES_URL).catch(() => {}))}>Public prerelease downloads</a>
         </dd>
         {#if schema !== null}
           <dt>

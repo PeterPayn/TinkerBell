@@ -299,7 +299,7 @@ function updateHint(pc) {
   if (pc) {
     const met = newerVersion(pc, known) ? pc : known; // a PC version actually met wins over the bundled one
     const hint = newerVersion(known, pc)
-      ? `Your PC version (${pc}) might be out of date. This app was built when ${known} was current. Ask the publisher for a newer TinkerBell for PC.`
+      ? `Your PC version (${pc}) might be out of date. This app was built when ${known} was current. Check https://github.com/PeterPayn/TinkerBell/releases for a newer Windows build.`
       : "";
     state.knownExe = met;
     return hint;

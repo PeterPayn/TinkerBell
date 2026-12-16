@@ -103,7 +103,7 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - No subagents, except for chunk work the owner asked for (owner rule, 2026-12-15): one worker per chunk, no heavier than Sonnet 5.5 at medium effort, ask before going heavier; see `docs/recipes/chunk-implementation.md`. Use tools sparingly; grep before reading large files; read line ranges.
 - If the owner can run a probe more cheaply, give him the command and wait.
 - Any bug or odd behaviour: offer to debug it yourself first (headless Chrome, pause the page, count calls, instrumented builds) with `docs/recipes/self-debug.md`, and ask him for the one OK to run. Do not send the owner through rebuild-and-paste rounds: his time costs more than yours (owner rule, 2026-11-25).
-- GitHub Actions first (owner rule, 2026-12-01): the repo is public, so runs and artifacts are free. For a Windows EXE or Android APK, start the workflow without asking, as `docs/recipes/build-release.md` says. Build locally only when Actions cannot do it.
+- GitHub Actions first (owner rule, 2026-12-01): standard hosted runners are free for this public repo; Actions artifact storage is limited. EXE/APK/AAB/iOS downloads use public Release assets directly. For a Windows EXE or Android APK, start the workflow without asking, as `docs/recipes/build-release.md` says. Build locally only when Actions cannot do it.
 - CI only nightly or on request (owner rule, 2026-12-07): no pull-request or push triggers. `check` runs once a night only when `main` changed since the last nightly run; otherwise only when the owner asks. Builds for download do a quick compile/smoke check only, no test suites.
 - Do not run the app or take screenshots unless the owner asks; if a chunk seems to need it, ask him first (owner rule, 2026-11-18). Windows-only parts (tray, global hotkey, hide-from-capture, WebView2 look) cannot run here: say so in one line and ask him only for those.
 - Screenshot and test runs keep hide-from-capture off (a protected window captures black).
@@ -111,7 +111,7 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - Never write user data outside the exe's folder.
 - UI and UX rules (layout, list rows, motion, windows, hotkeys, Pocket screens) live in `docs/ui-ux.md` and bind every UI change. A new UI rule goes there, not here (owner rule, 2026-12-14).
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
-- Updates are offline and say "ask the publisher" (requirements §14). When a change could make TinkerBell publicly downloadable (public releases, a store, a website), raise revisiting the update texts with the owner (owner rule, 2026-11-23).
+- Updates stay offline (requirements §14). Public prerelease downloads are manual; About and Help give the GitHub Releases address (owner rule, 2026-11-23; public downloads agreed 2026-12-16).
 
 ## Keep the repo clean of private things (owner rule, 2026-11-30)
 
