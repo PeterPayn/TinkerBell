@@ -164,3 +164,4 @@ Process: `CLAUDE.md`, "Owner rules: confirm with the owner after two weeks".
 | 2026-12-15 | Subagents allowed only for chunk work he asked for: one worker per chunk, at most Sonnet 5.5 at medium, ask before heavier; the live session governs | CLAUDE.md (Rules), docs/recipes/chunk-implementation.md | Unconfirmed |
 
 | 2026-12-16 | Windows, Android APK/AAB and iOS builds publish versioned public prereleases directly to Releases, avoiding Actions artifact storage; versioning stays as before, update checking stays offline | CLAUDE.md, workflows, recipes/build-release.md, recipes/ios-sideload.md, requirements.md §14 | Unconfirmed |
+| 2026-12-16 | Owner uploads: batches of files are delivered as one zip of subfolders with fewer than 90 files each (GitHub web upload limit) | CLAUDE.md | Unconfirmed |
