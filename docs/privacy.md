@@ -9,3 +9,5 @@ Applies to TinkerBell and TinkerBell Pocket (Android and iPhone).
 - We do not collect, store or share any personal data.
 
 Contact: PeterPain Studios, peterpain.studios@gmail.com.
+
+On iPhone, home-screen widgets share a small task snapshot and pending Done actions with Pocket through a local App Group container. Private task titles are replaced with “Private item”. This data stays on the device and is not sent to Apple or a developer server by Pocket.
