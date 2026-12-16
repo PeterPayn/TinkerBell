@@ -113,6 +113,10 @@ Recipes live in `docs/recipes/`; each has a "Verified <date>" line (what ran, wh
 - The owner handles skins; keep styling in `ui/themes/*.css`, not in logic.
 - Updates stay offline (requirements §14). Public prerelease downloads are manual; About and Help give the GitHub Releases address (owner rule, 2026-11-23; public downloads agreed 2026-12-16).
 
+## Uploads by the owner: folders of fewer than 90 files (owner rule, 2026-12-16)
+
+GitHub's web upload refuses 100 or more items at once. Anything the owner has to upload by hand (asset lists, sound files, images, any batch of files) is delivered as one zip, packed into subfolders of fewer than 90 files each (aim for 80 to 89). Name them `part-01`, `part-02` and so on. Example: 450 files become one zip with 6 folders. This holds for every batch he uploads, in any task.
+
 ## Keep the repo clean of private things (owner rule, 2026-11-30)
 
 Treat every repo as if it could become public one day. Keep personal and work-related things out of it: files, demo data, tests, docs, comments, commit messages, PR text and screenshots.
