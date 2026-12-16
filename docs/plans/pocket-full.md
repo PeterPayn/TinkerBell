@@ -147,3 +147,16 @@ The iOS SPM package includes Local Notifications alongside the existing storage,
 | PL1 | Linux AppImage workflow, portable data, `--spark`, limits in a recipe | – |
 | PL2 | macOS app workflow, translocation check, data folder, limits in a recipe | – |
 | PL3 | iPhone: new plugins, recipe; iOS widgets if the free account allows | PF8, WG2 |
+| KS1 | Optional Ko-fi icon, coffee invitation and support link on desktop and Pocket About | UX1, UX4 |
+
+## KS1 — optional Ko-fi support on About (owner request, 2026-12-16)
+
+Status: Planned; claim KS1 in the tracker when implementation starts. Apply to both desktop TinkerBell and TinkerBell Pocket About pages, in both existing themes.
+
+- Show a small Ko-fi cup/heart icon, the visible link **ko-fi.com/peterpain**, and this exact text: “This app is free. If you’d like to chip in for a coffee, you can support me on Ko-fi.”
+- Destination: **https://ko-fi.com/peterpain**. Keep the invitation quiet and optional on About; do not interrupt task flows or add a paywall. All features remain free.
+- Bundle a suitable official icon locally with source/licence information; no remote image loads, embedded checkout, Ko-fi SDK or analytics. Share/reuse the asset between desktop and Pocket where the packaging allows.
+- Use TinkerBell's existing theme colors, geometry and typography; do not import Vor-Freude's palette or About layout. Preserve studio credits, version/build metadata, notices, privacy and existing manual-download links.
+- Open the support destination through the existing desktop external-link/native Pocket browser mechanism; preserve Back/focus and report failure plainly. Accessible link name, nonduplicated decorative icon semantics, keyboard/touch access, narrow and large-text fit.
+- Update desktop Help, Pocket help and any relevant welcome-tour wording with the behavior change. Validate the link destination, launch success/failure and bundled asset paths in focused checks. Follow CLAUDE.md restrictions on UI runs/screenshots and make check; do not dispatch CI for this plan change.
+- Reference for the approved support treatment only: [Vor-Freude direction C](https://github.com/PeterPayn/Vorfreude/blob/main/docs/visual-directions/about-settings/chosen-c-about-settings.png). The official production icon must be sourced at implementation, not cut from the generated concept.
