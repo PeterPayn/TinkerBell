@@ -6,6 +6,10 @@
 	objectVersion = 60;
 	objects = {
 
+		AA33CC11000000000000001E = { isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (AA33CC11000000000000001A, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		AA33CC11000000000000001F = { isa = PBXTargetDependency; target = AA33CC110000000000000028; targetProxy = AA33CC110000000000000020; };
+		AA33CC110000000000000020 = { isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = AA33CC110000000000000028; remoteInfo = PocketWidgets; };
+
 /* Begin PBXBuildFile section */
         A14F40010000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A14F40010000000000000002 /* PrivacyInfo.xcprivacy */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -17,6 +21,14 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		AA33CC11000000000000000B = { isa = PBXBuildFile; fileRef = AA33CC110000000000000001; };
+		AA33CC11000000000000000C = { isa = PBXBuildFile; fileRef = AA33CC110000000000000002; };
+		AA33CC11000000000000000D = { isa = PBXBuildFile; fileRef = AA33CC110000000000000003; };
+		AA33CC11000000000000000E = { isa = PBXBuildFile; fileRef = AA33CC110000000000000004; };
+		AA33CC11000000000000000F = { isa = PBXBuildFile; fileRef = AA33CC110000000000000005; };
+		AA33CC110000000000000017 = { isa = PBXBuildFile; fileRef = AA33CC110000000000000003; };
+		AA33CC110000000000000018 = { isa = PBXBuildFile; fileRef = AA33CC110000000000000004; };
+		AA33CC11000000000000001A = { isa = PBXBuildFile; fileRef = AA33CC110000000000000006; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +44,12 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetBridgePlugin.swift; path = App/WidgetBridgePlugin.swift; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PocketShortcutsPlugin.swift; path = App/PocketShortcutsPlugin.swift; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000003 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetStore.swift; path = Shared/WidgetStore.swift; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000004 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetDoneIntent.swift; path = Shared/WidgetDoneIntent.swift; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000005 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PocketWidgets.swift; path = PocketWidgets/PocketWidgets.swift; sourceTree = SOURCE_ROOT; };
+		AA33CC110000000000000006 = { isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PocketWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,6 +68,12 @@
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
+				AA33CC110000000000000001,
+				AA33CC110000000000000002,
+				AA33CC110000000000000003,
+				AA33CC110000000000000004,
+				AA33CC110000000000000005,
+
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -59,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				AA33CC110000000000000006,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -90,10 +115,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				AA33CC11000000000000001E,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA33CC11000000000000001F,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -103,6 +130,7 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AA33CC110000000000000028 = { isa = PBXNativeTarget; buildConfigurationList = AA33CC11000000000000002B; buildPhases = (AA33CC110000000000000029, AA33CC11000000000000002A, ); buildRules = (); dependencies = (); name = PocketWidgets; productName = PocketWidgets; productReference = AA33CC110000000000000006; productType = "com.apple.product-type.app-extension"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -136,6 +164,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				AA33CC110000000000000028,
 			);
 		};
 /* End PBXProject section */
@@ -155,6 +184,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA33CC11000000000000002A = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -164,9 +194,15 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				AA33CC11000000000000000B,
+				AA33CC11000000000000000C,
+				AA33CC11000000000000000D,
+				AA33CC11000000000000000E,
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA33CC110000000000000029 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA33CC11000000000000000F, AA33CC110000000000000017, AA33CC110000000000000018, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -306,6 +342,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				POCKET_APP_GROUP = group.app.tinkerbell.pocketspark;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -328,6 +366,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				POCKET_APP_GROUP = group.app.tinkerbell.pocketspark;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -342,6 +382,8 @@
 			};
 			name = Release;
 		};
+		AA33CC11000000000000002C = { isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = PocketWidgets/PocketWidgets.entitlements; POCKET_APP_GROUP = group.app.tinkerbell.pocketspark; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; INFOPLIST_FILE = PocketWidgets/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = app.tinkerbell.pocketspark.widgets; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Debug; };
+		AA33CC11000000000000002D = { isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = PocketWidgets/PocketWidgets.entitlements; POCKET_APP_GROUP = group.app.tinkerbell.pocketspark; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; INFOPLIST_FILE = PocketWidgets/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = app.tinkerbell.pocketspark.widgets; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -363,6 +405,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA33CC11000000000000002B = { isa = XCConfigurationList; buildConfigurations = (AA33CC11000000000000002C, AA33CC11000000000000002D, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */

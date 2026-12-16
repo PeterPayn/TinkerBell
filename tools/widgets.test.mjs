@@ -46,3 +46,36 @@ test("only open tasks are ticked", () => {
   const q = parseQueue('[{"key":"own:a","op":"done"},{"key":"own:b","op":"done"}]');
   assert.deepEqual(queueToApply(q, (k) => k === "own:a"), ["own:a"]);
 });
+
+test("durable widget queue acknowledges after both task copies save", async () => {
+  const { drainWidgetQueue } = await import('../phone/widgets.js');
+  const order = [], done = new Set();
+  const bridge = {
+    takeQueue: async () => ({ json: JSON.stringify([{ id: 'one', key: 'own:a', op: 'done' }]) }),
+    ackQueue: async ({ ids }) => { order.push('ack'); assert.deepEqual(ids, ['one']); },
+  };
+  const count = await drainWidgetQueue(bridge, key => { done.add(key); order.push('done'); }, async () => { order.push('saved'); });
+  assert.equal(count, 1);
+  assert.deepEqual(order, ['done', 'saved', 'ack']);
+  assert.deepEqual([...done], ['own:a']);
+});
+
+test("failed native saves retain widget actions; retries only mark Done", async () => {
+  const { drainWidgetQueue } = await import('../phone/widgets.js');
+  let acknowledgements = 0, done = false;
+  const bridge = {
+    takeQueue: async () => ({ json: '[{"id":"one","key":"own:a","op":"done"}]' }),
+    ackQueue: async () => { acknowledgements++; },
+  };
+  await assert.rejects(drainWidgetQueue(bridge, () => { done = true; }, async () => { throw Error('disk full'); }));
+  assert.equal(acknowledgements, 0);
+  await drainWidgetQueue(bridge, () => { done = true; }, async () => {});
+  assert.equal(done, true);
+  assert.equal(acknowledgements, 1);
+});
+
+test("empty durable queue saves and acknowledges nothing", async () => {
+  const { drainWidgetQueue } = await import('../phone/widgets.js');
+  const fail = () => { throw Error('unexpected'); };
+  assert.equal(await drainWidgetQueue({ takeQueue: async () => ({ json: '[]' }), ackQueue: fail }, fail, fail), 0);
+});

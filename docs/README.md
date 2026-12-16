@@ -27,7 +27,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/build-release.md` | 5 | Build Windows EXE and Android APK: native Perl preflight, version commits, workflow runs and downloads. |
 | `recipes/logo-update.md` | 3 | New logo picture to every icon file with one script (`tools/logo/build.py`): source rules, steps, file list. |
 | `recipes/full-check.md` | 3 | Verify a change fully without `make check`: build order, commands, times, traps (stale `ui/dist`, one-connection dev server, empty seed, Light theme). |
-| `recipes/ios-sideload.md` | 2 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID limits, install steps for the iPhone owner. |
+| `recipes/ios-sideload.md` | 6 | TinkerBell Pocket on iPhone without the store: unsigned `.ipa` workflow, free Apple ID/App Group limits, widgets, native validation and device checks. |
 | `recipes/restore-backup.md` | 1 | Restore a backup: per-database folder, plain and protected (the two files that belong together). |
 | `recipes/self-debug.md` | 4 | A window stays blank or frozen: reproduce in headless Chrome, pause the page, count calls, fix it alone. Known causes. |
 | `recipes/linux-appimage.md` | 4 | Build, download and run the portable Linux AppImage; Wayland, tray, camera and storage limits. |

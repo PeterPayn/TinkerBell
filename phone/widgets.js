@@ -37,7 +37,7 @@ export function parseQueue(text) {
   for (const e of list) {
     if (!e || e.op !== "done" || typeof e.key !== "string" || !/^(own|laptop):[A-Za-z0-9_-]+$/.test(e.key) || seen.has(e.key)) continue;
     seen.add(e.key);
-    out.push({ key: e.key, op: "done", at: Number.isFinite(e.at) ? e.at : 0 });
+    out.push({ key: e.key, op: "done", at: Number.isFinite(e.at) ? e.at : 0, ...(typeof e.id === "string" ? { id: e.id } : {}) });
   }
   return out;
 }
@@ -45,4 +45,15 @@ export function parseQueue(text) {
 /** Keys from the queue that still need ticking: open and not deleted. isOpen(key) answers from the page's data. */
 export function queueToApply(queue, isOpen) {
   return queue.filter((e) => e.op === "done" && isOpen(e.key)).map((e) => e.key);
+}
+
+/** iOS uses a durable queue. Never acknowledge until the native task copy saved too.
+ * Applying Done is idempotent: a retry cannot reopen a task. Android keeps its existing queue contract. */
+export async function drainWidgetQueue(bridge, applyDone, save) {
+  const queue = parseQueue((await bridge.takeQueue())?.json);
+  if (!queue.length) return 0;
+  for (const action of queue) applyDone(action.key);
+  await save();
+  await bridge.ackQueue({ ids: queue.map((e) => e.id).filter(Boolean) });
+  return queue.length;
 }

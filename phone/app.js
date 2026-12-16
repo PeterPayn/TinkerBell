@@ -21,7 +21,7 @@ import { planReminders, tapTarget, clockKnown, REMINDER_DEFAULTS } from "./remin
 import { makeBackup, readBackup, backupName } from "./backup.js";
 import { SORTS, sortKnown, sortItems, endOfDayPlan, markCelebrated, dayName, shortcutOf } from "./views.js";
 import { captureFocus } from "./shortcuts.js";
-import { widgetSnapshot, snapshotBody, taskOfLink, parseQueue, queueToApply } from "./widgets.js";
+import { widgetSnapshot, snapshotBody, taskOfLink, parseQueue, queueToApply, drainWidgetQueue } from "./widgets.js";
 import { MODAL_LAYERS, modalPlan, tabTarget, firstFocus, shouldRestore } from "./overlay.js";
 
 const KEY = "pocketspark.v1";
@@ -68,7 +68,7 @@ function native(name) {
 const Prefs = native("Preferences"); // app storage: iOS may clear web storage when the phone is nearly full
 const Files = native("Filesystem"), ShareSheet = native("Share");
 const ShareTarget = native("ShareTarget"); // AT2b: what other apps shared to Pocket (Android only)
-const WidgetBridge = native("WidgetBridge"); // WG2 home-screen widgets (Android only); persist() feeds it
+const WidgetBridge = native("WidgetBridge"); // home-screen widgets; persist() feeds the native snapshot
 const LocalNotes = native("LocalNotifications"); // PF8 reminders; declared early because persist() queues them
 let remindersTimer = 0, remindersBusy = Promise.resolve();
 const Haptics = native("Haptics"); // iPhone has no navigator.vibrate
@@ -199,7 +199,7 @@ function persist(options) {
 }
 
 // WG2: the widgets show a small snapshot (today list, brief count) the page writes after every change.
-let lastWidgetBody = "";
+let lastWidgetBody = "", widgetSave = Promise.resolve(), widgetQueueBusy = false;
 function pushWidgets() {
   if (!WidgetBridge) return;
   try {
@@ -207,13 +207,26 @@ function pushWidgets() {
     const body = snapshotBody(snap);
     if (body === lastWidgetBody) return;
     lastWidgetBody = body;
-    void WidgetBridge.save({ json: JSON.stringify(snap) }).catch(() => {});
+    widgetSave = widgetSave.catch(() => {}).then(() => WidgetBridge.save({ json: JSON.stringify(snap) }));
+    void widgetSave.catch(() => { lastWidgetBody = ""; });
   } catch { /* the widgets are optional: never break a save */ }
 }
 // Ticks made in the Today widget wait in a queue; apply them when the page starts or comes back.
 async function applyWidgetQueue() {
-  if (!WidgetBridge || !restored) return;
+  if (!WidgetBridge || !restored || widgetQueueBusy) return;
+  widgetQueueBusy = true;
   try {
+    if (WidgetBridge.ackQueue) {
+      const count = await drainWidgetQueue(WidgetBridge, (key) => {
+        const task = findTask(state.tasks, key);
+        if (task && !task.deleted_at && !task.archived_at && task.status !== "done") Object.assign(task, editTask(task, { status: "done" }));
+      }, async () => {
+        if (!persist({ quiet: true })) throw Error("Save failed");
+        await nativeSave;
+      });
+      if (count) { render(); queueReminders(); pushWidgets(); }
+      return;
+    }
     const queue = parseQueue((await WidgetBridge.takeQueue())?.json);
     const keys = queueToApply(queue, (key) => allItems().some((it) => it.kind + ":" + it.id === key && !it.done && !it.dropped));
     for (const key of keys) {
@@ -221,7 +234,8 @@ async function applyWidgetQueue() {
       const id = rest.join(":");
       if (kind === "own") toggleOwn(id); else toggleLaptop(id);
     }
-  } catch { /* nothing queued */ }
+  } catch { /* retain the iOS queue after a failed save */ }
+  finally { widgetQueueBusy = false; }
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
@@ -1319,7 +1333,7 @@ function peekRow() {
 els.tour = $("tour");
 const TOUR = [
   { title: "Welcome to TinkerBell Pocket", text: "Faster than forgetting. Catch a to-do in seconds, here or on the PC." },
-  { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC. On Android, add New task in Quick Settings Edit for faster capture." },
+  { at: "#form", title: "Catch a thought", text: "Type a line and tap Add. #tag, +person and #due:fri work like on the PC. Press and hold the app icon for New task, Brief or Today. On Android, New task is also in Quick Settings Edit." },
   { at: "#c-badge", title: "Tags for new lines", text: "Tap the line box to pick tags, people and a due day. A tag you switch on stays on for every new line. This # counts them." },
   { at: "#list li, #empty", title: "Done or deleted", text: "Swipe right for Done, left for Delete. Tap any task to edit all its fields, snooze, repeat, hand off or send to a calendar.", peek: true },
   { at: "#menu-btn", title: "A brief moment", text: "After 5:00, Brief now? offers your daily cards. In the menu, Brief opens them any time. Swipe right for next, left to go back; answer once to plan a task. Keep reviews it for today. Done and Delete have Undo." },
@@ -3064,6 +3078,12 @@ function tapReminder(extra) {
 if (LocalNotes && cap.nativeCallback) {
   cap.nativeCallback("LocalNotifications", "addListener", { eventName: "localNotificationActionPerformed" }, (e) => tapReminder(e?.notification?.extra));
   queueReminders();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) queueReminders(); });
+}
+const PocketShortcuts = native("PocketShortcuts");
+if (PocketShortcuts && cap.nativeCallback) {
+  cap.nativeCallback("PocketShortcuts", "addListener", { eventName: "shortcut" }, (e) => runShortcut(e?.url));
+  PocketShortcuts.takeLaunch().then((r) => runShortcut(r?.url)).catch(() => {});
 }
 const AppPlugin = native("App");
 if (AppPlugin && cap.nativeCallback) {

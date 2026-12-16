@@ -121,6 +121,10 @@ Android Quick Settings offers New task through the system Edit control. The perm
 
 Manual `macos-build` packages Apple Silicon and Intel desktop apps as ad-hoc signed, non-notarized app ZIPs and DMGs. Application data lives in `TinkerBell Data` beside the bundle; translocated launches and unwritable roots fail visibly before database creation. New Mac databases default to Cmd+Shift+Y; tray actions use the menu bar and system hand-offs use `open`. The camera usage description is bundled. See `recipes/macos-app.md` for building, moving, limits and native review. Local launcher/package/settings checks and UI compilation passed; native macOS packaging and device behaviour remain unverified.
 
+## PL3 implementation
+
+The iOS SPM package includes Local Notifications alongside the existing storage, haptics, keyboard, share and status plugins. Scene-based URL routing and app-icon shortcuts open capture, Brief and Today. WidgetKit embeds Quick capture, Today and Brief; iOS 17 adds Done through App Intents. The app and extension share only a redacted snapshot and durable action queue, guarded by a file lock. The page acknowledges actions after both task storage copies save; repeats only set Done. Widgets request a refresh after midnight and ask to open Pocket for a new daily selection. App Group capabilities are available to free Apple Developer accounts in Apple's current table; real signing still depends on the sideloading tool preserving the group and extension. iPhone Share-to-Pocket and a persistent sync-file picker remain separate follow-ups. See the iOS recipe for build and device checks.
+
 ## Chunks
 
 | Chunk | What | Needs |

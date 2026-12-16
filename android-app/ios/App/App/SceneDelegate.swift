@@ -11,7 +11,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = PocketBridgeViewController()
         window?.makeKeyAndVisible()
 
+        if let shortcut = connectionOptions.shortcutItem { PocketShortcutsPlugin.pending = shortcut.type }
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+    }
+
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        PocketShortcutsPlugin.pending = shortcutItem.type
+        NotificationCenter.default.post(name: .pocketShortcut, object: shortcutItem.type)
+        completionHandler(true)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -27,6 +35,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class PocketBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WifiDiscoveryPlugin())
+        bridge?.registerPluginInstance(WidgetBridgePlugin())
+        bridge?.registerPluginInstance(PocketShortcutsPlugin())
     }
 }
 
