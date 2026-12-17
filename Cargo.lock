@@ -4437,7 +4437,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-app"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4458,7 +4458,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-core"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -4479,7 +4479,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-devserver"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "anyhow",
  "serde",
@@ -4491,7 +4491,7 @@ dependencies = [
 
 [[package]]
 name = "tinkerbell-wifi"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "if-addrs",
  "mdns-sd",
