@@ -76,6 +76,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: desktop-v${{ env.NEW_VERSION }}
           RELEASE_TITLE: TinkerBell Windows ${{ env.NEW_VERSION }}
-          RELEASE_TARGET: desktop-v${{ env.NEW_VERSION }}
+          RELEASE_TARGET: ${{ github.sha }}
           RELEASE_NOTES: Portable Windows EXE. Close TinkerBell before replacing the executable in its existing folder. Keep the data folder. This is a prerelease build.
         run: python3 tools/publish-release.py target/release/tinkerbell.exe
