@@ -90,8 +90,10 @@ Each successful desktop/Android build still pushes its exact-source tag: `deskto
 
 ## Validation
 
-Verified 2026-12-16: local publisher failure/retry tests, YAML and shell validation. Native compilation and live Release publishing with the new steps have not yet run.
+Verified 2026-12-17: `/wf tb all` ran green (exe, APK, AAB, iOS) with live public Releases at version 0.14.3.
 
 ## Snags seen
 
 - Public runner compute being free does not make Actions artifact storage unlimited. Direct Release uploads avoid an exhausted artifact allowance. Existing artifacts expire independently.
+- The release target must be a commit SHA (`${{ github.sha }}`), never a tag name: the tag is already pushed when the release is created, and GitHub rejects it with "Release.target_commitish is invalid". A failed publish step still leaves the version bump and tags on `main`, so the rerun takes the next number.
+- iOS takes `VERSION-ANDROID` when it starts. Start it after the Android bump, or it carries the previous number.
