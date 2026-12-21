@@ -145,6 +145,15 @@ export function setKeepMine(doc, partnerId, task, on) {
   if (on) link.mine = true; else { delete link.mine; link.peerHash = null; }
 }
 
+/** How a task stands with the PC, for the mark in the list: null (not on the PC), "both", "pending" (a change, or a new
+ * task, waits for the next Send to PC) or "to_phone" (this phone keeps its own changes). */
+export function phoneMark(doc, partnerId, task) {
+  const link = engine(doc).partners?.[partnerId]?.links?.[task.uid];
+  if (!link) return task.origin === "phone" && !task.noSync && !deletedTask(task) ? "pending" : null;
+  if (link.mine) return "to_phone";
+  return link.peerHash === stateHash(taskFields(doc, task), deletedTask(task)) ? "both" : "pending";
+}
+
 export function unlinkTask(doc, partnerId, task) {
   const p = partnerOf(doc, partnerId);
   delete p.links[task.uid];

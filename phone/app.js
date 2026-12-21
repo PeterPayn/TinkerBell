@@ -6,6 +6,7 @@ import { readDocument, nativeWriter, mergeLateTasks, restoreNativeCopy } from ".
 import { taskViews } from "./task-views.js";
 import { encodeSync, encodeMessage, FrameCollector } from "./frames.js";
 import * as sync from "./sync.js";
+import { phoneIconSvg } from "./phone-icon.js";
 import { runFile, fileSummary } from "./syncfile.js";
 import * as wifi from "./wifi.js";
 import { SNOOZE_CHOICES, snoozeUntil, dueLabel, inToday, shownWhen, briefRank } from "./snooze.js";
@@ -40,7 +41,7 @@ const els = {
   ask: $("ask"), askHead: $("ask-head"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
   menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
-  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"), fcKeep: $("fc-keep"), fcKeepRow: $("fc-keep-row"), fcKeepNote: $("fc-keep-note"),
+  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"), fcKeep: $("fc-keep"), fcKeepRow: $("fc-keep-row"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
   fcRestore: $("fc-restore"), fcAtts: $("fc-atts"), fcAttAdd: $("fc-att-add"), fcAttPhoto: $("fc-att-photo"), fcAttFile: $("fc-att-file"), fcAttCam: $("fc-att-cam"), fcAttNote: $("fc-att-note"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
@@ -577,7 +578,8 @@ function render() {
       const when = document.createElement("span");
       when.className = "when" + (due.late && !it.done ? " late" : "");
       when.textContent = it.done ? "" : due.text;
-      li.append(dot, box, imp, text, when);
+      const mark = pcPartner() ? markFor(it) : undefined;
+      if (mark !== undefined) li.append(dot, box, imp, mark, text, when); else li.append(dot, box, imp, text, when);
       if (it.kind === "laptop") {
         const more = document.createElement("button");
         more.type = "button";
@@ -1992,7 +1994,7 @@ function renderKeepMine(task) {
   const on = !!link?.mine;
   els.fcKeep.classList.toggle("on", on);
   els.fcKeep.setAttribute("aria-pressed", String(on));
-  els.fcKeepNote.textContent = on ? "Changes from the PC still arrive here." : "";
+  els.fcKeep.innerHTML = phoneIconSvg(on ? "to_phone" : link ? "both" : "pending", 1.4);
 }
 els.fcKeep.addEventListener("click", () => {
   const pc = pcPartner();
@@ -2003,6 +2005,20 @@ els.fcKeep.addEventListener("click", () => {
   persist();
   renderFocus();
 });
+
+// The phone mark of a list row: a fixed slot between the box and the text once a PC is known (empty for tasks that are
+// not on the PC), so every row's text starts at the same place. Laptop entries are the PC's own list: no mark.
+function markFor(it) {
+  const slot = document.createElement("span");
+  slot.className = "phone-slot";
+  const task = it.kind === "own" ? findTask(state.tasks, it.kind + ":" + it.id) : null;
+  const st = task ? sync.phoneMark(syncDocument(), pcPartner().id, task) : null;
+  if (st) {
+    slot.classList.add(st);
+    slot.innerHTML = phoneIconSvg(st);
+  }
+  return slot;
+}
 
 function editChip(name, run) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-tag secondary';

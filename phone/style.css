@@ -626,3 +626,13 @@ body:has(#brief-deck:not([hidden])) #toast { bottom: calc(64px + env(safe-area-i
 .att-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-s); flex: none; }
 .att-thumb.blur { filter: blur(8px); }
 
+
+/* The phone mark: how a task stands with the PC. A fixed slot between the box and the text, so every row lines up. */
+.phone-slot { flex: none; width: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.phone-slot.pending { color: var(--gold, #ffc84a); }
+#fc-keep-row { display: flex; align-items: center; margin: 8px 0 0; }
+#fc-keep { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; min-height: 44px; padding: 0 14px; color: var(--muted); }
+#fc-keep.on { color: var(--text); border: 2px solid var(--gold, #ffc84a); }
+.legend-marks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.legend-marks li { display: flex; align-items: center; gap: 10px; }
+.legend-marks .phone-slot { width: 28px; }
