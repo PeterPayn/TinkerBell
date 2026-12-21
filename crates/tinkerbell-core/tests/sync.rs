@@ -535,3 +535,95 @@ fn an_announced_phone_becomes_the_peer_without_a_message() {
         .unwrap();
     assert_eq!(a.sync_peer().unwrap().unwrap().id, bi);
 }
+
+/// Owner bug 2026-12-21: a task imported from the phone in an older transfer was never linked, so a delete on the PC
+/// never reached the phone and the phone mark showed nothing. The phone now names its line id; the PC adopts the entry.
+fn imported(db: &Db, phone_id: &str, text: &str) -> i64 {
+    db.import_phone_line(&tinkerbell_core::phone::PhoneLineImport {
+        phone_id: phone_id.into(),
+        text: text.into(),
+        tag_ids: vec![],
+        person_ids: vec![],
+        private: false,
+        inbox: true,
+        important: false,
+        follow_up_at: None,
+        repeat: None,
+        today: None,
+        created: 0,
+        done_at: None,
+        deleted: false,
+        state: Some("open".into()),
+        note: None,
+    })
+    .unwrap()
+}
+
+fn from_phone(db: &Db, uid: &str, phone_id: &str, id: i64) -> tinkerbell_core::sync::SyncMessage {
+    let fields = db.sync_fields(id).unwrap();
+    let hash = state_hash(&fields, false);
+    tinkerbell_core::sync::SyncMessage {
+        v: 7,
+        device: "phone-1".into(),
+        name: "Phone".into(),
+        sent_at: 1,
+        folders: vec![],
+        tags: vec![],
+        people: vec![],
+        entries: vec![tinkerbell_core::sync::EntryState {
+            uid: uid.into(),
+            deleted: false,
+            at: 1,
+            fields,
+            decided: vec![],
+            phone_id: Some(phone_id.into()),
+        }],
+        summary: [(uid.to_string(), hash)].into_iter().collect(),
+    }
+}
+
+#[test]
+fn an_imported_phone_task_is_adopted_and_linked_not_copied() {
+    let db = Db::open_in_memory().unwrap();
+    let id = imported(&db, "line0001", "Water the plants");
+    db.sync_receive(&from_phone(&db, "uid-phone-1", "line0001", id))
+        .unwrap();
+    assert_eq!(db.sync_entry_id("uid-phone-1").unwrap(), Some(id));
+    assert!(db.sync_linked_ids().unwrap().contains(&id));
+    // Sending again changes nothing: no copy appears.
+    let r = db
+        .sync_receive(&from_phone(&db, "uid-phone-1", "line0001", id))
+        .unwrap();
+    assert_eq!(r.created, 0);
+}
+
+#[test]
+fn a_task_deleted_on_the_pc_before_the_adoption_is_deleted_on_the_phone() {
+    let db = Db::open_in_memory().unwrap();
+    let id = imported(&db, "line0002", "Old errand");
+    let msg = from_phone(&db, "uid-phone-2", "line0002", id);
+    db.delete_entry(id).unwrap();
+    db.sync_receive(&msg).unwrap();
+    let back = db.sync_make("phone-1").unwrap();
+    let e = back
+        .entries
+        .iter()
+        .find(|e| e.uid == "uid-phone-2")
+        .expect("the delete is sent");
+    assert!(e.deleted);
+}
+
+#[test]
+fn a_delete_after_the_adoption_travels() {
+    let db = Db::open_in_memory().unwrap();
+    let id = imported(&db, "line0003", "Call back");
+    db.sync_receive(&from_phone(&db, "uid-phone-3", "line0003", id))
+        .unwrap();
+    db.delete_entry(id).unwrap();
+    let back = db.sync_make("phone-1").unwrap();
+    assert!(
+        back.entries
+            .iter()
+            .any(|e| e.uid == "uid-phone-3" && e.deleted)
+    );
+}

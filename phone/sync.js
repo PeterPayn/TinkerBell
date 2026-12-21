@@ -162,6 +162,7 @@ export function makeMessage(doc, partnerId, now, { sendPrivate = true } = {}) {
     if (link.peerHash !== hash) {
       const entry = { uid, deleted, at: Math.trunc(t.modified_at ?? now), fields: fieldsOut(fields) };
       if (link.decided?.length) entry.decided = [...link.decided];
+      if (t.origin === "phone" && t.id) entry.phone_id = String(t.id);
       entries.push(entry);
     }
     summary[uid] = hash;

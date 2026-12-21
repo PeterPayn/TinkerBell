@@ -384,6 +384,8 @@ export const api = {
   syncFileRun: () => call<FileReport>("sync_file_run"),
   /** Entry ids linked to any partner: the phone mark and the On phone filter. */
   syncLinked: () => call<number[]>("sync_linked"),
+  /** What the next Send to the phone carries, and how many phone tasks are not linked yet. */
+  syncPending: (partner: string) => call<SyncPending>("sync_pending", { partner }),
   /** Ends the link of an entry and takes the ToPhone tag off. The phone keeps its copy. */
   syncRemoveFromPhone: (id: number) => call<void>("sync_remove_from_phone", { id }),
   /** The phone got these entries: the ToPhone tag stays, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
@@ -489,6 +491,7 @@ export type { SyncReport };
 import type { FileReport } from "../../../phone/syncfile.js";
 export type { FileReport };
 export type SyncFileSetting = { path: string; code: string; last: number | null };
+export type SyncPending = { items: { text: string; deleted: boolean }[]; unlinked_from_phone: number };
 export type SyncPeer = { id: string; name: string; last_sent: number | null; last_received: number | null };
 export type SyncConflict = { uid: string; field: string; remote: string; text: string; mine: string; private: boolean };
 

@@ -42,6 +42,8 @@
   // The sync status line and the differences waiting for a decision (PF3). Read again whenever the stage changes.
   let peer = $state<SyncPeer | null>(null);
   let waiting = $state(0);
+  let pending = $state<{ items: { text: string; deleted: boolean }[]; unlinked_from_phone: number } | null>(null);
+  let showPending = $state(false);
   let deciding = $state(false);
   let hintGone = $state(false);
   const line = $derived(peer ? statusLine(peer.name, peer.last_sent, peer.last_received, Math.floor(Date.now() / 1000)) : "");
@@ -49,9 +51,11 @@
     try {
       peer = await api.syncPeer();
       waiting = peer ? (await api.syncConflicts(peer.id)).length : 0;
+      pending = peer ? await api.syncPending(peer.id) : null;
     } catch {
       peer = null;
       waiting = 0;
+      pending = null;
     }
   }
   const hint = $derived(got?.sync && !hintGone ? hintText(got.sync.report, "the PC", "the phone") : "");
@@ -151,6 +155,20 @@
     </div>
     {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
     {#if line}<p class="d-note sync-line">{line}</p>{/if}
+    {#if pending && (pending.items.length > 0 || pending.unlinked_from_phone > 0)}
+      <p class="d-note sync-pending">
+        {#if pending.items.length > 0}
+          <button type="button" class="chip" onclick={() => (showPending = !showPending)}>Next Send to phone: {pending.items.length} {pending.items.length === 1 ? "task" : "tasks"}</button>
+        {/if}
+        {#if pending.unlinked_from_phone > 0}{pending.unlinked_from_phone} from the phone join the link after the phone's next Send to PC.{/if}
+      </p>
+      {#if showPending}
+        <ul class="d-note sync-pending-list">
+          {#each pending.items.slice(0, 20) as it}<li>{it.deleted ? "Deleted: " : ""}{it.text}</li>{/each}
+          {#if pending.items.length > 20}<li>and {pending.items.length - 20} more</li>{/if}
+        </ul>
+      {/if}
+    {/if}
     {#if waiting > 0}<div class="phone-actions"><button type="button" class="chip on" onclick={() => (deciding = true)}>Decide ({waiting})</button></div>{/if}
   </div>
 
