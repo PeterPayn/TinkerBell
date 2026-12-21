@@ -667,6 +667,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "sync_conflicts" => out(db.sync_conflicts(&args::<SyncPartner>(name, value)?.partner)?),
         "sync_peer" => out(db.sync_peer()?),
         "sync_linked" => out(db.sync_linked_ids()?),
+        "sync_states" => out(db.sync_states()?),
         "sync_pending" => out(db.sync_pending(&args::<SyncPartner>(name, value)?.partner)?),
         "sync_note_peer" => {
             let a = args::<SyncNotePeer>(name, value)?;

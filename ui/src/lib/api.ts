@@ -384,9 +384,13 @@ export const api = {
   syncFileRun: () => call<FileReport>("sync_file_run"),
   /** Entry ids linked to any partner: the phone mark and the On phone filter. */
   syncLinked: () => call<number[]>("sync_linked"),
+  /** Every linked entry with its phone state: both, pending or to_phone. */
+  syncStates: () => call<{ id: number; state: string }[]>("sync_states"),
   /** What the next Send to the phone carries, and how many phone tasks are not linked yet. */
   syncPending: (partner: string) => call<SyncPending>("sync_pending", { partner }),
   /** Ends the link of an entry and takes the ToPhone tag off. The phone keeps its copy. */
+  /** Puts an entry on the phone: it travels with the next Send to phone. */
+  syncLink: (partner: string, entryId: number) => call<void>("sync_link", { partner, entry_id: entryId }),
   syncRemoveFromPhone: (id: number) => call<void>("sync_remove_from_phone", { id }),
   /** The phone got these entries: the ToPhone tag stays, and with `remove` they are deleted here too. An entry changed here since the code was made (`modified`) is left alone. */
   phoneConfirm: (items: { id: number; modified: number }[], remove: boolean) =>

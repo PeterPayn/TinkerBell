@@ -1,4 +1,6 @@
 <script lang="ts">
+  // The two phone tags are system records, not tags the user sees; the phone mark shows the state instead.
+  const SYSTEM_TAGS = new Set(["tophone", "fromphone"]);
   let sortLeave: ReturnType<typeof setTimeout>;
   import { fade, slide } from "svelte/transition";
   import { ms, rowOut, glide } from "./lib/motion";
@@ -217,10 +219,10 @@
             <span class="imp-mark" class:on={r.important} aria-label={r.important ? "Important" : undefined}>{r.important ? "!" : ""}</span>
             <span class="text" class:blur={r.private && !reveals.get(r.id)}>{r.private ? (reveals.get(r.id)?.text ?? r.text) : r.text}<span class="attachment-count" class:empty={!r.attachment_count} aria-label={`${r.attachment_count} attachments`}>{r.attachment_count ? `📎 ${r.attachment_count}` : ""}</span></span>
 
-            <span class="meta" use:fitChips={r.tags.join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
-              {#if vm.phoneIds.has(r.id)}<span class="lock phone-mark" data-help="phone" title="On the phone"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5" /><path d="M7 12.5h2" /></svg></span>{/if}
+            <span class="meta" use:fitChips={r.tags.filter((n) => !SYSTEM_TAGS.has(n.toLowerCase())).join("|") + "#" + r.persons.join("|") + "#" + (r.handed_to ?? "")}>
+              {#if vm.phoneIds.has(r.id)}{@const ps = vm.phoneStates.get(r.id) ?? "both"}<span class="lock phone-mark" class:pending={ps === "pending"} data-help="phone" title={ps === "to_phone" ? "On the phone: changes go there, the phone keeps its own" : ps === "pending" ? "On the phone: a change here is waiting for the next Send to phone" : "On the phone: in sync, both ways"}><svg viewBox="0 0 22 16" width="18" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="13.5" y="1.5" width="6" height="13" rx="1.5" />{#if ps === "to_phone"}<path d="M1.5 8h9M8 5l3 3-3 3" />{:else}<path d="M2 6.5a4 4 0 0 1 7-1.5M10 2v3H7M9 9.5a4 4 0 0 1-7 1.5M1 14v-3h3" />{/if}</svg></span>{/if}
               {#if r.private}<span class="lock" data-help="private" title="Private"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d={reveals.get(r.id) ? "M5.5 7V5a2.5 2.5 0 0 1 4.9-.7" : "M5.5 7V5a2.5 2.5 0 0 1 5 0v2"} /></svg></span>{/if}
-              {#each r.tags as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
+              {#each r.tags.filter((n) => !SYSTEM_TAGS.has(n.toLowerCase())) as t (t)}<span class="tag fit" data-help="tags" style:--tag-color={colorOf.get(t) ?? undefined} class:plain={!colorOf.get(t)}>{t}</span>{/each}
               {#each r.persons as p (p)}<span class="tag person fit" data-help="persons" style:--tag-color={personColor.get(p) ?? undefined}>{p}</span>{/each}
               {#if r.handed_to}<span class="tag plain fit" data-help="handoff">→ {r.handed_to}</span>{/if}
               <span class="tag plain more gone" aria-hidden="true" style:max-width="0px"></span>

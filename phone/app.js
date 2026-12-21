@@ -40,7 +40,7 @@ const els = {
   ask: $("ask"), askHead: $("ask-head"), askText: $("ask-text"), askYes: $("ask-yes"), askNo: $("ask-no"),
   menuBtn: $("menu-btn"), drawer: $("drawer"), drawerBody: $("drawer-body"),
   help: $("help"), helpClose: $("help-close"), about: $("about"), aboutClose: $("about-close"), aboutVersion: $("about-version"),
-  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"),
+  focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"), fcKeep: $("fc-keep"), fcKeepRow: $("fc-keep-row"), fcKeepNote: $("fc-keep-note"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
   fcRestore: $("fc-restore"), fcAtts: $("fc-atts"), fcAttAdd: $("fc-att-add"), fcAttPhoto: $("fc-att-photo"), fcAttFile: $("fc-att-file"), fcAttCam: $("fc-att-cam"), fcAttNote: $("fc-att-note"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
   settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
@@ -1974,11 +1974,35 @@ function renderFocus() {
   els.fcImp.classList.toggle("on", it.important);
   const task = findTask(state.tasks, focusKey);
   if (!task) return;
+  renderKeepMine(task);
   els.fcTags.replaceChildren(...task.tags.map((name) => editChip(name, () => saveTaskPatch({ tags: task.tags.filter((n) => n !== name) }, 'Tag removed'))));
   if (document.activeElement !== els.fcNote) els.fcNote.value = task.description;
   renderAttachments(task, it);
   renderTaskFields(task);
 }
+
+// "Keep my changes on this phone" (owner rule, 2026-12-21): the task stays one task, the PC's changes still arrive,
+// the phone's own never go to the PC. Shown for tasks the PC knows or will know; off when there is no PC yet.
+function renderKeepMine(task) {
+  const pc = pcPartner();
+  const link = pc ? state.syncEngine?.partners?.[pc.id]?.links?.[task.uid] : null;
+  const shown = !!pc && (!!link || task.origin === "phone");
+  els.fcKeepRow.hidden = !shown;
+  if (!shown) return;
+  const on = !!link?.mine;
+  els.fcKeep.classList.toggle("on", on);
+  els.fcKeep.setAttribute("aria-pressed", String(on));
+  els.fcKeepNote.textContent = on ? "Changes from the PC still arrive here." : "";
+}
+els.fcKeep.addEventListener("click", () => {
+  const pc = pcPartner();
+  const task = findTask(state.tasks, focusKey);
+  if (!pc || !task) return;
+  const link = state.syncEngine?.partners?.[pc.id]?.links?.[task.uid];
+  sync.setKeepMine(syncDocument(), pc.id, task, !link?.mine);
+  persist();
+  renderFocus();
+});
 
 function editChip(name, run) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-tag secondary';

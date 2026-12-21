@@ -91,6 +91,18 @@
     }
   }
 
+  async function putOnPhone() {
+    try {
+      const peer = await api.syncPeer();
+      if (!peer) { error = "No phone is known yet. Send once from the phone to the PC."; return; }
+      await api.syncLink(peer.id, id);
+      onPhone = true;
+      onchange();
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
   async function removeFromPhone() {
     try {
       await api.syncRemoveFromPhone(id);
@@ -509,6 +521,7 @@
       <div class="d-sep" role="separator"></div>
       <div class="chips d-actions" data-help="reminders">
         <button type="button" class="chip action" disabled={d.private} title={d.private ? "Private entries are not sent to the calendar." : undefined} data-help="calendar" onclick={openCalendarForm}>Add to calendar</button>
+        {#if !onPhone}<button type="button" class="chip action" data-help="phone" title="The task goes to the phone with the next Send to phone" onclick={putOnPhone}>Put on phone</button>{/if}
         {#if onPhone}<button type="button" class="chip action" data-help="phone" title="The task stays here and on the phone, but they stop updating each other" onclick={removeFromPhone}>Remove from phone</button>{/if}
         {#if !deleted}<button type="button" class="chip danger d-delete" onclick={remove}>Delete</button>{/if}
       </div>

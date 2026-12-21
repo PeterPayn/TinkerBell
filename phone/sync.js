@@ -138,6 +138,13 @@ export function linkTask(doc, partnerId, task) {
   p.links[task.uid] ??= { base: null, peerHash: null };
 }
 
+/** "Keep my changes on this phone" for a linked task: on or off. Off sends the phone's version at the next transfer. */
+export function setKeepMine(doc, partnerId, task, on) {
+  linkTask(doc, partnerId, task);
+  const link = partnerOf(doc, partnerId).links[task.uid];
+  if (on) link.mine = true; else { delete link.mine; link.peerHash = null; }
+}
+
 export function unlinkTask(doc, partnerId, task) {
   const p = partnerOf(doc, partnerId);
   delete p.links[task.uid];
@@ -150,11 +157,17 @@ const byUid = (doc, uid) => doc.tasks.find((t) => t.uid === uid);
 export function makeMessage(doc, partnerId, now, { sendPrivate = true } = {}) {
   const e = engine(doc);
   const p = partnerOf(doc, partnerId);
-  for (const t of doc.tasks) if (t.origin === "phone" && !deletedTask(t)) linkTask(doc, partnerId, t);
-  const entries = [], summary = {};
+  for (const t of doc.tasks) if (t.origin === "phone" && !t.noSync && !deletedTask(t)) linkTask(doc, partnerId, t);
+  const entries = [], summary = {}, oneWay = [];
   for (const [uid, link] of Object.entries(p.links)) {
     const t = byUid(doc, uid);
     if (!t) continue;
+    if (link.mine) {
+      // "Keep my changes on this phone": nothing of this task goes to the PC; the ack names what the PC last showed.
+      oneWay.push(uid);
+      if (link.base) summary[uid] = stateHash(fieldsFrom(link.base), false);
+      continue;
+    }
     const fields = taskFields(doc, t);
     const deleted = deletedTask(t);
     if (fields.private && !sendPrivate && !deleted) continue;
@@ -170,7 +183,7 @@ export function makeMessage(doc, partnerId, now, { sendPrivate = true } = {}) {
   p.lastSent = now;
   const items = (kind) => Object.values(e.lists[kind]).map((x) => ({ uid: x.uid, name: x.name, color: null, folder: null }));
   return { v: MESSAGE_VERSION, device: e.device, name: e.name, sent_at: now, folders: [], tags: items("tags"),
-    people: items("persons"), entries, summary };
+    people: items("persons"), entries, summary, ...(oneWay.length ? { one_way: oneWay } : {}) };
 }
 
 function takeList(doc, kind, items) {
@@ -230,6 +243,10 @@ export function receiveMessage(doc, msg, now) {
   const tags = takeList(doc, "tags", msg.tags), people = takeList(doc, "persons", msg.people);
   const report = { created: 0, updated: 0, deleted: 0, conflicts: 0, behind: 0, hint: false };
   const shown = {};
+  for (const uid of msg.left ?? []) {
+    const t = byUid(doc, uid);
+    if (t) { unlinkTask(doc, msg.device, t); t.noSync = true; }
+  }
   for (const s of msg.entries) {
     shown[s.uid] = stateHash(fieldsFrom(s.fields), s.deleted);
     const remote = fieldsFrom(s.fields);
@@ -241,6 +258,7 @@ export function receiveMessage(doc, msg, now) {
     const link = p.links[uid], t = byUid(doc, uid);
     if (!link || !t) continue;
     link.peerHash = shown[uid] ?? hash;
+    if (link.mine) continue;
     const fields = taskFields(doc, t);
     if (!deletedTask(t) && stateHash(fields, false) === hash) {
       link.base = fieldsOut(fields);
@@ -257,6 +275,7 @@ function takeEntry(doc, p, partnerId, s, remote, now, report) {
   const link = p.links[s.uid];
   const base = link.base ? fieldsFrom(link.base) : null;
   const task = byUid(doc, s.uid);
+  if (task?.noSync) delete task.noSync; // the PC sends it again: it was put back on the phone
   const conflict = (field, value) => { (p.conflicts[s.uid] ??= {})[field] = value; report.conflicts += 1; };
   if (!task) {
     if (s.deleted) return;
@@ -271,6 +290,21 @@ function takeEntry(doc, p, partnerId, s, remote, now, report) {
   }
   const localDeleted = deletedTask(task);
   const local = taskFields(doc, task);
+  if (link.mine) {
+    // The PC leads, the phone keeps what only it changed: a delete arrives, and per field a value the phone did not
+    // change is taken; where both changed the same field the PC's value wins (no question, no copy).
+    if (s.deleted) { if (!localDeleted) { dropTask(task, now); report.deleted += 1; } return; }
+    if (localDeleted) { link.base = fieldsOut(remote); return; }
+    const merged = merge3(base, local, remote, []);
+    const out = { ...merged.fields, tags: new Set(merged.fields.tags), people: new Set(merged.fields.people) };
+    for (const c of merged.conflicts) {
+      out[c.field] = c.field === "tags" || c.field === "people" ? new Set(remote[c.field]) : remote[c.field];
+    }
+    if (canon(out) !== canon(local)) { writeTask(doc, task, out, now); report.updated += 1; }
+    link.base = fieldsOut(remote);
+    delete p.conflicts[s.uid];
+    return;
+  }
   if ((s.decided ?? []).includes("deleted") && localDeleted !== !!s.deleted) {
     if (s.deleted) { dropTask(task, now); report.deleted += 1; }
     else { undropTask(task, now); writeTask(doc, task, remote, now); report.updated += 1; }
