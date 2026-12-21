@@ -23,7 +23,9 @@ fn is_system_tag(name: &str) -> bool {
 }
 
 fn user_tags(tags: Vec<Tag>) -> Vec<Tag> {
-    tags.into_iter().filter(|t| !is_system_tag(&t.name)).collect()
+    tags.into_iter()
+        .filter(|t| !is_system_tag(&t.name))
+        .collect()
 }
 
 fn user_tag_nodes(nodes: Vec<TagNode>) -> Vec<TagNode> {

@@ -871,7 +871,10 @@ impl Db {
             } else {
                 "both"
             };
-            out.push(SyncState { id, state: state.into() });
+            out.push(SyncState {
+                id,
+                state: state.into(),
+            });
         }
         Ok(out)
     }

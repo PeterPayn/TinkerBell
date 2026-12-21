@@ -639,7 +639,14 @@ fn a_one_way_task_shows_as_to_phone_and_a_change_here_is_pending() {
     db.sync_receive(&m).unwrap();
     let st = db.sync_states().unwrap();
     assert_eq!(st.iter().find(|s| s.id == id).unwrap().state, "to_phone");
-    db.update_entry(id, &EntryPatch { text: Some("Read the new manual".into()), ..Default::default() }).unwrap();
+    db.update_entry(
+        id,
+        &EntryPatch {
+            text: Some("Read the new manual".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
     let st = db.sync_states().unwrap();
     assert_eq!(st.iter().find(|s| s.id == id).unwrap().state, "pending");
 }
@@ -648,13 +655,19 @@ fn a_one_way_task_shows_as_to_phone_and_a_change_here_is_pending() {
 fn a_task_taken_off_the_phone_stays_off_and_the_phone_is_told() {
     let db = Db::open_in_memory().unwrap();
     let id = imported(&db, "line0005", "Fix the shelf");
-    db.sync_receive(&from_phone(&db, "uid-phone-5", "line0005", id)).unwrap();
+    db.sync_receive(&from_phone(&db, "uid-phone-5", "line0005", id))
+        .unwrap();
     db.sync_remove_from_phone(id).unwrap();
     // The phone sends it again (it links its own tasks): nothing is taken in, no copy is made.
-    let r = db.sync_receive(&from_phone(&db, "uid-phone-5", "line0005", id)).unwrap();
+    let r = db
+        .sync_receive(&from_phone(&db, "uid-phone-5", "line0005", id))
+        .unwrap();
     assert_eq!(r.created, 0);
     assert!(!db.sync_linked_ids().unwrap().contains(&id));
-    assert_eq!(db.sync_make("phone-1").unwrap().left, vec!["uid-phone-5".to_string()]);
+    assert_eq!(
+        db.sync_make("phone-1").unwrap().left,
+        vec!["uid-phone-5".to_string()]
+    );
     // Put back: it is linked and no longer listed as left.
     db.sync_link("phone-1", id).unwrap();
     assert!(db.sync_make("phone-1").unwrap().left.is_empty());
