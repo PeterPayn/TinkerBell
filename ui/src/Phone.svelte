@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhoneLegend from "./PhoneLegend.svelte";
   import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
   import { api, type SyncPeer, type Tag } from "./lib/api";
@@ -42,6 +43,8 @@
   // The sync status line and the differences waiting for a decision (PF3). Read again whenever the stage changes.
   let peer = $state<SyncPeer | null>(null);
   let waiting = $state(0);
+  let pending = $state<{ items: { text: string; deleted: boolean }[]; unlinked_from_phone: number } | null>(null);
+  let showPending = $state(false);
   let deciding = $state(false);
   let hintGone = $state(false);
   const line = $derived(peer ? statusLine(peer.name, peer.last_sent, peer.last_received, Math.floor(Date.now() / 1000)) : "");
@@ -49,9 +52,11 @@
     try {
       peer = await api.syncPeer();
       waiting = peer ? (await api.syncConflicts(peer.id)).length : 0;
+      pending = peer ? await api.syncPending(peer.id) : null;
     } catch {
       peer = null;
       waiting = 0;
+      pending = null;
     }
   }
   const hint = $derived(got?.sync && !hintGone ? hintText(got.sync.report, "the PC", "the phone") : "");
@@ -64,7 +69,7 @@
 
   // How many open tasks Send to phone would carry now, shown on the button. Read again whenever the stage changes.
   let outCount = $state<number | null>(null);
-  const refreshCount = () => api.phoneOutbox().then((box) => (outCount = box.entries.length)).catch(() => {});
+  const refreshCount = () => api.phoneOutbox().then(async (box) => { const peerNow = await api.syncPeer().catch(() => null); const p = peerNow ? await api.syncPending(peerNow.id).catch(() => null) : null; outCount = Math.max(box.entries.length, p?.items.length ?? 0); }).catch(() => {});
   $effect(() => {
     void mode;
     refreshCount();
@@ -137,9 +142,9 @@
   <div class="phone-left">
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
-    <p><b>Send to phone</b> sends every open task that has the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors.ToPhone ?? undefined}>ToPhone</span>, plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
+    <p><b>Send to phone</b> sends every task that is on the phone (the mark at the right of a row), plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
     <p>With an up to date phone app every transfer stands on its own: nothing to confirm on either side, and it is fine to stop after one scan.</p>
-    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. The new tasks get the tag <span class="chip tagchip inline-tag" style:--tag-color={tagColors[PHONE_DROP_TAG] ?? undefined}>{PHONE_DROP_TAG}</span>.</p>
+    <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. Tasks made on the phone stay on the phone and update each other.</p>
     <div class="phone-app" aria-label="Phone app">
       <div class="phone-app-qr" role="img" aria-label="QR code to install the phone app">{@html appQr}</div>
       <p class="d-note">Get the phone app: scan this with the phone camera.</p>
@@ -151,6 +156,21 @@
     </div>
     {#if last}<p class="d-note phone-last">Last transfer, {when(last.at)}: {last.text}</p>{/if}
     {#if line}<p class="d-note sync-line">{line}</p>{/if}
+    <PhoneLegend />
+    {#if pending && (pending.items.length > 0 || pending.unlinked_from_phone > 0)}
+      <p class="d-note sync-pending">
+        {#if pending.items.length > 0}
+          <button type="button" class="chip" onclick={() => (showPending = !showPending)}>Next Send to phone: {pending.items.length} {pending.items.length === 1 ? "task" : "tasks"}</button>
+        {/if}
+        {#if pending.unlinked_from_phone > 0}{pending.unlinked_from_phone} from the phone join the link after the phone's next Send to PC.{/if}
+      </p>
+      {#if showPending}
+        <ul class="d-note sync-pending-list">
+          {#each pending.items.slice(0, 20) as it}<li>{it.deleted ? "Deleted: " : ""}{it.text}</li>{/each}
+          {#if pending.items.length > 20}<li>and {pending.items.length - 20} more</li>{/if}
+        </ul>
+      {/if}
+    {/if}
     {#if waiting > 0}<div class="phone-actions"><button type="button" class="chip on" onclick={() => (deciding = true)}>Decide ({waiting})</button></div>{/if}
   </div>
 

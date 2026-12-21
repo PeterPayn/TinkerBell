@@ -201,6 +201,30 @@ pub struct SyncPeer {
     pub last_received: Option<i64>,
 }
 
+/// How a linked task stands with the phone, for the mark in the list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+pub struct SyncState {
+    pub id: i64,
+    /// `both` (in sync, both ways), `pending` (a change here waits for the next Send to phone) or
+    /// `to_phone` (the phone keeps its own changes; only ours go there).
+    pub state: String,
+}
+
+/// What the next Send to the phone would carry, for the Phone screen.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, ts_rs::TS)]
+pub struct SyncPending {
+    /// One line per linked task that differs from what the phone last showed: its text and what happened to it.
+    pub items: Vec<PendingItem>,
+    /// Tasks imported from the phone that are not linked yet. They join with the phone's next Send to PC.
+    pub unlinked_from_phone: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+pub struct PendingItem {
+    pub text: String,
+    pub deleted: bool,
+}
+
 /// 64-bit FNV-1a of the UTF-8 bytes, 16 lower-case hex digits.
 pub fn fnv(text: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
@@ -363,6 +387,10 @@ pub struct EntryState {
     /// Fields the sender's user settled with "keep mine" in the Decide popup: the receiver takes the sender's value.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decided: Vec<String>,
+    /// The phone's own line id for a task made on the phone. A task the laptop imported from an older transfer is
+    /// matched by it and takes this `uid`, so it is one task, linked, not a copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -378,6 +406,13 @@ pub struct SyncMessage {
     pub entries: Vec<EntryState>,
     /// Every linked entry: uid to `state_hash`. This is the sender's ack, whatever the partner sent before.
     pub summary: BTreeMap<String, String>,
+    /// Linked tasks whose owner keeps the changes of this device to itself: they never send entries here,
+    /// but the partner's changes still reach them. The phone's "Keep my changes on this phone".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub one_way: Vec<String>,
+    /// Tasks the sender's user took off the sync: the receiver stops linking them until they come back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -491,6 +526,9 @@ impl Db {
     /// Links an entry to a partner: from now on it is part of every transfer. Linking twice changes nothing.
     pub fn sync_link(&self, partner: &str, entry_id: i64) -> Result<()> {
         self.writable()?;
+        let uid = self.sync_entry_uid(entry_id)?;
+        self.conn
+            .execute("DELETE FROM sync_left WHERE uid = ?1", [&uid])?;
         let uid: String =
             self.conn
                 .query_row("SELECT uid FROM entry WHERE id = ?1", [entry_id], |r| {
@@ -618,6 +656,7 @@ impl Db {
             let hash = state_hash(&fields, deleted_at.is_some());
             if peer.as_deref() != Some(hash.as_str()) {
                 entries.push(EntryState {
+                    phone_id: None,
                     uid: uid.clone(),
                     deleted: deleted_at.is_some(),
                     at,
@@ -662,6 +701,8 @@ impl Db {
             people,
             entries,
             summary,
+            one_way: Vec::new(),
+            left: self.sync_left_of(partner)?,
         })
     }
 
@@ -703,6 +744,14 @@ impl Db {
         let mut report = SyncReport::default();
         let mut shown: BTreeMap<String, String> = BTreeMap::new();
         for e in &msg.entries {
+            let left: bool = self.conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM sync_left WHERE partner = ?1 AND uid = ?2)",
+                params![msg.device, e.uid],
+                |r| r.get(0),
+            )?;
+            if left {
+                continue; // taken off the phone: nothing of it comes in until it is put back
+            }
             shown.insert(e.uid.clone(), state_hash(&e.fields, e.deleted));
             let mut remote = e.fields.clone();
             remote.tags = remote
@@ -716,6 +765,17 @@ impl Db {
                 .map(|u| people.get(u).cloned().unwrap_or_else(|| u.clone()))
                 .collect();
             self.sync_take_entry(&msg.device, e, &remote, now, &mut report)?;
+        }
+        // The partner says which linked tasks it keeps its own changes for.
+        self.conn.execute(
+            "UPDATE sync_base SET one_way = 0 WHERE partner = ?1",
+            [&msg.device],
+        )?;
+        for uid in &msg.one_way {
+            self.conn.execute(
+                "UPDATE sync_base SET one_way = 1 WHERE partner = ?1 AND uid = ?2",
+                params![msg.device, uid],
+            )?;
         }
         // The partner's summary is its ack: what it holds now. Where that equals what we hold, we have agreed.
         for (uid, hash) in &msg.summary {
@@ -786,6 +846,62 @@ impl Db {
         Ok(())
     }
 
+    /// The state of every linked, undeleted entry, for the marks in the list. Changes nothing.
+    pub fn sync_states(&self) -> Result<Vec<SyncState>> {
+        let with_private = self.settings()?.phone_private;
+        let mut stmt = self.conn.prepare(
+            "SELECT e.id, b.peer_hash, b.one_way FROM sync_base b JOIN entry e ON e.uid = b.uid
+             WHERE e.deleted_at IS NULL ORDER BY e.id",
+        )?;
+        let rows: Vec<(i64, Option<String>, bool)> = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut out: Vec<SyncState> = Vec::new();
+        for (id, peer, one_way) in rows {
+            if out.last().is_some_and(|s| s.id == id) {
+                continue;
+            }
+            let fields = self.sync_fields(id)?;
+            let hidden = fields.private && !with_private;
+            let pending = !hidden && peer.as_deref() != Some(state_hash(&fields, false).as_str());
+            let state = if pending {
+                "pending"
+            } else if one_way {
+                "to_phone"
+            } else {
+                "both"
+            };
+            out.push(SyncState {
+                id,
+                state: state.into(),
+            });
+        }
+        Ok(out)
+    }
+
+    /// What `sync_make` would carry to this partner now, as lines for the screen. Changes nothing.
+    pub fn sync_pending(&self, partner: &str) -> Result<SyncPending> {
+        let msg = self.sync_make(partner)?;
+        let items = msg
+            .entries
+            .iter()
+            .map(|e| PendingItem {
+                text: e.fields.text.clone(),
+                deleted: e.deleted,
+            })
+            .collect();
+        let unlinked_from_phone: i64 = self.conn.query_row(
+            "SELECT count(*) FROM phone_import p JOIN entry e ON e.id = p.entry_id
+             WHERE e.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM sync_base b WHERE b.uid = e.uid)",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(SyncPending {
+            items,
+            unlinked_from_phone: unlinked_from_phone as usize,
+        })
+    }
+
     /// The device the last message came from: the one Send goes to. `None` before any message arrived.
     pub fn sync_peer(&self) -> Result<Option<SyncPeer>> {
         let Some(id) = self.meta_get("sync_last_partner")? else {
@@ -843,9 +959,21 @@ impl Db {
 
     /// "Remove from phone": ends every link of the entry and takes the ToPhone tag off, so the next Send does not
     /// link it again. The phone keeps its copy.
+    fn sync_left_of(&self, partner: &str) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT uid FROM sync_left WHERE partner = ?1 ORDER BY uid")?;
+        let rows = stmt.query_map([partner], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn sync_remove_from_phone(&self, entry_id: i64) -> Result<()> {
         self.writable()?;
         let uid = self.sync_entry_uid(entry_id)?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO sync_left (partner, uid) SELECT partner, uid FROM sync_base WHERE uid = ?1",
+            [&uid],
+        )?;
         self.conn
             .execute("DELETE FROM sync_base WHERE uid = ?1", [&uid])?;
         self.conn
@@ -1022,6 +1150,37 @@ impl Db {
         Ok(map)
     }
 
+    /// An entry the laptop imported from the phone in an older transfer has no `uid` the phone knows. The phone names
+    /// its own line id in the message: the entry takes the phone's `uid` and is linked, so a delete or an edit on
+    /// either side now travels. An entry deleted here counts as a plain change against the phone's copy.
+    fn sync_adopt_phone_import(
+        &self,
+        partner: &str,
+        e: &EntryState,
+        remote: &Fields,
+    ) -> Result<Option<i64>> {
+        let Some(phone_id) = e.phone_id.as_deref() else {
+            return Ok(None);
+        };
+        let id: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT entry_id FROM phone_import WHERE phone_id = ?1",
+                [phone_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(id) = id else { return Ok(None) };
+        self.conn.execute(
+            "UPDATE entry SET uid = ?2 WHERE id = ?1",
+            params![id, e.uid],
+        )?;
+        if self.get_entry(id)?.deleted_at.is_some() {
+            self.sync_set_base(partner, &e.uid, Some(remote))?;
+        }
+        Ok(Some(id))
+    }
+
     fn sync_take_entry(
         &self,
         partner: &str,
@@ -1034,8 +1193,12 @@ impl Db {
             "INSERT OR IGNORE INTO sync_base (partner, uid) VALUES (?1, ?2)",
             params![partner, e.uid],
         )?;
+        let mut known = self.sync_entry_id(&e.uid)?;
+        if known.is_none() {
+            known = self.sync_adopt_phone_import(partner, e, remote)?;
+        }
         let base = self.sync_base_of(partner, &e.uid)?;
-        let Some(id) = self.sync_entry_id(&e.uid)? else {
+        let Some(id) = known else {
             if e.deleted {
                 return Ok(());
             }

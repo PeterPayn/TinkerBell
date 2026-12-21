@@ -2,7 +2,7 @@
 // symmetric: phone with phone works like phone with PC). Run: node tools/sync.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { canon, fnv, stateHash, merge3, fieldsFrom, fieldsOut, makeMessage, receiveMessage, linkTask, openConflicts, engine, HINT_AT, resolveConflict, hintText, statusLine, ruleText, appDoc } from "../phone/sync.js";
+import { canon, fnv, stateHash, merge3, fieldsFrom, fieldsOut, makeMessage, receiveMessage, linkTask, openConflicts, engine, HINT_AT, resolveConflict, setKeepMine, hintText, statusLine, ruleText, appDoc } from "../phone/sync.js";
 import { migrateDocument, makeTask } from "../phone/tasks.js";
 
 const cases = JSON.parse(readFileSync(new URL("./sync-cases.json", import.meta.url)));
@@ -193,5 +193,30 @@ for (const [count, expect] of [[HINT_AT - 1, false], [HINT_AT, true]]) {
   const before = JSON.stringify(b.tasks);
   receiveMessage(B, makeMessage(A, engine(B).device, NOW + 9), NOW + 10);
   eq(JSON.stringify(b.tasks), before, "idempotent on views");
+}
+// "Keep my changes on this phone": the PC's changes arrive, the phone's own never leave, a PC delete still arrives.
+{
+  const a = doc(), b = doc(); // a = phone, b = PC
+  const t = phoneTask(a, 1, "Order filters");
+  exchange(a, b, NOW);
+  const tb = find(b, t.uid);
+  setKeepMine(a, engine(b).device, t, true);
+  t.description = "only on the phone"; t.modified_at = NOW + 5;
+  tb.status = "waiting"; tb.modified_at = NOW + 6;
+  exchange(a, b, NOW + 10);
+  ok(t.status === "waiting", "PC change arrived on the phone");
+  eq(t.description, "only on the phone", "phone change kept");
+  eq(tb.description ?? "", "", "phone change never reached the PC");
+  const msg = makeMessage(a, engine(b).device, NOW + 20);
+  eq(msg.one_way, [t.uid], "the message names the one-way task");
+  eq(msg.entries.length, 0, "nothing of it is sent");
+  tb.text = "Order the filters"; tb.modified_at = NOW + 30;
+  t.text = "Order filters now"; t.modified_at = NOW + 31;
+  exchange(a, b, NOW + 40);
+  eq(t.text, "Order the filters", "same field changed on both: the PC wins, no question");
+  eq(openConflicts(a, engine(b).device).length, 0, "no conflict listed");
+  tb.deleted_at = NOW + 50; tb.modified_at = NOW + 50;
+  exchange(a, b, NOW + 60);
+  ok(t.deleted_at || t.dropped || t.status === "done", "a PC delete arrives");
 }
 console.log(n + " checks passed");

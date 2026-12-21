@@ -14,6 +14,26 @@ use crate::db::{Db, DbError};
 use crate::entry::{EntryPatch, Status};
 use crate::folder::FolderKind;
 use crate::review::BriefAnswer;
+use crate::tag::{Tag, TagNode};
+
+/// ToPhone and FromPhone are system records of the phone link (owner rule, 2026-12-21): the user never sees them as
+/// tags. The phone mark and the "Put on phone" button are how they are read and set.
+fn is_system_tag(name: &str) -> bool {
+    name.eq_ignore_ascii_case("ToPhone") || name.eq_ignore_ascii_case("FromPhone")
+}
+
+fn user_tags(tags: Vec<Tag>) -> Vec<Tag> {
+    tags.into_iter()
+        .filter(|t| !is_system_tag(&t.name))
+        .collect()
+}
+
+fn user_tag_nodes(nodes: Vec<TagNode>) -> Vec<TagNode> {
+    nodes
+        .into_iter()
+        .filter(|n| !is_system_tag(&n.tag.name))
+        .collect()
+}
 
 #[derive(Debug, Error)]
 pub enum ApiError {
@@ -667,6 +687,8 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "sync_conflicts" => out(db.sync_conflicts(&args::<SyncPartner>(name, value)?.partner)?),
         "sync_peer" => out(db.sync_peer()?),
         "sync_linked" => out(db.sync_linked_ids()?),
+        "sync_states" => out(db.sync_states()?),
+        "sync_pending" => out(db.sync_pending(&args::<SyncPartner>(name, value)?.partner)?),
         "sync_note_peer" => {
             let a = args::<SyncNotePeer>(name, value)?;
             out(db.sync_note_peer(&a.device, &a.name)?)
@@ -735,7 +757,11 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             }
             out(())
         }
-        "detail" => out(db.detail(args::<Id>(name, value)?.id)?),
+        "detail" => {
+            let mut d = db.detail(args::<Id>(name, value)?.id)?;
+            d.tags = user_tags(d.tags);
+            out(d)
+        }
         "set_recurrence" => {
             let a: SetRecurrence = args(name, value)?;
             out(db.set_recurrence(a.id, a.rule, &a.today)?)
@@ -791,7 +817,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "sidebar_tags" => {
             let list = list_arg(name, value)?;
             out(
-                json!({ "items": db.tag_counts_for(list)?, "folders": db.folder_nodes(FolderKind::Tag, list)? }),
+                json!({ "items": user_tag_nodes(db.tag_counts_for(list)?), "folders": db.folder_nodes(FolderKind::Tag, list)? }),
             )
         }
         "sidebar_people" => {
@@ -833,11 +859,13 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         "history" => out(db.history(args::<Id>(name, value)?.id)?),
         "row" => out(db.row(args::<Id>(name, value)?.id)?),
 
-        "list_tags" => out(db.list_tags()?),
-        "chip_tags" => out(db.chip_tags(args::<FindTags>(name, value)?.limit.max(1))?),
+        "list_tags" => out(user_tags(db.list_tags()?)),
+        "chip_tags" => out(user_tags(
+            db.chip_tags(args::<FindTags>(name, value)?.limit.max(1))?,
+        )),
         "find_tags" => {
             let a: FindTags = args(name, value)?;
-            out(db.find_tags(&a.text, a.limit)?)
+            out(user_tags(db.find_tags(&a.text, a.limit)?))
         }
         "find_or_create_tag" => out(db.find_or_create_tag(&args::<Name>(name, value)?.name)?),
         "create_tag" => {
@@ -962,7 +990,7 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
             db.set_person_folder(a.id, a.folder_id)?;
             out(db.get_person(a.id)?)
         }
-        "tag_counts" => out(db.tag_counts_for(list_arg(name, value)?)?),
+        "tag_counts" => out(user_tag_nodes(db.tag_counts_for(list_arg(name, value)?)?)),
         "list_persons" => out(db.list_persons()?),
         "person_counts" => out(db.person_counts_for(list_arg(name, value)?)?),
         "chip_persons" => out(db.chip_persons(args::<FindTags>(name, value)?.limit.max(1))?),
@@ -1050,7 +1078,9 @@ pub fn dispatch(db: &Db, name: &str, value: Value) -> Result<Value> {
         }
         "goto_set" => out(db.goto_set(&args::<Target>(name, value)?.target)?),
         "goto_take" => out(db.goto_take()?),
-        "tags_of_entry" => out(db.tags_of_entry(args::<EntryId>(name, value)?.entry_id)?),
+        "tags_of_entry" => out(user_tags(
+            db.tags_of_entry(args::<EntryId>(name, value)?.entry_id)?,
+        )),
         "entries_with_tag" => {
             let a: WithTag = args(name, value)?;
             out(db.entries_with_tag(a.tag_id)?)
