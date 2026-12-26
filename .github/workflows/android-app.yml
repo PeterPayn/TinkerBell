@@ -60,7 +60,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
           ok=0
-          for i in 1 2 3; do ./gradlew bundleRelease && ok=1 && break; echo "Attempt $i failed"; sleep $((i * 45)); done
+          for i in 1 2 3; do ./gradlew bundleRelease assembleRelease && ok=1 && break; echo "Attempt $i failed"; sleep $((i * 45)); done
           rm -f "$RUNNER_TEMP/upload.keystore"
           [ "$ok" = 1 ] || exit 1
       - name: Commit the version to main (only after the build worked)
@@ -81,10 +81,11 @@ jobs:
           RELEASE_TAG: android-v${{ env.ANDROID_VERSION_NAME }}
           RELEASE_TITLE: TinkerBell Pocket Android ${{ env.ANDROID_VERSION_NAME }}
           RELEASE_TARGET: ${{ github.sha }}
-          RELEASE_NOTES: Debug APK for sideload testing; install over a compatible existing debug build to keep data. The signed AAB is included only when upload-key secrets are configured and is for Play Console, not direct installation. This is a prerelease build.
+          RELEASE_NOTES: Debug APK for sideload testing; install over a compatible existing debug build to keep data. With upload-key secrets it also has a signed release APK and the AAB for Play Console. The release APK is signed differently from the debug APK, so uninstall before switching. This is a prerelease build.
         run: |
           assets=(android-app/android/app/build/outputs/apk/debug/app-debug.apk)
           if [ "$HAS_KEY" = true ]; then
             assets+=(android-app/android/app/build/outputs/bundle/release/app-release.aab)
+            assets+=(android-app/android/app/build/outputs/apk/release/app-release.apk)
           fi
           python3 tools/publish-release.py "${assets[@]}"
