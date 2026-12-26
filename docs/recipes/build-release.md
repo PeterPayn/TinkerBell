@@ -67,7 +67,10 @@ The debug APK can be sideloaded. If the upload-key secrets are present, it also 
 |---|---|---|---|
 | `windows-build` | `desktop-vX.Y.Z` | `tinkerbell.exe` | Portable Windows app |
 | `android-app` | `android-vX.Y.Z` | `app-debug.apk` | Android sideload test |
+| `android-app` | `android-vX.Y.Z` | `app-release.apk` | Signed release APK; only with signing secrets |
 | `android-app` | `android-vX.Y.Z` | `app-release.aab` | Play Console; only with signing secrets |
+
+The Play version code is the workflow's run number, so every run can be uploaded.
 
 ## Download and handover
 
