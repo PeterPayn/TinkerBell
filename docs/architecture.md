@@ -176,7 +176,7 @@ Core module `crypt.rs`. Key wrapping: a random 32-byte data key encrypts the dat
 ## 7. Risks
 
 - Bar window focus and always-on-top quirks on Windows: covered by spike S0.
-- Company policy blocking the exe or WebView2: covered by spike S0.
+- A locked-down PC blocking the exe or WebView2: covered by spike S0.
 - Global hotkey taken by another app: hotkey is a setting.
 - Memory use around 100 MB because of WebView2: accepted.
 

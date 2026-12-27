@@ -1,12 +1,12 @@
 # TinkerBell — Requirements and Targets
 
-Working name: **TinkerBell**. A little fairy companion: it takes your throwaway lines, sorts them, and rings the bell when something is due. A personal, portable work tracker for to-dos, notes and handed-off items on a Windows company laptop.
+Working name: **TinkerBell**. A little fairy companion: it takes your throwaway lines, sorts them, and rings the bell when something is due. A personal, portable tracker for to-dos, notes and handed-off items on a Windows laptop.
 
 ## 1. Goal
 
 Capture a thought in seconds without leaving the current task, then sort, follow up and close it later. Data stays in local app storage unless you export it or enable device sync.
 
-**Optimization target: ease of use.** TinkerBell is a companion to normal work, not a replacement for meeting minutes, email or OneNote. Throwing in one line, or four in a row, must take almost no thought. Later, TinkerBell brings items back at the right time ("two weeks ago you wanted to talk to Christian — done, push back, or now?").
+**Optimization target: ease of use.** TinkerBell is a companion to normal work, not a replacement for meeting minutes, email or OneNote. Throwing in one line, or four in a row, must take almost no thought. Later, TinkerBell brings items back at the right time ("two weeks ago you wanted to talk to Alex — done, push back, or now?").
 
 ## 2. Hard constraints
 
@@ -150,8 +150,8 @@ macOS desktop packaging (PL2): manually built Apple Silicon and Intel app/DMG do
 
 - From hotkey to saved entry in under 3 seconds.
 - App starts in under 1 second; idle memory under 150 MB.
-- Runs from a fresh folder on the company laptop without admin rights.
-- A colleague looking at the screen or a screen share cannot read private entries.
+- Runs from a fresh folder on a Windows laptop without admin rights.
+- Someone looking at the screen or a screen share cannot read private entries.
 
 ## 14. Updates (offline) (owner rule, 2026-11-23)
 
