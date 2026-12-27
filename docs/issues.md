@@ -214,7 +214,7 @@ Review of `main` at `d078ba0` for app anti-patterns. The owner accepted all poin
 - [x] AP5 Minute job in the backend thread: recurrences, then `tinkerbell-minute` for Spark's counter and brief.
 - [x] AP6 Due words: `tools/due-cases.json` runs in `smart.rs` and `tools/compose.test.mjs`.
 - [x] AP7a Pocket safety-net save when the app goes to the background.
-- [ ] AP7b Split `phone/app.js` (2,400 lines) into modules with one store that saves on change. Pure refactor; needs a full `make phone-test` run.
+- [x] AP7b `phone/app.js` split into modules in `phone/app/` with one store (`app/store.js`); saved data format unchanged (`architecture.md`, Pocket page modules).
 - [x] AP8 Release tags `desktop-vX.Y.Z` / `android-vX.Y.Z` on the exact built commit.
 - [x] AP9 Minute job and daily backup survive a poisoned database lock (logged).
 - [x] AP10 The confirmed UI rules run in the nightly `make check`: filters in `tests/api.rs` (`ui_rule_filters_add_up_and_all_open_is_open`); tag states, people without +, Tags heading and drag, layout stays put, Clear to All open, mass-action confirm with the count in `tools/uirules/check.py` (`make ui-rules`); the same tag and people checks on the phone in `make phone-test`, now part of `make check`. "X closes, _ minimizes, hotkey" is Windows only and stays manual.

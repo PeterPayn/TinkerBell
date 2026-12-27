@@ -485,6 +485,9 @@ def main():
         page.on("pageerror", lambda e: page_errors.append(str(e)))
         page.goto(base)
         page.wait_for_timeout(900)
+        check("empty install first asks how Pocket is used", page.is_visible("#ask") and "How will you use Pocket?" in page.inner_text("#ask-head"))
+        page.click("#ask-yes")
+        page.wait_for_timeout(400)
         check("empty install shows the welcome tour", page.is_visible("#tour"))
         for _ in range(6):
             page.click("#tour-next")

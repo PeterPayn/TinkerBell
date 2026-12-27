@@ -19,7 +19,7 @@ Source baseline: [main 5e1277d](https://github.com/PeterPayn/TinkerBell/commit/5
 | Area | Current source and implication |
 |---|---|
 | Phone identity/navigation | phone/index.html and phone/app.js already provide a left logo, centred name and right hamburger. Drawer groups task views/tags/PC actions and pins Settings, Help and About at the bottom. Retain these strengths. |
-| Phone pages | Settings/task focus use full overlays; Help/About/scan/send use other overlay layouts. Back is managed by phone/back.js and closeTop in phone/app.js. Normalize page presentation without losing top-layer handling. |
+| Phone pages | Settings/task focus use full overlays; Help/About/scan/send use other overlay layouts. Back is managed by phone/back.js and closeTop in phone/app/layers.js. Normalize page presentation without losing top-layer handling. |
 | Desktop | ui/src/Main.svelte provides tabs and sidebar/list/detail panes. ui/src/Modal.svelte provides stacked Escape handling, focus trapping and restoration; Confirm starts focus on Cancel. Keep this desktop structure. |
 | Editing/settings | Desktop text saves on blur, settings apply immediately and offer resets. Pocket changed capture-editor text is protected from Back, while inline focus-card editing follows another path. Audit each path before changing it. |
 | Styling | docs/ui-ux.md defines 6/10 px corner tokens. Pocket CSS still includes several hard-coded corner sizes and pill shapes. Reconcile implementation with the current approved contract rather than copying Vor-Freude's 12 px values. |

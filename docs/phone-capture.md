@@ -197,7 +197,7 @@ TinkerBell Pocket offers System, Light and Dark in Settings. The choice is store
 
 ## Scope row (P28)
 
-- Under the title, one scrolling row: **All N**, then the tags, then the people that have open phone lines, each with its open count, most open first (`renderScope` in `app.js`). It replaces the Open, Waiting, Done and All tabs. The Filter button (funnel) is at its right end and lights only for Source, Due or Important.
+- Under the title, one scrolling row: **All N**, then the tags, then the people that have open phone lines, each with its open count, most open first (`renderScope` in `app/filters.js`). It replaces the Open, Waiting, Done and All tabs. The Filter button (funnel) is at its right end and lights only for Source, Due or Important.
 - A tap on a tag or person sets `filter.tag` or `filter.person` (one at a time); a second tap clears it. PC tasks carry no tags on the phone, so they show only under All.
 - The scoped tag or person is left off the row pills (`richText` with `scoped`). A line added while a tag or person is in view carries it (`scopeAdd`).
 - Waiting, Done, Deleted and Brief stay in the menu; the active one shows as a gold chip first in the row, and a tap on it returns to Open.
@@ -260,7 +260,7 @@ Opt-in transport for the PF2 message: one file in a folder the user picks (for e
 
 ## Style and list management (PF5)
 
-Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app.js` (Settings) and `phone/index.html`.
+Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone/app/settings-lists.js` (Settings) and `phone/index.html`.
 
 - **Style:** `settings.style` is `standalone` or `companion`. Until chosen, a phone that has had lists from a PC counts as companion, any other as standalone. The first start asks once ("How will you use Pocket?"), before the tour; Settings switches it any time. It only decides which controls show; the data never changes.
 - **Standalone:** Settings shows Tags and people: per name Rename, Hide or Show, Delete (with a confirm that names the task count), a colour picker for tags, and a folder choice; folders can be added, renamed and deleted (members become unfiled).
@@ -270,7 +270,7 @@ Code: `phone/lists.js` (pure, tested by `tools/lists.test.mjs`), wired in `phone
 
 ## Phone views (PF6)
 
-Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app.js`; Android shortcuts in `android-app/android/app/src/main` (`res/xml/shortcuts.xml`, manifest filter, strings).
+Code: `phone/views.js` (pure; `tools/views.test.mjs`), wired in `phone/app/` (`menu.js`, `links.js`, `list.js`); Android shortcuts in `android-app/android/app/src/main` (`res/xml/shortcuts.xml`, manifest filter, strings).
 
 - **Today:** menu entry; the items the list already marks `today` (open, due by the end of today or snoozed until later today). Same set as the first Brief group and the PC's Today.
 - **Sort:** menu section, saved in `settings.sort`: Default, Due date, Important first, Name, Newest first. A stable sort before the open-before-done order; the Brief ignores it.
@@ -300,7 +300,7 @@ Code: `phone/backup.js` (pure; `tools/backup.test.mjs`), buttons in Settings, Ba
 
 ## Phone notifications (PF8)
 
-Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling in `phone/app.js` (`applyReminders`), plugin `@capacitor/local-notifications` (`android-app/package.json`; the build workflows run `npm ci` and `cap sync`).
+Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling in `phone/app/notifications.js` (`applyReminders`), plugin `@capacitor/local-notifications` (`android-app/package.json`; the build workflows run `npm ci` and `cap sync`).
 
 - **Plan:** after every save (debounced 1.5 s) and at start the app cancels its pending notifications and schedules the plan again. 30 days ahead, at most 60, sorted by time (iOS keeps 64).
 - **Rings:** a snooze time ("Back on your list"); a due date with a time ("Due now"); a due date without a time, once at the Due today time (default 09:00); the optional daily brief ("Brief: N today", the count only for today, else "Brief: your tasks for today"). The brief is off until a time is set.
@@ -312,7 +312,7 @@ Code: `phone/reminders.js` (pure plan; `tools/reminders.test.mjs`), scheduling i
 
 ## Phone attachments (AT2)
 
-Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app.js` (`renderAttachments`, `addFiles`, `sweepAttachments`), section Attachments on the task page.
+Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app/attachments.js` (`renderAttachments`, `addFiles`, `sweepAttachments`), section Attachments on the task page.
 
 - **Add:** Add file (picker, several at once) or Take photo (camera). The file is copied into the app's data folder at `attachments/<sha256>` (the same file once, even on two tasks). The task keeps a record: uid, name, type, size, sha256, added, file, `local`. Above 25 MB the app asks first. Needs the Android or iPhone app (Filesystem plugin); the web page says so.
 - **Open:** tap the name: the system share sheet with the file (open in another app, or share). A real "open with" plugin is not part of this chunk.
@@ -323,7 +323,7 @@ Code: `phone/attach.js` (pure; `tools/attach.test.mjs`), UI in `phone/app.js` (`
 
 ## Share to Pocket (AT2b)
 
-Code: `phone/share.js` (pure; `tools/share.test.mjs`), `takeShare` in `phone/app.js`; Android only: `AndroidManifest.xml`, `ShareIntake.java`, `ShareTargetPlugin.java`, `MainActivity.java` (all in `android-app/android/app/src/main`).
+Code: `phone/share.js` (pure; `tools/share.test.mjs`), `takeShare` in `phone/app/share-intake.js`; Android only: `AndroidManifest.xml`, `ShareIntake.java`, `ShareTargetPlugin.java`, `MainActivity.java` (all in `android-app/android/app/src/main`).
 
 - **Manifest:** two intent filters on `MainActivity`, `SEND` and `SEND_MULTIPLE`, mime `*/*`. The activity is `singleTask`, so a share to a running app arrives in `onNewIntent`; a cold start goes through the same call (BridgeActivity calls it once with the launch intent).
 - **Native copy:** `ShareIntake` copies each `content://` stream into the app cache folder `share/` on a background thread (max 200 MB each; bigger ones are skipped). `file://` streams and this app's own FileProvider are refused. Old copies (24 h) are removed at the next share. The intent action is reset, and a restored activity ignores its old intent, so a share is taken once.
