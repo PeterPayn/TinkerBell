@@ -29,7 +29,7 @@ Hands-off run of a whole implementation plan, chunk after chunk, in one session.
 7. **Errors never end the run.** Retry at the next check-in. If you stop unfinished, set the chunk back to Planned on `main` the same way.
 8. **Finish.** All chunks merged: do the final step only if the request named one (for example screenshots through the repo's screenshot recipe, sent with `SendUserFile`). Then report: chunks merged with evidence, numbered open questions with defaults. Do not schedule another check-in.
 
-**Subagents (owner rule, 2026-12-15):** only when the request itself asks for chunk work, the live session may launch one subagent per chunk (background, independent chunks in parallel). Model: no heavier than Sonnet 5.5 at medium effort; ask the owner before using anything heavier. A worker attaches the repo itself, claims its chunk on `main`, branches, merges `main` in before its PR, opens and merges the PR with `gh api`, and reports PR number, evidence and numbered questions with defaults. Workers never launch further agents. Not for any other work.
+**Subagents (owner rule, 2026-12-15):** only when the request itself asks for chunk work, the live session may launch one subagent per chunk (background, independent chunks in parallel). The owner names the model and effort. A worker attaches the repo itself, claims its chunk on `main`, branches, merges `main` in before its PR, opens and merges the PR with `gh api`, and reports PR number, evidence and numbered questions with defaults. Workers never launch further agents. Not for any other work.
 
 Always on: no subagents outside the rule above, no CI runs on PR, push or merge, no deep checks beyond what the repo rules allow, nothing private in commits or PRs, English.
 

@@ -6,6 +6,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 
 | File | KB | What it is |
 |---|---|---|
+| `house-rules.md` | 3 | Rules shared by all app repos (master copy in the `Complexo` repo). Read with `CLAUDE.md`. |
 | `tracker.md` | 48 | Chunks, status, owner. Only the owner sets Reviewed. |
 | `requirements.md` | 21 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 45 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |
@@ -19,7 +20,6 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `privacy.md` | 1 | Privacy policy for TinkerBell and TinkerBell Pocket (Play needs its link). |
 | `issues.md` | 33 | Review 2026-11-24 (RV1–RV10, RF1–RF3) and anti-pattern review 2026-12-07 (AP1–AP10), with plans and order. |
 | `open-threads.md` | 1 | Open questions and known gaps. |
-| `rules-review.md` | 26 | Rules waiting for the owner's confirmation after two weeks. Session start: `grep -n Unconfirmed`. |
 | `recipes/run-and-screenshot.md` | 4 | Run the app, test it, screenshot it, send the shots. |
 | `recipes/marketing.md` | 11 | Pitch and demo pictures for Signal/WhatsApp (text formats: Signal default, markdown, email): vision, pitch rules, demo-data rules, quality rules, commands. |
 | `recipes/test-phone-app.md` | 4 | Test the phone page (TinkerBell Pocket) yourself in headless Chrome as a phone: swipes, taps, checks, screenshots. |

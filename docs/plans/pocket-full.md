@@ -153,7 +153,7 @@ The iOS SPM package includes Local Notifications alongside the existing storage,
 
 Status: Planned; claim KS1 in the tracker when implementation starts. Apply to both desktop TinkerBell and TinkerBell Pocket About pages, in both existing themes.
 
-- Show a small Ko-fi cup/heart icon, the visible link **ko-fi.com/peterpain**, and this exact text: “This app is free. If you’d like to chip in for a coffee, you can support me on Ko-fi.”
+- Show the Ko-fi logo plus a quiet text link with the wording in [house-rules.md](../house-rules.md).
 - Destination: **https://ko-fi.com/peterpain**. Keep the invitation quiet and optional on About; do not interrupt task flows or add a paywall. All features remain free.
 - Bundle a suitable official icon locally with source/licence information; no remote image loads, embedded checkout, Ko-fi SDK or analytics. Share/reuse the asset between desktop and Pocket where the packaging allows.
 - Use TinkerBell's existing theme colors, geometry and typography; do not import Vor-Freude's palette or About layout. Preserve studio credits, version/build metadata, notices, privacy and existing manual-download links.

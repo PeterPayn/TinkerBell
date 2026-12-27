@@ -215,7 +215,7 @@
       <h3>Delete a phone line for good</h3>
       <p>Open a deleted line and tap Delete for good. Undo is shown. In Settings you can empty Deleted at once.</p>
       <h3>Settings</h3>
-      <p>Look (system, dark or light), the small celebration when you finish a task, vibration, and which list the app opens on.</p>
+      <p>The small celebration when you finish a task, vibration, which list the app opens on, and the look (system, dark or light). About is at the end of Settings and in the menu.</p>
       <h3>Attachments</h3>
       <p>Open a task, then Add file or Take photo. The file is copied into app storage. QR carries no file bytes; optional Wi-Fi sync copies files between paired devices. Tap a file to open it with another app or share it. Pictures show a small preview, blurred on private tasks. Remove takes the file off the task; the app keeps the stored copy 14 days, so Undo and backups still work. Files above 25 MB ask first.</p>
       <h3>Quick Settings: New task</h3>
@@ -256,53 +256,13 @@
       <h3>Description</h3>
       <p>The description of a task is the same text as on the PC. It travels with Send to PC and Get from PC.</p>
       <h3>Your data</h3>
-      <p>Everything is stored on this phone. Nothing goes anywhere except as a QR code you show to the PC. Updating keeps your tasks, descriptions and PC sync state. If saved tasks cannot be read, the app keeps the saved data and tells you instead of clearing the list.</p>
-    </div>
-  </div>
-
-  <div id="about" class="overlay full" role="dialog" aria-modal="true" aria-label="About" hidden>
-    <div class="card page about">
-      <div class="page-head"><button id="about-close" type="button" class="secondary">&larr; Back</button><h2 class="page-title">About</h2><span class="page-extra"></span></div>
-      <div class="ab-top">
-        <img class="ab-logo badge" src="logo.png" width="64" height="64" alt="">
-        <div><h2>TinkerBell Pocket</h2><div class="ab-sub">Faster than forgetting.</div></div>
-      </div>
-      <div class="ab-maker">
-        <img class="ab-logo badge" src="peterpain.png" width="64" height="64" alt="">
-        <div><div class="ab-sub">Made by</div><strong>PeterPain Studios</strong></div>
-      </div>
-      <dl class="ab-rows">
-        <dt>Version</dt><dd id="about-version">dev</dd>
-        <dt>Works with</dt><dd>TinkerBell on your PC</dd>
-      </dl>
-      <div class="ab-ai">
-        <h3>Built with AI</h3>
-        <p>Written with AI assistance. Directed and tested by PeterPain Studios.</p>
-      </div>
-      <div class="ab-data">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6L12 3Z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-        <div><strong>Your data</strong><p>Stays on this phone. Shared with your PC only through a QR code you choose to show.</p></div>
-      </div>
-      <div class="ab-ai">
-        <h3>Licences</h3>
-        <p>jsQR (Apache-2.0, Cosmo Wolfe), QR Code Generator (MIT, Kazuhiko Arase), Capacitor (MIT, Drifty Co.). Full texts: phone/THIRD-PARTY.txt in the TinkerBell repository.</p>
-      </div>
-      <a id="about-coffee" class="ab-coffee" href="https://ko-fi.com/peterpain" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
-        Chip in for a coffee
-      </a>
+      <p>Everything is stored on this phone. It leaves only through QR codes, files or sync that you choose. Updating keeps your tasks, descriptions and PC sync state. If saved tasks cannot be read, the app keeps the saved data and tells you instead of clearing the list.</p>
     </div>
   </div>
 
   <div id="settings" class="overlay full" role="dialog" aria-modal="true" aria-label="Settings" hidden>
     <div class="card page">
       <div class="page-head"><button id="st-back" type="button" class="secondary">&larr; Back</button><h2 class="page-title">Settings</h2><span class="page-extra"></span></div>
-      <h3>Look</h3>
-      <div id="st-theme" class="seg" role="group" aria-label="Theme">
-        <button type="button" data-theme="system" aria-pressed="false">System</button>
-        <button type="button" data-theme="light" aria-pressed="false">Light</button>
-        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
-      </div>
       <h3>Feel</h3>
       <label class="setting"><input id="st-celebrate" type="checkbox"><span>Celebrate when a task is done</span></label>
       <label class="setting"><input id="st-vibrate" type="checkbox"><span>Vibrate on done and delete</span></label>
@@ -337,6 +297,12 @@
       </div>
       <h3>Tools</h3>
       <button id="st-batch" type="button" class="wide secondary">LLM batch</button>
+      <h3>Look</h3>
+      <div id="st-theme" class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme="system" aria-pressed="false">System</button>
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
       <h3>Data</h3>
       <p id="st-dropped-info"></p>
       <button id="st-clear-dropped" type="button" class="wide secondary danger">Empty Deleted</button>
@@ -359,6 +325,45 @@
       <button id="st-syncfile" type="button" class="wide secondary">Sync with file…</button>
       <button id="st-syncnew" type="button" class="wide secondary">Start a new sync file</button>
       <input id="st-syncfile-pick" type="file" accept=".json,application/json" hidden>
+      <h3>About</h3>
+      <button id="st-about" type="button" class="wide secondary">About TinkerBell Pocket</button>
+    </div>
+  </div>
+
+  <div id="about" class="overlay full" role="dialog" aria-modal="true" aria-label="About" hidden>
+    <div class="card page about">
+      <div class="page-head"><button id="about-close" type="button" class="secondary">&larr; Back</button><h2 class="page-title">About</h2><span class="page-extra"></span></div>
+      <div class="ab-top">
+        <img class="ab-logo badge" src="logo.png" width="64" height="64" alt="">
+        <div><h2>TinkerBell Pocket</h2><div class="ab-sub">Faster than forgetting.</div></div>
+      </div>
+      <div class="ab-maker">
+        <img class="ab-logo badge" src="peterpain.png" width="64" height="64" alt="">
+        <div><div class="ab-sub">Made by</div><strong>PeterPain Studios</strong></div>
+      </div>
+      <dl class="ab-rows">
+        <dt>Version</dt><dd id="about-version">dev</dd>
+        <dt>Works with</dt><dd>TinkerBell on your PC</dd>
+      </dl>
+      <div class="ab-ai">
+        <h3>Built with AI</h3>
+        <p>Written with AI assistance. Directed and tested by PeterPain Studios.</p>
+      </div>
+      <div class="ab-data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6L12 3Z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        <div><strong>Your data</strong><p>Stays on this phone. It leaves only through QR codes, files or sync that you choose.</p></div>
+      </div>
+      <div class="ab-ai">
+        <h3>Licences</h3>
+        <p>App shell: Capacitor and its plugins (MIT, Drifty Co.), AndroidX (Apache-2.0, Android Open Source Project).</p>
+        <p>Code: jsQR (Apache-2.0, Cosmo Wolfe), QR Code Generator (MIT, Kazuhiko Arase), noble-ciphers and noble-hashes (MIT, Paul Miller).</p>
+        <p>Artwork: Ko-fi glyph from Simple Icons (CC0 1.0). Fonts: the phone's own system fonts.</p>
+        <p>Full texts: phone/THIRD-PARTY.txt and phone/wifi-crypto.LICENSE in the TinkerBell repository.</p>
+      </div>
+      <a id="about-coffee" class="ab-coffee" href="https://ko-fi.com/peterpain" target="_blank" rel="noopener noreferrer">
+        <img src="kofi-logo-96.png" width="28" height="28" alt="">
+        <span>Want to chip in for a coffee?</span>
+      </a>
     </div>
   </div>
 

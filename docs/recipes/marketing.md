@@ -8,7 +8,7 @@ This recipe holds the vision and the rules behind his corrections (owner rules, 
 1. TinkerBell is a small, free (going open source), fully offline helper that runs on the side: no cloud, no account, no install, one tiny portable file, all data in local files. This is the strongest selling point: it goes first.
 2. Its soul is the non-intrusive "just drop a thought in" moment: a global hotkey, one line, Enter, and the user never left the work program. All keyboard.
 3. It makes sure you never forget: your tasks stay in reach, it reminds you, it plans the day (start of day, end of day).
-4. Safe at work: optional hide from screen capture and screen sharing, private entries blurred.
+4. Safe on a shared screen: optional hide from screen capture and screen sharing, private entries blurred.
 5. The phone companion is optional but fully functional, and the transfer is air-gapped (QR code, no network).
 
 ## Pitch rules
