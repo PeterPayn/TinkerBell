@@ -172,3 +172,7 @@ Plan: [Pocket full app](plans/pocket-full.md) (requirements R1–R7, order, depe
 | PL3 | iPhone: new plugins, widgets if possible | Implemented (awaiting review) | Codex codex/pl3-iphone-9dba | Draft PR #210. iOS notifications SPM sync, URL/app-icon shortcuts and WidgetKit Quick capture/Today/Brief with durable Done queue, private-title redaction and App Group wiring; help/tour/privacy/recipe updated. 221 JS tests, cap sync ios and iOS configuration contract pass. Native Swift/widget and Xcode payload checks added to ios-app; build dispatch blocked by GitHub sign-in (connector has no dispatch action). Desktop Svelte diagnostics: only missing Cargo-generated About JSON; Cargo unavailable. No UI/device run. |
 
 | KS1 | About: Ko-fi icon, coffee invitation and external support link on desktop and Pocket | Planned | — | Owner request 2026-12-16. https://ko-fi.com/peterpain; exact copy, scope and acceptance in [Pocket full app plan](plans/pocket-full.md#ks1--optional-ko-fi-support-on-about-owner-request-2026-12-16). Documentation only; not implemented. |
+
+## House rules alignment
+
+In progress, branch `claude/house-rules-h7q2`: shared house rules, About page, Ko-fi.
