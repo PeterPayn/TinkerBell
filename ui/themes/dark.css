@@ -382,17 +382,14 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .ab-rows { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 0; font-size: 14px; align-items: center; }
 .ab-rows dt { display: flex; align-items: center; gap: 12px; color: var(--muted); }
 .ab-rows dd { margin: 0; min-width: 0; }
-.ab-rows svg, .ab-cup, .ab-chev { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ab-rows svg, .ab-chev { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ab-path { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: var(--bg-field); border: 1px solid var(--border-control); border-radius: var(--radius); }
 .ab-path code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .ab-copy { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; }
 .ab-copy:hover { color: var(--text-primary); background: var(--bg-control-hover); }
-.ab-support { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 20px; background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: var(--radius); }
-.ab-cup { width: 40px; height: 40px; color: var(--gold); }
-.ab-support-text { display: flex; flex-direction: column; }
-.ab-support-text strong { font-size: 17px; color: var(--text-primary); }
-.ab-coffee { grid-column: 1 / -1; justify-self: start; margin-top: 6px; padding: 9px 20px; color: var(--gold); font-weight: 500; text-decoration: none; border: 1.5px solid var(--gold); border-radius: var(--radius); }
-.ab-coffee:hover { background: var(--bg-control-hover); color: var(--gold-hover); border-color: var(--gold-hover); }
+.ab-support { padding: 0 20px; }
+.ab-coffee { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; color: var(--muted); text-underline-offset: 3px; }
+.ab-coffee:hover { color: var(--gold-hover); }
 .lic-box { margin-top: 14px; }
 .lic-head { display: flex; align-items: center; gap: 12px; padding: 0; font: inherit; font-size: 17px; color: var(--text-primary); text-align: left; background: none; border: 0; cursor: pointer; }
 .ab-chev { transition: transform var(--fade) ease; color: var(--muted); }

@@ -151,7 +151,7 @@ The iOS SPM package includes Local Notifications alongside the existing storage,
 
 ## KS1 — optional Ko-fi support on About (owner request, 2026-12-16)
 
-Status: Planned; claim KS1 in the tracker when implementation starts. Apply to both desktop TinkerBell and TinkerBell Pocket About pages, in both existing themes.
+Status: Implemented, awaiting review. Apply to both desktop TinkerBell and TinkerBell Pocket About pages, in both existing themes.
 
 - Show the Ko-fi logo plus a quiet text link with the wording in [house-rules.md](../house-rules.md).
 - Destination: **https://ko-fi.com/peterpain**. Keep the invitation quiet and optional on About; do not interrupt task flows or add a paywall. All features remain free.
