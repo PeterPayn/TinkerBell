@@ -294,10 +294,12 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 .ab-data p { font-size: 14px; }
 .ab-ai p, .ab-data p { margin: 0; color: var(--muted); }
 .ab-ai p { color: var(--text); }
+.ab-ai p + p { margin-top: 6px; }
 .ab-data { display: flex; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--gold) 8%, var(--panel)); border: 1px solid var(--line); border-radius: var(--radius); }
-.ab-data svg, .ab-coffee svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ab-data svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ab-data svg { color: var(--gold); margin-top: 2px; }
-.ab-coffee { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-weight: 600; text-decoration: none; color: var(--accent); border: 2px solid var(--gold); border-radius: var(--radius-s); }
+.ab-coffee { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; color: var(--muted); text-underline-offset: 3px; }
+.ab-coffee[hidden] { display: none; }
 
 /* Swipe: right = done, left = drop. The row tints and a word shows in the gap that opens behind it. */
 li::after {

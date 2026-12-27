@@ -9,7 +9,15 @@ TinkerBell Pocket (the phone page in this folder) contains the code below.
 2. QR Code Generator for JavaScript (phone/qr.js), Copyright (c) 2009 Kazuhiko Arase.
    MIT licence: http://www.opensource.org/licenses/mit-license.php
 
-3. Capacitor (the Android shell), Copyright (c) 2017-present Drifty Co. MIT licence.
+3. Capacitor and its plugins (the Android and iPhone shell), Copyright (c) 2017-present Drifty Co. MIT licence.
+
+4. noble-ciphers and noble-hashes (in phone/wifi-crypto.js), Copyright (c) Paul Miller. MIT licence,
+   full text in phone/wifi-crypto.LICENSE.
+
+5. AndroidX libraries (in the Android app), Copyright (c) The Android Open Source Project.
+   Apache License 2.0, text at the end of this file.
+
+6. Ko-fi glyph (phone/kofi-logo-96.png) from Simple Icons, CC0 1.0. See phone/kofi-logo-SOURCE.md.
 
 The MIT licence text:
 

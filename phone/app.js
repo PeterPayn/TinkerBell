@@ -44,7 +44,7 @@ const els = {
   focus: $("focus"), fcBack: $("fc-back"), fcSource: $("fc-source"), fcText: $("fc-text"), fcMeta: $("fc-meta"), fcKeep: $("fc-keep"),
   fcStatus: $("fc-status"), fcEdit: $("fc-edit"), fcImp: $("fc-imp"), fcMore: $("fc-more"), fcDelete: $("fc-delete"), fcNext: $("fc-next"),
   fcRestore: $("fc-restore"), fcAtts: $("fc-atts"), fcAttAdd: $("fc-att-add"), fcAttPhoto: $("fc-att-photo"), fcAttFile: $("fc-att-file"), fcAttCam: $("fc-att-cam"), fcAttNote: $("fc-att-note"), stStyle: $("st-style"), stStyleNote: $("st-style-note"), stListsWrap: $("st-lists-wrap"), stLists: $("st-lists"), stFolderForm: $("st-folderform"), stFolder: $("st-folder"),
-  settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
+  settings: $("settings"), stBack: $("st-back"), stTheme: $("st-theme"), stAbout: $("st-about"), aboutCoffee: $("about-coffee"), stCelebrate: $("st-celebrate"), stVibrate: $("st-vibrate"),
   stBatch: $("st-batch"), batch: $("batch"), bBack: $("b-back"), bWish: $("b-wish"), bCopy: $("b-copy"), bPaste: $("b-paste"),
   bTags: $("b-tags"), bPeople: $("b-people"), bSmart: $("b-smart"), bDue: $("b-due"), bInfo: $("b-info"), bAdd: $("b-add"),
   bProblemsBtn: $("b-problems-btn"), bProblems: $("b-problems"), bProblemsList: $("b-problems-list"), bFix: $("b-fix"), bUndo: $("b-undo"), bClear: $("b-clear"),
@@ -54,6 +54,7 @@ const els = {
 
 // Tasks are structured records in state.tasks (PF1). The old screen and QR
 // collections below are views onto those records, never separate saved copies.
+const SHOW_KOFI = true; // false hides the Ko-fi link on About (store build)
 const DEFAULT_SETTINGS = { sort: "default", theme: "dark", celebrate: true, vibrate: true, start: "open", hinted: false, toured: false };
 const cleanNames = (a) => (Array.isArray(a) ? [...new Set(a.filter(usable))] : []);
 // Native helpers of the app shells (Capacitor). In a plain browser they are null and the web fallback runs.
@@ -2331,6 +2332,7 @@ function renderDrawer() {
 }
 
 function openAbout() {
+  els.aboutCoffee.hidden = !SHOW_KOFI;
   // The release build writes version.json; the web preview has none and shows the commit of the offline cache.
   fetch("version.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
     els.aboutVersion.textContent = j.version;
@@ -2492,6 +2494,7 @@ function openSettings() {
   els.settings.hidden = false;
 }
 
+els.stAbout.addEventListener("click", openAbout);
 els.stTheme.addEventListener("click", (e) => {
   const t = e.target.closest("button")?.dataset.theme;
   if (!t) return;
