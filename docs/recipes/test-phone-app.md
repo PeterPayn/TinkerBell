@@ -1,7 +1,7 @@
 # Recipe: test the phone app (TinkerBell Pocket) yourself
 
 Goal: the agent checks its own phone-page work: real taps and swipes on a phone-sized touch screen, checks on the result, screenshots to look at. The owner only needs to try what cannot run here.
-Same rule as the laptop UI: run it only when the owner asks (`CLAUDE.md`, workflow 5).
+Same rule as the laptop UI: run it only when the owner asks (`CLAUDE.md`, "Checks, runs and builds").
 
 **Verified 2026-12-01 (chunks UX2 to UX5):** `make phone-test`, 260 checks, 51 screenshots, about 60 s. Since P15 it also covers focus and inert layers, confirms, draft protection, Undo wording, corner tokens, the theme selector and an integrated pass in dark, light and reduced motion.
 
