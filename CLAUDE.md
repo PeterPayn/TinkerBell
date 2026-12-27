@@ -60,7 +60,7 @@ The owner brings the ideas and tests; the agent turns them into a working tool. 
 - UI and UX rules (layout, list rows, motion, windows, hotkeys, Pocket screens) are in `docs/ui-ux.md` and bind every UI change. A new UI rule goes there.
 - The owner handles skins; styling stays in `ui/themes/*.css`.
 - Updates stay offline (requirements §14). Public prerelease downloads are manual; About and Help give the GitHub Releases address.
-- Ko-fi stays on About only; `SHOW_KOFI` in `phone/app.js` hides it in Pocket.
+- Ko-fi stays on About only; `SHOW_KOFI` in `phone/app.js` (Pocket) and `ui/src/About.svelte` (desktop) hides it.
 
 ## Tools
 

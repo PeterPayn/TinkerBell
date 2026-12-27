@@ -6,9 +6,23 @@
   import about from "./lib/about.generated.json";
   import appLogo from "./assets/tinkerbell-large.png";
   import logo from "./assets/peterpain.png";
+  import kofiLogo from "./assets/kofi-logo-96.png";
 
   const RELEASES_URL = "https://github.com/PeterPayn/TinkerBell/releases";
   const KOFI_URL = "https://ko-fi.com/peterpain";
+  /** Switches the Ko-fi link off. */
+  const SHOW_KOFI = true;
+  let kofiFailed = $state(false);
+
+  /** Opens the support page in the browser; says so if that fails. */
+  async function openKofi() {
+    kofiFailed = false;
+    try {
+      await openUrl(KOFI_URL);
+    } catch {
+      kofiFailed = true;
+    }
+  }
 
   // Offline update nudge: Main loads it (the About button shows the dot), "Got it" clears it.
   let { nudge = null, ondismiss = () => {} }: { nudge?: UpdateNudge | null; ondismiss?: () => void } = $props();
@@ -129,11 +143,15 @@
       </dl>
     </div>
 
-    <aside class="ab-support">
-      <svg class="ab-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h13v4.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 14.5V10Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M8 3.5c-.8 1 .8 1.8 0 2.8M11.5 3.5c-.8 1 .8 1.8 0 2.8M15 3.5c-.8 1 .8 1.8 0 2.8"/></svg>
-      <div class="ab-support-text"><strong>Enjoying TinkerBell?</strong><span class="muted">Help fuel its development.</span></div>
-      <a class="ab-coffee" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openUrl(KOFI_URL).catch(() => {}))}>Chip in for a coffee</a>
-    </aside>
+    {#if SHOW_KOFI}
+      <aside class="ab-support">
+        <a class="ab-coffee" href={KOFI_URL} onclick={(e) => (e.preventDefault(), openKofi())}>
+          <img src={kofiLogo} width="28" height="28" alt="" />
+          <span>Want to chip in for a coffee?</span>
+        </a>
+        {#if kofiFailed}<p class="muted" role="status">Could not open the browser. The address is {KOFI_URL}</p>{/if}
+      </aside>
+    {/if}
   </div>
 
   <!-- A div, not <details>: the open box must be a flex column so the list alone takes the leftover height and scrolls. -->

@@ -286,7 +286,7 @@
       cat: "App and data",
       title: "About",
       steps: [
-        "About in the top row opens a full screen with the version, who made TinkerBell, the database file and the open source licences.",
+        "About in the top row opens a full screen with the version, who made TinkerBell, the database file, the open source licences and an optional Ko-fi link for a coffee.",
         "A dot on About means a newer version is probably out. Check public prereleases manually at https://github.com/PeterPayn/TinkerBell/releases. TinkerBell does not check online. Got it hides the dot until the next expected release.",
         "One TinkerBell runs at a time. Start a new version while the old one runs, and TinkerBell says where the running one is: close it (X on both windows), then start the new one again.",
       ],
