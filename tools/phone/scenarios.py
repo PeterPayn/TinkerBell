@@ -10,7 +10,7 @@ Output: PASS/FAIL checks (the app does what the scenario needs), METRICS (taps, 
 and CHECK lines (things to turn into numbered ease-of-use suggestions). Exit code 1 if a check fails or the page raises an error.
 Real touch input, real typing. Camera, vibration and the real keyboard height cannot be driven here.
 """
-import functools, http.server, json, os, re, shutil, sys, threading
+import datetime, functools, http.server, json, os, re, shutil, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "phone")
@@ -83,7 +83,8 @@ def rows_in_view(page):
 
 
 def seed():
-    return {"settings": SETTINGS, "notes": {}, "sent": [], "sentDone": [], "sentMarks": [], "dropped": [], "lines": [],
+    # Today's brief counts as answered, or "Brief now?" covers the list from 5:00 on.
+    return {"briefPrompt": {"day": datetime.date.today().isoformat()}, "settings": SETTINGS, "notes": {}, "sent": [], "sentDone": [], "sentMarks": [], "dropped": [], "lines": [],
             "laptop": {"tags": [{"name": n, "color": c} for n, c in PC_TAGS], "persons": [{"name": n, "color": "#B79CF2"} for n in PC_PEOPLE], "entries": []}}
 
 

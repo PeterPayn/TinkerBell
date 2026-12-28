@@ -328,7 +328,7 @@ def main():
         page.click("#menu-btn")
         page.wait_for_timeout(350)
         heads = page.eval_on_selector_all("#drawer-body h3", "e => e.map(x => x.textContent)")
-        check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Tags", "PC"], str(heads))
+        check("menu sections in order (the App items sit below, pinned)", heads == ["Task list", "Sort", "Done", "Tags", "PC"], str(heads))
         items = page.eval_on_selector_all("#drawer-body .item", "e => e.map(x => x.firstChild.textContent)")
         check("menu has Deleted, Settings, Help, About", all(x in items for x in ("Deleted", "Settings", "Help", "About")), str(items))
         check("menu: Settings, Help and About are on screen without scrolling",
