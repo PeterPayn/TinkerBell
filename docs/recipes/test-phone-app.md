@@ -50,3 +50,7 @@ Default is T1 + T2. Ask the owner only for T3 items.
 - The Help tour replay closes the Help page first; after Skip the list is showing, not Help.
 - `fresh(b, base, settings, reduced=True)` runs a scenario with reduced motion. Real 200% text cannot be emulated here; the 320 px run is the closest check.
 
+## Snags seen
+
+- 2026-12-28: the test stalls if the first-start question "How will you use Pocket?" is not answered. An empty install without `toured` asks it before the welcome tour: answer it in the scenario before driving the tour.
+- 2026-12-28: "Brief now?" covers the list from 5:00 (local time) when tasks are due and `briefPrompt.day` is not today. Seed it in every scripted run (`seed()` in `test.py` and `scenarios.py`).

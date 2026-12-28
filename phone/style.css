@@ -244,7 +244,7 @@ button.icon-btn { flex: none; width: 44px; padding: 0; font-size: 22px; line-hei
 
 .overlay.full { padding: 0; align-items: stretch; }
 .overlay.full .card { max-width: none; border-radius: 0; border: 0; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-.card.page { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.card.page { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: break-word; }
 .card.page p { margin: 0; color: var(--text); }
 .card.page h2 { margin-bottom: 4px; }
 /* One page header for every full page: Back left, the title, an optional note right. It stays put while the page scrolls. */
