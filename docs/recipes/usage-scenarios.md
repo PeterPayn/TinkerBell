@@ -48,6 +48,7 @@ S1: 18 lines, 29 taps (1.6 per line), 29 keystrokes per line, 3 Add taps that on
 
 - 2026-11-30: a script that keeps typing after an Add that only finished a new word glues text onto the next line. The script taps Add again like a person would and counts it.
 - 2026-11-30: tapping the list to fold the sheet opens a task; tap the header instead.
+- 2026-12-28: from 5:00 local time a "Brief now?" prompt covers the page and stops the script, so a run at night passes and a run by day fails. The script seeds the brief as already answered.
 
 ## Traps
 
