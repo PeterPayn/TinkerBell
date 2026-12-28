@@ -12,7 +12,8 @@ Something pops into your head? Press Win+Y, type it, hit Enter. Saved, and you n
 • Find it: search, filter by tag and person, important items on top
 • Private: hide it from screen capture and screen sharing, blur private entries
 • Protection: optional password or Windows login, with a recovery key
-• Phone companion (optional, fully functional): capture on your phone, transfer by QR code. Air-gapped
+• Phone companion (optional, fully functional): capture on your phone, transfer by QR code (air-gapped), or by opt-in encrypted Wi-Fi sync
+• Files on your tasks: add, drop or paste a screenshot
 • Add entries to your calendar, import export functions
 • Seamless updates, your data is kept
 
