@@ -38,21 +38,18 @@ pub fn mac_data_root(exe: &Path) -> io::Result<PathBuf> {
     let binary_dir = exe
         .parent()
         .ok_or_else(|| io::Error::other("Missing executable folder"))?;
-    if binary_dir.file_name().is_some_and(|s| s == "MacOS") {
-        if let Some(contents) = binary_dir
+    if binary_dir.file_name().is_some_and(|s| s == "MacOS")
+        && let Some(contents) = binary_dir
             .parent()
             .filter(|p| p.file_name().is_some_and(|s| s == "Contents"))
-        {
-            if let Some(bundle) = contents
-                .parent()
-                .filter(|p| p.extension().is_some_and(|s| s == "app"))
-            {
-                return Ok(bundle
-                    .parent()
-                    .ok_or_else(|| io::Error::other("Missing app folder"))?
-                    .join("TinkerBell Data"));
-            }
-        }
+        && let Some(bundle) = contents
+            .parent()
+            .filter(|p| p.extension().is_some_and(|s| s == "app"))
+    {
+        return Ok(bundle
+            .parent()
+            .ok_or_else(|| io::Error::other("Missing app folder"))?
+            .join("TinkerBell Data"));
     }
     // Unbundled development executable.
     Ok(binary_dir.to_path_buf())
@@ -123,7 +120,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn appimage_reexec_preserves_arguments_and_stable_identity() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "tests::appimage_reexec_probe", "--nocapture"])
+            .args([
+                "--exact",
+                "portable::tests::appimage_reexec_probe",
+                "--nocapture",
+            ])
             .env("APPIMAGE", "/portable/My Tasks/TinkerBell.AppImage")
             .env("TB_PL1_REEXEC_PROBE", "1")
             .output()

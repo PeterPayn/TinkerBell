@@ -34,4 +34,5 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | `recipes/macos-app.md` | 5 | Build, download and move the unsigned macOS app; portable data, Gatekeeper, camera and capture limits. |
 | `recipes/build-tauri-linux.md` | 3 | GTK/WebKit setup, app compile checks and the restricted-workspace fallback with explicit validation limits. |
 | `recipes/test-ui-harness.md` | 2 | Test one pointer/hover/animation behaviour on a small page in headless Chrome (real theme CSS, real TS), no app build. |
+| `recipes/chatgpt-handoff.md` | 2 | Art and UI/UX work by ChatGPT through the branch `chatgpt`. |
 | `marketing/README.md` | 1 | Current Dark and Light marketing pack, image links and pitch. |
