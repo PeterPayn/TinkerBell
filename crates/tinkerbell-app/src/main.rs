@@ -399,7 +399,7 @@ fn switch_database(
         *path = dest.clone();
         settings
     };
-    let _ = wifi::ensure(&app);
+    let _ = wifi::ensure(app);
     // Outside the locks: a window call waits for the main thread, which may be
     // waiting for the database lock.
     for (label, hidden) in [
@@ -2144,7 +2144,7 @@ fn finish_setup(
         .build()?;
     #[cfg(target_os = "linux")]
     main_window.with_webview(|webview| {
-        use webkit2gtk::prelude::{SettingsExt, WebViewExt};
+        use webkit2gtk::{SettingsExt, WebViewExt};
         if let Some(settings) = webview.inner().settings() {
             settings.set_enable_media_stream(true);
         }
