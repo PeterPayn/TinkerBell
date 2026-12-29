@@ -1,7 +1,7 @@
 # T01 report
 
 - [x] 1. Consistency check — findings.md (partial static coverage)
-- [ ] 2. Guidelines
+- [x] 2. Guidelines — guidelines.md
 - [ ] 3. Art and mock-ups
 
 ## Choices
