@@ -28,4 +28,6 @@ with sync_playwright() as p:
     ctx.add_init_script(f"if(!localStorage.getItem('{KEY}'))localStorage.setItem('{KEY}',{json.dumps(json.dumps(data))});")
     pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(f"http://127.0.0.1:{srv.server_port}"); pg.wait_for_timeout(700)
+    later=pg.get_by_text("Not today")
+    if later.count(): later.first.click(); pg.wait_for_timeout(3500)
     pg.screenshot(path=OUT); print("errors",errs)

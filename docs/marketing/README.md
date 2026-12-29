@@ -12,4 +12,4 @@ Dark and Paper & Vermilion Light screenshots, captured from the real UI with the
 
 [Copy-ready pitch](pitch.txt)
 
-Capture date: 2026-11-24. Laptop demo clock: 09:00 UTC. App source: `58655bdb69ec02bf6205ca6609c8b8dba1cf95f7`.
+Capture date: 2026-12-28. Laptop demo clock: 09:00 UTC.

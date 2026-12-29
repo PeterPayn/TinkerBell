@@ -633,9 +633,9 @@ html:has(.welcome), body:has(.welcome) { overflow: hidden; background: transpare
 .w-logo { border-radius: 50%; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--gold) 45%, transparent)); } /* a feathered glow from the gold ring itself, no hard ring or gap */
 .w-head h1 { margin: 14px 0 2px; font-size: 22px; font-weight: 600; color: var(--accent); }
 .w-head p { margin: 0; font-size: 13px; color: var(--muted); }
-.w-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.w-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: safe center; gap: 12px; overflow-y: auto; scrollbar-width: thin; }
 .w-list li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; }
-.w-list p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.w-list p { grid-column: 2; margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .w-list p b { font-weight: 600; color: var(--fg); }
 .w-ico { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 34px; color: var(--muted); background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .w-ico i { font-style: normal; font-size: 11px; color: var(--muted); }
