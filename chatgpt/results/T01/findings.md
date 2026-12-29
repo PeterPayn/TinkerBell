@@ -1,0 +1,13 @@
+# T01 — UI consistency check
+Static source audit of main: docs/ui-ux.md, phone/index.html, phone/style.css, ui/themes/dark.css. Findings are code risks unless explicitly stated.
+1. Pocket scrolling: main and .card.page lack scrollbar-gutter: stable in inspected CSS, unlike .brief-card. Rule requires stable gutters. Add it to vertical scrolling panes; keep horizontal chip strips unchanged. phone/style.css.
+2. Pocket task/full pages: .page-head uses 1fr auto 1fr; long source notes or large text may crowd Back/title at 320px. Use minmax(0,1fr) side tracks, reserve Back minimum and truncate source with full accessible name; test 320px. phone/style.css.
+3. Pocket paired actions: .pair .wide forces nowrap; Edit text / Mark important plus optional Keep control may overflow. Use min-width:0, wrapping labels and equal fixed-height slots; responsive stack only when viewport changes. phone/style.css, phone/index.html.
+4. Pocket selected chips: .cchip.on uses white text on arbitrary tag colours. Bright colours can fail contrast. Choose foreground from measured luminance (4.5:1), keep full colour fill and selected semantics. This is a proposed exception to lighter selected text where needed. phone/style.css.
+5. Pocket chip strip: 34–36px chip targets are smaller than default 44px buttons. Increase reserved row and hit height together to 44px if owner accepts; keep exactly two capture rows and no selection-driven resizing. phone/style.css.
+6. Pocket toast: fixed bottom:200px may cover capture or list with keyboard/safe area changes. Anchor to actual footer top, preserve overlay behavior and keep Undo reachable. phone/style.css.
+7. Pocket disabled chips: generic display:none and link visibility:hidden differ. Reserve slots for controls whose availability changes within a fixed row; keep deliberate view changes allowed. phone/style.css.
+8. Pocket first paint: light theme meta colour #fcfaf4 differs from light body #f4f1ea. Use matching token value to avoid visible seam. phone/index.html, phone/style.css.
+9. Spark: hint and save message ellipsize at narrow widths. Keep fixed layout; provide complete accessible status and hint via keyboard-accessible help, not a new row. ui/themes/dark.css.
+10. Pocket row drag transition uses .15s directly while other fades use --fade. Propose a named phone drag token; preserve current timing and reduced motion. phone/style.css.
+Coverage: no marketing images opened (text-only rule); no runtime or visual validation. Desktop Svelte entry path ui/src/App.svelte returned 404; actual desktop components not enumerated. All desktop screens and phone states remain visually unverified. This is a partial static audit, not a complete screen inspection.
