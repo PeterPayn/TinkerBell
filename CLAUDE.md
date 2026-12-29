@@ -89,6 +89,7 @@ A recipe not listed here does not exist for the next session.
 | pitch or demo pictures and texts | `docs/recipes/marketing.md` |
 | a backup restore | `docs/recipes/restore-backup.md` |
 | a whole plan handed off, chunk after chunk ("chunk implementation recipe") | `docs/recipes/chunk-implementation.md` |
+| art, UI/UX checks or guidelines by ChatGPT ("chatty"), hand-off tasks, picking up its work | `docs/recipes/chatgpt-handoff.md` |
 
 - A new recipe gets its row here and its line in `docs/README.md` in the same change.
 - Each recipe has a "Verified <date>" line and a "Snags seen" list. A task that needed steps no recipe covers: offer a new one. Never edit a recipe silently.
