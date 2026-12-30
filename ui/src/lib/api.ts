@@ -222,13 +222,24 @@ function tauri(): TauriCore | null {
 
 import { ApiFailure, failureFrom } from "./errors";
 
+function track<T>(p: Promise<T>): Promise<T> {
+  pending.add(p);
+  const done = () => void pending.delete(p);
+  p.then(done, done);
+  return p;
+}
+
+// Data calls still running, so that quitting can wait for them.
+const pending = new Set<Promise<unknown>>();
+export const settled = () => Promise.allSettled([...pending]);
+
 export async function call<T = unknown>(name: string, args: object = {}): Promise<T> {
   const core = tauri();
   if (core) {
     try {
       const result = SHELL_COMMANDS.has(name)
         ? await core.invoke(name, args)
-        : await core.invoke("api", { name, args });
+        : await track(core.invoke("api", { name, args }));
       return result as T;
     } catch (e) {
       throw failureFrom(e);
@@ -269,7 +280,7 @@ export const api = {
   handOver: (from: "spark" | "main") => call<null>("hand_over", { from }),
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   toggleMaximize: () => call<null>("toggle_maximize"),
-  closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
+  closeWindow: () => call<null>("close_window"),
   /** Sets Spark's height (the shell clamps it) and returns the height it now has, in logical pixels. */
   setSparkHeight: (height: number) => call<number>("set_spark_height", { height }),
   sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),

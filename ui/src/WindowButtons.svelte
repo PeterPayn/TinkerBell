@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
-  import { api } from "./lib/api";
+  import { api, settled } from "./lib/api";
   import EyeButton from "./EyeButton.svelte";
   import { ms } from "./lib/motion";
   import { helpMode, setHelp } from "./lib/helpmode.svelte";
@@ -11,6 +11,20 @@
   let { kind, hotkey = "" }: { kind: "spark" | "main"; hotkey?: string } = $props();
 
   const spark = $derived(kind === "spark");
+
+  // Quit. A field that saves on leaving is left first, and its save is waited for.
+  async function quit() {
+    (document.activeElement as HTMLElement | null)?.blur();
+    await new Promise((done) => setTimeout(done));
+    await settled();
+    await api.closeWindow();
+  }
+  $effect(() => {
+    if (kind !== "main") return;
+    const w = window as unknown as { __tbQuit?: () => void };
+    w.__tbQuit = quit;
+    return () => delete w.__tbQuit;
+  });
 
   // Eye: hide this window from screenshots, recordings and screen sharing.
   let hidden = $state(false);
@@ -88,7 +102,7 @@
       {/if}
     </button>
   {/if}
-  <button type="button" class="wbtn close" data-help="capture" title={spark ? "Close Spark" : "Close TinkerBell"} aria-label={spark ? "Close Spark" : "Close TinkerBell"} onmousedown={(e) => e.preventDefault()} onclick={() => api.closeWindow(kind)}>
+  <button type="button" class="wbtn close" data-help="capture" title="Quit TinkerBell" aria-label="Quit TinkerBell" onmousedown={(e) => e.preventDefault()} onclick={quit}>
     <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 3l6 6M9 3 3 9"/></svg>
   </button>
 </div>
