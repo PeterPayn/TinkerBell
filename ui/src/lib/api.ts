@@ -140,6 +140,8 @@ export interface SettingValues {
   phone_private: boolean;
   /** Done/Reinstate on the right, Delete on the left. */
   swap_row_buttons: boolean;
+  /** X quits the app from either window. Off: X closes only its own window. */
+  x_quits_all: boolean;
 }
 
 
@@ -280,7 +282,7 @@ export const api = {
   handOver: (from: "spark" | "main") => call<null>("hand_over", { from }),
   minimizeWindow: (which: "spark" | "main") => call<null>("minimize_window", { which }),
   toggleMaximize: () => call<null>("toggle_maximize"),
-  closeWindow: () => call<null>("close_window"),
+  closeWindow: (which: "spark" | "main") => call<null>("close_window", { which }),
   /** Sets Spark's height (the shell clamps it) and returns the height it now has, in logical pixels. */
   setSparkHeight: (height: number) => call<number>("set_spark_height", { height }),
   sparkFirstWidth: (width: number) => call<null>("spark_first_width", { width }),

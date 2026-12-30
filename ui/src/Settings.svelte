@@ -123,7 +123,7 @@
     if (key === "theme") return setTheme(value as SettingValues["theme"]);
     if (key === "hotkey") return setHotkey(value as string);
     if (key === "autostart" || key === "hide_spark" || key === "hide_main") return setFlag(key, value as boolean);
-    if (key === "phone_private" || key === "swap_row_buttons") return setPlain(key, value ? "1" : "0");
+    if (key === "phone_private" || key === "swap_row_buttons" || key === "x_quits_all") return setPlain(key, value ? "1" : "0");
     return setPlain(key, String(value));
   }
 
@@ -203,6 +203,11 @@
       <label class="set-label" for="set-autostart">Start with Windows<small>{!isWindows ? "Available on Windows only." : ""}</small></label>
       <span class="set-field" data-help="autostart"><input id="set-autostart" type="checkbox" checked={v.autostart} disabled={!isWindows} onchange={(e) => setFlag("autostart", e.currentTarget.checked)} aria-label="Start with Windows" /></span>
       {@render resetLink("autostart")}
+    </div>
+    <div class="set-row">
+      <label class="set-label" for="set-x_quits_all">X quits TinkerBell<small>Off: X closes only its own window. The app ends when both are closed.</small></label>
+      <span class="set-field"><input id="set-x_quits_all" type="checkbox" checked={v.x_quits_all} onchange={(e) => setPlain("x_quits_all", e.currentTarget.checked ? "1" : "0")} aria-label="X quits TinkerBell" /></span>
+      {@render resetLink("x_quits_all")}
     </div>
 
     <h2 class="brief-h">Reminders</h2>

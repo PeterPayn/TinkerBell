@@ -52,6 +52,8 @@ pub struct Settings {
     pub phone_private: bool,
     /// Row buttons swapped: Done (or Reinstate) on the right, Delete on the left. Default: Done on the left.
     pub swap_row_buttons: bool,
+    /// X in either window quits the app. Off: X closes only its own window. Default: on.
+    pub x_quits_all: bool,
 }
 
 impl Default for Settings {
@@ -78,6 +80,7 @@ impl Default for Settings {
             holiday_state: "SN".to_string(),
             phone_private: false,
             swap_row_buttons: false,
+            x_quits_all: true,
         }
     }
 }

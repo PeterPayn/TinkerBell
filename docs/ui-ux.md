@@ -178,7 +178,7 @@ Binding for every agent and every UI change, current and future. All are the own
 
 ## Windows and hotkey
 
-- (owner rule, 2026-12-30) X in either window quits the whole app and releases every file, so the folder can be moved (portable). An open edit is saved first.
+- (owner rule, 2026-12-30) X in either window quits the whole app and releases every file, so the folder can be moved (portable). An open edit is saved first. This is the standard of the setting `x_quits_all`; with it off, X closes only its own window and the app ends when both are closed.
 - _ minimizes: TinkerBell to the taskbar, Spark to the tray.
 - Hotkey with Spark open (also minimized): show and focus Spark.
 - After X the app is gone and the hotkey does nothing. That is fine.
