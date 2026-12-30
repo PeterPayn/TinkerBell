@@ -1,4 +1,8 @@
 <script lang="ts">
+  // Notes for one system show only there.
+  const isMac = /Mac/.test(navigator.platform);
+  const isLinux = /Linux/.test(navigator.platform);
+
   import { onMount } from "svelte";
   import { api } from "./lib/api";
   import { ms } from "./lib/motion";
@@ -115,16 +119,17 @@
       <span class="w-ico">
         <svg viewBox="0 0 12 12" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6s1.8-3.2 5-3.2S11 6 11 6s-1.8 3.2-5 3.2S1 6 1 6z"/><circle cx="6" cy="6" r="1.4"/></svg>
       </span>
-      <p><b>Spy mode.</b> The eye in each window hides it from screenshots and screen sharing on supported systems. Linux cannot hide windows from capture. Newer macOS recorders may ignore capture hiding.</p>
+      <p><b>Spy mode.</b> The eye in each window hides it from screenshots and screen sharing on supported systems.{#if isLinux} Linux cannot hide windows from capture.{:else if isMac} Newer macOS recorders may ignore capture hiding.{/if}</p>
     </li>
     <li>
       <span class="w-ico"><img src={bell} width="24" height="24" alt="" draggable="false" /><img src={spark} width="24" height="24" alt="" draggable="false" /></span>
       <p><b>Two windows.</b> These buttons switch between <b>TinkerBell</b>, your to-do manager, and <b>Spark</b>, the capture window.</p>
     </li>
-    <li>
-      <p><b>macOS.</b> Use Cmd+Shift+Y for Spark. Keep TinkerBell Data beside the app when moving it.</p>
-      <p><b>Linux shortcut.</b> On Wayland, bind the AppImage command with <b>--spark</b> in your desktop shortcut settings. Keep its data folder beside the AppImage.</p>
-    </li>
+    {#if isMac}
+      <li><p><b>macOS.</b> Use Cmd+Shift+Y for Spark. Keep TinkerBell Data beside the app when moving it.</p></li>
+    {:else if isLinux}
+      <li><p><b>Linux shortcut.</b> On Wayland, bind the AppImage command with <b>--spark</b> in your desktop shortcut settings. Keep its data folder beside the AppImage.</p></li>
+    {/if}
     <li>
       <span class="w-ico"><span class="help-q demo" aria-hidden="true">?</span></span>
       <p><b>Help for anything.</b> Click the yellow <b>?</b> at the top of Spark or TinkerBell, then the thing you need. Help opens right on it. Help also replays this tour.</p>
@@ -140,11 +145,11 @@
           <svg viewBox="0 0 12 12" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="5.4" width="7.6" height="5.2" rx="1"/><path d="M3.9 5.4V3.9a2.1 2.1 0 0 1 4.2 0v1.5"/></svg>
         </span>
         {#if lock === "off" && !replay}
-          <p><b>Optional encryption.</b> Your files can be protected with a password or linked to your Windows login. Settings, Database changes it any time.</p>
+          <p><b>Optional encryption.</b> Your files can be protected with a password or linked to your Windows login. You can change this any time in Settings, under Database.</p>
         {:else if lock === "off"}
-          <p><b>Encryption is off.</b> Settings, Database turns it on with your Windows login or a password.</p>
+          <p><b>Encryption is off.</b> You can turn it on in Settings, under Database, with your Windows login or a password.</p>
         {:else}
-          <p><b>Encrypted</b> with your {lock === "windows" ? "Windows login" : "password"}. Settings, Database changes it.</p>
+          <p><b>Encrypted</b> with your {lock === "windows" ? "Windows login" : "password"}. You can change it in Settings, under Database.</p>
         {/if}
       </li>
     {/if}
