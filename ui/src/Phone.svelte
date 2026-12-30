@@ -142,7 +142,7 @@
   <div class="phone-left">
     <h2 class="phone-title">Phone</h2>
     <p>Move tasks between TinkerBell and your phone with QR codes. Nothing goes over the internet.</p>
-    <p><b>Send to phone</b> sends every task that is on the phone (the mark at the right of a row), plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
+    <p><b>Send to phone</b> sends every task marked for the phone (the mark at the right of a row), plus your tag and person names. Open TinkerBell Pocket on the phone, choose Get from PC and point the camera at the codes shown here.</p>
     <p>With an up to date phone app every transfer stands on its own: nothing to confirm on either side, and it is fine to stop after one scan.</p>
     <p><b>Scan phone entries</b> turns on the camera here. On the phone choose Send to PC and hold it up. Tasks made on the phone stay on the phone and update each other.</p>
     <div class="phone-app" aria-label="Phone app">
