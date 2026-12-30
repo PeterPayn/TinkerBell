@@ -18,6 +18,12 @@ Source: a public r/claude post, "Fix your Claude with this short prompt".
 - Delete your own temporary test files, logs and screenshots when done.
 - Replace outdated notes. Don't add new ones on top.
 
+## From the chat scan (2026-12-30)
+- A job that is handed off runs to the end without stopping.
+- Screenshots show the current app and real art, shot fresh.
+- Pictures come in the chat together with the text, without being asked.
+- On long runs, say now and then what is happening.
+
 ## This file
 - A correction from the owner that applies beyond one task becomes one short rule here. Rewrite a similar rule instead of adding.
 - From 50 lines on: merge similar rules, remove duplicates, say what changed. Never drop an uncovered rule without asking.
