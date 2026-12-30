@@ -307,6 +307,14 @@ mod tests {
     }
 
     #[test]
+    fn x_quits_all_is_on_until_switched_off() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(db.settings().unwrap().x_quits_all);
+        db.set_setting("x_quits_all", "0").unwrap();
+        assert!(!db.settings().unwrap().x_quits_all);
+    }
+
+    #[test]
     fn numbers_outside_their_range_are_refused() {
         let db = Db::open_in_memory().unwrap();
         for (key, bad) in [
