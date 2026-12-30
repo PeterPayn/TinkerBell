@@ -12,7 +12,7 @@ Capture a thought in seconds without leaving the current task, then sort, follow
 
 - **Portable**: one exe, no installer, no admin rights. Runs from a user folder.
 - **Local-first**: all data in one database file next to the exe. No cloud database.
-- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. (owner rule, 2026-12-30) X in either window quits the whole app; _ minimizes and keeps it running (`docs/ui-ux.md`); a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark and warm-paper Light skins, with System following Windows; the look is set in `ui/themes/*.css`.
+- **Native look**: a standalone app with two separate windows. Only TinkerBell has a taskbar button; Spark is hidden from the taskbar and reached by hotkey or the tray. (owner rule, 2026-12-30) X in either window quits the whole app (standard; a setting can make X close only its own window); _ minimizes and keeps it running (`docs/ui-ux.md`); a plain start opens only Spark. Never a browser tab, never mixed with browser sessions. Dark and warm-paper Light skins, with System following Windows; the look is set in `ui/themes/*.css`.
 - **Windows 11, 64-bit** first. Unsigned exe is fine (one SmartScreen click). Linux (AppImage) and macOS (unsigned app) builds follow, with known limits (`plans/pocket-full.md`, R5).
 - **English UI.**
 - **Same feature, same result** (owner rule, 2026-11-23): similar features give similar results everywhere. The briefing, snooze and Today rules are exactly the same on the laptop and the phone: one rule, written once (`phone/snooze.js`, mirrored in the core with tests), never a phone copy that drifts.

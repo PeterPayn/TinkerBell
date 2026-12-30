@@ -9,7 +9,7 @@ use crate::db::{Db, DbError, Result};
 use crate::settings::Settings;
 use crate::window_state::WindowState;
 
-const FLAGS: [&str; 7] = [
+const FLAGS: [&str; 8] = [
     "hide_spark",
     "hide_main",
     "spark_pinned",
@@ -17,6 +17,7 @@ const FLAGS: [&str; 7] = [
     "welcome_done",
     "phone_private",
     "swap_row_buttons",
+    "x_quits_all",
 ];
 const NUMBERS: [&str; 5] = [
     "review_open_days",
@@ -86,6 +87,7 @@ impl Db {
         s.autostart = flag("autostart", s.autostart)?;
         s.phone_private = flag("phone_private", s.phone_private)?;
         s.swap_row_buttons = flag("swap_row_buttons", s.swap_row_buttons)?;
+        s.x_quits_all = flag("x_quits_all", s.x_quits_all)?;
         if let Some(h) = self
             .setting_text("hotkey")?
             .filter(|h| !h.trim().is_empty())
@@ -147,6 +149,7 @@ impl Db {
                 "holiday_state": s.holiday_state,
                 "phone_private": s.phone_private,
                 "swap_row_buttons": s.swap_row_buttons,
+                "x_quits_all": s.x_quits_all,
             })
         };
         Ok(serde_json::json!({
@@ -301,6 +304,14 @@ mod tests {
     fn fresh_database_has_the_defaults() {
         let db = Db::open_in_memory().unwrap();
         assert_eq!(db.settings().unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn x_quits_all_is_on_until_switched_off() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(db.settings().unwrap().x_quits_all);
+        db.set_setting("x_quits_all", "0").unwrap();
+        assert!(!db.settings().unwrap().x_quits_all);
     }
 
     #[test]
