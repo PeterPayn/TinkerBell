@@ -104,8 +104,6 @@ fn now_ms() -> u64 {
 
 /// Spark stays on top of other windows (the pin button; saved as the setting `spark_pinned`).
 static SPARK_PINNED: AtomicBool = AtomicBool::new(true);
-static SPARK_CLOSED: AtomicBool = AtomicBool::new(false);
-static MAIN_CLOSED: AtomicBool = AtomicBool::new(true);
 /// Spark was hidden or minimized when the hotkey or tray summoned it. Esc on an
 /// empty line then puts it away again instead of only returning focus.
 static SPARK_WAS_HIDDEN: AtomicBool = AtomicBool::new(false);
@@ -1396,7 +1394,6 @@ fn close_welcome(app: AppHandle) {
 
 /// Show the main window and give it keyboard focus.
 fn show_main(app: &AppHandle) {
-    MAIN_CLOSED.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -1653,33 +1650,10 @@ fn toggle_maximize(app: AppHandle) {
     }
 }
 
-/// Close button: closes only its own window. Spark also drops its tray icon.
-/// When both windows are closed, the app shuts down. The tray menu's Quit does so at once.
+/// Close button, in either window: quits the whole app. Minimize is what keeps it running.
 #[tauri::command]
-fn close_window(app: AppHandle, which: String) {
-    close_one(&app, &which);
-}
-
-fn close_one(app: &AppHandle, which: &str) {
-    if which == "spark" {
-        SPARK_CLOSED.store(true, Ordering::SeqCst);
-        hide_list(app);
-        if let Some(window) = app.get_webview_window(SPARK) {
-            let _ = window.hide();
-        }
-        if let Some(tray) = app.tray_by_id("spark") {
-            let _ = tray.set_visible(false);
-        }
-        focus::restore();
-    } else {
-        MAIN_CLOSED.store(true, Ordering::SeqCst);
-        if let Some(window) = app.get_webview_window(MAIN) {
-            let _ = window.hide();
-        }
-    }
-    if SPARK_CLOSED.load(Ordering::SeqCst) && MAIN_CLOSED.load(Ordering::SeqCst) {
-        shutdown(app);
-    }
+fn close_window(app: AppHandle) {
+    shutdown(&app);
 }
 
 /// Hide Spark (tray menu). The app keeps running; the hotkey or the tray brings it back.
@@ -1727,10 +1701,6 @@ fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
 /// Bring Spark to the front with keyboard focus.
 fn summon(app: &AppHandle) {
-    SPARK_CLOSED.store(false, Ordering::SeqCst);
-    if let Some(tray) = app.tray_by_id("spark") {
-        let _ = tray.set_visible(true);
-    }
     if let Some(window) = app.get_webview_window(SPARK) {
         if !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false) {
             SPARK_WAS_HIDDEN.store(true, Ordering::SeqCst);
@@ -2155,7 +2125,7 @@ fn finish_setup(
     main_window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            close_one(hide_target.app_handle(), "main");
+            let _ = hide_target.eval("window.__tbQuit?.()");
         }
         WindowEvent::Focused(true) => {
             let app = hide_target.app_handle().clone();
