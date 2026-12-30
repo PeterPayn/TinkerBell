@@ -7,6 +7,7 @@ Finished plans and records are deleted, not archived. Git keeps them.
 | File | KB | What it is |
 |---|---|---|
 | `house-rules.md` | 3 | Rules shared by all app repos (master copy in the `Complexo` repo). Read with `CLAUDE.md`. |
+| `experiments/correction-rules.md` | 2 | EXPERIMENT until evaluated (2027-01-13): extra working rules from corrections. Never delete in a sync or cleanup. |
 | `tracker.md` | 48 | Chunks, status, owner. Only the owner sets Reviewed. |
 | `requirements.md` | 21 | What and why: goal, constraints, behaviour, scope by version. |
 | `architecture.md` | 45 | How: stack, crates, data model, updates, testing (§7b), open later items (§8). |

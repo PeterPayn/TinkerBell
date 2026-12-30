@@ -10,6 +10,7 @@ App name: **TinkerBell**; the phone app is **TinkerBell Pocket**. Files and crat
 3. `docs/requirements.md` (what, why) and `docs/architecture.md` (how), by section: `grep -n '^#' <file>`, then read the range. Never read a big file whole.
 - Update the docs when a decision changes. A new doc gets its index line in the same change.
 - UI convergence with Vor-Freude: [docs/plans/ui-convergence.md](docs/plans/ui-convergence.md). Planning alone changes no behaviour and no permissions.
+- Running experiment, follow it and never delete it in a sync or cleanup: [docs/experiments/correction-rules.md](docs/experiments/correction-rules.md).
 
 ## Replies
 
